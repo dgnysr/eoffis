@@ -1088,9 +1088,9 @@ function docStep1(d, st) {
     ${d.discount_date ? `<div class="banner">${esc(t('web.discount'))}: ${d.discount_percent ? esc(numStr(d.discount_percent)) + ' % ' : ''}${esc(t('web.discountUntil'))} ${esc(fmtDate(d.discount_date))}${d.discount_percent && d.amount_gross ? ' → ' + esc(money(Math.round(d.amount_gross * (100 - d.discount_percent)) / 100, d.currency)) : ''}${d.discount_terms ? ' · ' + esc(d.discount_terms) : ''}</div>` : ''}
     ${d.einvoice ? `<div class="card"><h2>${esc(t('web.positions'))}</h2><p class="muted small">${esc(t('web.format'))}: ${esc(d.einvoice.format)}</p>${einvoiceTable(d.einvoice)}</div>` : ''}
     ${d.page_count && S.sample ? `<div class="card"><h2>${esc(t('doc.translate'))}</h2>
-      <div class="chips">${LANGS.map((l) => chip(t('lang.' + l), st.trLang === l, `data-a="translate" data-v="${l}" ${st.translating ? 'disabled' : ''}`)).join('')}</div>
+      <div class="chips">${['easy'].concat(LANGS).map((l) => chip(l === 'easy' ? t('doc.easy') : t('lang.' + l), st.trLang === l, `data-a="translate" data-v="${l}" ${st.translating ? 'disabled' : ''}`)).join('')}</div>
       ${st.translating && !st.translation ? `<p class="muted">${esc(t('web.thinking'))}</p>` : ''}
-      ${st.translation ? `<p class="prose" id="trOut" ${st.trLang === 'ar' ? 'dir="rtl"' : ''}>${esc(st.translation)}</p>` : ''}</div>` : ''}`;
+      ${st.translation ? `<p class="prose" id="trOut" ${(st.trLang === 'easy' ? lang : st.trLang) === 'ar' ? 'dir="rtl"' : ''}>${esc(st.translation)}</p>${st.trLang === 'easy' ? `<p class="muted small" id="easyNote">${esc(t('doc.easyNote'))}</p>` : ''}` : ''}</div>` : ''}`;
 }
 function docStep2(d) {
   const docTasks = S.tasks.filter((x) => x.document_id === d.id);
@@ -1252,7 +1252,9 @@ async function translateDoc(l) {
   S.docUi = Object.assign({}, S.docUi, { translating: true, trLang: l, translation: '' }); render();
   try {
     const inp = await aiInputFor(d);
-    const prompt = `${inp.text}\nÜbersetze den vollständigen Inhalt dieses Geschäftsbriefs sinngetreu und gut lesbar nach ${LANG_NAMES[l]}. Behalte Beträge, Daten und Nummern bei. Gib nur die Übersetzung aus, ohne Vorbemerkung.`;
+    const prompt = l === 'easy'
+      ? `${inp.text}\nHeute ist ${todayISO()}. ${companyLine()}\nErkläre diesen Brief dem Betrieb in einfacher Sprache auf ${LANG_NAMES[lang] || 'Deutsch'}: kurze Sätze, keine Fachwörter (wenn ein Fachwort nötig ist, in Klammern kurz erklären). Gliedere genau so, jeweils als eigene Zeile mit Überschrift und 1–3 kurzen Sätzen: „Wer schreibt?“, „Was will der Absender?“, „Bis wann?“ (Datum als TT.MM.JJJJ oder „keine Frist genannt“), „Was müssen Sie tun?“ (Überschriften in der Zielsprache). Auf Deutsch den Leser immer mit „Sie“ ansprechen. Beträge, Daten, Namen und Nummern genau wie im Brief. Nichts erfinden; was unklar ist, als unklar nennen. Keine Rechtsberatung, keine Vorbemerkung.`
+      : `${inp.text}\nÜbersetze den vollständigen Inhalt dieses Geschäftsbriefs sinngetreu und gut lesbar nach ${LANG_NAMES[l]}. Behalte Beträge, Daten und Nummern bei. Gib nur die Übersetzung aus, ohne Vorbemerkung.`;
     const opts = { onText: ({ text }) => { const el = $('#trOut'); if (el) el.textContent = text; else { S.docUi.translation = text; render(); } } };
     if (inp.images.length) opts.images = inp.images;
     const { text } = await S.sample(prompt, opts);

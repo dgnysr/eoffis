@@ -17,6 +17,10 @@ Backend: Supabase-Projekt `lqohxlxemawzrtdqjnci` (`supabase/schema.sql`), KI-Fun
 Server: GitHub → Actions → „Server einrichten“ → *Run workflow* (ersetzt die Handarbeit aus `README.md`; offen bleibt nur Apple).
 
 ## Änderungsverlauf
+### 29.11.2026 – Briefe einfach erklärt (neue Funktion 1 von 5 aus dem Brainstorming)
+- Beleg-Seite, Karte „Übersetzen“: neuer erster Knopf „Einfach erklärt“ (6 Sprachen). Die KI erklärt den Brief in einfacher Sprache in der Sprache der Oberfläche, gegliedert in „Wer schreibt?“, „Was will der Absender?“, „Bis wann?“, „Was müssen Sie tun?“; Deutsch immer mit „Sie“, nichts erfinden.
+- Darunter fester Hinweis: KI-Erklärung, kann Fehler enthalten, keine Rechtsberatung, maßgeblich ist der Originalbrief. Arabisch von rechts nach links. Keine neue Seite, kein Server-Umbau.
+- Tests: neu `tests/paket10.js` (6). Gesamtlauf 406/0.
 ### 28.11.2026 – Design 3: ruhige Oberfläche ohne typische KI-Merkmale (mit Dogan in 4 Vorschau-Runden abgestimmt)
 - Neues Modul `src/design3.js` (zuletzt geladen) und CSS-Ebene „Design 3“ am Ende von `src/shell.html`. Vorschau: https://claude.ai/artifact/Ah6s9aq8oAS57ac3yHkHRF
 - Eine Handlungsfarbe Petrol; Symbole einfarbig Petrol auf hellem Petrol (keine bunten Kästchen mehr); keine Schatten.
