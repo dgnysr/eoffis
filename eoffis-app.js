@@ -402,6 +402,7 @@ const ICON = {
   check: '<path d="M5 12l5 5 9-10"/>',
   lang: '<path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M11 5c0 3-3 7-7 8M13 21l4-9 4 9M14.5 18h5"/>',
   doc: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   dots: '<circle cx="12" cy="12" r="9"/><path d="M8 12h.01M12 12h.01M16 12h.01" stroke-width="3"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
@@ -2102,7 +2103,7 @@ async function exportZip() {
 }
 
 /* ---------- Mehr & Einstellungen ---------- */
-const HUB = () => [
+let HUB = () => [
   ['web.hubMoney', [
     ['invoice', 'acc.hubAcc', 'acc.hubAccH', 'data-a="openAcc"'],
     ['box', 'web.hubExport', 'web.hubExportH', 'data-go="export"'],
@@ -3866,11 +3867,11 @@ async function shareKey(secretB64u, code, salt) {
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(secretB64u + ':' + code), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 200000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
-async function shareCreate(ids, days) {
+async function shareCreate(ids, days, mode) {
   const H = window.EOFFIS_HOST;
   if (!H || !H.share) throw Object.assign(new Error(t('unt.shMissing')), { code: 'not_configured' });
   const docs = ids.map(getDoc).filter(Boolean);
-  const file = docs.length > 1 ? await advisorZip(docs) : await docFile(docs[0]);
+  const file = mode === 'nf' ? await nfZip(docs) : docs.length > 1 ? await advisorZip(docs) : await docFile(docs[0]);
   const secret = b64url(crypto.getRandomValues(new Uint8Array(24)));
   const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
   const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
@@ -3881,18 +3882,19 @@ async function shareCreate(ids, days) {
   const expires = addDays(todayISO(), days);
   const rec = await H.share.create({ blob, filename: file.name, size: file.size, count: docs.length, expires, days });
   const link = `${SHARE_PAGE}#${rec.id}.${secret}`;
-  for (const d of docs) await persistDoc(getDoc(d.id), { advisor_sent_at: d.advisor_sent_at || nowIso() }, t('unt.shTitle'));
+  if (mode !== 'nf') for (const d of docs) await persistDoc(getDoc(d.id), { advisor_sent_at: d.advisor_sent_at || nowIso() }, t('unt.shTitle'));
   return { id: rec.id, link, code, expires, count: docs.length, filename: file.name };
 }
 function shModal() {
   const M = S.sh; if (!M) { $('#layer').innerHTML = ''; return; }
   const R = M.result;
-  const msg = R ? t('unt.shMsg', { company: (S.profile && S.profile.company_name) || '', date: fmtDate(R.expires), link: R.link }) : '';
-  $('#layer').innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="card"><h2 id="shT">${esc(t('unt.shTitle'))}</h2><p class="small muted">${esc(t('unt.shH'))}</p>
+  const nf = M.mode === 'nf';
+  const msg = R ? t(nf ? 'nf.shMsg' : 'unt.shMsg', { company: (S.profile && S.profile.company_name) || '', date: fmtDate(R.expires), link: R.link }) : '';
+  $('#layer').innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="card"><h2 id="shT">${esc(t(nf ? 'nf.shTitle' : 'unt.shTitle'))}</h2><p class="small muted">${esc(t(nf ? 'nf.shH' : 'unt.shH'))}</p>
     ${M.err ? `<div class="banner warn">${esc(M.err)}</div>` : ''}
     ${R ? `<p class="small"><b>${esc(t('unt.shLink'))}</b> · ${esc(t('unt.shUntil', { date: fmtDate(R.expires) }))} · ${esc(t('unt.shFiles', { count: R.count }))}</p>
       <p class="mono small" style="overflow-wrap:anywhere;background:var(--paper);padding:8px;border-radius:8px;user-select:all">${esc(R.link)}</p>
-      <div class="grid2"><button class="btn sm sec" data-a="shCopyLink">${esc(t('unt.shCopyLink'))}</button>${navigator.share ? `<button class="btn sm" data-a="shShare">${esc(t('unt.shShare'))}</button>` : `<a class="btn sm" href="mailto:${esc((S.profile && S.profile.tax_advisor_email) || '')}?subject=${encodeURIComponent('Belege ' + ((S.profile && S.profile.company_name) || ''))}&body=${encodeURIComponent(msg)}">${esc(t('acc.openMail'))}</a>`}</div>
+      <div class="grid2"><button class="btn sm sec" data-a="shCopyLink">${esc(t('unt.shCopyLink'))}</button>${navigator.share ? `<button class="btn sm" data-a="shShare">${esc(t('unt.shShare'))}</button>` : `<a class="btn sm" href="mailto:${nf ? '' : esc((S.profile && S.profile.tax_advisor_email) || '')}?subject=${encodeURIComponent((nf ? t('nf.title') : 'Belege') + ' ' + ((S.profile && S.profile.company_name) || ''))}&body=${encodeURIComponent(msg)}">${esc(t('acc.openMail'))}</a>`}</div>
       <p class="small"><b>${esc(t('unt.shCode'))}</b></p><p class="mono" style="font-size:1.6rem;letter-spacing:.2em;text-align:center">${esc(R.code)}</p>
       <button class="btn sm ghost" data-a="shCopyCode">${esc(t('unt.shCopyCode'))}</button>`
     : M.busy ? busyCard(t('unt.shBusy')) : `<p class="small" style="font-weight:700">${esc(t('unt.shDays'))}</p>${seg([['7', t('unt.shDays7')], ['30', t('unt.shDays30')]], String(M.days), 'shDays')}
@@ -3938,13 +3940,13 @@ document.addEventListener('click', async (e) => {
     case 'shDays': S.sh.days = +v; return shModal();
     case 'shMake': {
       const M = S.sh; M.busy = true; M.err = null; shModal();
-      try { M.result = await shareCreate(M.ids, M.days); S.accSel = new Set(); render(); }
+      try { M.result = await shareCreate(M.ids, M.days, M.mode); if (M.mode !== 'nf') S.accSel = new Set(); render(); }
       catch (err) { console.warn(err); M.err = err && err.code === 'not_configured' ? t('unt.shMissing') : t('web.saveFailed', { msg: errText(err) }); }
       M.busy = false; return shModal();
     }
     case 'shCopyLink': return copy(S.sh.result.link);
     case 'shCopyCode': return copy(S.sh.result.code);
-    case 'shShare': { const R = S.sh.result; try { await navigator.share({ title: 'Belege', text: t('unt.shMsg', { company: (S.profile && S.profile.company_name) || '', date: fmtDate(R.expires), link: R.link }) }); } catch (err) { if (!err || err.name !== 'AbortError') toast(errText(err)); } return; }
+    case 'shShare': { const R = S.sh.result; try { await navigator.share({ title: 'Belege', text: t(S.sh.mode === 'nf' ? 'nf.shMsg' : 'unt.shMsg', { company: (S.profile && S.profile.company_name) || '', date: fmtDate(R.expires), link: R.link }) }); } catch (err) { if (!err || err.name !== 'AbortError') toast(errText(err)); } return; }
     case 'shClose': S.sh = null; return shModal();
     case 'shRevoke': return guard(async () => { await window.EOFFIS_HOST.share.revoke(v); toast(t('unt.shRevoked')); render(); });
   }
@@ -5640,6 +5642,60 @@ document.addEventListener('click', async (e) => {
       await dutySync(); render(); });
     case 'baDuDel': if (!d || !d.custom || !(await ask(t('dut.dDelQ'), t('common.delete'), true))) return;
       return guard(async () => { for (const k of S.tasks.filter((x) => x.duty_id === d.id && x.status !== 'done')) await dutTaskDel(k); await store.del('duties', d.id); S.duties = S.duties.filter((x) => x.id !== d.id); back(); });
+  }
+});
+
+
+/* =================== Notfall-Mappe (29.11.2026) =================== */
+// Die wichtigsten Unterlagen für eine Vertretung (Krankheit, Unfall): im Beleg markiert (Feld „emergency“),
+// mit einem Knopf als verschlüsselter Link (wie beim Steuerberater: Link + Code, befristet) an eine Vertrauensperson.
+const NF_FOLDERS = new Set(['firma', 'versicherungen', 'bank', 'mietvertraege', 'personal', 'behoerden', 'finanzamt']);
+const nfDocs = () => S.docs.filter((d) => d.emergency && !d.example);
+const nfSuggest = () => S.docs.filter((d) => !d.emergency && !d.example && !d.archived && (d.is_contract || d.contract_end || NF_FOLDERS.has(d.folder))).slice(0, 30);
+async function nfZip(docs) {
+  const zip = new JSZip();
+  const cellv = (v) => `"${csvSafe(v).replace(/"/g, '""')}"`;
+  const rows = [['Nr', 'Ordner', 'Titel', 'Absender', 'Datum', 'Vertragsnummer', 'Vertragsende', 'Kündbar bis', 'Datei'].map(cellv).join(';')];
+  const used = new Set();
+  for (const [i, d] of docs.entries()) {
+    const f = await docFile(d);
+    let p = t('docs.folder_' + d.folder) + '/' + f.name;
+    for (let n = 2; used.has(p); n++) p = t('docs.folder_' + d.folder) + '/' + n + '_' + f.name;
+    used.add(p); zip.file(p, f);
+    rows.push([i + 1, t('docs.folder_' + d.folder), d.title, d.sender, fmtDate(d.document_date || d.created_at), d.contract_number, fmtDate(d.contract_end), fmtDate(d.cancellation_date), p].map(cellv).join(';'));
+  }
+  zip.file('Uebersicht.csv', '﻿' + rows.join('\r\n'));
+  const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+  const name = `Notfall-Mappe_${safeName((S.profile && S.profile.company_name) || '')}_${todayISO()}.zip`;
+  return new File([blob], name, { type: 'application/zip' });
+}
+VIEWS.notfall = {
+  title: () => t('nf.title'),
+  render() {
+    const inM = nfDocs(), sug = nfSuggest();
+    const row = (d, add) => `<div class="cell noicon" style="cursor:default"><span class="cx"><span class="ct">${esc(d.title)}</span><span class="cs" style="display:block">${esc(t('docs.folder_' + d.folder))}</span></span><button class="btn sm ${add ? 'sec' : 'ghost'}" data-a="nfToggle" data-v="${esc(d.id)}">${esc(add ? t('nf.add') : t('nf.remove'))}</button></div>`;
+    const canShare = !!(window.EOFFIS_HOST && window.EOFFIS_HOST.share);
+    return `<p class="muted">${esc(t('nf.intro'))}</p>
+      <div class="sec-h">${esc(tn('nf.inN', inM.length))}</div>
+      ${inM.length ? `<div class="group">${inM.map((d) => row(d, false)).join('')}</div>` : `<p class="small muted">${esc(t('nf.empty'))}</p>`}
+      ${inM.length ? (canShare ? `<button class="btn" data-a="nfShare">${ico('lock')}${esc(t('nf.share'))}</button>` : `<p class="small muted">${esc(t('unt.shMissing'))}</p>`) : ''}
+      ${sug.length ? `<div class="sec-h">${esc(t('nf.sugg'))}</div><div class="group">${sug.map((d) => row(d, true)).join('')}</div>` : ''}
+      <p class="muted small">${esc(t('nf.note'))}</p><div id="nfShares"></div>`;
+  },
+  after() { shareListHtml().then((h) => { const el = $('#nfShares'); if (el && S.view === 'notfall') el.innerHTML = h; }).catch(() => {}); },
+};
+// Eintrag unter „Mehr“ → Unterlagen
+{
+  const hub0 = HUB;
+  HUB = () => hub0().map(([g, items]) => [g, g === 'web.hubRecords' ? items.concat([['lock', 'nf.title', 'nf.hubH', 'data-go="notfall"']]) : items]);
+}
+document.addEventListener('click', async (e) => {
+  const a = e.target.closest('[data-a]');
+  if (!a || a.disabled || !/^nf/.test(a.dataset.a)) return;
+  const v = a.dataset.v;
+  switch (a.dataset.a) {
+    case 'nfToggle': { const d = getDoc(v); if (!d) return; return guard(async () => { await persistDoc(d, { emergency: !d.emergency }); render(); }); }
+    case 'nfShare': S.sh = { ids: nfDocs().map((d) => d.id), days: 30, mode: 'nf' }; return shModal();
   }
 });
 

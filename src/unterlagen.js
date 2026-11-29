@@ -406,11 +406,11 @@ async function shareKey(secretB64u, code, salt) {
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(secretB64u + ':' + code), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 200000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
-async function shareCreate(ids, days) {
+async function shareCreate(ids, days, mode) {
   const H = window.EOFFIS_HOST;
   if (!H || !H.share) throw Object.assign(new Error(t('unt.shMissing')), { code: 'not_configured' });
   const docs = ids.map(getDoc).filter(Boolean);
-  const file = docs.length > 1 ? await advisorZip(docs) : await docFile(docs[0]);
+  const file = mode === 'nf' ? await nfZip(docs) : docs.length > 1 ? await advisorZip(docs) : await docFile(docs[0]);
   const secret = b64url(crypto.getRandomValues(new Uint8Array(24)));
   const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
   const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
@@ -421,18 +421,19 @@ async function shareCreate(ids, days) {
   const expires = addDays(todayISO(), days);
   const rec = await H.share.create({ blob, filename: file.name, size: file.size, count: docs.length, expires, days });
   const link = `${SHARE_PAGE}#${rec.id}.${secret}`;
-  for (const d of docs) await persistDoc(getDoc(d.id), { advisor_sent_at: d.advisor_sent_at || nowIso() }, t('unt.shTitle'));
+  if (mode !== 'nf') for (const d of docs) await persistDoc(getDoc(d.id), { advisor_sent_at: d.advisor_sent_at || nowIso() }, t('unt.shTitle'));
   return { id: rec.id, link, code, expires, count: docs.length, filename: file.name };
 }
 function shModal() {
   const M = S.sh; if (!M) { $('#layer').innerHTML = ''; return; }
   const R = M.result;
-  const msg = R ? t('unt.shMsg', { company: (S.profile && S.profile.company_name) || '', date: fmtDate(R.expires), link: R.link }) : '';
-  $('#layer').innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="card"><h2 id="shT">${esc(t('unt.shTitle'))}</h2><p class="small muted">${esc(t('unt.shH'))}</p>
+  const nf = M.mode === 'nf';
+  const msg = R ? t(nf ? 'nf.shMsg' : 'unt.shMsg', { company: (S.profile && S.profile.company_name) || '', date: fmtDate(R.expires), link: R.link }) : '';
+  $('#layer').innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="card"><h2 id="shT">${esc(t(nf ? 'nf.shTitle' : 'unt.shTitle'))}</h2><p class="small muted">${esc(t(nf ? 'nf.shH' : 'unt.shH'))}</p>
     ${M.err ? `<div class="banner warn">${esc(M.err)}</div>` : ''}
     ${R ? `<p class="small"><b>${esc(t('unt.shLink'))}</b> · ${esc(t('unt.shUntil', { date: fmtDate(R.expires) }))} · ${esc(t('unt.shFiles', { count: R.count }))}</p>
       <p class="mono small" style="overflow-wrap:anywhere;background:var(--paper);padding:8px;border-radius:8px;user-select:all">${esc(R.link)}</p>
-      <div class="grid2"><button class="btn sm sec" data-a="shCopyLink">${esc(t('unt.shCopyLink'))}</button>${navigator.share ? `<button class="btn sm" data-a="shShare">${esc(t('unt.shShare'))}</button>` : `<a class="btn sm" href="mailto:${esc((S.profile && S.profile.tax_advisor_email) || '')}?subject=${encodeURIComponent('Belege ' + ((S.profile && S.profile.company_name) || ''))}&body=${encodeURIComponent(msg)}">${esc(t('acc.openMail'))}</a>`}</div>
+      <div class="grid2"><button class="btn sm sec" data-a="shCopyLink">${esc(t('unt.shCopyLink'))}</button>${navigator.share ? `<button class="btn sm" data-a="shShare">${esc(t('unt.shShare'))}</button>` : `<a class="btn sm" href="mailto:${nf ? '' : esc((S.profile && S.profile.tax_advisor_email) || '')}?subject=${encodeURIComponent((nf ? t('nf.title') : 'Belege') + ' ' + ((S.profile && S.profile.company_name) || ''))}&body=${encodeURIComponent(msg)}">${esc(t('acc.openMail'))}</a>`}</div>
       <p class="small"><b>${esc(t('unt.shCode'))}</b></p><p class="mono" style="font-size:1.6rem;letter-spacing:.2em;text-align:center">${esc(R.code)}</p>
       <button class="btn sm ghost" data-a="shCopyCode">${esc(t('unt.shCopyCode'))}</button>`
     : M.busy ? busyCard(t('unt.shBusy')) : `<p class="small" style="font-weight:700">${esc(t('unt.shDays'))}</p>${seg([['7', t('unt.shDays7')], ['30', t('unt.shDays30')]], String(M.days), 'shDays')}
@@ -478,13 +479,13 @@ document.addEventListener('click', async (e) => {
     case 'shDays': S.sh.days = +v; return shModal();
     case 'shMake': {
       const M = S.sh; M.busy = true; M.err = null; shModal();
-      try { M.result = await shareCreate(M.ids, M.days); S.accSel = new Set(); render(); }
+      try { M.result = await shareCreate(M.ids, M.days, M.mode); if (M.mode !== 'nf') S.accSel = new Set(); render(); }
       catch (err) { console.warn(err); M.err = err && err.code === 'not_configured' ? t('unt.shMissing') : t('web.saveFailed', { msg: errText(err) }); }
       M.busy = false; return shModal();
     }
     case 'shCopyLink': return copy(S.sh.result.link);
     case 'shCopyCode': return copy(S.sh.result.code);
-    case 'shShare': { const R = S.sh.result; try { await navigator.share({ title: 'Belege', text: t('unt.shMsg', { company: (S.profile && S.profile.company_name) || '', date: fmtDate(R.expires), link: R.link }) }); } catch (err) { if (!err || err.name !== 'AbortError') toast(errText(err)); } return; }
+    case 'shShare': { const R = S.sh.result; try { await navigator.share({ title: 'Belege', text: t(S.sh.mode === 'nf' ? 'nf.shMsg' : 'unt.shMsg', { company: (S.profile && S.profile.company_name) || '', date: fmtDate(R.expires), link: R.link }) }); } catch (err) { if (!err || err.name !== 'AbortError') toast(errText(err)); } return; }
     case 'shClose': S.sh = null; return shModal();
     case 'shRevoke': return guard(async () => { await window.EOFFIS_HOST.share.revoke(v); toast(t('unt.shRevoked')); render(); });
   }

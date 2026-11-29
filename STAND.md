@@ -17,6 +17,11 @@ Backend: Supabase-Projekt `lqohxlxemawzrtdqjnci` (`supabase/schema.sql`), KI-Fun
 Server: GitHub → Actions → „Server einrichten“ → *Run workflow* (ersetzt die Handarbeit aus `README.md`; offen bleibt nur Apple).
 
 ## Änderungsverlauf
+### 29.11.2026 – Notfall-Mappe (neue Funktion 5 von 5)
+- Neues Modul `src/notfall.js` (in `build_site.py` vor `design3.js`). „Mehr“ → Unterlagen → „Notfall-Mappe“: wichtigste Unterlagen für eine Vertretung sammeln (Feld `emergency` am Beleg). Vorschläge aus der Ablage: Verträge und Ordner Firma, Versicherungen, Bank, Mietverträge, Personal, Behörden, Finanzamt (keine archivierten, keine Beispiele).
+- „Mappe freigeben“ nutzt den vorhandenen verschlüsselten Freigabe-Link (Link + 6-stelliger Code, 7/30 Tage) mit eigenen Texten; Inhalt ist ein ZIP nach Ordnern mit `Uebersicht.csv` (Titel, Absender, Vertragsnummer, Vertragsende, Kündbar bis). Der Steuerberater-Vermerk („an Steuerberater übergeben“) wird dabei nicht gesetzt. Aktive Links sind auf derselben Seite sichtbar und widerrufbar.
+- Neues Symbol `lock`; `HUB` ist jetzt `let`, damit Module Einträge ergänzen können.
+- Tests: `tests/paket10.js` +2 (jetzt 16). Gesamtlauf 423/0.
 ### 29.11.2026 – „Teilen an eOffis“ (neue Funktion 4 von 5)
 - `manifest.webmanifest`: `share_target` (POST, Dateien: Bilder, PDF, XML). Ist eOffis auf dem Handy installiert (Android: „Zum Startbildschirm hinzufügen“), erscheint eOffis im Teilen-Menü von WhatsApp, Mail, Galerie usw. iPhone unterstützt das bei Web-Apps nicht.
 - `sw.js`: fängt nur diese eine POST-Anfrage ab, legt bis zu 20 Dateien kurz im Zwischenspeicher `eoffis-share` ab (leere verworfen, Name mit Umlauten erhalten) und öffnet die App mit `?shared=1`. Alle anderen Anfragen unverändert.

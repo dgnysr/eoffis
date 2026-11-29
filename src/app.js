@@ -401,6 +401,7 @@ const ICON = {
   check: '<path d="M5 12l5 5 9-10"/>',
   lang: '<path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M11 5c0 3-3 7-7 8M13 21l4-9 4 9M14.5 18h5"/>',
   doc: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   dots: '<circle cx="12" cy="12" r="9"/><path d="M8 12h.01M12 12h.01M16 12h.01" stroke-width="3"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
@@ -2101,7 +2102,7 @@ async function exportZip() {
 }
 
 /* ---------- Mehr & Einstellungen ---------- */
-const HUB = () => [
+let HUB = () => [
   ['web.hubMoney', [
     ['invoice', 'acc.hubAcc', 'acc.hubAccH', 'data-a="openAcc"'],
     ['box', 'web.hubExport', 'web.hubExportH', 'data-go="export"'],

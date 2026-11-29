@@ -1,4 +1,4 @@
-// Neue Funktionen (29.11.2026): Briefe einfach erklärt (Beleg-Seite, neben „Übersetzen“), Überweisungs-QR-Code (GiroCode), Frage-Suche, Teilen an eOffis.
+// Neue Funktionen (29.11.2026): Briefe einfach erklärt (Beleg-Seite, neben „Übersetzen“), Überweisungs-QR-Code (GiroCode), Frage-Suche, Teilen an eOffis, Notfall-Mappe.
 const { FakeDB, newPage, loadApp, chromium } = require('./siteharness');
 let failed = 0;
 async function check(name, fn) {
@@ -136,6 +136,46 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     });
     assert(r.called === 0 && r.toast, JSON.stringify(r));
     await ev(() => go('home'));
+  });
+  await check('Notfall-Mappe: unter „Mehr“ erreichbar, Vorschläge (Vertrag, Versicherung) statt Rechnung, Hinzufügen/Entfernen', async () => {
+    await ev(() => {
+      S.docs = S.docs.filter((d) => !/^nf/.test(d.id));
+      S.docs.unshift({ id: 'nfV', title: 'Betriebshaftpflicht Allianz', folder: 'versicherungen', status: 'done', created_at: nowIso() },
+        { id: 'nfR', title: 'Rechnung Büromaterial', folder: 'buchhaltung', status: 'done', created_at: nowIso() },
+        { id: 'nfA', title: 'Alter Vertrag', folder: 'versicherungen', archived: true, created_at: nowIso() });
+      S.hubQ = ''; go('more');
+    });
+    assert(/Notfall-Mappe/.test(await p.textContent('#main')), 'Eintrag unter Mehr fehlt');
+    await p.click('[data-go=notfall]');
+    let tx = await p.textContent('#main');
+    assert(/Betriebshaftpflicht/.test(tx) && /Mietvertrag Ladenlokal/.test(tx) && !/Büromaterial/.test(tx) && !/Alter Vertrag/.test(tx) && !(await p.$('[data-a=nfShare]')), tx.slice(0, 400));
+    await p.click('[data-a=nfToggle][data-v=nfV]');
+    await p.waitForFunction(() => /1 Unterlage in der Mappe/.test(document.querySelector('#main').textContent));
+    tx = await p.textContent('#main');
+    assert(/noch nicht eingerichtet/.test(tx) || (await p.$('[data-a=nfShare]')), 'ohne Server weder Knopf noch Hinweis');
+    await p.click('[data-a=nfToggle][data-v=nfV]');
+    await p.waitForFunction(() => !getDoc('nfV').emergency);
+    await p.click('[data-a=nfToggle][data-v=nfV]'); await p.waitForFunction(() => getDoc('nfV').emergency === true);
+  });
+  await check('Notfall-Mappe: Freigabe verschlüsselt mit eigenem Text, ZIP nach Ordnern, Steuerberater-Vermerk bleibt unberührt', async () => {
+    const r = await ev(async () => {
+      let up = null; const H0 = window.EOFFIS_HOST;
+      window.EOFFIS_HOST = Object.assign({}, H0 || {}, { siteUrl: 'https://x/index.html', share: { create: async (o) => { up = o; return { id: 'abc' }; }, list: async () => [], revoke: async () => {} } });
+      const origFile = docFile; docFile = async (d) => new File(['inhalt-' + d.id], d.id + '.pdf', { type: 'application/pdf' });
+      try {
+        render(); await new Promise((q) => setTimeout(q, 30));
+        document.querySelector('[data-a=nfShare]').click(); await new Promise((q) => setTimeout(q, 30));
+        const title = document.querySelector('#shT').textContent;
+        document.querySelector('[data-a=shMake]').click();
+        for (let i = 0; i < 100 && !(S.sh && S.sh.result); i++) await new Promise((q) => setTimeout(q, 50));
+        const z = await JSZip.loadAsync(await nfZip(nfDocs()));
+        const res = { title, result: S.sh.result, upName: up && up.filename, enc: up && up.blob.size, names: Object.keys(z.files), csv: await z.file('Uebersicht.csv').async('string'), sent: getDoc('nfV').advisor_sent_at || null, text: document.querySelector('#layer').textContent };
+        S.sh = null; shModal(); return res;
+      } finally { docFile = origFile; window.EOFFIS_HOST = H0; }
+    });
+    assert(r.title === 'Notfall-Mappe freigeben' && /^Notfall-Mappe_/.test(r.upName) && r.enc > 30 && /^\d{6}$/.test(r.result.code) && /freigabe\.html#abc\./.test(r.result.link), JSON.stringify(r).slice(0, 300));
+    assert(r.names.includes('Versicherungen/nfV.pdf') || r.names.some((n) => /\/nfV\.pdf$/.test(n)), JSON.stringify(r.names));
+    assert(/Betriebshaftpflicht/.test(r.csv) && r.sent === null, 'CSV oder Steuerberater-Vermerk falsch');
   });
   await check('Keine Fehler im Browser', async () => assert(!errors.length, errors.join(' | ').slice(0, 300)));
   await browser.close();
