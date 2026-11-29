@@ -690,6 +690,52 @@ function docRows(list) {
     attrs: `data-go="doc" data-id="${d.id}"`,
   }))) + moreBtn('docs', list.length) : `<div class="empty">${ico('folder')}<p class="muted">${esc(t('docs.empty'))}</p><button class="btn" data-go="scan">${ico('camera')}${esc(t('docs.scanImport'))}</button></div>`}`;
 }
+/* ---------- Frage-Suche: „Wo ist der Mietvertrag?“ – Antwort nur aus den eigenen Unterlagen ---------- */
+const isQuestion = (q) => /\?\s*$/.test(q) || q.trim().split(/\s+/).length >= 3;
+function askBox(q) {
+  const a = S.ask && S.ask.q === q.trim() ? S.ask : null;
+  if (!S.sample || !S.docs.length || (!a && !isQuestion(q))) return '';
+  if (!a) return `<button class="btn sec" data-a="askDocs">${ico('search')}${esc(t('docs.askBtn'))}</button>`;
+  if (a.busy) return busyCard(t('web.thinking'));
+  if (a.error) return `<div class="banner warn">${esc(a.error)}</div>`;
+  const hits = a.ids.map(getDoc).filter(Boolean);
+  return `<div class="card" id="askOut"><p class="prose">${esc(a.answer)}</p>${hits.length ? docRows(hits) : ''}<p class="muted small">${esc(t('docs.askNote'))}</p></div>${hits.length ? `<div class="sec-h">${esc(t('docs.askMore'))}</div>` : ''}`;
+}
+function askIndex() {
+  const clip = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n);
+  const lines = []; let size = 0;
+  for (const d of S.docs) {
+    if (d.example) continue;
+    const l = [d.id, clip(d.title, 120), clip(d.sender, 80), clip(d.doc_type, 60), d.folder, d.document_date || clip(d.created_at, 10),
+      d.amount_gross != null ? money(d.amount_gross, d.currency) : '', d.due_date ? 'fällig ' + d.due_date : '', d.paid ? 'bezahlt' : '',
+      d.contract_number ? 'Vertrag ' + clip(d.contract_number, 40) : '', d.contract_end ? 'Vertragsende ' + d.contract_end : '', d.cancellation_date ? 'kündbar bis ' + d.cancellation_date : '',
+      d.archived ? 'archiviert' : '', clip(d.explanation, 200), clip(d.ocr_text, 300)].join(' | ');
+    if (size + l.length > 80000) break;
+    lines.push(l); size += l.length + 1;
+  }
+  return lines;
+}
+async function askDocs() {
+  const q = (S.filters.q || '').trim(); if (!q || !S.sample) return;
+  S.ask = { q, busy: true }; render();
+  try {
+    const idx = askIndex();
+    const prompt = `Du bist die Suche von eOffis, der digitalen Ablage eines kleinen Betriebs. Heute ist ${todayISO()}. ${companyLine()}
+Unten steht je Zeile eine Unterlage des Betriebs: ID | Titel | Absender | Art | Ordner | Datum | Betrag | Fälligkeit | bezahlt | Vertragsnummer | Vertragsende | kündbar bis | archiviert | Kurzbeschreibung | Textanfang.
+Beantworte die Frage des Nutzers NUR mit diesen Unterlagen. Erfinde nichts. Steht die Antwort nicht darin, sag das ehrlich und schlage vor, die Unterlage zu scannen.
+Antworte kurz (1–3 Sätze) auf ${LANG_NAMES[lang] || 'Deutsch'}; auf Deutsch den Nutzer immer mit „Sie“ ansprechen. Daten als TT.MM.JJJJ. Keine Rechts- oder Steuerberatung.
+Gib nur JSON zurück: {"answer": string, "doc_ids": [ID der passenden Unterlagen, höchstens 5, beste zuerst]}.
+
+Frage: ${q.slice(0, 500)}
+
+Unterlagen (${idx.length}):
+${idx.join('\n')}`;
+    const r = await aiJson(prompt);
+    const ids = Array.isArray(r && r.doc_ids) ? [...new Set(r.doc_ids.map(String))].filter((id) => getDoc(id)).slice(0, 5) : [];
+    S.ask = { q, answer: String((r && r.answer) || '').trim() || t('docs.askNone'), ids };
+  } catch (e) { console.warn(e); S.ask = { q, error: aiError(e) }; }
+  if (S.view === 'docs') render();
+}
 function docSearchAfter() {
   const q = $('#dq'); if (!q) return;
   let tm; q.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { S.filters.q = q.value; S.lim = null; const pos = q.selectionStart; render(); const n = $('#dq'); n.focus(); n.setSelectionRange(pos, pos); }, 250); };
@@ -698,8 +744,8 @@ VIEWS.docs = {
   title: () => t('web.uiAblage'),
   render() {
     const F = S.filters, q = F.q.trim().toLowerCase();
-    const search = `<input class="in" id="dq" type="search" value="${esc(F.q)}" placeholder="${esc(t('web.uiSearchAll'))}" autocomplete="off" aria-label="${esc(t('common.search'))}">`;
-    if (q) return search + `<div id="dlist">${docRows(S.docs.filter((d) => docText(d).includes(q)))}</div>`;
+    const search = `<input class="in" id="dq" type="search" value="${esc(F.q)}" placeholder="${esc(t('docs.searchAsk'))}" autocomplete="off" aria-label="${esc(t('common.search'))}">`;
+    if (q) { const hits = S.docs.filter((d) => docText(d).includes(q)), ask = askBox(F.q); return search + ask + `<div id="dlist">${hits.length || !ask ? docRows(hits) : ''}</div>`; }
     const live = S.docs.filter((d) => !d.archived);
     const review = live.filter((d) => d.status === 'saved').length;
     const cnt = (f) => live.filter((d) => d.folder === f).length;
@@ -2166,6 +2212,7 @@ document.addEventListener('click', async (e) => {
   const d = getDoc(S.params.id);
   switch (A) {
     case 'back': return back();
+    case 'askDocs': return askDocs();
     case 'openSearch': S.hubQ = ''; go('more'); setTimeout(() => { const q = $('#hubq'); if (q) q.focus(); }, 30); return;
     case 'closeModal': $('#layer').innerHTML = ''; return;
     case 'modalGo': $('#layer').innerHTML = ''; return go(v);

@@ -1,4 +1,4 @@
-// Neue Funktionen (29.11.2026): Briefe einfach erklärt (Beleg-Seite, neben „Übersetzen“), Überweisungs-QR-Code (GiroCode).
+// Neue Funktionen (29.11.2026): Briefe einfach erklärt (Beleg-Seite, neben „Übersetzen“), Überweisungs-QR-Code (GiroCode), Frage-Suche.
 const { FakeDB, newPage, loadApp, chromium } = require('./siteharness');
 let failed = 0;
 async function check(name, fn) {
@@ -85,6 +85,35 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     assert(new TextEncoder().encode(big).length <= 331 && big.startsWith('BCD'), 'über 331 Byte');
     await ev(() => { getDoc('qr1').paid = true; render(); });
     assert(!(await p.$('[data-a=showQr]')) && !(await p.$('#giro')), 'bezahlt: QR noch sichtbar');
+  });
+  await check('Frage-Suche: Frage → Knopf „eOffis fragen“, Antwort mit passendem Beleg; einzelnes Wort → kein Knopf', async () => {
+    await ev(() => {
+      S.docs.unshift({ id: 'miet1', title: 'Mietvertrag Ladenlokal', sender: 'Hausverwaltung Schmitz', doc_type: 'Mietvertrag', folder: 'mietvertraege', contract_end: '2028-03-31', status: 'done', analyzed_at: nowIso(), created_at: nowIso() });
+      window.__askPrompt = '';
+      S.sample.json = async (prompt) => { __askPrompt = prompt; return { answer: 'Ihr Mietvertrag liegt im Ordner Mietverträge und endet am 31.03.2028.', doc_ids: ['miet1', 'gibtsnicht', 'miet1'] }; };
+      S.filters.q = 'Rechnung'; S.ask = null; go('docs');
+    });
+    assert(!(await p.$('[data-a=askDocs]')), 'Knopf bei einzelnem Wort');
+    assert(/Suchen oder fragen/.test(await p.getAttribute('#dq', 'placeholder')), 'Platzhalter');
+    await ev(() => { S.filters.q = 'Wo ist der Mietvertrag?'; render(); });
+    await p.click('[data-a=askDocs]');
+    await p.waitForSelector('#askOut');
+    const tx = await p.textContent('#askOut');
+    assert(/31\.03\.2028/.test(tx) && /Mietvertrag Ladenlokal/.test(tx) && /bitte im Beleg prüfen/.test(tx), tx);
+    assert(await ev(() => S.ask.ids.length === 1), 'unbekannte/doppelte IDs nicht gefiltert');
+    const pr = await ev(() => __askPrompt);
+    assert(/miet1 \| Mietvertrag Ladenlokal/.test(pr) && /Vertragsende 2028-03-31/.test(pr) && /Erfinde nichts/.test(pr) && /„Sie“/.test(pr) && !/easy1 \|.*Beispiel/.test(pr), pr.slice(0, 300));
+  });
+  await check('Frage-Suche: sehr viele Unterlagen → Anfrage bleibt unter der Größengrenze', async () => {
+    const n = await ev(() => { const keep = S.docs; S.docs = Array.from({ length: 3000 }, (_, i) => ({ id: 'x' + i, title: 'Beleg ' + i, ocr_text: 'Text '.repeat(200), explanation: 'E '.repeat(200), folder: 'sonstiges' })); const l = askIndex(); S.docs = keep; return [l.length, l.join('\n').length]; });
+    assert(n[0] > 50 && n[0] < 3000 && n[1] <= 81000, JSON.stringify(n));
+  });
+  await check('Frage-Suche: KI-Fehler → Hinweis statt Absturz, Trefferliste bleibt', async () => {
+    await ev(() => { S.sample.json = async () => { throw { code: 'rate_limited', message: '' }; }; S.filters.q = 'Wann endet die Versicherung?'; S.ask = null; render(); });
+    await p.click('[data-a=askDocs]');
+    await p.waitForFunction(() => S.ask && S.ask.error);
+    assert(await p.$('#dlist'), 'Trefferliste fehlt');
+    await ev(() => { S.filters.q = ''; S.ask = null; });
   });
   await check('Keine Fehler im Browser', async () => assert(!errors.length, errors.join(' | ').slice(0, 300)));
   await browser.close();

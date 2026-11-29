@@ -17,6 +17,10 @@ Backend: Supabase-Projekt `lqohxlxemawzrtdqjnci` (`supabase/schema.sql`), KI-Fun
 Server: GitHub → Actions → „Server einrichten“ → *Run workflow* (ersetzt die Handarbeit aus `README.md`; offen bleibt nur Apple).
 
 ## Änderungsverlauf
+### 29.11.2026 – Frage-Suche (neue Funktion 3 von 5)
+- Ablage, Suchfeld („Suchen oder fragen, z. B. „Wo ist der Mietvertrag?““): Bei einer Frage (Fragezeichen oder ab 3 Wörtern) erscheint der Knopf „eOffis fragen“. Die KI antwortet in 1–3 Sätzen nur aus den eigenen Unterlagen (Titel, Absender, Art, Ordner, Datum, Betrag, Fälligkeit, Vertragsende, Kündbar-bis, Kurzbeschreibung, Textanfang) und zeigt bis zu 5 passende Belege zum Antippen. Nichts erfinden, ehrlich „nicht gefunden“. Hinweis: KI-Antwort, im Beleg prüfen.
+- Grenzen: Verzeichnis höchstens 80.000 Zeichen (neueste zuerst), Beispielbelege ausgenommen, unbekannte/doppelte Beleg-IDs der KI werden verworfen. Normale Wortsuche bleibt unverändert. Sprache per Diktier-Taste der Handy-Tastatur.
+- Tests: `tests/paket10.js` +3 (jetzt 12). Gesamtlauf 412/0.
 ### 29.11.2026 – Überweisungs-QR-Code (neue Funktion 2 von 5)
 - Beleg-Seite, Zahlungsdaten: Knopf „Mit Banking-App bezahlen (QR-Code)“ zeigt einen GiroCode (EPC-QR, Version 002, UTF-8), den deutsche Banking-Apps einlesen: Empfänger, IBAN, BIC (falls gültig), Betrag, Verwendungszweck (Zahlungsreferenz oder Rechnungsnummer). eOffis überweist weiterhin nichts selbst.
 - Kein Code bei ungültiger IBAN (Prüfziffer), IBAN außerhalb SEPA, fremder Währung, fehlendem Empfänger oder wenn die Rechnung als bezahlt markiert ist. Betrag ≤ 0 oder zu groß → ohne Betrag. Zeilenumbrüche entfernt, Längen nach EPC gekürzt (Name 70, Zweck 140, gesamt ≤ 331 Byte). Mit echtem QR-Leser (jsQR) geprüft, auch mit Umlauten.
