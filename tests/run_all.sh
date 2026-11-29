@@ -31,5 +31,6 @@ run Paket9 node paket9.js
 run Design3 node design3.js
 run Paket10 node paket10.js
 run Teilen node share_sw.js
+run Paket11 node paket11.js
 echo "Gesamt: $total Prüfungen, $failed Fehler"
 [ $failed -eq 0 ]

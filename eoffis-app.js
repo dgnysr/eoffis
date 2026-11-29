@@ -723,7 +723,7 @@ function askBox(q) {
   if (a.busy) return busyCard(t('web.thinking'));
   if (a.error) return `<div class="banner warn">${esc(a.error)}</div>`;
   const hits = a.ids.map(getDoc).filter(Boolean);
-  return `<div class="card" id="askOut"><p class="prose">${esc(a.answer)}</p>${hits.length ? docRows(hits) : ''}<p class="muted small">${esc(t('docs.askNote'))}</p></div>${hits.length ? `<div class="sec-h">${esc(t('docs.askMore'))}</div>` : ''}`;
+  return `<div class="card" id="askOut"><p class="prose">${esc(a.answer)}</p>${hits.length ? docRows(hits) : ''}${a.send && hits.length ? `<button class="btn" data-a="askMail">${esc(t('mail.prepare'))}</button>` : ''}<p class="muted small">${esc(t('docs.askNote'))}</p></div>${hits.length ? `<div class="sec-h">${esc(t('docs.askMore'))}</div>` : ''}`;
 }
 function askIndex() {
   const clip = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n);
@@ -748,7 +748,10 @@ async function askDocs() {
 Unten steht je Zeile eine Unterlage des Betriebs: ID | Titel | Absender | Art | Ordner | Datum | Betrag | Fälligkeit | bezahlt | Vertragsnummer | Vertragsende | kündbar bis | archiviert | Kurzbeschreibung | Textanfang.
 Beantworte die Frage des Nutzers NUR mit diesen Unterlagen. Erfinde nichts. Steht die Antwort nicht darin, sag das ehrlich und schlage vor, die Unterlage zu scannen.
 Antworte kurz (1–3 Sätze) auf ${LANG_NAMES[lang] || 'Deutsch'}; auf Deutsch den Nutzer immer mit „Sie“ ansprechen. Daten als TT.MM.JJJJ. Keine Rechts- oder Steuerberatung.
-Gib nur JSON zurück: {"answer": string, "doc_ids": [ID der passenden Unterlagen, höchstens 5, beste zuerst]}.
+Ist es ein Auftrag, Unterlagen an jemanden zu schicken (z. B. „Schick den Mietvertrag an meinen Steuerberater“), dann "action": "send", "doc_ids" = die zu schickenden Unterlagen, "to_email" = eine E-Mail-Adresse NUR aus der Frage selbst oder aus der Kontaktliste unten (sonst null, nie erfinden), "to_name" = Empfänger wie genannt; "answer" sagt kurz, was vorbereitet wird. Sonst "action": "answer", "to_email": null, "to_name": null.
+Gib nur JSON zurück: {"answer": string, "doc_ids": [ID der passenden Unterlagen, höchstens 5, beste zuerst], "action": "answer"|"send", "to_email": string|null, "to_name": string|null}.
+
+Kontakte: ${askContacts().map((c) => c.name + ' <' + c.email + '>').join('; ') || 'keine'}
 
 Frage: ${q.slice(0, 500)}
 
@@ -757,6 +760,7 @@ ${idx.join('\n')}`;
     const r = await aiJson(prompt);
     const ids = Array.isArray(r && r.doc_ids) ? [...new Set(r.doc_ids.map(String))].filter((id) => getDoc(id)).slice(0, 5) : [];
     S.ask = { q, answer: String((r && r.answer) || '').trim() || t('docs.askNone'), ids };
+    if (r && r.action === 'send' && ids.length) { S.ask.send = true; S.ask.to = askResolveTo(r, q); }
   } catch (e) { console.warn(e); S.ask = { q, error: aiError(e) }; }
   if (S.view === 'docs') render();
 }
@@ -1312,6 +1316,7 @@ Schreibe "explanation" (2–5 Sätze, ohne Fachjargon) und "next_steps" (1–5 k
 "document_date" ist das Datum des Schreibens (YYYY-MM-DD) oder null.
 "action_needed": true nur bei konkreter Aufgabe für den Betrieb; "suggested_task" ist dann eine kurze konkrete Aufgabe auf ${LANG_NAMES[lang]}, sonst "". Bereits bezahlte Rechnungen nicht erneut zur Zahlung auffordern.
 "response_recipient" und "response_address": zuständige Stelle und vollständige Postanschrift für eine ANTWORT (meist der Absender), "response_reference": Aktenzeichen/Kunden-/Vertrags-/Rechnungsnummer, "response_subject": passender Betreff, "recipient_email": nur eine ausdrücklich genannte E-Mail-Adresse für Antworten. Nichts erfinden.
+"requested_documents": nur wenn das Schreiben ausdrücklich verlangt, dass der Betrieb Unterlagen einreicht, vorlegt oder zusendet (z. B. Mietvertrag, Gehaltsabrechnungen, Gewerbeanmeldung, Kontoauszüge, Versicherungsnachweis), sonst leere Liste. Höchstens 10 Einträge {"name": kurze Bezeichnung auf ${LANG_NAMES[lang]}, "keywords": 2–5 deutsche Suchwörter, mit denen man die Unterlage in einer Ablage findet (z. B. ["Mietvertrag","Miete","Vermieter"])}. Nichts erfinden.
 Verträge: "contract_end" (Vertragsende), "cancellation_date" (letzter Tag, an dem eine Kündigung zugehen muss – NICHT Vertragsende), "contract_number", "contract_terms" (Laufzeit, Verlängerung, Kündigungsform, Frist), "contract_party" (Vertragspartner/Versicherer), "contract_start", "notice_period" (z. B. "3 Monate zum Laufzeitende"), "auto_renew" (true/false), "cost_amount" (Beitrag/Kosten je Zahlung, Zahl), "cost_interval" ("monthly"|"quarterly"|"yearly"|"once"), "coverage" (Leistung/Versicherungsschutz in einem kurzen Satz) – nur wenn belegt, sonst null.
 Skonto: "discount_date", "discount_percent" (Zahl), "discount_terms" – nur wenn genannt.
 Rechnungen: "invoice_checks" prüft die Pflichtangaben nach § 14 Abs. 4 UStG (Name/Anschrift beider Parteien, Steuernummer oder USt-IdNr., Ausstellungsdatum, Rechnungsnummer, Menge/Art der Leistung, Leistungsdatum, Entgelt nach Steuersätzen, Steuersatz und Steuerbetrag oder Befreiungshinweis) und rechnet die Summen nach. Kleinbetragsrechnung bis 250 € nach § 33 UStDV vereinfacht. Rechnungen ohne Umsatzsteuer sind korrekt, wenn ein Grund genannt ist – Kleinunternehmer (§ 19 UStG), „Steuerschuldnerschaft des Leistungsempfängers“ (Reverse-Charge, § 13b UStG; bei EU-Leistungen mit USt-IdNr. beider Seiten), steuerfreie innergemeinschaftliche Lieferung oder Ausfuhr: dann "vat_amount" 0 und den Hinweis als "present" werten; fehlt der Grund, "missing". Bei Rechnungen in fremder Währung muss der Steuerbetrag auch in Euro angegeben sein (§ 16 Abs. 6 UStG). Stornorechnungen und Gutschriften/Korrekturen, die eine frühere Rechnung an den Betrieb mindern: Beträge negativ angeben, "payment_required" false. Jeder Eintrag {"label","status":"present"|"missing"|"unclear","detail"} auf ${LANG_NAMES[lang]}. Bei Nicht-Rechnungen leere Liste. Das ist keine rechtsverbindliche Freigabe.
@@ -1323,7 +1328,7 @@ Vorauszahlungsbescheid des Finanzamts oder der Gemeinde (Einkommensteuer, Gewerb
 Buchhaltung: "acc_type" ist "rechnung" (Eingangsrechnung an den Betrieb), "quittung" (Quittung, Kassenbon, Tank-/Bewirtungsbeleg), "lieferschein", "kontoauszug", "gutschrift" oder "none" (kein Buchhaltungsbeleg, z. B. Behördenschreiben, Vertrag, Mahnung ohne neue Rechnung). "document_number": Nummer dieses Belegs (Rechnungs-, Lieferschein-, Quittungsnummer) oder null. "reference_numbers": im Beleg genannte andere Nummern, mit denen er zu anderen Belegen gehört (Lieferschein-, Auftrags-, Bestell-, Rechnungsnummern), sonst leere Liste.
 ${INV_PROMPT}
 Antworte nur mit einem JSON-Objekt dieser Form:
-{"title":string,"assets":[{"name":string,"category":string,"manufacturer":string|null,"model":string|null,"serial_number":string|null,"quantity":number,"unit_price_net":number|null,"unit_price_gross":number|null,"warranty_months":number|null,"electrical":boolean}],"prepayments":[{"tax":string,"due_date":string,"amount":number}],"acc_type":string,"document_number":string|null,"reference_numbers":[string],"doc_type":string,"sender":string|null,"sender_address":string|null,"recipient":string|null,"recipient_address":string|null,"invoice_number":string|null,"amount_gross":number|null,"amount_net":number|null,"vat_amount":number|null,"currency":string|null,"payment_required":boolean,"payment_due_date":string|null,"iban":string|null,"bic":string|null,"payment_reference":string|null,"is_contract":boolean,"is_incoming_invoice":boolean,"folder":string,"explanation":string,"next_steps":[string],"dates":[{"kind":string,"date":string|null,"description":string}],"document_date":string|null,"suggested_action":{"type":string,"question":string},"action_needed":boolean,"suggested_task":string,"response_recipient":string|null,"response_address":string|null,"response_reference":string|null,"response_subject":string|null,"recipient_email":string|null,"contract_end":string|null,"cancellation_date":string|null,"contract_number":string|null,"contract_terms":string|null,"contract_party":string|null,"contract_start":string|null,"notice_period":string|null,"auto_renew":boolean|null,"cost_amount":number|null,"cost_interval":string|null,"coverage":string|null,"discount_date":string|null,"discount_percent":number|null,"discount_terms":string|null,"invoice_checks":[{"label":string,"status":string,"detail":string}],"legal_hints":[{"hint":string,"law":string|null}],"renewal_months":number|null,"ocr_text":string}`;
+{"title":string,"assets":[{"name":string,"category":string,"manufacturer":string|null,"model":string|null,"serial_number":string|null,"quantity":number,"unit_price_net":number|null,"unit_price_gross":number|null,"warranty_months":number|null,"electrical":boolean}],"prepayments":[{"tax":string,"due_date":string,"amount":number}],"acc_type":string,"document_number":string|null,"reference_numbers":[string],"doc_type":string,"sender":string|null,"sender_address":string|null,"recipient":string|null,"recipient_address":string|null,"invoice_number":string|null,"amount_gross":number|null,"amount_net":number|null,"vat_amount":number|null,"currency":string|null,"payment_required":boolean,"payment_due_date":string|null,"iban":string|null,"bic":string|null,"payment_reference":string|null,"is_contract":boolean,"is_incoming_invoice":boolean,"folder":string,"explanation":string,"next_steps":[string],"dates":[{"kind":string,"date":string|null,"description":string}],"document_date":string|null,"suggested_action":{"type":string,"question":string},"action_needed":boolean,"suggested_task":string,"response_recipient":string|null,"response_address":string|null,"response_reference":string|null,"response_subject":string|null,"recipient_email":string|null,"requested_documents":[{"name":string,"keywords":[string]}],"contract_end":string|null,"cancellation_date":string|null,"contract_number":string|null,"contract_terms":string|null,"contract_party":string|null,"contract_start":string|null,"notice_period":string|null,"auto_renew":boolean|null,"cost_amount":number|null,"cost_interval":string|null,"coverage":string|null,"discount_date":string|null,"discount_percent":number|null,"discount_terms":string|null,"invoice_checks":[{"label":string,"status":string,"detail":string}],"legal_hints":[{"hint":string,"law":string|null}],"renewal_months":number|null,"ocr_text":string}`;
     const r = await aiJson(prompt, inp.images);
     if (!r || typeof r !== 'object') throw { code: 'invalid_json' };
     const docDate = (r.document_date && parseDate(r.document_date)) || todayISO();
@@ -1356,6 +1361,7 @@ Antworte nur mit einem JSON-Objekt dieser Form:
       action_needed: !!r.action_needed, suggested_task: r.action_needed || r.payment_required ? String(r.suggested_task || '') : '',
       response_recipient: r.response_recipient || null, response_address: r.response_address || null, response_reference: r.response_reference || null,
       response_subject: r.response_subject || null, recipient_email: r.recipient_email || null,
+      requested_documents: reqDocsClean(r.requested_documents),
       contract_end: iso(r.contract_end), cancellation_date: iso(r.cancellation_date), contract_number: r.contract_number || null, contract_terms: r.contract_terms || null,
       contract_party: r.contract_party || null, contract_start: iso(r.contract_start), notice_period: r.notice_period || null, auto_renew: typeof r.auto_renew === 'boolean' ? r.auto_renew : null,
       cost_amount: typeof r.cost_amount === 'number' ? r.cost_amount : null, cost_interval: ['monthly', 'quarterly', 'yearly', 'once'].includes(r.cost_interval) ? r.cost_interval : null, coverage: r.coverage || null,
@@ -2293,6 +2299,7 @@ document.addEventListener('click', async (e) => {
   switch (A) {
     case 'back': return back();
     case 'askDocs': return askDocs();
+    case 'askMail': return askMail();
     case 'textAdd': return textAdd();
     case 'openSearch': S.hubQ = ''; go('more'); setTimeout(() => { const q = $('#hubq'); if (q) q.focus(); }, 30); return;
     case 'closeModal': $('#layer').innerHTML = ''; return;
@@ -5753,6 +5760,164 @@ document.addEventListener('click', async (e) => {
   switch (a.dataset.a) {
     case 'nfToggle': { const d = getDoc(v); if (!d) return; return guard(async () => { await persistDoc(d, { emergency: !d.emergency }); render(); }); }
     case 'nfShare': S.sh = { ids: nfDocs().map((d) => d.id), days: 30, mode: 'nf' }; return shModal();
+  }
+});
+
+
+/* =================== Unterlagen beilegen + Mail vorbereiten (29.11.2026) =================== */
+// 1) Verlangt ein Schreiben Unterlagen (Mietvertrag, Gehaltsabrechnung …), sucht eOffis sie in der Ablage und bereitet die
+//    Antwort-Mail mit Anhängen vor. 2) Auftrag in der Frage-Suche (auch per Sprache): „Schick den Mietvertrag an meinen Steuerberater“.
+// Gesendet wird NIE von eOffis: die Mail-App des Nutzers öffnet sich mit allem, der Nutzer drückt selbst auf „Senden“.
+const MAIL_RE = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[a-z]{2,}$/i;
+function reqDocsClean(list) {
+  if (!Array.isArray(list)) return [];
+  return list.filter((x) => x && (x.name || typeof x === 'string')).slice(0, 10).map((x) => ({
+    name: String(x.name || x).trim().slice(0, 120),
+    keywords: (Array.isArray(x.keywords) ? x.keywords : []).map((k) => String(k || '').trim().toLowerCase()).filter((k) => k.length >= 3).slice(0, 6).map((k) => k.slice(0, 40)),
+  })).filter((x) => x.name);
+}
+/** passende Unterlagen in der Ablage, beste zuerst (ohne das Schreiben selbst und ohne Beispiele) */
+function reqCandidates(d, req) {
+  const words = [...new Set(req.keywords.concat(req.name.toLowerCase().split(/[^\p{L}\p{N}]+/u)).filter((w) => w && w.length >= 4))];
+  if (!words.length) return [];
+  const out = [];
+  for (const x of S.docs) {
+    if (x.id === d.id || x.example) continue;
+    const title = String(x.title || '').toLowerCase() + ' ' + String(x.doc_type || '').toLowerCase(), all = docText(x);
+    let sc = 0; for (const w of words) { if (title.includes(w)) sc += 3; else if (all.includes(w)) sc += 1; }
+    if (sc >= 2) out.push({ x, sc });
+  }
+  return out.sort((a, b) => b.sc - a.sc || String(b.x.created_at || '').localeCompare(String(a.x.created_at || ''))).slice(0, 8).map((o) => o.x);
+}
+/** gewählte Unterlage je Anforderung: eigene Auswahl (req_pick) oder bester Treffer; '' = bewusst keine */
+function reqPicked(d) {
+  const pick = d.req_pick || {};
+  return (d.requested_documents || []).map((r, i) => {
+    const c = reqCandidates(d, r);
+    const id = Object.prototype.hasOwnProperty.call(pick, i) ? pick[i] : (c[0] && c[0].id) || '';
+    return { r, i, c, doc: id ? getDoc(id) : null };
+  });
+}
+function reqCard(d) {
+  const rows = reqPicked(d); if (!rows.length) return '';
+  const found = rows.filter((x) => x.doc).length;
+  return `<div class="card" id="reqCard"><h2>${esc(t('mail.reqTitle'))}</h2><p class="small muted">${esc(t('mail.reqH', { found, count: rows.length }))}</p>
+    ${rows.map(({ r, i, c, doc }) => `<div style="padding:10px 0;border-top:1px solid var(--line)"><p style="margin:0 0 6px;font-weight:700">${doc ? '✓' : '✗'} ${esc(r.name)}</p>
+      ${c.length || doc ? `<select class="in" data-a="reqPick" data-i="${i}" aria-label="${esc(r.name)}">${c.concat(doc && !c.includes(doc) ? [doc] : []).map((x) => `<option value="${esc(x.id)}" ${doc && doc.id === x.id ? 'selected' : ''}>${esc(x.title)}${x.document_date ? ' (' + esc(fmtDate(x.document_date)) + ')' : ''}</option>`).join('')}<option value="" ${doc ? '' : 'selected'}>${esc(t('mail.reqNone'))}</option></select>` : ''}
+      ${doc ? '' : `<button class="btn sm sec" data-go="scan">${ico('camera')}${esc(t('mail.reqScan'))}</button>`}</div>`).join('')}
+    <button class="btn" data-a="reqMail" ${found ? '' : 'disabled'}>${esc(t('mail.reqPrepare', { count: found }))}</button></div>`;
+}
+function mailBody(names) {
+  const p = S.profile || {};
+  return t('mail.body', { list: names.map((n) => '– ' + n).join('\n'), company: p.company_name || '' });
+}
+/* ---------- Mail-Fenster (gemeinsam für beide Wege) ---------- */
+function mailOpen(o) { S.mail = Object.assign({ to: '', subject: '', body: '', ids: [], docId: null }, o); mailModal(); }
+function mailRead() { const M = S.mail; if (!M || !$('#m_to')) return; M.to = val('m_to').trim(); M.subject = val('m_subj'); M.body = val('m_body'); }
+function mailModal() {
+  const M = S.mail; if (!M) { $('#layer').innerHTML = ''; return; }
+  const docs = M.ids.map(getDoc).filter(Boolean);
+  const canFiles = !!(navigator.share && navigator.canShare);
+  $('#layer').innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="mT"><div class="card"><h2 id="mT">${esc(t('mail.title'))}</h2>
+    ${M.done ? `<div class="banner">✓ ${esc(t(M.done))}</div>` : ''}
+    ${M.err ? `<div class="banner warn">${esc(M.err)}</div>` : ''}
+    ${field('m_to', t('mail.to'), M.to, 'type="email" autocomplete="email" inputmode="email"')}
+    ${!M.to ? `<p class="small muted" style="margin-top:-6px">${esc(t('mail.toHint'))}</p>` : ''}
+    ${field('m_subj', t('mail.subject'), M.subject)}
+    ${area('m_body', t('mail.text'), M.body, 'style="min-height:140px"')}
+    <p class="small" style="font-weight:700;margin:8px 0 4px">${esc(tn('mail.att', docs.length))}</p>
+    ${docs.length ? `<div class="mail-att">${docs.map((x) => `<div class="row between" style="gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0;overflow-wrap:anywhere">📎 ${esc(x.title)}</span><button class="btn sm ghost" data-a="mailDrop" data-v="${esc(x.id)}" aria-label="${esc(t('mail.drop'))}" style="width:auto;flex:0 0 auto;margin:0">✕</button></div>`).join('')}</div>` : `<p class="small muted">${esc(t('mail.noAtt'))}</p>`}
+    ${M.busy ? busyCard(t('mail.busy')) : `<button class="btn" data-a="mailGo">${esc(t(canFiles ? 'mail.goShare' : 'mail.goDesk'))}</button>
+    <p class="small muted">${esc(t(canFiles ? 'mail.shareHint' : 'mail.deskHint'))}</p>`}
+    <button class="btn ghost" data-a="mailClose">${esc(t('common.close'))}</button></div></div>`;
+}
+async function mailGo() {
+  mailRead(); const M = S.mail; if (!M) return;
+  if (M.to && !MAIL_RE.test(M.to)) { M.err = t('mail.badTo'); return mailModal(); }
+  M.err = null; M.busy = true; mailModal();
+  try {
+    const docs = M.ids.map(getDoc).filter(Boolean);
+    const files = []; for (const x of docs) files.push(await docFile(x));
+    const shareOk = files.length && navigator.share && navigator.canShare && (() => { try { return navigator.canShare({ files }); } catch { return false; } })();
+    if (shareOk) {
+      if (M.to) { try { await navigator.clipboard.writeText(M.to); } catch { /* egal */ } }
+      try { await navigator.share({ files, title: M.subject, text: M.body }); M.done = M.to ? 'mail.doneShareTo' : 'mail.doneShare'; }
+      catch (e) { if (!e || e.name !== 'AbortError') throw e; }
+    } else {
+      for (const f of files) await saveFile(f.name, f);
+      const href = `mailto:${encodeURIComponent(M.to)}?subject=${encodeURIComponent(M.subject)}&body=${encodeURIComponent(M.body)}`;
+      const a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+      M.done = files.length ? 'mail.doneDesk' : 'mail.doneDeskNoAtt';
+    }
+    if (M.done && M.docId) { const d = getDoc(M.docId); if (d) await persistDoc(d, { mails: (d.mails || []).concat([{ at: nowIso(), to: M.to || null, ids: M.ids.slice(0, 20) }]).slice(-20) }, t('mail.title')); }
+  } catch (e) { console.warn(e); M.err = t('web.saveFailed', { msg: errText(e) }); }
+  M.busy = false; mailModal();
+}
+/* ---------- Frage-Suche: Auftrag „Schick … an …“ ---------- */
+function askContacts() {
+  const p = S.profile || {}, out = [], seen = new Set();
+  const add = (name, email) => { const e = String(email || '').trim(); if (MAIL_RE.test(e) && !seen.has(e.toLowerCase())) { seen.add(e.toLowerCase()); out.push({ name: String(name || '').slice(0, 60), email: e }); } };
+  add(t('mail.advisor'), p.tax_advisor_email);
+  for (const d of S.docs) if (!d.example && d.recipient_email) add(d.response_recipient || d.sender, d.recipient_email);
+  return out.slice(0, 40);
+}
+function askResolveTo(r, q) {
+  const inQ = (String(q).match(/[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[a-z]{2,}/i) || [])[0];
+  if (inQ) return inQ;
+  const e = String((r && r.to_email) || '').trim();
+  if (e && askContacts().some((c) => c.email.toLowerCase() === e.toLowerCase())) return e;
+  if (/steuerberat|danışman|doradc|консультант|consultant|مستشار/i.test(String((r && r.to_name) || '') + ' ' + q) && MAIL_RE.test((S.profile || {}).tax_advisor_email || '')) return S.profile.tax_advisor_email;
+  return '';
+}
+function askMail() {
+  const a = S.ask; if (!a || !a.ids) return;
+  const docs = a.ids.map(getDoc).filter(Boolean);
+  mailOpen({ to: a.to || '', subject: t('mail.subjDocs', { list: docs.map((x) => x.title).join(', ').slice(0, 120) }), body: mailBody(docs.map((x) => x.title)), ids: docs.map((x) => x.id) });
+}
+/* ---------- Spracheingabe im Suchfeld ---------- */
+function askListen() {
+  const C = typeof SR === 'function' ? SR() : null; if (!C) return;
+  const r = new C(); r.lang = (typeof SR_LANG !== 'undefined' && SR_LANG[lang]) || 'de-DE'; r.interimResults = true; r.continuous = false;
+  let fin = '';
+  r.onresult = (ev) => { let tmp = ''; for (let i = ev.resultIndex; i < ev.results.length; i++) { const x = ev.results[i][0].transcript; if (ev.results[i].isFinal) fin += x + ' '; else tmp += x; } const el = $('#dq'); if (el) el.value = (fin + tmp).trim(); };
+  r.onerror = (ev) => { S.askMic = false; if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') toast(t('heu.voiceDenied')); render(); };
+  r.onend = () => { S.askMic = false; const q = fin.trim(); if (q) { S.filters.q = q; S.lim = null; S.ask = null; render(); if (S.sample) askDocs(); } else render(); };
+  S.askMic = true; render();
+  try { r.start(); } catch (e) { S.askMic = false; toast(errText(e)); render(); }
+}
+// Mikrofon neben dem Suchfeld der Ablage (nur wenn der Browser Spracherkennung kann)
+{
+  const docsRender = VIEWS.docs.render;
+  VIEWS.docs.render = function () {
+    const h = docsRender.apply(this, arguments);
+    if (typeof SR !== 'function' || !SR() || !S.sample) return h;
+    return h.replace(/(<input class="in" id="dq"[^>]*>)/, `<div class="row" style="gap:8px;align-items:center">$1<button class="btn sm ${S.askMic ? 'danger' : 'sec'}" data-a="askMic" style="width:auto;flex:0 0 auto;margin:0" aria-label="${esc(t('mail.mic'))}">${ico('mic')}</button></div>${S.askMic ? `<p class="small" role="status" style="font-weight:700;color:var(--accent)">● ${esc(t('heu.voiceListening'))}</p>` : ''}`);
+  };
+  const docRender = VIEWS.doc.render;
+  VIEWS.doc.render = function () {
+    const h = docRender.apply(this, arguments); const d = getDoc(S.params.id);
+    return d && d.requested_documents && d.requested_documents.length ? reqCard(d) + h : h;
+  };
+}
+document.addEventListener('change', (e) => {
+  const el = e.target.closest('[data-a=reqPick]'); if (!el) return;
+  const d = getDoc(S.params.id); if (!d) return;
+  guard(async () => { await persistDoc(d, { req_pick: Object.assign({}, d.req_pick || {}, { [el.dataset.i]: el.value }) }); render(); });
+});
+document.addEventListener('click', async (e) => {
+  const a = e.target.closest('[data-a]');
+  if (!a || a.disabled || !/^(mail|req|askMic)/.test(a.dataset.a)) return;
+  switch (a.dataset.a) {
+    case 'reqMail': {
+      const d = getDoc(S.params.id); if (!d) return;
+      const docs = reqPicked(d).map((x) => x.doc).filter(Boolean).filter((x, i, l) => l.indexOf(x) === i);
+      const ref = d.response_reference ? ` – ${d.response_reference}` : '';
+      return mailOpen({ to: MAIL_RE.test(d.recipient_email || '') ? d.recipient_email : '', subject: d.response_subject || t('mail.subjReply', { date: fmtDate(d.document_date || d.created_at), ref }), body: mailBody(docs.map((x) => x.title)), ids: docs.map((x) => x.id), docId: d.id });
+    }
+    case 'mailDrop': mailRead(); S.mail.ids = S.mail.ids.filter((id) => id !== a.dataset.v); return mailModal();
+    case 'mailGo': return mailGo();
+    case 'mailClose': S.mail = null; return mailModal();
+    case 'askMic': return S.askMic ? null : askListen();
   }
 });
 

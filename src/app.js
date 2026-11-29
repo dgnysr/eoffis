@@ -722,7 +722,7 @@ function askBox(q) {
   if (a.busy) return busyCard(t('web.thinking'));
   if (a.error) return `<div class="banner warn">${esc(a.error)}</div>`;
   const hits = a.ids.map(getDoc).filter(Boolean);
-  return `<div class="card" id="askOut"><p class="prose">${esc(a.answer)}</p>${hits.length ? docRows(hits) : ''}<p class="muted small">${esc(t('docs.askNote'))}</p></div>${hits.length ? `<div class="sec-h">${esc(t('docs.askMore'))}</div>` : ''}`;
+  return `<div class="card" id="askOut"><p class="prose">${esc(a.answer)}</p>${hits.length ? docRows(hits) : ''}${a.send && hits.length ? `<button class="btn" data-a="askMail">${esc(t('mail.prepare'))}</button>` : ''}<p class="muted small">${esc(t('docs.askNote'))}</p></div>${hits.length ? `<div class="sec-h">${esc(t('docs.askMore'))}</div>` : ''}`;
 }
 function askIndex() {
   const clip = (x, n) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, n);
@@ -747,7 +747,10 @@ async function askDocs() {
 Unten steht je Zeile eine Unterlage des Betriebs: ID | Titel | Absender | Art | Ordner | Datum | Betrag | Fälligkeit | bezahlt | Vertragsnummer | Vertragsende | kündbar bis | archiviert | Kurzbeschreibung | Textanfang.
 Beantworte die Frage des Nutzers NUR mit diesen Unterlagen. Erfinde nichts. Steht die Antwort nicht darin, sag das ehrlich und schlage vor, die Unterlage zu scannen.
 Antworte kurz (1–3 Sätze) auf ${LANG_NAMES[lang] || 'Deutsch'}; auf Deutsch den Nutzer immer mit „Sie“ ansprechen. Daten als TT.MM.JJJJ. Keine Rechts- oder Steuerberatung.
-Gib nur JSON zurück: {"answer": string, "doc_ids": [ID der passenden Unterlagen, höchstens 5, beste zuerst]}.
+Ist es ein Auftrag, Unterlagen an jemanden zu schicken (z. B. „Schick den Mietvertrag an meinen Steuerberater“), dann "action": "send", "doc_ids" = die zu schickenden Unterlagen, "to_email" = eine E-Mail-Adresse NUR aus der Frage selbst oder aus der Kontaktliste unten (sonst null, nie erfinden), "to_name" = Empfänger wie genannt; "answer" sagt kurz, was vorbereitet wird. Sonst "action": "answer", "to_email": null, "to_name": null.
+Gib nur JSON zurück: {"answer": string, "doc_ids": [ID der passenden Unterlagen, höchstens 5, beste zuerst], "action": "answer"|"send", "to_email": string|null, "to_name": string|null}.
+
+Kontakte: ${askContacts().map((c) => c.name + ' <' + c.email + '>').join('; ') || 'keine'}
 
 Frage: ${q.slice(0, 500)}
 
@@ -756,6 +759,7 @@ ${idx.join('\n')}`;
     const r = await aiJson(prompt);
     const ids = Array.isArray(r && r.doc_ids) ? [...new Set(r.doc_ids.map(String))].filter((id) => getDoc(id)).slice(0, 5) : [];
     S.ask = { q, answer: String((r && r.answer) || '').trim() || t('docs.askNone'), ids };
+    if (r && r.action === 'send' && ids.length) { S.ask.send = true; S.ask.to = askResolveTo(r, q); }
   } catch (e) { console.warn(e); S.ask = { q, error: aiError(e) }; }
   if (S.view === 'docs') render();
 }
@@ -1311,6 +1315,7 @@ Schreibe "explanation" (2–5 Sätze, ohne Fachjargon) und "next_steps" (1–5 k
 "document_date" ist das Datum des Schreibens (YYYY-MM-DD) oder null.
 "action_needed": true nur bei konkreter Aufgabe für den Betrieb; "suggested_task" ist dann eine kurze konkrete Aufgabe auf ${LANG_NAMES[lang]}, sonst "". Bereits bezahlte Rechnungen nicht erneut zur Zahlung auffordern.
 "response_recipient" und "response_address": zuständige Stelle und vollständige Postanschrift für eine ANTWORT (meist der Absender), "response_reference": Aktenzeichen/Kunden-/Vertrags-/Rechnungsnummer, "response_subject": passender Betreff, "recipient_email": nur eine ausdrücklich genannte E-Mail-Adresse für Antworten. Nichts erfinden.
+"requested_documents": nur wenn das Schreiben ausdrücklich verlangt, dass der Betrieb Unterlagen einreicht, vorlegt oder zusendet (z. B. Mietvertrag, Gehaltsabrechnungen, Gewerbeanmeldung, Kontoauszüge, Versicherungsnachweis), sonst leere Liste. Höchstens 10 Einträge {"name": kurze Bezeichnung auf ${LANG_NAMES[lang]}, "keywords": 2–5 deutsche Suchwörter, mit denen man die Unterlage in einer Ablage findet (z. B. ["Mietvertrag","Miete","Vermieter"])}. Nichts erfinden.
 Verträge: "contract_end" (Vertragsende), "cancellation_date" (letzter Tag, an dem eine Kündigung zugehen muss – NICHT Vertragsende), "contract_number", "contract_terms" (Laufzeit, Verlängerung, Kündigungsform, Frist), "contract_party" (Vertragspartner/Versicherer), "contract_start", "notice_period" (z. B. "3 Monate zum Laufzeitende"), "auto_renew" (true/false), "cost_amount" (Beitrag/Kosten je Zahlung, Zahl), "cost_interval" ("monthly"|"quarterly"|"yearly"|"once"), "coverage" (Leistung/Versicherungsschutz in einem kurzen Satz) – nur wenn belegt, sonst null.
 Skonto: "discount_date", "discount_percent" (Zahl), "discount_terms" – nur wenn genannt.
 Rechnungen: "invoice_checks" prüft die Pflichtangaben nach § 14 Abs. 4 UStG (Name/Anschrift beider Parteien, Steuernummer oder USt-IdNr., Ausstellungsdatum, Rechnungsnummer, Menge/Art der Leistung, Leistungsdatum, Entgelt nach Steuersätzen, Steuersatz und Steuerbetrag oder Befreiungshinweis) und rechnet die Summen nach. Kleinbetragsrechnung bis 250 € nach § 33 UStDV vereinfacht. Rechnungen ohne Umsatzsteuer sind korrekt, wenn ein Grund genannt ist – Kleinunternehmer (§ 19 UStG), „Steuerschuldnerschaft des Leistungsempfängers“ (Reverse-Charge, § 13b UStG; bei EU-Leistungen mit USt-IdNr. beider Seiten), steuerfreie innergemeinschaftliche Lieferung oder Ausfuhr: dann "vat_amount" 0 und den Hinweis als "present" werten; fehlt der Grund, "missing". Bei Rechnungen in fremder Währung muss der Steuerbetrag auch in Euro angegeben sein (§ 16 Abs. 6 UStG). Stornorechnungen und Gutschriften/Korrekturen, die eine frühere Rechnung an den Betrieb mindern: Beträge negativ angeben, "payment_required" false. Jeder Eintrag {"label","status":"present"|"missing"|"unclear","detail"} auf ${LANG_NAMES[lang]}. Bei Nicht-Rechnungen leere Liste. Das ist keine rechtsverbindliche Freigabe.
@@ -1322,7 +1327,7 @@ Vorauszahlungsbescheid des Finanzamts oder der Gemeinde (Einkommensteuer, Gewerb
 Buchhaltung: "acc_type" ist "rechnung" (Eingangsrechnung an den Betrieb), "quittung" (Quittung, Kassenbon, Tank-/Bewirtungsbeleg), "lieferschein", "kontoauszug", "gutschrift" oder "none" (kein Buchhaltungsbeleg, z. B. Behördenschreiben, Vertrag, Mahnung ohne neue Rechnung). "document_number": Nummer dieses Belegs (Rechnungs-, Lieferschein-, Quittungsnummer) oder null. "reference_numbers": im Beleg genannte andere Nummern, mit denen er zu anderen Belegen gehört (Lieferschein-, Auftrags-, Bestell-, Rechnungsnummern), sonst leere Liste.
 ${INV_PROMPT}
 Antworte nur mit einem JSON-Objekt dieser Form:
-{"title":string,"assets":[{"name":string,"category":string,"manufacturer":string|null,"model":string|null,"serial_number":string|null,"quantity":number,"unit_price_net":number|null,"unit_price_gross":number|null,"warranty_months":number|null,"electrical":boolean}],"prepayments":[{"tax":string,"due_date":string,"amount":number}],"acc_type":string,"document_number":string|null,"reference_numbers":[string],"doc_type":string,"sender":string|null,"sender_address":string|null,"recipient":string|null,"recipient_address":string|null,"invoice_number":string|null,"amount_gross":number|null,"amount_net":number|null,"vat_amount":number|null,"currency":string|null,"payment_required":boolean,"payment_due_date":string|null,"iban":string|null,"bic":string|null,"payment_reference":string|null,"is_contract":boolean,"is_incoming_invoice":boolean,"folder":string,"explanation":string,"next_steps":[string],"dates":[{"kind":string,"date":string|null,"description":string}],"document_date":string|null,"suggested_action":{"type":string,"question":string},"action_needed":boolean,"suggested_task":string,"response_recipient":string|null,"response_address":string|null,"response_reference":string|null,"response_subject":string|null,"recipient_email":string|null,"contract_end":string|null,"cancellation_date":string|null,"contract_number":string|null,"contract_terms":string|null,"contract_party":string|null,"contract_start":string|null,"notice_period":string|null,"auto_renew":boolean|null,"cost_amount":number|null,"cost_interval":string|null,"coverage":string|null,"discount_date":string|null,"discount_percent":number|null,"discount_terms":string|null,"invoice_checks":[{"label":string,"status":string,"detail":string}],"legal_hints":[{"hint":string,"law":string|null}],"renewal_months":number|null,"ocr_text":string}`;
+{"title":string,"assets":[{"name":string,"category":string,"manufacturer":string|null,"model":string|null,"serial_number":string|null,"quantity":number,"unit_price_net":number|null,"unit_price_gross":number|null,"warranty_months":number|null,"electrical":boolean}],"prepayments":[{"tax":string,"due_date":string,"amount":number}],"acc_type":string,"document_number":string|null,"reference_numbers":[string],"doc_type":string,"sender":string|null,"sender_address":string|null,"recipient":string|null,"recipient_address":string|null,"invoice_number":string|null,"amount_gross":number|null,"amount_net":number|null,"vat_amount":number|null,"currency":string|null,"payment_required":boolean,"payment_due_date":string|null,"iban":string|null,"bic":string|null,"payment_reference":string|null,"is_contract":boolean,"is_incoming_invoice":boolean,"folder":string,"explanation":string,"next_steps":[string],"dates":[{"kind":string,"date":string|null,"description":string}],"document_date":string|null,"suggested_action":{"type":string,"question":string},"action_needed":boolean,"suggested_task":string,"response_recipient":string|null,"response_address":string|null,"response_reference":string|null,"response_subject":string|null,"recipient_email":string|null,"requested_documents":[{"name":string,"keywords":[string]}],"contract_end":string|null,"cancellation_date":string|null,"contract_number":string|null,"contract_terms":string|null,"contract_party":string|null,"contract_start":string|null,"notice_period":string|null,"auto_renew":boolean|null,"cost_amount":number|null,"cost_interval":string|null,"coverage":string|null,"discount_date":string|null,"discount_percent":number|null,"discount_terms":string|null,"invoice_checks":[{"label":string,"status":string,"detail":string}],"legal_hints":[{"hint":string,"law":string|null}],"renewal_months":number|null,"ocr_text":string}`;
     const r = await aiJson(prompt, inp.images);
     if (!r || typeof r !== 'object') throw { code: 'invalid_json' };
     const docDate = (r.document_date && parseDate(r.document_date)) || todayISO();
@@ -1355,6 +1360,7 @@ Antworte nur mit einem JSON-Objekt dieser Form:
       action_needed: !!r.action_needed, suggested_task: r.action_needed || r.payment_required ? String(r.suggested_task || '') : '',
       response_recipient: r.response_recipient || null, response_address: r.response_address || null, response_reference: r.response_reference || null,
       response_subject: r.response_subject || null, recipient_email: r.recipient_email || null,
+      requested_documents: reqDocsClean(r.requested_documents),
       contract_end: iso(r.contract_end), cancellation_date: iso(r.cancellation_date), contract_number: r.contract_number || null, contract_terms: r.contract_terms || null,
       contract_party: r.contract_party || null, contract_start: iso(r.contract_start), notice_period: r.notice_period || null, auto_renew: typeof r.auto_renew === 'boolean' ? r.auto_renew : null,
       cost_amount: typeof r.cost_amount === 'number' ? r.cost_amount : null, cost_interval: ['monthly', 'quarterly', 'yearly', 'once'].includes(r.cost_interval) ? r.cost_interval : null, coverage: r.coverage || null,
@@ -2292,6 +2298,7 @@ document.addEventListener('click', async (e) => {
   switch (A) {
     case 'back': return back();
     case 'askDocs': return askDocs();
+    case 'askMail': return askMail();
     case 'textAdd': return textAdd();
     case 'openSearch': S.hubQ = ''; go('more'); setTimeout(() => { const q = $('#hubq'); if (q) q.focus(); }, 30); return;
     case 'closeModal': $('#layer').innerHTML = ''; return;

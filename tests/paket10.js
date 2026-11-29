@@ -94,7 +94,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
       S.filters.q = 'Rechnung'; S.ask = null; go('docs');
     });
     assert(!(await p.$('[data-a=askDocs]')), 'Knopf bei einzelnem Wort');
-    assert(/Suchen oder fragen/.test(await p.getAttribute('#dq', 'placeholder')), 'Platzhalter');
+    assert(/Suchen, fragen/.test(await p.getAttribute('#dq', 'placeholder')), 'Platzhalter');
     await ev(() => { S.filters.q = 'Wo ist der Mietvertrag?'; render(); });
     await p.click('[data-a=askDocs]');
     await p.waitForSelector('#askOut');
