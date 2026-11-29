@@ -1,4 +1,4 @@
-// Neue Funktionen (29.11.2026): Briefe einfach erklärt (Beleg-Seite, neben „Übersetzen“), Überweisungs-QR-Code (GiroCode), Frage-Suche, Teilen an eOffis, Notfall-Mappe.
+// Neue Funktionen (29.11.2026): Briefe einfach erklärt (Beleg-Seite, neben „Übersetzen“), Überweisungs-QR-Code (GiroCode), Frage-Suche, Teilen an eOffis, Notfall-Mappe, Text einfügen.
 const { FakeDB, newPage, loadApp, chromium } = require('./siteharness');
 let failed = 0;
 async function check(name, fn) {
@@ -176,6 +176,29 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     assert(r.title === 'Notfall-Mappe freigeben' && /^Notfall-Mappe_/.test(r.upName) && r.enc > 30 && /^\d{6}$/.test(r.result.code) && /freigabe\.html#abc\./.test(r.result.link), JSON.stringify(r).slice(0, 300));
     assert(r.names.includes('Versicherungen/nfV.pdf') || r.names.some((n) => /\/nfV\.pdf$/.test(n)), JSON.stringify(r.names));
     assert(/Betriebshaftpflicht/.test(r.csv) && r.sent === null, 'CSV oder Steuerberater-Vermerk falsch');
+  });
+  await check('Text einfügen: Frage auf der Scan-Seite, Text wird zur Seite, danach „Mit KI auswerten“', async () => {
+    await ev(async () => { S.scan = null; go('scan'); });
+    await p.waitForSelector('#txtBox');
+    assert(/als E-Mail-Text bekommen/.test(await p.textContent('#txtBox summary')), 'Frage fehlt');
+    await p.click('#txtBox summary');
+    await p.click('[data-a=textAdd]');
+    assert(await ev(() => S.scan.items.length === 0), 'leerer Text wurde übernommen');
+    await p.fill('#txtIn', 'Sehr geehrte Damen und Herren,\n\nbitte zahlen Sie bis 15.12.2026 den Betrag von 120,00 € auf IBAN DE89370400440532013000.\n\nMit freundlichen Grüßen\nFinanzamt Köln');
+    await p.click('[data-a=textAdd]');
+    await p.waitForFunction(() => S.scan.items.length === 1 && !S.busy);
+    const it = await ev(() => S.scan.items[0]);
+    assert(it.kind === 'page' && it.name === 'Eingefügter Text' && /^data:image\/jpeg/.test(it.thumb), JSON.stringify(it).slice(0, 200));
+    assert(await p.$('[data-a=finishAnalyze]'), 'Weiter-Knopf fehlt');
+  });
+  await check('Text einfügen: langer Text → mehrere Seiten, lange Wörter umbrochen, Arabisch von rechts', async () => {
+    const r = await ev(() => {
+      const long = Array.from({ length: 200 }, (_, i) => 'Zeile ' + i + ' mit etwas Text, damit umgebrochen wird. ').join('\n');
+      const a = textToCanvases(long).length, b = textToCanvases('https://' + 'x'.repeat(500)).length, c = textToCanvases('مرحبا بكم في المكتب').length;
+      return [a, b, c];
+    });
+    assert(r[0] >= 4 && r[1] === 1 && r[2] === 1, JSON.stringify(r));
+    await ev(() => { S.scan.items = []; go('home'); });
   });
   await check('Keine Fehler im Browser', async () => assert(!errors.length, errors.join(' | ').slice(0, 300)));
   await browser.close();

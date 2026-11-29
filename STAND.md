@@ -17,6 +17,9 @@ Backend: Supabase-Projekt `lqohxlxemawzrtdqjnci` (`supabase/schema.sql`), KI-Fun
 Server: GitHub → Actions → „Server einrichten“ → *Run workflow* (ersetzt die Handarbeit aus `README.md`; offen bleibt nur Apple).
 
 ## Änderungsverlauf
+### 29.11.2026 – Text einfügen (Schreiben als E-Mail-Text oder aus einem Online-Postfach)
+- Scan-Seite: aufklappbare Frage „Schreiben als E-Mail-Text bekommen? Text hier einfügen“ (Idee Dogan). Der eingefügte Text wird als saubere A4-Seite gesetzt (Kopfzeile „Als Text eingefügt am …“, Umbruch, lange Wörter/Links hart umbrochen, Arabisch/Hebräisch von rechts, höchstens 30.000 Zeichen, mehrere Seiten möglich) und dann wie ein Scan behandelt: „Mit KI auswerten“, Fristen, Einfach erklärt, Übersetzen, Ablage.
+- Tests: `tests/paket10.js` +2 (jetzt 18). Gesamtlauf 425/0.
 ### 29.11.2026 – Notfall-Mappe (neue Funktion 5 von 5)
 - Neues Modul `src/notfall.js` (in `build_site.py` vor `design3.js`). „Mehr“ → Unterlagen → „Notfall-Mappe“: wichtigste Unterlagen für eine Vertretung sammeln (Feld `emergency` am Beleg). Vorschläge aus der Ablage: Verträge und Ordner Firma, Versicherungen, Bank, Mietverträge, Personal, Behörden, Finanzamt (keine archivierten, keine Beispiele).
 - „Mappe freigeben“ nutzt den vorhandenen verschlüsselten Freigabe-Link (Link + 6-stelliger Code, 7/30 Tage) mit eigenen Texten; Inhalt ist ein ZIP nach Ordnern mit `Uebersicht.csv` (Titel, Absender, Vertragsnummer, Vertragsende, Kündbar bis). Der Steuerberater-Vermerk („an Steuerberater übergeben“) wird dabei nicht gesetzt. Aktive Links sind auf derselben Seite sichtbar und widerrufbar.

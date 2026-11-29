@@ -866,6 +866,58 @@ function thumbOf(canvas) {
   c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', 0.5);
 }
+/* Schreiben als E-Mail-Text (oder aus einem Online-Postfach): Text wird als Seite gesetzt und dann wie ein Scan ausgewertet */
+const TXT_MAX = 30000;
+function textToCanvases(text) {
+  const W = 1240, H = 1754, M = 100, FS = 28, LH = 40;
+  const rtl = /[\u0590-\u08ff]/.test(text);
+  const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#111'; g.font = `${FS}px Arial, Helvetica, sans-serif`; g.textBaseline = 'top';
+    if (rtl) { g.direction = 'rtl'; g.textAlign = 'right'; } return { c, g }; };
+  const pages = []; let cur = mk(), y = M;
+  const head = t('scan.txtHead', { date: fmtDate(todayISO()) });
+  const put = (line, grey) => {
+    if (y + LH > H - M) { pages.push(cur.c); cur = mk(); y = M; }
+    if (grey) { cur.g.fillStyle = '#777'; cur.g.font = `${FS - 6}px Arial, Helvetica, sans-serif`; }
+    cur.g.fillText(line, rtl ? W - M : M, y);
+    if (grey) { cur.g.fillStyle = '#111'; cur.g.font = `${FS}px Arial, Helvetica, sans-serif`; }
+    y += LH;
+  };
+  put(head, true); y += LH / 2;
+  const maxW = W - 2 * M;
+  for (const para of String(text).replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n')) {
+    if (!para.trim()) { y += LH / 2; continue; }
+    let line = '';
+    for (let word of para.split(/(\s+)/)) {
+      while (cur.g.measureText(word).width > maxW) { // sehr lange Wörter (Links, IBAN) hart umbrechen
+        let k = word.length; while (k > 1 && cur.g.measureText(word.slice(0, k)).width > maxW) k--;
+        if (line.trim()) { put(line.trimEnd()); line = ''; }
+        put(word.slice(0, k)); word = word.slice(k);
+      }
+      if (cur.g.measureText(line + word).width > maxW && line.trim()) { put(line.trimEnd()); line = word.trimStart(); }
+      else line += word;
+    }
+    if (line.trim()) put(line.trimEnd());
+  }
+  pages.push(cur.c);
+  return pages;
+}
+async function textAdd() {
+  const raw = val('txtIn'); const text = raw.slice(0, TXT_MAX);
+  if (!text.trim()) { const el = $('#txtIn'); if (el) el.focus(); return toast(t('scan.txtEmpty')); }
+  S.busy = t('scan.processing'); render();
+  try {
+    const pages = textToCanvases(text);
+    for (const [i, c] of pages.entries()) {
+      if (S.scan.items.length >= MAX_PAGES) { toast(t('scan.limitPages')); break; }
+      await addPageFromCanvas(c, `${t('scan.txtName')}${pages.length > 1 ? ' · ' + (i + 1) : ''}`);
+    }
+    await persistDraft();
+    S.txtOpen = false;
+    if (raw.length > TXT_MAX) toast(t('scan.txtCut'));
+  } catch (e) { await guard(() => { throw e; }); }
+  S.busy = null; render();
+}
 async function importFiles(files) {
   S.busy = t('scan.processing'); render();
   try {
@@ -949,6 +1001,10 @@ VIEWS.scan = {
         <label class="btn ghost pick">${ico('doc')}${esc(t('web.uiGallery'))}<input id="galIn" class="vh" type="file" multiple accept="image/*"></label>
         <label class="btn ghost pick">${ico('clip')}${esc(t('web.uiFile'))}<input id="fileIn" class="vh" type="file" multiple accept=".jpg,.jpeg,.png,.heic,.heif,.webp,.pdf,.xml,image/*,application/pdf,text/xml,application/xml"></label>
       </div>
+      <details class="card" id="txtBox" ${S.txtOpen ? 'open' : ''}><summary style="cursor:pointer;font-weight:700;font-size:.95rem">${esc(t('scan.txtAsk'))}</summary>
+        <p class="muted small">${esc(t('scan.txtHint'))}</p>
+        <textarea id="txtIn" class="in" rows="6" maxlength="${TXT_MAX}" aria-label="${esc(t('scan.txtAsk'))}"></textarea>
+        <button class="btn sec" data-a="textAdd">${esc(t('scan.txtAdd'))}</button></details>
       ${S.pickerBlocked || IN_CLAUDE_ANDROID ? pickerHelp() : ''}
       <details class="card more-opts"><summary>${esc(t('web.uiMoreOptions'))}</summary>
         <p class="muted small">${esc(t('web.cameraHint'))}</p>
@@ -2237,6 +2293,7 @@ document.addEventListener('click', async (e) => {
   switch (A) {
     case 'back': return back();
     case 'askDocs': return askDocs();
+    case 'textAdd': return textAdd();
     case 'openSearch': S.hubQ = ''; go('more'); setTimeout(() => { const q = $('#hubq'); if (q) q.focus(); }, 30); return;
     case 'closeModal': $('#layer').innerHTML = ''; return;
     case 'modalGo': $('#layer').innerHTML = ''; return go(v);
