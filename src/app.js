@@ -531,6 +531,29 @@ async function boot() {
   S.loaded = true;
   if (!S.profile) S.view = 'setup';
   render();
+  takeShared();
+}
+/* „Teilen an eOffis“ (29.11.2026): Fotos/PDFs aus WhatsApp, Mail oder Galerie. Der Service Worker (sw.js) legt sie kurz
+   im Zwischenspeicher „eoffis-share“ ab und öffnet die App mit ?shared=1; hier werden sie wie „Datei importieren“ übernommen. */
+async function takeShared() {
+  if (!/[?&]shared=1/.test(location.search) || !S.profile || S.loadError || typeof caches === 'undefined') return;
+  try { history.replaceState(null, '', location.pathname + location.hash); } catch {}
+  let files = [];
+  try {
+    const c = await caches.open('eoffis-share');
+    for (const req of await c.keys()) {
+      const res = await c.match(req); if (!res) continue;
+      const blob = await res.blob();
+      const name = decodeURIComponent(res.headers.get('x-name') || '') || 'Geteilt';
+      files.push(new File([blob], name, { type: blob.type || res.headers.get('content-type') || '' }));
+    }
+    await caches.delete('eoffis-share');
+  } catch (e) { console.warn(e); }
+  files = files.filter((f) => f.size > 0).slice(0, 20);
+  if (!files.length) return toast(t('scan.sharedNone'));
+  if (store.space === 'demo') return toast(t('scan.sharedDemo'));
+  go('scan'); toast(tn('scan.sharedN', files.length));
+  await importFiles(files);
 }
 async function reloadAll() {
   S.profile = await store.getProfile();
@@ -2221,7 +2244,7 @@ document.addEventListener('click', async (e) => {
       const name = val('s_name').trim(); if (!name) { $('#s_name').focus(); return toast(t('auth.companyName')); }
       return guard(async () => {
         const p = { company_name: name, industry: S.setupInd || 'sonstiges', language: lang, tax_advisor_email: val('s_mail').trim() || null, bundesland: BUNDESLAENDER.includes(val('s_bl')) ? val('s_bl') : null, address: '', tax_number: '', vat_id: '', iban: '', invoice_prefix: 'RE-', next_invoice_no: 1, dauerfrist: false, created_at: nowIso() };
-        await store.setProfile(p); S.profile = p; go('home');
+        await store.setProfile(p); S.profile = p; go('home'); takeShared();
       });
     }
     case 'enterDemo': return switchSpace('demo');

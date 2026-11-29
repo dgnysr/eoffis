@@ -21,3 +21,23 @@ self.addEventListener('notificationclick', (e) => {
     return self.clients.openWindow(url);
   }));
 });
+/* „Teilen an eOffis“ (Web Share Target, manifest.webmanifest): geteilte Dateien kurz zwischenspeichern und die App öffnen.
+   Nur diese eine POST-Anfrage wird abgefangen, alles andere geht unverändert ins Netz. */
+self.addEventListener('fetch', (e) => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'POST' || u.origin !== self.location.origin || u.searchParams.get('share') !== '1') return;
+  e.respondWith((async () => {
+    try {
+      const form = await e.request.formData();
+      const files = form.getAll('files').filter((f) => f && typeof f === 'object' && f.size > 0).slice(0, 20);
+      await caches.delete('eoffis-share');
+      const c = await caches.open('eoffis-share');
+      let i = 0;
+      for (const f of files) {
+        await c.put(new Request(new URL('__share/' + i++, self.registration.scope).href),
+          new Response(f, { headers: { 'content-type': f.type || 'application/octet-stream', 'x-name': encodeURIComponent(f.name || 'Geteilt') } }));
+      }
+    } catch (err) { /* App meldet „keine Datei“ */ }
+    return Response.redirect(new URL('./?shared=1', self.registration.scope).href, 303);
+  })());
+});

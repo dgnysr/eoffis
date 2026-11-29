@@ -1,4 +1,4 @@
-// Neue Funktionen (29.11.2026): Briefe einfach erklärt (Beleg-Seite, neben „Übersetzen“), Überweisungs-QR-Code (GiroCode), Frage-Suche.
+// Neue Funktionen (29.11.2026): Briefe einfach erklärt (Beleg-Seite, neben „Übersetzen“), Überweisungs-QR-Code (GiroCode), Frage-Suche, Teilen an eOffis.
 const { FakeDB, newPage, loadApp, chromium } = require('./siteharness');
 let failed = 0;
 async function check(name, fn) {
@@ -114,6 +114,28 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     await p.waitForFunction(() => S.ask && S.ask.error);
     assert(await p.$('#dlist'), 'Trefferliste fehlt');
     await ev(() => { S.filters.q = ''; S.ask = null; });
+  });
+  await check('Teilen an eOffis: geteilte Bilder/PDF aus dem Zwischenspeicher werden importiert, Speicher danach leer', async () => {
+    const r = await ev(async () => {
+      const c = await caches.open('eoffis-share');
+      const png = await (await fetch('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')).blob();
+      await c.put('/__share/0', new Response(png, { headers: { 'content-type': 'image/png', 'x-name': encodeURIComponent('WhatsApp Bild Größe.png') } }));
+      await c.put('/__share/1', new Response(new Blob([]), { headers: { 'content-type': 'image/png', 'x-name': 'leer.png' } }));
+      history.replaceState(null, '', location.pathname + '?shared=1');
+      const names = []; const orig = importFiles; importFiles = async (fs) => { fs.forEach((f) => names.push(f.name + '|' + f.type + '|' + f.size)); };
+      try { await takeShared(); } finally { importFiles = orig; }
+      return { names, view: S.view, url: location.search, left: await caches.has('eoffis-share') };
+    });
+    assert(r.names.length === 1 && /^WhatsApp Bild Größe\.png\|image\/png\|\d+$/.test(r.names[0]) && r.view === 'scan' && r.url === '' && !r.left, JSON.stringify(r));
+  });
+  await check('Teilen an eOffis: ohne Dateien → Hinweis, ohne ?shared=1 → nichts', async () => {
+    const r = await ev(async () => {
+      let called = 0; const orig = importFiles; importFiles = async () => { called++; };
+      try { await takeShared(); history.replaceState(null, '', location.pathname + '?shared=1'); await takeShared(); } finally { importFiles = orig; }
+      return { called, toast: document.body.textContent.includes('keine Datei') };
+    });
+    assert(r.called === 0 && r.toast, JSON.stringify(r));
+    await ev(() => go('home'));
   });
   await check('Keine Fehler im Browser', async () => assert(!errors.length, errors.join(' | ').slice(0, 300)));
   await browser.close();

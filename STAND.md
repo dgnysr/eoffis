@@ -17,6 +17,11 @@ Backend: Supabase-Projekt `lqohxlxemawzrtdqjnci` (`supabase/schema.sql`), KI-Fun
 Server: GitHub → Actions → „Server einrichten“ → *Run workflow* (ersetzt die Handarbeit aus `README.md`; offen bleibt nur Apple).
 
 ## Änderungsverlauf
+### 29.11.2026 – „Teilen an eOffis“ (neue Funktion 4 von 5)
+- `manifest.webmanifest`: `share_target` (POST, Dateien: Bilder, PDF, XML). Ist eOffis auf dem Handy installiert (Android: „Zum Startbildschirm hinzufügen“), erscheint eOffis im Teilen-Menü von WhatsApp, Mail, Galerie usw. iPhone unterstützt das bei Web-Apps nicht.
+- `sw.js`: fängt nur diese eine POST-Anfrage ab, legt bis zu 20 Dateien kurz im Zwischenspeicher `eoffis-share` ab (leere verworfen, Name mit Umlauten erhalten) und öffnet die App mit `?shared=1`. Alle anderen Anfragen unverändert.
+- `takeShared()` in `src/app.js`: übernimmt die Dateien wie „Datei importieren“ (Scan-Seite, KI-Auswertung wie gewohnt), leert den Zwischenspeicher, entfernt `?shared=1` aus der Adresse. Bei neuer Einrichtung erst nach dem Speichern der Betriebsdaten; im Test ohne Konto nur Hinweis.
+- Tests: neu `tests/share_sw.js` (7, Service Worker in Node nachgebildet), `tests/paket10.js` +2 (jetzt 14).
 ### 29.11.2026 – Frage-Suche (neue Funktion 3 von 5)
 - Ablage, Suchfeld („Suchen oder fragen, z. B. „Wo ist der Mietvertrag?““): Bei einer Frage (Fragezeichen oder ab 3 Wörtern) erscheint der Knopf „eOffis fragen“. Die KI antwortet in 1–3 Sätzen nur aus den eigenen Unterlagen (Titel, Absender, Art, Ordner, Datum, Betrag, Fälligkeit, Vertragsende, Kündbar-bis, Kurzbeschreibung, Textanfang) und zeigt bis zu 5 passende Belege zum Antippen. Nichts erfinden, ehrlich „nicht gefunden“. Hinweis: KI-Antwort, im Beleg prüfen.
 - Grenzen: Verzeichnis höchstens 80.000 Zeichen (neueste zuerst), Beispielbelege ausgenommen, unbekannte/doppelte Beleg-IDs der KI werden verworfen. Normale Wortsuche bleibt unverändert. Sprache per Diktier-Taste der Handy-Tastatur.
