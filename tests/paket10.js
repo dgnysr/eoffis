@@ -1,4 +1,4 @@
-// Neue Funktionen (29.11.2026): Briefe einfach erklärt (Beleg-Seite, neben „Übersetzen“).
+// Neue Funktionen (29.11.2026): Briefe einfach erklärt (Beleg-Seite, neben „Übersetzen“), Überweisungs-QR-Code (GiroCode).
 const { FakeDB, newPage, loadApp, chromium } = require('./siteharness');
 let failed = 0;
 async function check(name, fn) {
@@ -53,6 +53,38 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     await ev(() => { const f = S.sample; S.sample = async () => { throw { code: 'busy', message: '' }; }; S.sample.json = f.json; S.docUi = null; render(); });
     await p.click('[data-a=translate][data-v=easy]');
     await p.waitForFunction(() => S.docUi && !S.docUi.translating && S.docUi.aiNote);
+  });
+  await check('Überweisungs-QR: richtiger GiroCode-Inhalt (EPC 002, UTF-8, Betrag, Verwendungszweck)', async () => {
+    const r = await ev(() => girocode({ sender: 'Stadtwerke Köln\nGmbH', iban: 'de89 3704 0044 0532 0130 00', bic: 'COBADEFFXXX', amount_gross: 119.5, currency: 'EUR', invoice_number: 'RE-2026-77' }));
+    assert(r === 'BCD\n002\n1\nSCT\nCOBADEFFXXX\nStadtwerke Köln GmbH\nDE89370400440532013000\nEUR119.50\n\n\nRE-2026-77', JSON.stringify(r));
+  });
+  await check('Überweisungs-QR: kein Code bei falscher IBAN, fremder Währung, ohne Empfänger, außerhalb SEPA; ohne Betrag nur leer', async () => {
+    const r = await ev(() => [
+      girocode({ sender: 'A', iban: 'DE89370400440532013001', amount_gross: 5 }),
+      girocode({ sender: 'A', iban: 'DE89370400440532013000', amount_gross: 5, currency: 'USD' }),
+      girocode({ sender: '', iban: 'DE89370400440532013000', amount_gross: 5 }),
+      girocode({ sender: 'A', iban: 'BR1500000000000010932840814P2', amount_gross: 5 }),
+      girocode({ sender: 'A', iban: 'DE89370400440532013000', amount_gross: 0 }),
+      girocode({ sender: 'A', iban: 'DE89370400440532013000', amount_gross: -20, bic: 'kaputt' }),
+      girocode({ sender: 'X'.repeat(200), iban: 'CH9300762011623852957', amount_gross: 1e12, payment_reference: 'Y'.repeat(300) })]);
+    assert(r[0] === null && r[1] === null && r[2] === null && r[3] === null, JSON.stringify(r.slice(0, 4)));
+    assert(r[4].split('\n')[7] === '' && r[5].split('\n')[7] === '' && r[5].split('\n')[4] === '', JSON.stringify(r.slice(4, 6)));
+    const l = r[6].split('\n'); assert(l[5].length === 70 && l[7] === '' && l[10].length === 140 && new TextEncoder().encode(r[6]).length <= 331, JSON.stringify(l.map((x) => x.length)));
+  });
+  await check('Beleg: Knopf „Mit Banking-App bezahlen“ zeigt QR-Code; bezahlt → kein Knopf', async () => {
+    await ev(() => { S.sample = S.sample || (() => {}); S.docs.unshift({ id: 'qr1', title: 'Stromrechnung', sender: 'Stadtwerke Köln', iban: 'DE89370400440532013000', amount_gross: 89.9, currency: 'EUR', payment_required: true, invoice_number: 'SW-1', status: 'saved', folder: 'buchhaltung', analyzed_at: nowIso(), created_at: nowIso() }); S.docUi = null; go('doc', { id: 'qr1' }); });
+    if (!(await p.$('[data-a=showQr]'))) { await ev(() => { const b = [...document.querySelectorAll('[data-a=docStep]')]; b[b.length - 1].click(); }); }
+    const steps = await ev(() => [...document.querySelectorAll('[data-a=docStep]')].map((b) => b.dataset.v));
+    for (const v of steps) { if (await p.$('[data-a=showQr]')) break; await ev((v) => { S.docUi.step = Number(v); render(); }, v); }
+    await p.click('[data-a=showQr]');
+    await p.waitForSelector('#giro svg path');
+    const n = await ev(() => document.querySelector('#giro svg path').getAttribute('d').length);
+    assert(n > 500 && /Banking-App/.test(await p.textContent('#giro')), 'QR leer: ' + n);
+    assert(await ev(() => qrcode.stringToBytes === qrcode.stringToBytesFuncs['UTF-8']), 'QR nicht in UTF-8 (Umlaute wären kaputt)');
+    const big = await ev(() => girocode({ sender: 'Ö'.repeat(70), iban: 'DE89370400440532013000', amount_gross: 1, payment_reference: 'ü'.repeat(140) }));
+    assert(new TextEncoder().encode(big).length <= 331 && big.startsWith('BCD'), 'über 331 Byte');
+    await ev(() => { getDoc('qr1').paid = true; render(); });
+    assert(!(await p.$('[data-a=showQr]')) && !(await p.$('#giro')), 'bezahlt: QR noch sichtbar');
   });
   await check('Keine Fehler im Browser', async () => assert(!errors.length, errors.join(' | ').slice(0, 300)));
   await browser.close();

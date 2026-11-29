@@ -38,7 +38,7 @@ with open(os.path.join(ROOT, 'eoffis-app.js'), 'w') as f:
     f.write('/* eOffis – erzeugt von src/build_site.py, nicht von Hand ändern */\n' + app)
 
 i18n = open('i18n.json').read().replace('</', '<\\/')
-libs = '\n'.join(tag('vendor/' + n) for n in ['pdf.min.js', 'jspdf.umd.min.js', 'jszip.min.js', 'pdf-lib.min.js'])
+libs = '\n'.join(tag('vendor/' + n) for n in ['pdf.min.js', 'jspdf.umd.min.js', 'jszip.min.js', 'pdf-lib.min.js', 'qrcode.min.js'])
 body = re.sub(r'(<script src="https://cdnjs\.cloudflare\.com/[^"]+"></script>\n?)+', libs + '\n', shell)
 assert 'cdnjs.cloudflare.com' not in body, 'Bibliothek noch von fremdem Server'
 body = body.replace('__I18N__', i18n).replace('<script>\n__APP__\n</script>', tag('eoffis-app.js'))

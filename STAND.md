@@ -17,6 +17,11 @@ Backend: Supabase-Projekt `lqohxlxemawzrtdqjnci` (`supabase/schema.sql`), KI-Fun
 Server: GitHub → Actions → „Server einrichten“ → *Run workflow* (ersetzt die Handarbeit aus `README.md`; offen bleibt nur Apple).
 
 ## Änderungsverlauf
+### 29.11.2026 – Überweisungs-QR-Code (neue Funktion 2 von 5)
+- Beleg-Seite, Zahlungsdaten: Knopf „Mit Banking-App bezahlen (QR-Code)“ zeigt einen GiroCode (EPC-QR, Version 002, UTF-8), den deutsche Banking-Apps einlesen: Empfänger, IBAN, BIC (falls gültig), Betrag, Verwendungszweck (Zahlungsreferenz oder Rechnungsnummer). eOffis überweist weiterhin nichts selbst.
+- Kein Code bei ungültiger IBAN (Prüfziffer), IBAN außerhalb SEPA, fremder Währung, fehlendem Empfänger oder wenn die Rechnung als bezahlt markiert ist. Betrag ≤ 0 oder zu groß → ohne Betrag. Zeilenumbrüche entfernt, Längen nach EPC gekürzt (Name 70, Zweck 140, gesamt ≤ 331 Byte). Mit echtem QR-Leser (jsQR) geprüft, auch mit Umlauten.
+- Neue Bibliothek `qrcode-generator@1.4.4` in `vendor/` (VERSIONS + SHA384SUMS, wie die anderen aus npm).
+- Tests: `tests/paket10.js` +3 (jetzt 9). Gesamtlauf 409/0.
 ### 29.11.2026 – Briefe einfach erklärt (neue Funktion 1 von 5 aus dem Brainstorming)
 - Beleg-Seite, Karte „Übersetzen“: neuer erster Knopf „Einfach erklärt“ (6 Sprachen). Die KI erklärt den Brief in einfacher Sprache in der Sprache der Oberfläche, gegliedert in „Wer schreibt?“, „Was will der Absender?“, „Bis wann?“, „Was müssen Sie tun?“; Deutsch immer mit „Sie“, nichts erfinden.
 - Darunter fester Hinweis: KI-Erklärung, kann Fehler enthalten, keine Rechtsberatung, maßgeblich ist der Originalbrief. Arabisch von rechts nach links. Keine neue Seite, kein Server-Umbau.

@@ -175,6 +175,7 @@ async function newPage(browser, store, cfg) {
       if (n === 'jspdf.umd.min.js') return js(JSPDF_STUB);
       if (n === 'jszip.min.js') return js(fs.readFileSync(path.join(__dirname, '..', 'vendor', 'jszip.min.js')));
       if (n === 'pdf-lib.min.js') return js(fs.readFileSync(path.join(__dirname, '..', 'vendor', 'pdf-lib.min.js')));
+      if (n === 'qrcode.min.js') return js(fs.readFileSync(path.join(__dirname, '..', 'vendor', 'qrcode.min.js')));
       return js('');
     }
     if (f.endsWith('.html') && !cfg.realLibs) {

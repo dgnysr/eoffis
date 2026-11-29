@@ -1117,6 +1117,7 @@ function docStep2(d) {
       <dt>${esc(t('doc.reference'))}</dt><dd>${esc(d.payment_reference || d.invoice_number || '–')}</dd>
       <dt>${esc(t('doc.dueDate'))}</dt><dd class="num">${esc(fmtDate(d.due_date))}</dd></dl>
       ${d.iban ? `<button class="btn sm ghost" data-a="copyPay">${esc(t('web.copyText'))}</button>` : ''}
+      ${!d.paid && girocode(d) ? (S.docUi && S.docUi.qr ? `<div class="girocode" id="giro"><div class="qrbox" role="img" aria-label="${esc(t('doc.qrTitle'))}">${qrSvg(girocode(d))}</div><p class="muted small">${esc(t('doc.qrHint'))}</p></div>` : `<button class="btn sm sec" data-a="showQr">${esc(t('doc.qrTitle'))}</button>`) : ''}
       <label class="check"><input type="checkbox" data-a="docFlag" data-k="paid" ${d.paid ? 'checked' : ''}>${esc(t('doc.paid'))}</label></div>` : ''}`;
 }
 function docStep3(d) {
@@ -1796,6 +1797,32 @@ function ibanValid(iban) {
   for (const c of r) for (const d of /[A-Z]/.test(c) ? String(c.charCodeAt(0) - 55) : c) n = (n * 10 + Number(d)) % 97;
   return n === 1;
 }
+/** Überweisungs-QR-Code (EPC/GiroCode) – nur Daten, eOffis überweist nichts. null, wenn Angaben fehlen oder nicht SEPA/Euro. */
+const SEPA_CC = new Set('AD AT BE BG CH CY CZ DE DK EE ES FI FR GB GI GR HR HU IE IS IT LI LT LU LV MC MT NL NO PL PT RO SE SI SK SM VA'.split(' '));
+function girocode(d) {
+  const iban = String(d.iban || '').replace(/\s+/g, '').toUpperCase();
+  if (!ibanValid(iban) || !SEPA_CC.has(iban.slice(0, 2))) return null;
+  if (d.currency && String(d.currency).toUpperCase() !== 'EUR') return null;
+  const clean = (x, n) => String(x || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+  const name = clean(d.sender, 70); if (!name) return null;
+  const bic = String(d.bic || '').replace(/\s+/g, '').toUpperCase();
+  const amt = Number(d.amount_gross);
+  const amount = Number.isFinite(amt) && amt >= 0.01 && amt <= 999999999.99 ? 'EUR' + amt.toFixed(2) : '';
+  let ref = clean(d.payment_reference || d.invoice_number, 140);
+  const build = () => ['BCD', '002', '1', 'SCT', /^[A-Z0-9]{8}([A-Z0-9]{3})?$/.test(bic) ? bic : '', name, iban, amount, '', '', ref].join('\n');
+  while (ref && new TextEncoder().encode(build()).length > 331) ref = ref.slice(0, -1).trim(); // EPC: höchstens 331 Byte
+  return build();
+}
+function qrSvg(text) {
+  if (typeof qrcode !== 'function') return '';
+  try {
+    qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8']; // Umlaute (ä, ö, ü, ß) richtig kodieren
+    const q = qrcode(0, 'M'); q.addData(text, 'Byte'); q.make();
+    const n = q.getModuleCount(); let p = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) p += `M${c + 4} ${r + 4}h1v1h-1z`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + 8} ${n + 8}" width="220" height="220" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${p}" fill="#000"/></svg>`;
+  } catch (e) { console.warn(e); return ''; }
+}
 const vatIdValid = (v) => /^DE\d{9}$/.test(String(v || '').replace(/\s+/g, ''));
 function splitAddress(addr) {
   const lines = addrLines(addr); const zl = lines.find((l) => /^\d{5}\s+\S/.test(l)) || '';
@@ -2183,6 +2210,7 @@ document.addEventListener('click', async (e) => {
     case 'docStatus': return guard(async () => { await persistDoc(d, Object.assign({ status: v }, v === 'reviewed' ? { reviewed_at: nowIso() } : v === 'done' ? { done_at: nowIso(), reviewed_at: d.reviewed_at || nowIso() } : { done_at: null }), t('docs.status_' + v)); if (v === 'done') { toast(t('web.filed')); back(); } else render(); });
     case 'docArchive': if (!(await ask(t('doc.archiveConfirm'), t('doc.archive'), true))) return; return guard(async () => { const y = Math.max(Number((d.document_date || d.created_at || todayISO()).slice(0, 4)), new Date().getFullYear()); await persistDoc(d, { archived: true, archived_at: nowIso(), retain_until: `${y + 11}-01-01` }, t('doc.archive')); render(); });
     case 'docDownload': return docDownload();
+    case 'showQr': S.docUi = Object.assign({}, S.docUi, { qr: true }); return render();
     case 'copyPay': return copy([`${t('doc.recipient')}: ${d.sender || ''}`, `IBAN: ${fmtIban(d.iban)}`, d.bic ? `BIC: ${d.bic}` : '', d.amount_gross != null ? `${t('doc.gross')}: ${money(d.amount_gross, d.currency)}` : '', d.payment_reference ? `${t('doc.reference')}: ${d.payment_reference}` : ''].filter(Boolean).join('\n'));
     case 'showPage': { const p = await store.one('pages', a.dataset.pid); if (p) showModal(`<div class="viewer"><img src="${p.dataUrl}" alt=""></div>`); return; }
     case 'showXml': { const p = await store.one('pages', a.dataset.pid); if (p) showModal(`<pre class="mono small" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:60vh;overflow:auto">${esc(p.xml || '')}</pre>`); return; }

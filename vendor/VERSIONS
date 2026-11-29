@@ -5,3 +5,4 @@ jspdf@2.5.1 dist/jspdf.umd.min.js jspdf.umd.min.js
 jszip@3.10.1 dist/jszip.min.js jszip.min.js
 pdf-lib@1.17.1 dist/pdf-lib.min.js pdf-lib.min.js
 @supabase/supabase-js@2.57.4 dist/umd/supabase.min.js supabase.min.js
+qrcode-generator@1.4.4 qrcode.js qrcode.min.js
