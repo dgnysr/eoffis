@@ -12,14 +12,21 @@ function reqDocsClean(list) {
   })).filter((x) => x.name);
 }
 /** passende Unterlagen in der Ablage, beste zuerst (ohne das Schreiben selbst und ohne Beispiele) */
+// Schnell auch bei Tausenden Belegen: je Beleg kurzer Suchtext (Titel, Art, Absender, Beschreibung, Textanfang) und je Wort nur einmal prüfen
+const REQ_TXT = new WeakMap();
+function reqHit(x, w) {
+  let c = REQ_TXT.get(x);
+  if (!c) { c = { head: (String(x.title || '') + ' ' + String(x.doc_type || '')).toLowerCase(), all: [x.title, x.doc_type, x.sender, x.contract_number, x.explanation, String(x.ocr_text || '').slice(0, 2000)].filter(Boolean).join(' ').toLowerCase(), w: new Map() }; REQ_TXT.set(x, c); }
+  let v = c.w.get(w); if (v === undefined) { v = c.head.includes(w) ? 3 : c.all.includes(w) ? 1 : 0; c.w.set(w, v); }
+  return v;
+}
 function reqCandidates(d, req) {
   const words = [...new Set(req.keywords.concat(req.name.toLowerCase().split(/[^\p{L}\p{N}]+/u)).filter((w) => w && w.length >= 4))];
   if (!words.length) return [];
   const out = [];
   for (const x of S.docs) {
     if (x.id === d.id || x.example) continue;
-    const title = String(x.title || '').toLowerCase() + ' ' + String(x.doc_type || '').toLowerCase(), all = docText(x);
-    let sc = 0; for (const w of words) { if (title.includes(w)) sc += 3; else if (all.includes(w)) sc += 1; }
+    let sc = 0; for (const w of words) sc += reqHit(x, w);
     if (sc >= 2) out.push({ x, sc });
   }
   return out.sort((a, b) => b.sc - a.sc || String(b.x.created_at || '').localeCompare(String(a.x.created_at || ''))).slice(0, 8).map((o) => o.x);
@@ -67,7 +74,8 @@ function mailModal() {
     <button class="btn ghost" data-a="mailClose">${esc(t('common.close'))}</button></div></div>`;
 }
 async function mailGo() {
-  mailRead(); const M = S.mail; if (!M) return;
+  const M = S.mail; if (!M || M.busy) return; // Doppelklick: nur einmal teilen
+  mailRead();
   if (M.to && !MAIL_RE.test(M.to)) { M.err = t('mail.badTo'); return mailModal(); }
   M.err = null; M.busy = true; mailModal();
   try {
@@ -155,3 +163,23 @@ document.addEventListener('click', async (e) => {
     case 'askMic': return S.askMic ? null : askListen();
   }
 });
+/* ---------- Direkt-Links für Tests und Anleitungen (30.11.2026): ?go=text|scan|ask|docs|notfall|last ---------- */
+{
+  const orig = render; let done = false;
+  render = function () {
+    if (!done && S.loaded && S.profile && !S.loadError) {
+      done = true;
+      const m = location.search.match(/[?&]go=([a-z]+)/);
+      if (m) {
+        try { history.replaceState(null, '', location.pathname + location.hash); } catch { /* egal */ }
+        const v = m[1];
+        if (v === 'text') { S.txtOpen = true; S.scan = S.scan || null; return go('scan'); }
+        if (v === 'scan') return go('scan');
+        if (v === 'notfall') return go('notfall');
+        if (v === 'ask' || v === 'docs') { S.filters.q = ''; S.ask = null; go('docs'); setTimeout(() => { const q = $('#dq'); if (q) q.focus(); }, 60); return; }
+        if (v === 'last') { const d = S.docs.filter((x) => !x.example).sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))[0]; if (d) { S.docUi = null; return go('doc', { id: d.id }); } }
+      }
+    }
+    return orig.apply(this, arguments);
+  };
+}

@@ -740,6 +740,7 @@ function askIndex() {
 }
 async function askDocs() {
   const q = (S.filters.q || '').trim(); if (!q || !S.sample) return;
+  if (S.ask && S.ask.busy && S.ask.q === q) return; // Doppelklick: eine Anfrage
   S.ask = { q, busy: true }; render();
   try {
     const idx = askIndex();
@@ -758,9 +759,10 @@ Unterlagen (${idx.length}):
 ${idx.join('\n')}`;
     const r = await aiJson(prompt);
     const ids = Array.isArray(r && r.doc_ids) ? [...new Set(r.doc_ids.map(String))].filter((id) => getDoc(id)).slice(0, 5) : [];
-    S.ask = { q, answer: String((r && r.answer) || '').trim() || t('docs.askNone'), ids };
+    if (!S.ask || S.ask.q !== q) return; // inzwischen andere Frage gestellt → alte Antwort verwerfen
+    S.ask = { q, answer: String((r && r.answer) || '').trim().slice(0, 2000) || t('docs.askNone'), ids };
     if (r && r.action === 'send' && ids.length) { S.ask.send = true; S.ask.to = askResolveTo(r, q); }
-  } catch (e) { console.warn(e); S.ask = { q, error: aiError(e) }; }
+  } catch (e) { console.warn(e); if (S.ask && S.ask.q === q) S.ask = { q, error: aiError(e) }; }
   if (S.view === 'docs') render();
 }
 function docSearchAfter() {
@@ -871,7 +873,7 @@ function thumbOf(canvas) {
 }
 /* Schreiben als E-Mail-Text (oder aus einem Online-Postfach): Text wird als Seite gesetzt und dann wie ein Scan ausgewertet */
 const TXT_MAX = 30000;
-function textToCanvases(text) {
+function textToCanvases(text, maxPages = MAX_PAGES) {
   const W = 1240, H = 1754, M = 100, FS = 28, LH = 40;
   const rtl = /[\u0590-\u08ff]/.test(text);
   const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
@@ -879,8 +881,10 @@ function textToCanvases(text) {
     if (rtl) { g.direction = 'rtl'; g.textAlign = 'right'; } return { c, g }; };
   const pages = []; let cur = mk(), y = M;
   const head = t('scan.txtHead', { date: fmtDate(todayISO()) });
+  let full = false;
   const put = (line, grey) => {
-    if (y + LH > H - M) { pages.push(cur.c); cur = mk(); y = M; }
+    if (full) return;
+    if (y + LH > H - M) { if (pages.length + 1 >= maxPages) { full = true; pages.cut = true; return; } pages.push(cur.c); cur = mk(); y = M; }
     if (grey) { cur.g.fillStyle = '#777'; cur.g.font = `${FS - 6}px Arial, Helvetica, sans-serif`; }
     cur.g.fillText(line, rtl ? W - M : M, y);
     if (grey) { cur.g.fillStyle = '#111'; cur.g.font = `${FS}px Arial, Helvetica, sans-serif`; }
@@ -889,6 +893,7 @@ function textToCanvases(text) {
   put(head, true); y += LH / 2;
   const maxW = W - 2 * M;
   for (const para of String(text).replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n')) {
+    if (full) break;
     if (!para.trim()) { y += LH / 2; continue; }
     let line = '';
     for (let word of para.split(/(\s+)/)) {
@@ -906,18 +911,18 @@ function textToCanvases(text) {
   return pages;
 }
 async function textAdd() {
+  if (S.busy) return; // Doppelklick
   const raw = val('txtIn'); const text = raw.slice(0, TXT_MAX);
   if (!text.trim()) { const el = $('#txtIn'); if (el) el.focus(); return toast(t('scan.txtEmpty')); }
   S.busy = t('scan.processing'); render();
   try {
-    const pages = textToCanvases(text);
-    for (const [i, c] of pages.entries()) {
-      if (S.scan.items.length >= MAX_PAGES) { toast(t('scan.limitPages')); break; }
-      await addPageFromCanvas(c, `${t('scan.txtName')}${pages.length > 1 ? ' · ' + (i + 1) : ''}`);
-    }
+    const room = MAX_PAGES - S.scan.items.length;
+    if (room <= 0) { toast(t('scan.limitPages')); S.busy = null; return render(); }
+    const pages = textToCanvases(text, room);
+    for (const [i, c] of pages.entries()) await addPageFromCanvas(c, `${t('scan.txtName')}${pages.length > 1 ? ' · ' + (i + 1) : ''}`);
     await persistDraft();
     S.txtOpen = false;
-    if (raw.length > TXT_MAX) toast(t('scan.txtCut'));
+    if (raw.length > TXT_MAX || pages.cut) toast(t('scan.txtCut'));
   } catch (e) { await guard(() => { throw e; }); }
   S.busy = null; render();
 }

@@ -3,6 +3,7 @@
 // Die wichtigsten Unterlagen für eine Vertretung (Krankheit, Unfall): im Beleg markiert (Feld „emergency“),
 // mit einem Knopf als verschlüsselter Link (wie beim Steuerberater: Link + Code, befristet) an eine Vertrauensperson.
 const NF_FOLDERS = new Set(['firma', 'versicherungen', 'bank', 'mietvertraege', 'personal', 'behoerden', 'finanzamt']);
+const NF_BUSY = new Set(), NF_MAX = 100;
 const nfDocs = () => S.docs.filter((d) => d.emergency && !d.example);
 const nfSuggest = () => S.docs.filter((d) => !d.emergency && !d.example && !d.archived && (d.is_contract || d.contract_end || NF_FOLDERS.has(d.folder))).slice(0, 30);
 async function nfZip(docs) {
@@ -47,7 +48,10 @@ document.addEventListener('click', async (e) => {
   if (!a || a.disabled || !/^nf/.test(a.dataset.a)) return;
   const v = a.dataset.v;
   switch (a.dataset.a) {
-    case 'nfToggle': { const d = getDoc(v); if (!d) return; return guard(async () => { await persistDoc(d, { emergency: !d.emergency }); render(); }); }
-    case 'nfShare': S.sh = { ids: nfDocs().map((d) => d.id), days: 30, mode: 'nf' }; return shModal();
+    case 'nfToggle': {
+      const d = getDoc(v); if (!d || NF_BUSY.has(v)) return; NF_BUSY.add(v); // Doppelklick: nicht zweimal umschalten
+      return guard(async () => { try { await persistDoc(d, { emergency: !d.emergency }); } finally { NF_BUSY.delete(v); } render(); });
+    }
+    case 'nfShare': { const all = nfDocs(); if (all.length > NF_MAX) toast(t('nf.tooMany', { max: NF_MAX })); S.sh = { ids: all.slice(0, NF_MAX).map((d) => d.id), days: 30, mode: 'nf' }; return shModal(); }
   }
 });

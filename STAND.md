@@ -17,6 +17,11 @@ Backend: Supabase-Projekt `lqohxlxemawzrtdqjnci` (`supabase/schema.sql`), KI-Fun
 Server: GitHub → Actions → „Server einrichten“ → *Run workflow* (ersetzt die Handarbeit aus `README.md`; offen bleibt nur Apple).
 
 ## Änderungsverlauf
+### 30.11.2026 – Extremtest der 8 neuen Funktionen (L1–L8) + Direkt-Links
+- Wunsch Dogan: alle 8 Funktionen mit kaum vorstellbaren Werten und vielen Kunden gleichzeitig prüfen.
+- **Behoben:** Doppelklick legte doppelt an bzw. öffnete doppelt (Frage-Suche, Mail vorbereiten, Freigabe-Link, Text einfügen, Notfall-Ordner); veraltete KI-Antwort überschrieb neue Frage; sehr langer eingefügter Text erzeugte 400+ Seiten (jetzt max. Seitenzahl + Hinweis „gekürzt“); Notfall-Mappe max. 100 Belege mit Hinweis; Suche nach verlangten Unterlagen bei 5000 Belegen zu langsam (jetzt Zwischenspeicher, <100 ms).
+- **Direkt-Links für Tests:** `?go=text` (Text einfügen), `?go=ask` (Frage-Suche), `?go=notfall`, `?go=docs`, `?go=scan`, `?go=last` (neuester Beleg).
+- Tests: neu `tests/paket12.js` (12: 8 Kunden parallel auf einer Datenbank, Doppelklicks, zwei Geräte mit Konflikt, 5000 Belege, Grenzwerte QR/Text/Notfall, KI-Unsinn, Direkt-Links) und `tests/parallel_db.sh` (7, echtes PostgreSQL: 60 parallele KI-Kontingent-Abrufe → genau 10, 30 Kunden × 20 parallele Schreibvorgänge ohne fremde Daten). Gesamtlauf 481/0.
 ### 30.11.2026 – KI über Amazon Bedrock EU mit Claude Sonnet 4.6
 - Entscheidung Dogan: KI läuft ab jetzt über Amazon Bedrock in der EU (Region Stockholm eu-north-1, EU-Inferenzprofil `eu.anthropic.claude-sonnet-4-6`, Daten bleiben in der EU). Sonnet 5.5 ist für das AWS-Konto noch gesperrt (AccessDeniedException), Freischaltung bei AWS angefragt.
 - Modell einstellbar: GitHub-Repo-Variable `BEDROCK_MODEL_ID` (Settings → Secrets and variables → Actions → Variables). Wechsel auf 5.5 später: Variable auf `eu.anthropic.claude-sonnet-5-5` setzen, „Server einrichten“ starten. Bedrock schaltet sich weiterhin nur nach bestandenem Testaufruf scharf, sonst bleibt der bisherige Anbieter. Testlauf meldet jetzt das Modell.

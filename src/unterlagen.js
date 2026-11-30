@@ -478,7 +478,8 @@ document.addEventListener('click', async (e) => {
     case 'shOpen': S.sh = { ids: [...(S.accSel || [])], days: 30 }; return shModal();
     case 'shDays': S.sh.days = +v; return shModal();
     case 'shMake': {
-      const M = S.sh; M.busy = true; M.err = null; shModal();
+      const M = S.sh; if (!M || M.busy || M.result) return; // Doppelklick: nur ein Link
+      M.busy = true; M.err = null; shModal();
       try { M.result = await shareCreate(M.ids, M.days, M.mode); if (M.mode !== 'nf') S.accSel = new Set(); render(); }
       catch (err) { console.warn(err); M.err = err && err.code === 'not_configured' ? t('unt.shMissing') : t('web.saveFailed', { msg: errText(err) }); }
       M.busy = false; return shModal();

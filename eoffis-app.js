@@ -741,6 +741,7 @@ function askIndex() {
 }
 async function askDocs() {
   const q = (S.filters.q || '').trim(); if (!q || !S.sample) return;
+  if (S.ask && S.ask.busy && S.ask.q === q) return; // Doppelklick: eine Anfrage
   S.ask = { q, busy: true }; render();
   try {
     const idx = askIndex();
@@ -759,9 +760,10 @@ Unterlagen (${idx.length}):
 ${idx.join('\n')}`;
     const r = await aiJson(prompt);
     const ids = Array.isArray(r && r.doc_ids) ? [...new Set(r.doc_ids.map(String))].filter((id) => getDoc(id)).slice(0, 5) : [];
-    S.ask = { q, answer: String((r && r.answer) || '').trim() || t('docs.askNone'), ids };
+    if (!S.ask || S.ask.q !== q) return; // inzwischen andere Frage gestellt → alte Antwort verwerfen
+    S.ask = { q, answer: String((r && r.answer) || '').trim().slice(0, 2000) || t('docs.askNone'), ids };
     if (r && r.action === 'send' && ids.length) { S.ask.send = true; S.ask.to = askResolveTo(r, q); }
-  } catch (e) { console.warn(e); S.ask = { q, error: aiError(e) }; }
+  } catch (e) { console.warn(e); if (S.ask && S.ask.q === q) S.ask = { q, error: aiError(e) }; }
   if (S.view === 'docs') render();
 }
 function docSearchAfter() {
@@ -872,7 +874,7 @@ function thumbOf(canvas) {
 }
 /* Schreiben als E-Mail-Text (oder aus einem Online-Postfach): Text wird als Seite gesetzt und dann wie ein Scan ausgewertet */
 const TXT_MAX = 30000;
-function textToCanvases(text) {
+function textToCanvases(text, maxPages = MAX_PAGES) {
   const W = 1240, H = 1754, M = 100, FS = 28, LH = 40;
   const rtl = /[\u0590-\u08ff]/.test(text);
   const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
@@ -880,8 +882,10 @@ function textToCanvases(text) {
     if (rtl) { g.direction = 'rtl'; g.textAlign = 'right'; } return { c, g }; };
   const pages = []; let cur = mk(), y = M;
   const head = t('scan.txtHead', { date: fmtDate(todayISO()) });
+  let full = false;
   const put = (line, grey) => {
-    if (y + LH > H - M) { pages.push(cur.c); cur = mk(); y = M; }
+    if (full) return;
+    if (y + LH > H - M) { if (pages.length + 1 >= maxPages) { full = true; pages.cut = true; return; } pages.push(cur.c); cur = mk(); y = M; }
     if (grey) { cur.g.fillStyle = '#777'; cur.g.font = `${FS - 6}px Arial, Helvetica, sans-serif`; }
     cur.g.fillText(line, rtl ? W - M : M, y);
     if (grey) { cur.g.fillStyle = '#111'; cur.g.font = `${FS}px Arial, Helvetica, sans-serif`; }
@@ -890,6 +894,7 @@ function textToCanvases(text) {
   put(head, true); y += LH / 2;
   const maxW = W - 2 * M;
   for (const para of String(text).replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n')) {
+    if (full) break;
     if (!para.trim()) { y += LH / 2; continue; }
     let line = '';
     for (let word of para.split(/(\s+)/)) {
@@ -907,18 +912,18 @@ function textToCanvases(text) {
   return pages;
 }
 async function textAdd() {
+  if (S.busy) return; // Doppelklick
   const raw = val('txtIn'); const text = raw.slice(0, TXT_MAX);
   if (!text.trim()) { const el = $('#txtIn'); if (el) el.focus(); return toast(t('scan.txtEmpty')); }
   S.busy = t('scan.processing'); render();
   try {
-    const pages = textToCanvases(text);
-    for (const [i, c] of pages.entries()) {
-      if (S.scan.items.length >= MAX_PAGES) { toast(t('scan.limitPages')); break; }
-      await addPageFromCanvas(c, `${t('scan.txtName')}${pages.length > 1 ? ' · ' + (i + 1) : ''}`);
-    }
+    const room = MAX_PAGES - S.scan.items.length;
+    if (room <= 0) { toast(t('scan.limitPages')); S.busy = null; return render(); }
+    const pages = textToCanvases(text, room);
+    for (const [i, c] of pages.entries()) await addPageFromCanvas(c, `${t('scan.txtName')}${pages.length > 1 ? ' · ' + (i + 1) : ''}`);
     await persistDraft();
     S.txtOpen = false;
-    if (raw.length > TXT_MAX) toast(t('scan.txtCut'));
+    if (raw.length > TXT_MAX || pages.cut) toast(t('scan.txtCut'));
   } catch (e) { await guard(() => { throw e; }); }
   S.busy = null; render();
 }
@@ -4003,7 +4008,8 @@ document.addEventListener('click', async (e) => {
     case 'shOpen': S.sh = { ids: [...(S.accSel || [])], days: 30 }; return shModal();
     case 'shDays': S.sh.days = +v; return shModal();
     case 'shMake': {
-      const M = S.sh; M.busy = true; M.err = null; shModal();
+      const M = S.sh; if (!M || M.busy || M.result) return; // Doppelklick: nur ein Link
+      M.busy = true; M.err = null; shModal();
       try { M.result = await shareCreate(M.ids, M.days, M.mode); if (M.mode !== 'nf') S.accSel = new Set(); render(); }
       catch (err) { console.warn(err); M.err = err && err.code === 'not_configured' ? t('unt.shMissing') : t('web.saveFailed', { msg: errText(err) }); }
       M.busy = false; return shModal();
@@ -5714,6 +5720,7 @@ document.addEventListener('click', async (e) => {
 // Die wichtigsten Unterlagen für eine Vertretung (Krankheit, Unfall): im Beleg markiert (Feld „emergency“),
 // mit einem Knopf als verschlüsselter Link (wie beim Steuerberater: Link + Code, befristet) an eine Vertrauensperson.
 const NF_FOLDERS = new Set(['firma', 'versicherungen', 'bank', 'mietvertraege', 'personal', 'behoerden', 'finanzamt']);
+const NF_BUSY = new Set(), NF_MAX = 100;
 const nfDocs = () => S.docs.filter((d) => d.emergency && !d.example);
 const nfSuggest = () => S.docs.filter((d) => !d.emergency && !d.example && !d.archived && (d.is_contract || d.contract_end || NF_FOLDERS.has(d.folder))).slice(0, 30);
 async function nfZip(docs) {
@@ -5758,8 +5765,11 @@ document.addEventListener('click', async (e) => {
   if (!a || a.disabled || !/^nf/.test(a.dataset.a)) return;
   const v = a.dataset.v;
   switch (a.dataset.a) {
-    case 'nfToggle': { const d = getDoc(v); if (!d) return; return guard(async () => { await persistDoc(d, { emergency: !d.emergency }); render(); }); }
-    case 'nfShare': S.sh = { ids: nfDocs().map((d) => d.id), days: 30, mode: 'nf' }; return shModal();
+    case 'nfToggle': {
+      const d = getDoc(v); if (!d || NF_BUSY.has(v)) return; NF_BUSY.add(v); // Doppelklick: nicht zweimal umschalten
+      return guard(async () => { try { await persistDoc(d, { emergency: !d.emergency }); } finally { NF_BUSY.delete(v); } render(); });
+    }
+    case 'nfShare': { const all = nfDocs(); if (all.length > NF_MAX) toast(t('nf.tooMany', { max: NF_MAX })); S.sh = { ids: all.slice(0, NF_MAX).map((d) => d.id), days: 30, mode: 'nf' }; return shModal(); }
   }
 });
 
@@ -5777,14 +5787,21 @@ function reqDocsClean(list) {
   })).filter((x) => x.name);
 }
 /** passende Unterlagen in der Ablage, beste zuerst (ohne das Schreiben selbst und ohne Beispiele) */
+// Schnell auch bei Tausenden Belegen: je Beleg kurzer Suchtext (Titel, Art, Absender, Beschreibung, Textanfang) und je Wort nur einmal prüfen
+const REQ_TXT = new WeakMap();
+function reqHit(x, w) {
+  let c = REQ_TXT.get(x);
+  if (!c) { c = { head: (String(x.title || '') + ' ' + String(x.doc_type || '')).toLowerCase(), all: [x.title, x.doc_type, x.sender, x.contract_number, x.explanation, String(x.ocr_text || '').slice(0, 2000)].filter(Boolean).join(' ').toLowerCase(), w: new Map() }; REQ_TXT.set(x, c); }
+  let v = c.w.get(w); if (v === undefined) { v = c.head.includes(w) ? 3 : c.all.includes(w) ? 1 : 0; c.w.set(w, v); }
+  return v;
+}
 function reqCandidates(d, req) {
   const words = [...new Set(req.keywords.concat(req.name.toLowerCase().split(/[^\p{L}\p{N}]+/u)).filter((w) => w && w.length >= 4))];
   if (!words.length) return [];
   const out = [];
   for (const x of S.docs) {
     if (x.id === d.id || x.example) continue;
-    const title = String(x.title || '').toLowerCase() + ' ' + String(x.doc_type || '').toLowerCase(), all = docText(x);
-    let sc = 0; for (const w of words) { if (title.includes(w)) sc += 3; else if (all.includes(w)) sc += 1; }
+    let sc = 0; for (const w of words) sc += reqHit(x, w);
     if (sc >= 2) out.push({ x, sc });
   }
   return out.sort((a, b) => b.sc - a.sc || String(b.x.created_at || '').localeCompare(String(a.x.created_at || ''))).slice(0, 8).map((o) => o.x);
@@ -5832,7 +5849,8 @@ function mailModal() {
     <button class="btn ghost" data-a="mailClose">${esc(t('common.close'))}</button></div></div>`;
 }
 async function mailGo() {
-  mailRead(); const M = S.mail; if (!M) return;
+  const M = S.mail; if (!M || M.busy) return; // Doppelklick: nur einmal teilen
+  mailRead();
   if (M.to && !MAIL_RE.test(M.to)) { M.err = t('mail.badTo'); return mailModal(); }
   M.err = null; M.busy = true; mailModal();
   try {
@@ -5920,6 +5938,26 @@ document.addEventListener('click', async (e) => {
     case 'askMic': return S.askMic ? null : askListen();
   }
 });
+/* ---------- Direkt-Links für Tests und Anleitungen (30.11.2026): ?go=text|scan|ask|docs|notfall|last ---------- */
+{
+  const orig = render; let done = false;
+  render = function () {
+    if (!done && S.loaded && S.profile && !S.loadError) {
+      done = true;
+      const m = location.search.match(/[?&]go=([a-z]+)/);
+      if (m) {
+        try { history.replaceState(null, '', location.pathname + location.hash); } catch { /* egal */ }
+        const v = m[1];
+        if (v === 'text') { S.txtOpen = true; S.scan = S.scan || null; return go('scan'); }
+        if (v === 'scan') return go('scan');
+        if (v === 'notfall') return go('notfall');
+        if (v === 'ask' || v === 'docs') { S.filters.q = ''; S.ask = null; go('docs'); setTimeout(() => { const q = $('#dq'); if (q) q.focus(); }, 60); return; }
+        if (v === 'last') { const d = S.docs.filter((x) => !x.example).sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))[0]; if (d) { S.docUi = null; return go('doc', { id: d.id }); } }
+      }
+    }
+    return orig.apply(this, arguments);
+  };
+}
 
 /* =================== Design 3 (28.11.2026): ruhiger, eigener Stil ohne typische KI-Merkmale ===================
    Eine Handlungsfarbe (Petrol), feste Statusfarben (Rot ≤ 3 Tage/überfällig, Gelborange offen/≤ 14 Tage, Grün erledigt),
