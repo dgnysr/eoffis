@@ -33,6 +33,7 @@ run Paket10 node paket10.js
 run Teilen node share_sw.js
 run Paket11 node paket11.js
 run Paket12 node paket12.js
+run Suche node suche.js
 run Parallel bash parallel_db.sh
 run Extremtest node extrem_app.js ${EXTREM:-normal}
 run Passwort node passwort_reset.js

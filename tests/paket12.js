@@ -66,7 +66,7 @@ const N = 8; // Kunden gleichzeitig
       S.filters.q = 'Wo ist der Vertrag bitte?'; S.ask = null; go('docs'); await Promise.all([askDocs(), askDocs(), askDocs()]); out.ask = calls;
       S.scan = null; go('scan'); for (let k = 0; k < 100 && !S.scan; k++) await new Promise((q) => setTimeout(q, 20)); await new Promise((q) => setTimeout(q, 30));
       S.scan.items = []; render(); document.querySelector('#txtBox').open = true; $('#txtIn').value = 'Hallo Welt'; await Promise.all([textAdd(), textAdd()]); out.text = S.scan.items.length; S.scan.items = [];
-      let shares = 0; navigator.canShare = () => true; navigator.share = async () => { shares++; await new Promise((q) => setTimeout(q, 50)); };
+      let shares = 0; mailMobile = () => true; navigator.canShare = () => true; navigator.share = async () => { shares++; await new Promise((q) => setTimeout(q, 50)); };
       const ids = S.docs.slice(0, 2).map((d) => d.id); docFile = async (d) => new File(['x'], d.id + '.pdf', { type: 'application/pdf' });
       mailOpen({ to: 'a@b.de', subject: 's', body: 'b', ids }); await Promise.all([mailGo(), mailGo(), mailGo()]); out.share = shares; S.mail = null; mailModal();
       let links = 0; const H0 = window.EOFFIS_HOST; window.EOFFIS_HOST = Object.assign({}, H0 || {}, { siteUrl: 'https://x/index.html', share: { create: async () => { links++; await new Promise((q) => setTimeout(q, 50)); return { id: 'l' + links }; }, list: async () => [], revoke: async () => {} } });

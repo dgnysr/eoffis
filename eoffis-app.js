@@ -713,6 +713,58 @@ const CHECK_FIRMA = [
   ['haftpflicht', /betriebshaftpflicht|haftpflichtversicherung/],
 ];
 const docText = (d) => [d.title, d.sender, d.invoice_number, d.doc_type, d.explanation, d.ocr_text, d.contract_number].filter(Boolean).join(' ').toLowerCase();
+/* ---------- Tolerante Suche (Wunsch Dogan 30.11.2026): Anführungs-/Satzzeichen egal, Groß/klein, ä=ae, ß=ss, Akzente,
+   Wörter in beliebiger Reihenfolge, kleine Tippfehler (1 Fehler ab 4 Buchstaben, 2 ab 8) ---------- */
+function searchNorm(s) {
+  return String(s || '').toLowerCase().replace(/ß/g, 'ss').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue')
+    .normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+const SEARCH_TXT = new WeakMap();
+function searchDocText(d) {
+  const c = SEARCH_TXT.get(d);
+  const key = [d.title, d.sender, d.invoice_number, d.doc_type, d.explanation, d.contract_number, d.document_date, String(d.ocr_text || '').length].join('|');
+  if (c && c.key === key) return c.text;
+  const dd = d.document_date ? fmtDate(d.document_date) + ' ' + d.document_date : '';
+  const text = ' ' + searchNorm(docText(d) + ' ' + dd + ' ' + fmtDate(String(d.created_at || '').slice(0, 10))) + ' ';
+  // Wörter für die Tippfehler-Suche: Titel, Absender, Art, Beschreibung und Textanfang (reicht und bleibt schnell)
+  const words = [...new Set(searchNorm([d.title, d.sender, d.doc_type, d.invoice_number, d.contract_number, d.explanation, String(d.ocr_text || '').slice(0, 1500)].filter(Boolean).join(' ')).split(' ').filter((w) => w.length >= 3 && w.length <= 30))];
+  SEARCH_TXT.set(d, { key, text, words }); SEARCH_VER++; return text;
+}
+let SEARCH_VER = 0, SEARCH_VOC = null;
+function searchVocab(docs) {
+  if (SEARCH_VOC && SEARCH_VOC.docs === docs && SEARCH_VOC.n === docs.length && SEARCH_VOC.ver === SEARCH_VER) return SEARCH_VOC.set;
+  const set = new Set(); for (const d of docs) { searchDocText(d); for (const w of SEARCH_TXT.get(d).words) set.add(w); }
+  SEARCH_VOC = { docs, n: docs.length, ver: SEARCH_VER, set }; return set;
+}
+function editWithin(a, b, k) { // Levenshtein mit Abbruch, sobald mehr als k Fehler
+  if (Math.abs(a.length - b.length) > k) return false;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let best = i;
+    for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (cur[j] < best) best = cur[j]; }
+    if (best > k) return false; prev = cur;
+  }
+  return prev[b.length] <= k;
+}
+/** Liefert eine Prüf-Funktion für alle Belege: jedes Suchwort muss (genau oder mit kleinem Tippfehler) vorkommen */
+function docSearch(q, docs) {
+  const toks = [...new Set(searchNorm(q).split(' ').filter(Boolean))].slice(0, 12);
+  if (!toks.length) return () => true;
+  let vocab = null;
+  const alts = toks.map((tk) => {
+    const out = [' ' + tk, tk]; // Wortanfang bevorzugt, sonst irgendwo im Wort
+    if (tk.length < 4 || /^\d+$/.test(tk)) return out;
+    if (!vocab) vocab = searchVocab(docs);
+    const k = tk.length >= 8 ? 2 : 1;
+    for (const w of vocab) {
+      if (out.length > 12) break;
+      if (w.includes(tk)) continue;
+      if (editWithin(tk, w, k) || (w.length > tk.length && editWithin(tk, w.slice(0, tk.length), k))) out.push(w);
+    }
+    return out;
+  });
+  return (d) => { const tx = searchDocText(d); return alts.every((a) => a.some((x) => tx.includes(x))); };
+}
 function docRows(list) {
   const repl = new Set(S.replies.map((r) => r.docId));
   return `${list.length > PAGE ? `<p class="muted small">${esc(tn('web.docs', list.length))}</p>` : ''}${list.length ? group(list.slice(0, lim('docs')).map((d) => cell({
@@ -784,7 +836,7 @@ VIEWS.docs = {
   render() {
     const F = S.filters, q = F.q.trim().toLowerCase();
     const search = `<input class="in" id="dq" type="search" value="${esc(F.q)}" placeholder="${esc(t('docs.searchAsk'))}" autocomplete="off" aria-label="${esc(t('common.search'))}">`;
-    if (q) { const hits = S.docs.filter((d) => docText(d).includes(q)), ask = askBox(F.q); return search + ask + `<div id="dlist">${hits.length || !ask ? docRows(hits) : ''}</div>`; }
+    if (q) { const m = docSearch(q, S.docs), hits = S.docs.filter(m), ask = askBox(F.q); return search + ask + `<div id="dlist">${hits.length || !ask ? docRows(hits) : ''}</div>`; }
     const live = S.docs.filter((d) => !d.archived);
     const review = live.filter((d) => d.status === 'saved').length;
     const cnt = (f) => live.filter((d) => d.folder === f).length;
@@ -806,7 +858,7 @@ VIEWS.docs = {
 VIEWS.doclist = {
   title: () => { const F = S.filters; return F.folder ? t('docs.folder_' + F.folder) : F.contracts ? t('web.contracts') : F.review ? t('web.uiInbox') : F.f === 'archived' ? t('docs.archived') : F.f === 'done' ? t('web.done') : t('web.uiAllDocs'); },
   render() {
-    const F = S.filters, q = F.q.trim().toLowerCase();
+    const F = S.filters, q = F.q.trim().toLowerCase(), m = q ? docSearch(q, S.docs) : null;
     const list = S.docs.filter((d) => {
       if (F.f === 'archived' ? !d.archived : d.archived) return false;
       if (F.f === 'open' && d.status === 'done') return false;
@@ -814,7 +866,7 @@ VIEWS.doclist = {
       if (F.review && d.status !== 'saved') return false;
       if (F.contracts && !d.is_contract && !d.contract_end && !d.cancellation_date) return false;
       if (F.folder && d.folder !== F.folder) return false;
-      return !q || docText(d).includes(q);
+      return !q || m(d);
     });
     const firma = F.folder === 'firma' ? `<div class="card"><h2>${esc(t('web.uiChecklist'))}</h2><p class="muted small">${esc(t('web.uiChecklistH'))}</p>
       <div class="group">${CHECK_FIRMA.map(([k, re]) => { const hit = S.docs.find((d) => re.test(docText(d)));
@@ -2740,7 +2792,11 @@ const accDocs = () => S.docs.filter((d) => d.folder === 'buchhaltung');
 async function docFile(d) {
   const pages = (await store.where('pages', 'docId', d.id)).sort((a, b) => a.idx - b.idx);
   if (d.file_kind === 'xml') return new File([(pages[0] && pages[0].xml) || ''], accFileName(d, 'xml'), { type: 'application/xml' });
-  return new File([pagesToPdf(pages)], accFileName(d, 'pdf'), { type: 'application/pdf' });
+  // Buchhaltungsbelege: Name nach Buchhaltungs-Schema (Datum_Absender_Nummer_Betrag); alles andere nach dem Titel,
+  // damit z. B. ein Mietvertrag als Anhang nicht wie ein Brief des Vermieters heißt (Einzeltest Dogan 30.11.2026)
+  const acc = d.folder === 'buchhaltung' || d.is_incoming_invoice || (d.acc_type && d.acc_type !== 'none');
+  const name = acc || !d.title ? accFileName(d, 'pdf') : safeName(d.title).slice(0, 60) + (d.sender ? '_' + safeName(String(d.sender).split(/\n/)[0]).slice(0, 40) : '') + '.pdf';
+  return new File([pagesToPdf(pages)], name, { type: 'application/pdf' });
 }
 /** Rechnungen nehmen ihre verknüpften Lieferscheine mit */
 function withLinked(ids) {
@@ -5855,6 +5911,9 @@ function mailModal() {
   const M = S.mail; if (!M) { $('#layer').innerHTML = ''; return; }
   const docs = M.ids.map(getDoc).filter(Boolean);
   const canFiles = !!(navigator.share && navigator.canShare);
+  // Am PC zeigt das Teilen-Menü klassische Mail-Programme (Thunderbird u. a.) oft nicht → dort zuerst „speichern + Mail-Programm öffnen“,
+  // Teilen-Menü nur als zweiter Weg (Einzeltest Dogan 30.11.2026). Handys/Tablets: Teilen-Menü wie bisher.
+  const share = canFiles && mailMobile();
   $('#layer').innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="mT"><div class="card"><h2 id="mT">${esc(t('mail.title'))}</h2>
     ${M.done ? `<div class="banner">✓ ${esc(t(M.done))}</div>` : ''}
     ${M.err ? `<div class="banner warn">${esc(M.err)}</div>` : ''}
@@ -5864,11 +5923,14 @@ function mailModal() {
     ${area('m_body', t('mail.text'), M.body, 'style="min-height:140px"')}
     <p class="small" style="font-weight:700;margin:8px 0 4px">${esc(tn('mail.att', docs.length))}</p>
     ${docs.length ? `<div class="mail-att">${docs.map((x) => `<div class="row between" style="gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0;overflow-wrap:anywhere">📎 ${esc(x.title)}</span><button class="btn sm ghost" data-a="mailDrop" data-v="${esc(x.id)}" aria-label="${esc(t('mail.drop'))}" style="width:auto;flex:0 0 auto;margin:0">✕</button></div>`).join('')}</div>` : `<p class="small muted">${esc(t('mail.noAtt'))}</p>`}
-    ${M.busy ? busyCard(t('mail.busy')) : `<button class="btn" data-a="mailGo">${esc(t(canFiles ? 'mail.goShare' : 'mail.goDesk'))}</button>
-    <p class="small muted">${esc(t(canFiles ? 'mail.shareHint' : 'mail.deskHint'))}</p>`}
+    ${M.busy ? busyCard(t('mail.busy')) : `<button class="btn" data-a="mailGo" data-v="${share ? 'share' : 'desk'}">${esc(t(share ? 'mail.goShare' : 'mail.goDesk'))}</button>
+    <p class="small muted">${esc(t(share ? 'mail.shareHint' : 'mail.deskHint'))}</p>
+    ${canFiles && !share && docs.length ? `<button class="btn sm ghost" data-a="mailGo" data-v="share">${esc(t('mail.goShareAlt'))}</button>` : ''}
+    ${share ? `<button class="btn sm ghost" data-a="mailGo" data-v="desk">${esc(t('mail.goDeskAlt'))}</button>` : ''}`}
     <button class="btn ghost" data-a="mailClose">${esc(t('common.close'))}</button></div></div>`;
 }
-async function mailGo() {
+function mailMobile() { return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent || '')); }
+async function mailGo(mode) {
   const M = S.mail; if (!M || M.busy) return; // Doppelklick: nur einmal teilen
   mailRead();
   if (M.to && !MAIL_RE.test(M.to)) { M.err = t('mail.badTo'); return mailModal(); }
@@ -5876,7 +5938,7 @@ async function mailGo() {
   try {
     const docs = M.ids.map(getDoc).filter(Boolean);
     const files = []; for (const x of docs) files.push(await docFile(x));
-    const shareOk = files.length && navigator.share && navigator.canShare && (() => { try { return navigator.canShare({ files }); } catch { return false; } })();
+    const shareOk = files.length && (mode ? mode === 'share' : mailMobile()) && navigator.share && navigator.canShare && (() => { try { return navigator.canShare({ files }); } catch { return false; } })();
     if (shareOk) {
       if (M.to) { try { await navigator.clipboard.writeText(M.to); } catch { /* egal */ } }
       try { await navigator.share({ files, title: M.subject, text: M.body }); M.done = M.to ? 'mail.doneShareTo' : 'mail.doneShare'; }
@@ -5953,7 +6015,7 @@ document.addEventListener('click', async (e) => {
       return mailOpen({ to: MAIL_RE.test(d.recipient_email || '') ? d.recipient_email : '', subject: d.response_subject || t('mail.subjReply', { date: fmtDate(d.document_date || d.created_at), ref }), body: mailBody(docs.map((x) => x.title)), ids: docs.map((x) => x.id), docId: d.id });
     }
     case 'mailDrop': mailRead(); S.mail.ids = S.mail.ids.filter((id) => id !== a.dataset.v); return mailModal();
-    case 'mailGo': return mailGo();
+    case 'mailGo': return mailGo(a.dataset.v);
     case 'mailClose': S.mail = null; return mailModal();
     case 'askMic': return S.askMic ? null : askListen();
   }

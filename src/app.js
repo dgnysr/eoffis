@@ -712,6 +712,58 @@ const CHECK_FIRMA = [
   ['haftpflicht', /betriebshaftpflicht|haftpflichtversicherung/],
 ];
 const docText = (d) => [d.title, d.sender, d.invoice_number, d.doc_type, d.explanation, d.ocr_text, d.contract_number].filter(Boolean).join(' ').toLowerCase();
+/* ---------- Tolerante Suche (Wunsch Dogan 30.11.2026): Anführungs-/Satzzeichen egal, Groß/klein, ä=ae, ß=ss, Akzente,
+   Wörter in beliebiger Reihenfolge, kleine Tippfehler (1 Fehler ab 4 Buchstaben, 2 ab 8) ---------- */
+function searchNorm(s) {
+  return String(s || '').toLowerCase().replace(/ß/g, 'ss').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue')
+    .normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+const SEARCH_TXT = new WeakMap();
+function searchDocText(d) {
+  const c = SEARCH_TXT.get(d);
+  const key = [d.title, d.sender, d.invoice_number, d.doc_type, d.explanation, d.contract_number, d.document_date, String(d.ocr_text || '').length].join('|');
+  if (c && c.key === key) return c.text;
+  const dd = d.document_date ? fmtDate(d.document_date) + ' ' + d.document_date : '';
+  const text = ' ' + searchNorm(docText(d) + ' ' + dd + ' ' + fmtDate(String(d.created_at || '').slice(0, 10))) + ' ';
+  // Wörter für die Tippfehler-Suche: Titel, Absender, Art, Beschreibung und Textanfang (reicht und bleibt schnell)
+  const words = [...new Set(searchNorm([d.title, d.sender, d.doc_type, d.invoice_number, d.contract_number, d.explanation, String(d.ocr_text || '').slice(0, 1500)].filter(Boolean).join(' ')).split(' ').filter((w) => w.length >= 3 && w.length <= 30))];
+  SEARCH_TXT.set(d, { key, text, words }); SEARCH_VER++; return text;
+}
+let SEARCH_VER = 0, SEARCH_VOC = null;
+function searchVocab(docs) {
+  if (SEARCH_VOC && SEARCH_VOC.docs === docs && SEARCH_VOC.n === docs.length && SEARCH_VOC.ver === SEARCH_VER) return SEARCH_VOC.set;
+  const set = new Set(); for (const d of docs) { searchDocText(d); for (const w of SEARCH_TXT.get(d).words) set.add(w); }
+  SEARCH_VOC = { docs, n: docs.length, ver: SEARCH_VER, set }; return set;
+}
+function editWithin(a, b, k) { // Levenshtein mit Abbruch, sobald mehr als k Fehler
+  if (Math.abs(a.length - b.length) > k) return false;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let best = i;
+    for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (cur[j] < best) best = cur[j]; }
+    if (best > k) return false; prev = cur;
+  }
+  return prev[b.length] <= k;
+}
+/** Liefert eine Prüf-Funktion für alle Belege: jedes Suchwort muss (genau oder mit kleinem Tippfehler) vorkommen */
+function docSearch(q, docs) {
+  const toks = [...new Set(searchNorm(q).split(' ').filter(Boolean))].slice(0, 12);
+  if (!toks.length) return () => true;
+  let vocab = null;
+  const alts = toks.map((tk) => {
+    const out = [' ' + tk, tk]; // Wortanfang bevorzugt, sonst irgendwo im Wort
+    if (tk.length < 4 || /^\d+$/.test(tk)) return out;
+    if (!vocab) vocab = searchVocab(docs);
+    const k = tk.length >= 8 ? 2 : 1;
+    for (const w of vocab) {
+      if (out.length > 12) break;
+      if (w.includes(tk)) continue;
+      if (editWithin(tk, w, k) || (w.length > tk.length && editWithin(tk, w.slice(0, tk.length), k))) out.push(w);
+    }
+    return out;
+  });
+  return (d) => { const tx = searchDocText(d); return alts.every((a) => a.some((x) => tx.includes(x))); };
+}
 function docRows(list) {
   const repl = new Set(S.replies.map((r) => r.docId));
   return `${list.length > PAGE ? `<p class="muted small">${esc(tn('web.docs', list.length))}</p>` : ''}${list.length ? group(list.slice(0, lim('docs')).map((d) => cell({
@@ -783,7 +835,7 @@ VIEWS.docs = {
   render() {
     const F = S.filters, q = F.q.trim().toLowerCase();
     const search = `<input class="in" id="dq" type="search" value="${esc(F.q)}" placeholder="${esc(t('docs.searchAsk'))}" autocomplete="off" aria-label="${esc(t('common.search'))}">`;
-    if (q) { const hits = S.docs.filter((d) => docText(d).includes(q)), ask = askBox(F.q); return search + ask + `<div id="dlist">${hits.length || !ask ? docRows(hits) : ''}</div>`; }
+    if (q) { const m = docSearch(q, S.docs), hits = S.docs.filter(m), ask = askBox(F.q); return search + ask + `<div id="dlist">${hits.length || !ask ? docRows(hits) : ''}</div>`; }
     const live = S.docs.filter((d) => !d.archived);
     const review = live.filter((d) => d.status === 'saved').length;
     const cnt = (f) => live.filter((d) => d.folder === f).length;
@@ -805,7 +857,7 @@ VIEWS.docs = {
 VIEWS.doclist = {
   title: () => { const F = S.filters; return F.folder ? t('docs.folder_' + F.folder) : F.contracts ? t('web.contracts') : F.review ? t('web.uiInbox') : F.f === 'archived' ? t('docs.archived') : F.f === 'done' ? t('web.done') : t('web.uiAllDocs'); },
   render() {
-    const F = S.filters, q = F.q.trim().toLowerCase();
+    const F = S.filters, q = F.q.trim().toLowerCase(), m = q ? docSearch(q, S.docs) : null;
     const list = S.docs.filter((d) => {
       if (F.f === 'archived' ? !d.archived : d.archived) return false;
       if (F.f === 'open' && d.status === 'done') return false;
@@ -813,7 +865,7 @@ VIEWS.doclist = {
       if (F.review && d.status !== 'saved') return false;
       if (F.contracts && !d.is_contract && !d.contract_end && !d.cancellation_date) return false;
       if (F.folder && d.folder !== F.folder) return false;
-      return !q || docText(d).includes(q);
+      return !q || m(d);
     });
     const firma = F.folder === 'firma' ? `<div class="card"><h2>${esc(t('web.uiChecklist'))}</h2><p class="muted small">${esc(t('web.uiChecklistH'))}</p>
       <div class="group">${CHECK_FIRMA.map(([k, re]) => { const hit = S.docs.find((d) => re.test(docText(d)));

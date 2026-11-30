@@ -67,6 +67,9 @@ function mailModal() {
   const M = S.mail; if (!M) { $('#layer').innerHTML = ''; return; }
   const docs = M.ids.map(getDoc).filter(Boolean);
   const canFiles = !!(navigator.share && navigator.canShare);
+  // Am PC zeigt das Teilen-Menü klassische Mail-Programme (Thunderbird u. a.) oft nicht → dort zuerst „speichern + Mail-Programm öffnen“,
+  // Teilen-Menü nur als zweiter Weg (Einzeltest Dogan 30.11.2026). Handys/Tablets: Teilen-Menü wie bisher.
+  const share = canFiles && mailMobile();
   $('#layer').innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="mT"><div class="card"><h2 id="mT">${esc(t('mail.title'))}</h2>
     ${M.done ? `<div class="banner">✓ ${esc(t(M.done))}</div>` : ''}
     ${M.err ? `<div class="banner warn">${esc(M.err)}</div>` : ''}
@@ -76,11 +79,14 @@ function mailModal() {
     ${area('m_body', t('mail.text'), M.body, 'style="min-height:140px"')}
     <p class="small" style="font-weight:700;margin:8px 0 4px">${esc(tn('mail.att', docs.length))}</p>
     ${docs.length ? `<div class="mail-att">${docs.map((x) => `<div class="row between" style="gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0;overflow-wrap:anywhere">📎 ${esc(x.title)}</span><button class="btn sm ghost" data-a="mailDrop" data-v="${esc(x.id)}" aria-label="${esc(t('mail.drop'))}" style="width:auto;flex:0 0 auto;margin:0">✕</button></div>`).join('')}</div>` : `<p class="small muted">${esc(t('mail.noAtt'))}</p>`}
-    ${M.busy ? busyCard(t('mail.busy')) : `<button class="btn" data-a="mailGo">${esc(t(canFiles ? 'mail.goShare' : 'mail.goDesk'))}</button>
-    <p class="small muted">${esc(t(canFiles ? 'mail.shareHint' : 'mail.deskHint'))}</p>`}
+    ${M.busy ? busyCard(t('mail.busy')) : `<button class="btn" data-a="mailGo" data-v="${share ? 'share' : 'desk'}">${esc(t(share ? 'mail.goShare' : 'mail.goDesk'))}</button>
+    <p class="small muted">${esc(t(share ? 'mail.shareHint' : 'mail.deskHint'))}</p>
+    ${canFiles && !share && docs.length ? `<button class="btn sm ghost" data-a="mailGo" data-v="share">${esc(t('mail.goShareAlt'))}</button>` : ''}
+    ${share ? `<button class="btn sm ghost" data-a="mailGo" data-v="desk">${esc(t('mail.goDeskAlt'))}</button>` : ''}`}
     <button class="btn ghost" data-a="mailClose">${esc(t('common.close'))}</button></div></div>`;
 }
-async function mailGo() {
+function mailMobile() { return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent || '')); }
+async function mailGo(mode) {
   const M = S.mail; if (!M || M.busy) return; // Doppelklick: nur einmal teilen
   mailRead();
   if (M.to && !MAIL_RE.test(M.to)) { M.err = t('mail.badTo'); return mailModal(); }
@@ -88,7 +94,7 @@ async function mailGo() {
   try {
     const docs = M.ids.map(getDoc).filter(Boolean);
     const files = []; for (const x of docs) files.push(await docFile(x));
-    const shareOk = files.length && navigator.share && navigator.canShare && (() => { try { return navigator.canShare({ files }); } catch { return false; } })();
+    const shareOk = files.length && (mode ? mode === 'share' : mailMobile()) && navigator.share && navigator.canShare && (() => { try { return navigator.canShare({ files }); } catch { return false; } })();
     if (shareOk) {
       if (M.to) { try { await navigator.clipboard.writeText(M.to); } catch { /* egal */ } }
       try { await navigator.share({ files, title: M.subject, text: M.body }); M.done = M.to ? 'mail.doneShareTo' : 'mail.doneShare'; }
@@ -165,7 +171,7 @@ document.addEventListener('click', async (e) => {
       return mailOpen({ to: MAIL_RE.test(d.recipient_email || '') ? d.recipient_email : '', subject: d.response_subject || t('mail.subjReply', { date: fmtDate(d.document_date || d.created_at), ref }), body: mailBody(docs.map((x) => x.title)), ids: docs.map((x) => x.id), docId: d.id });
     }
     case 'mailDrop': mailRead(); S.mail.ids = S.mail.ids.filter((id) => id !== a.dataset.v); return mailModal();
-    case 'mailGo': return mailGo();
+    case 'mailGo': return mailGo(a.dataset.v);
     case 'mailClose': S.mail = null; return mailModal();
     case 'askMic': return S.askMic ? null : askListen();
   }

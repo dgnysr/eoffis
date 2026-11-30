@@ -313,7 +313,11 @@ const accDocs = () => S.docs.filter((d) => d.folder === 'buchhaltung');
 async function docFile(d) {
   const pages = (await store.where('pages', 'docId', d.id)).sort((a, b) => a.idx - b.idx);
   if (d.file_kind === 'xml') return new File([(pages[0] && pages[0].xml) || ''], accFileName(d, 'xml'), { type: 'application/xml' });
-  return new File([pagesToPdf(pages)], accFileName(d, 'pdf'), { type: 'application/pdf' });
+  // Buchhaltungsbelege: Name nach Buchhaltungs-Schema (Datum_Absender_Nummer_Betrag); alles andere nach dem Titel,
+  // damit z. B. ein Mietvertrag als Anhang nicht wie ein Brief des Vermieters heißt (Einzeltest Dogan 30.11.2026)
+  const acc = d.folder === 'buchhaltung' || d.is_incoming_invoice || (d.acc_type && d.acc_type !== 'none');
+  const name = acc || !d.title ? accFileName(d, 'pdf') : safeName(d.title).slice(0, 60) + (d.sender ? '_' + safeName(String(d.sender).split(/\n/)[0]).slice(0, 40) : '') + '.pdf';
+  return new File([pagesToPdf(pages)], name, { type: 'application/pdf' });
 }
 /** Rechnungen nehmen ihre verknüpften Lieferscheine mit */
 function withLinked(ids) {
