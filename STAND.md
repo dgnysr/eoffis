@@ -17,6 +17,11 @@ Backend: Supabase-Projekt `lqohxlxemawzrtdqjnci` (`supabase/schema.sql`), KI-Fun
 Server: GitHub → Actions → „Server einrichten“ → *Run workflow* (ersetzt die Handarbeit aus `README.md`; offen bleibt nur Apple).
 
 ## Änderungsverlauf
+### 30.11.2026 abends – Jedes Suchfeld tolerant und mit klarer Rückmeldung (Einzeltest Dogan am Handy)
+- Lupe oben / Suchfeld auf „Mehr“ suchten nur Funktionen → bei „Hausverwaltung“ nur „–“. Jetzt: Unterlagen (tolerant, Treffer öffnet Beleg, „Alle n Treffer in der Ablage“) UND Funktionen; nichts gefunden → „Nichts gefunden für „…““.
+- Ablage-Suche ohne Treffer zeigte „Noch keine Belege – Scannen“ (Tipp daneben führte zum Scannen) → Hinweis „Nichts gefunden …“.
+- Branchensuche im Pflichten-Kalender ebenfalls tolerant (Tippfehler/Umlaute) + Hinweis bei keinem Treffer.
+- Tests `tests/suche.js` (9), functional F14 angepasst. Gesamtlauf 496/0.
 ### 30.11.2026 – Verbesserungen aus den Einzeltests mit Dogan (Mail-Weg, Suche, Namen)
 - **Mail mit Anhängen:** Am PC zeigt das Windows-Teilen-Menü klassische Mail-Programme (Thunderbird) nicht → am PC Hauptknopf „Anhänge speichern und Mail-Programm öffnen“ (Standard-Mailprogramm mit Empfänger/Betreff/Text, PDFs in „Downloads“), Teilen-Menü als zweiter Knopf. Handy/Tablet: Teilen-Menü zuerst (iPhone „Mail“ mit Anhängen + Text), zweiter Knopf öffnet das Mail-Programm direkt mit Empfänger/Betreff. Erkennung `mailMobile()`.
 - **Dateinamen:** Nur Buchhaltungsbelege heißen nach dem Buchhaltungs-Schema (Datum_Absender_Nummer_Betrag); alles andere nach Titel_Absender (Mietvertrag hieß vorher wie ein Brief des Vermieters).

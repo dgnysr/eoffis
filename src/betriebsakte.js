@@ -448,7 +448,7 @@ const DUT_TEXT = {
   de: {
     dutT: 'Pflichten-Kalender', dutH: 'Pflichten Ihrer Branche mit Terminen und Nachweisen', allBiz: 'Alle Betriebe',
     introT: 'Welche Pflichten hat Ihr Betrieb?', introH: 'eOffis holt die passende Pflichtenliste für Ihre Branche, legt die Termine unter „Fristen“ an und hebt zu jeder Pflicht den Nachweis auf.', start: 'Jetzt einrichten', homeClose: 'Ausblenden',
-    indT: 'Welche Branche(n) hat Ihr Betrieb?', indH: 'Mehrere möglich. Passt nichts, gelten die allgemeinen Pflichten aller Betriebe.', search: 'Branche suchen …',
+    indT: 'Welche Branche(n) hat Ihr Betrieb?', indH: 'Mehrere möglich. Passt nichts, gelten die allgemeinen Pflichten aller Betriebe.', search: 'Branche suchen …', noHits: 'Nichts gefunden für „{{q}}“. Fehlt Ihre Branche? Unten vorschlagen.',
     missing: 'Meine Branche fehlt', missingH: 'Wie heißt Ihre Branche? Wir ergänzen sie.', send: 'Vorschlag senden', sent: 'Danke! Ihr Vorschlag ist angekommen.',
     factsT: 'Ein paar Angaben zu Ihrem Betrieb', emp: 'Mitarbeiter (ohne Inhaber)',
     f_has_minijob: 'Minijobber (geringfügig Beschäftigte)', f_has_cash_register: 'Elektronische Kasse', f_has_vehicle: 'Firmenfahrzeug(e)', f_kapitalgesellschaft: 'GmbH, UG oder andere Gesellschaft (kein Einzelunternehmen)',
@@ -474,7 +474,7 @@ const DUT_TEXT = {
   tr: {
     dutT: 'Yükümlülük takvimi', dutH: 'Sektörünün yükümlülükleri, tarihler ve belgelerle', allBiz: 'Tüm işletmeler',
     introT: 'İşletmenin hangi yükümlülükleri var?', introH: 'eOffis sektörüne uygun yükümlülük listesini getirir, tarihleri „Süreler“e ekler ve her yükümlülüğün kanıtını saklar.', start: 'Şimdi kur', homeClose: 'Gizle',
-    indT: 'İşletmen hangi sektör(ler)de?', indH: 'Birden fazla seçilebilir. Hiçbiri uymuyorsa tüm işletmeler için genel yükümlülükler geçerlidir.', search: 'Sektör ara …',
+    indT: 'İşletmen hangi sektör(ler)de?', indH: 'Birden fazla seçilebilir. Hiçbiri uymuyorsa tüm işletmeler için genel yükümlülükler geçerlidir.', search: 'Sektör ara …', noHits: '„{{q}}“ için bir şey bulunamadı. Sektörünüz yok mu? Aşağıdan önerin.',
     missing: 'Sektörüm yok', missingH: 'Sektörünün adı ne? Ekleyeceğiz.', send: 'Öneriyi gönder', sent: 'Teşekkürler! Önerin ulaştı.',
     factsT: 'İşletmen hakkında birkaç bilgi', emp: 'Çalışan sayısı (sahibi hariç)',
     f_has_minijob: 'Mini iş çalışanı (geringfügig)', f_has_cash_register: 'Elektronik kasa', f_has_vehicle: 'Şirket aracı/araçları', f_kapitalgesellschaft: 'GmbH, UG veya başka şirket (şahıs şirketi değil)',
@@ -500,7 +500,7 @@ const DUT_TEXT = {
   pl: {
     dutT: 'Kalendarz obowiązków', dutH: 'Obowiązki Twojej branży z terminami i dowodami', allBiz: 'Wszystkie firmy',
     introT: 'Jakie obowiązki ma Twoja firma?', introH: 'eOffis pobiera listę obowiązków dla Twojej branży, wpisuje terminy w „Terminy” i przechowuje dowód do każdego obowiązku.', start: 'Skonfiguruj teraz', homeClose: 'Ukryj',
-    indT: 'W jakiej branży (branżach) działa Twoja firma?', indH: 'Można wybrać kilka. Jeśli nic nie pasuje, obowiązują ogólne obowiązki wszystkich firm.', search: 'Szukaj branży …',
+    indT: 'W jakiej branży (branżach) działa Twoja firma?', indH: 'Można wybrać kilka. Jeśli nic nie pasuje, obowiązują ogólne obowiązki wszystkich firm.', search: 'Szukaj branży …', noHits: 'Nic nie znaleziono dla „{{q}}“. Brak Twojej branży? Zaproponuj poniżej.',
     missing: 'Brak mojej branży', missingH: 'Jak nazywa się Twoja branża? Uzupełnimy ją.', send: 'Wyślij propozycję', sent: 'Dziękujemy! Propozycja dotarła.',
     factsT: 'Kilka informacji o Twojej firmie', emp: 'Pracownicy (bez właściciela)',
     f_has_minijob: 'Pracownicy na minijob', f_has_cash_register: 'Kasa elektroniczna', f_has_vehicle: 'Samochód(-y) firmowy(-e)', f_kapitalgesellschaft: 'GmbH, UG lub inna spółka (nie jednoosobowa)',
@@ -526,7 +526,7 @@ const DUT_TEXT = {
   ru: {
     dutT: 'Календарь обязанностей', dutH: 'Обязанности вашей отрасли со сроками и подтверждениями', allBiz: 'Все предприятия',
     introT: 'Какие обязанности у вашего предприятия?', introH: 'eOffis загружает список обязанностей для вашей отрасли, вносит сроки в «Сроки» и хранит подтверждение по каждой обязанности.', start: 'Настроить сейчас', homeClose: 'Скрыть',
-    indT: 'В какой отрасли (отраслях) работает предприятие?', indH: 'Можно выбрать несколько. Если ничего не подходит, действуют общие обязанности всех предприятий.', search: 'Найти отрасль …',
+    indT: 'В какой отрасли (отраслях) работает предприятие?', indH: 'Можно выбрать несколько. Если ничего не подходит, действуют общие обязанности всех предприятий.', search: 'Найти отрасль …', noHits: 'По запросу «{{q}}» ничего не найдено. Нет вашей отрасли? Предложите ниже.',
     missing: 'Моей отрасли нет', missingH: 'Как называется ваша отрасль? Мы добавим её.', send: 'Отправить предложение', sent: 'Спасибо! Предложение получено.',
     factsT: 'Немного о вашем предприятии', emp: 'Сотрудники (без владельца)',
     f_has_minijob: 'Мини-работники (Minijob)', f_has_cash_register: 'Электронная касса', f_has_vehicle: 'Служебный автомобиль', f_kapitalgesellschaft: 'GmbH, UG или другое общество (не ИП)',
@@ -552,7 +552,7 @@ const DUT_TEXT = {
   ar: {
     dutT: 'تقويم الالتزامات', dutH: 'التزامات قطاعك مع المواعيد والإثباتات', allBiz: 'كل المنشآت',
     introT: 'ما الالتزامات التي على منشأتك؟', introH: 'يجلب eOffis قائمة الالتزامات المناسبة لقطاعك، ويضيف المواعيد إلى „المواعيد“، ويحفظ إثبات كل التزام.', start: 'الإعداد الآن', homeClose: 'إخفاء',
-    indT: 'ما قطاع (قطاعات) منشأتك؟', indH: 'يمكن اختيار أكثر من واحد. إن لم يناسب شيء، تسري الالتزامات العامة لكل المنشآت.', search: 'ابحث عن قطاع …',
+    indT: 'ما قطاع (قطاعات) منشأتك؟', indH: 'يمكن اختيار أكثر من واحد. إن لم يناسب شيء، تسري الالتزامات العامة لكل المنشآت.', search: 'ابحث عن قطاع …', noHits: 'لم يُعثر على شيء لـ «{{q}}». مجالك غير موجود؟ اقترحه أدناه.',
     missing: 'قطاعي غير موجود', missingH: 'ما اسم قطاعك؟ سنضيفه.', send: 'إرسال الاقتراح', sent: 'شكرًا! وصل اقتراحك.',
     factsT: 'بعض المعلومات عن منشأتك', emp: 'عدد الموظفين (بدون المالك)',
     f_has_minijob: 'عاملون بنظام Minijob', f_has_cash_register: 'صندوق نقد إلكتروني', f_has_vehicle: 'مركبة/مركبات الشركة', f_kapitalgesellschaft: 'GmbH أو UG أو شركة أخرى (ليست مؤسسة فردية)',
@@ -578,7 +578,7 @@ const DUT_TEXT = {
   ro: {
     dutT: 'Calendarul obligațiilor', dutH: 'Obligațiile domeniului tău cu termene și dovezi', allBiz: 'Toate firmele',
     introT: 'Ce obligații are firma ta?', introH: 'eOffis aduce lista de obligații potrivită domeniului tău, trece termenele la „Termene” și păstrează dovada pentru fiecare obligație.', start: 'Configurează acum', homeClose: 'Ascunde',
-    indT: 'În ce domeniu (domenii) lucrează firma ta?', indH: 'Poți alege mai multe. Dacă nu se potrivește nimic, se aplică obligațiile generale ale tuturor firmelor.', search: 'Caută domeniul …',
+    indT: 'În ce domeniu (domenii) lucrează firma ta?', indH: 'Poți alege mai multe. Dacă nu se potrivește nimic, se aplică obligațiile generale ale tuturor firmelor.', search: 'Caută domeniul …', noHits: 'Nimic găsit pentru „{{q}}”. Lipsește domeniul dvs.? Propuneți mai jos.',
     missing: 'Domeniul meu lipsește', missingH: 'Cum se numește domeniul tău? Îl vom adăuga.', send: 'Trimite propunerea', sent: 'Mulțumim! Propunerea a ajuns.',
     factsT: 'Câteva date despre firma ta', emp: 'Angajați (fără proprietar)',
     f_has_minijob: 'Angajați cu minijob', f_has_cash_register: 'Casă de marcat electronică', f_has_vehicle: 'Vehicul(e) de firmă', f_kapitalgesellschaft: 'GmbH, UG sau altă societate (nu întreprindere individuală)',
@@ -794,10 +794,13 @@ VIEWS.dutwiz = {
     if (W.step === 'loading' || (W.step === 'ind' && !S.baInd && !W.err)) return busyCard(t('dut.loading'));
     if (W.step === 'ind') {
       const q = baNorm(W.q), chain = indChain(W.sel);
-      const inds = (S.baInd || []).filter((i) => i.key !== 'alle' && (!q || baNorm([indName(i.key), baTx(i.names), ...(i.aliases || [])].join(' ')).includes(q)));
+      // Branchensuche tolerant wie die Ablage (Tippfehler, Umlaute, Satzzeichen)
+      const io = (S.baInd || []).filter((i) => i.key !== 'alle').map((i) => ({ i, title: [indName(i.key), baTx(i.names), ...(i.aliases || [])].join(' ') }));
+      const im = q ? docSearch(W.q, io) : null;
+      const inds = io.filter((o) => !im || im(o)).map((o) => o.i);
       return `${W.err ? `<div class="banner warn">${esc(W.err)}</div>` : ''}<div class="card"><h2>${esc(t('dut.indT'))}</h2><p class="small muted">${esc(t('dut.indH'))}</p>
         <input class="in" id="dw_q" type="search" value="${esc(W.q)}" placeholder="${esc(t('dut.search'))}" aria-label="${esc(t('dut.search'))}">
-        <div class="chips" style="margin-top:10px">${inds.map((i) => chip(indName(i.key), W.sel.includes(i.key), `data-a="baDwInd" data-v="${esc(i.key)}"`)).join('')}</div>
+        <div class="chips" style="margin-top:10px">${inds.map((i) => chip(indName(i.key), W.sel.includes(i.key), `data-a="baDwInd" data-v="${esc(i.key)}"`)).join('')}</div>${q && !inds.length ? `<p class="small muted">${esc(t('docs.noHits', { q: String(W.q).trim().slice(0, 60) }))}</p>` : ''}
         <details style="margin-top:10px"><summary class="small">${esc(t('dut.missing'))}</summary>${field('dw_new', t('dut.missingH'), '')}<button class="btn sm sec" data-a="baDwSuggest">${esc(t('dut.send'))}</button></details></div>
         <div class="card"><h2>${esc(t('dut.factsT'))}</h2>${field('dw_emp', t('dut.emp'), String(W.facts.employees || 0), 'inputmode="numeric"')}
         ${DUT_FACTS.filter(([, inds]) => !inds || inds.some((i) => chain.includes(i))).map(([k]) => `<label class="check"><input type="checkbox" data-a="baDwFact" data-v="${k}" ${W.facts[k] ? 'checked' : ''}>${esc(t('dut.f_' + k))}</label>`).join('')}</div>

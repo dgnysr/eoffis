@@ -2261,10 +2261,16 @@ VIEWS.more = {
   render() {
     const p = S.profile || {};
     const q = (S.hubQ || '').trim().toLowerCase();
-    const groups = HUB().map(([g, items]) => [g, items.filter(([, l, h]) => !q || (t(l) + ' ' + t(h)).toLowerCase().includes(q))]).filter(([, items]) => items.length);
+    // Suchfeld auf „Mehr“ (auch Lupe oben): sucht Unterlagen UND Funktionen, tolerant (Wunsch Dogan 30.11.2026)
+    const qt = searchNorm(q).split(' ').filter(Boolean);
+    const fm = (txt) => { const n = ' ' + searchNorm(txt) + ' '; return qt.every((w) => n.includes(w)); };
+    const groups = HUB().map(([g, items]) => [g, items.filter(([, l, h]) => !qt.length || fm(t(l) + ' ' + t(h)))]).filter(([, items]) => items.length);
+    const dm = q ? docSearch(q, S.docs) : null, dh = q ? S.docs.filter((d) => !d.example && dm(d)) : [];
+    const docHits = dh.length ? group(dh.slice(0, 5).map((d) => cell({ icon: 'doc', title: d.title, sub: [d.sender, fmtDate(d.document_date || d.created_at)].filter(Boolean).join(' · '), attrs: `data-go="doc" data-id="${d.id}"` }))
+      .concat(dh.length > 5 ? [`<button class="cell noicon" data-a="hubDocs"><span class="cx"><span class="ct">${esc(t('web.hubAllDocs', { count: dh.length }))}</span></span></button>`] : []), t('web.hubDocs')) : '';
     return `<div class="group">${cell({ icon: 'gear', title: p.company_name || '–', sub: `${t('settings.ind_' + (p.industry || 'sonstiges'))} · ${store.space === 'demo' ? 'Demo' : t('web.test')}`, attrs: 'data-go="settings"' })}</div>
-      <input class="in" id="hubq" type="search" value="${esc(S.hubQ || '')}" placeholder="${esc(t('home.searchFeatures'))}" aria-label="${esc(t('common.search'))}">
-      ${groups.map(([g, items]) => group(items.map(([icon, l, h, attrs]) => cell({ icon, ic: 'h-' + icon, title: t(l), sub: t(h), attrs })), t(g))).join('') || `<p class="muted">–</p>`}
+      <input class="in" id="hubq" type="search" value="${esc(S.hubQ || '')}" placeholder="${esc(t('web.hubSearchPh'))}" aria-label="${esc(t('common.search'))}">
+      ${docHits}${groups.map(([g, items]) => group(items.map(([icon, l, h, attrs]) => cell({ icon, ic: 'h-' + icon, title: t(l), sub: t(h), attrs })), q ? t('web.hubFeat') + ': ' + t(g) : t(g))).join('') || (docHits ? '' : `<p class="muted" style="padding:12px 4px">${esc(t('docs.noHits', { q: (S.hubQ || '').trim().slice(0, 80) }))}</p>`)}
       ${store.space === 'demo' ? group([cell({ icon: 'flask', ic: 'o', title: t('web.demoReset'), attrs: 'data-a="resetDemo"' }), cell({ icon: 'flask', ic: 'g', title: t('web.demoLeave'), attrs: 'data-a="leaveDemo"' })], t('web.uiDemoShort')) : ''}
       <div class="sec-h">${esc(t('web.infoTitle'))}</div>
       <div class="group">${[['gobdTitle', 'gobd'], ['privacyTitle', 'privacy'], ['homeScreen', 'homeScreenH']].map(([k, h]) => `<details class="cell-d"><summary class="cell"><span class="ci g">${ico('info')}</span><span class="cx"><span class="ct">${esc(t('web.' + k))}</span></span><span class="chev">›</span></summary><div class="dbody">${esc(t('web.' + h))}</div></details>`).join('')}
@@ -2370,6 +2376,7 @@ document.addEventListener('click', async (e) => {
     case 'askDocs': return askDocs();
     case 'askMail': return askMail();
     case 'textAdd': return textAdd();
+    case 'hubDocs': S.filters.q = S.hubQ || ''; S.ask = null; S.filters.f = 'open'; return go('docs');
     case 'openSearch': S.hubQ = ''; go('more'); setTimeout(() => { const q = $('#hubq'); if (q) q.focus(); }, 30); return;
     case 'closeModal': $('#layer').innerHTML = ''; return;
     case 'modalGo': $('#layer').innerHTML = ''; return go(v);
