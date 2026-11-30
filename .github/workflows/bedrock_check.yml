@@ -1,6 +1,7 @@
 # Prüft täglich (9:30 Uhr deutscher Winterzeit), ob Claude Sonnet 5.5 über Amazon Bedrock EU (Stockholm) für das AWS-Konto freigeschaltet ist.
 # Grün = 5.5 antwortet (dann Repo-Variable BEDROCK_MODEL_ID auf das Modell setzen und „Server einrichten“ starten – erst nach OK von Dogan).
-# Rot = noch gesperrt (AccessDenied) oder anderer Fehler. Ändert nichts am Live-Betrieb.
+# Noch gesperrt (HTTP 403) ist KEIN Fehler: Lauf bleibt grün mit Hinweis „noch gesperrt“ (keine tägliche Fehlermail).
+# Rot nur bei echten Problemen (Schlüssel fehlt/ungültig, Netz, Serverfehler). Ändert nichts am Live-Betrieb.
 name: Bedrock-Modell prüfen
 on:
   push:
@@ -30,4 +31,6 @@ jobs:
             -H "authorization: Bearer $BEDROCK_API_KEY" -H 'content-type: application/json' \
             -d '{"anthropic_version":"bedrock-2023-05-31","max_tokens":16,"messages":[{"role":"user","content":"Antworte nur mit OK."}]}')
           echo "Modell $MODEL: HTTP $code"; head -c 300 out.json; echo
-          if [ "$code" = 200 ]; then echo "::notice::$MODEL ist freigeschaltet"; else echo "::error::$MODEL noch nicht verfügbar (HTTP $code)"; exit 1; fi
+          if [ "$code" = 200 ]; then echo "::notice::FREI: $MODEL ist freigeschaltet"
+          elif [ "$code" = 403 ] && grep -qi 'not available for this account\|AccessDenied' out.json; then echo "::notice::GESPERRT: $MODEL noch nicht für dieses Konto verfügbar (HTTP 403)"
+          else echo "::error::FEHLER beim Testaufruf $MODEL (HTTP $code)"; exit 1; fi
