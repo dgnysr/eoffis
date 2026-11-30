@@ -17,6 +17,9 @@ Backend: Supabase-Projekt `lqohxlxemawzrtdqjnci` (`supabase/schema.sql`), KI-Fun
 Server: GitHub → Actions → „Server einrichten“ → *Run workflow* (ersetzt die Handarbeit aus `README.md`; offen bleibt nur Apple).
 
 ## Änderungsverlauf
+### 30.11.2026 – „Passwort vergessen?“ als eigene, schlichte Seite
+- Wunsch Dogan: Nach „Passwort vergessen?“ erscheint nur noch „Passwort zurücksetzen“ mit E-Mail-Feld, „Link senden“ und „Zurück zur Anmeldung“ (kein Passwortfeld, kein Testen/Google). Bereits eingetippte E-Mail wird übernommen; Roboter-Prüfung bleibt aktiv. Nach dem Senden: Hinweis „nur der Link aus der neuesten Mail gilt“, kein zweiter Senden-Knopf. Fehler auf Deutsch (ungültige Adresse, zu schnell erneut angefordert, Senden fehlgeschlagen) statt englischer Servermeldung.
+- Tests: `tests/passwort_reset.js` +8 (jetzt 19). Gesamtlauf 461/0.
 ### 30.11.2026 – Link „Passwort zurücksetzen“ lud endlos
 - **Ursache:** Ein abgelaufener oder schon benutzter Link (z. B. aus der älteren von zwei Mails, Supabase: „One-time token not found“) kommt mit `#error=access_denied&error_code=otp_expired` zurück. supabase-js meldete daraufhin ab (`SIGNED_OUT`), `host.js` lud neu – der Fehler stand aber noch in der Adresse → Endlosschleife, kein Passwort-Formular.
 - **Behoben (`host.js`):** Fehler-Parameter (`error`, `error_code`, `error_description`) werden vor dem Start von supabase-js aus Adresse (Hash und Query) entfernt; die Anmeldeseite zeigt „Der Link aus der E-Mail ist abgelaufen oder wurde schon benutzt … nur den Link aus der neuesten Mail“. Neuladen nach Abmelden immer ohne Hash. Gültiger Link: Formular „Neues Passwort festlegen“ bleibt sicher stehen (wird nicht von anderen Anmelde-Ereignissen überdeckt), Passwort gleich dem alten → deutscher Hinweis.

@@ -102,7 +102,7 @@ const SBMOCK = `(() => {
     signInWithPassword: async ({ email, password }) => { if (password !== 'richtig123') return { data: {}, error: { message: 'Invalid login credentials' } }; const s = mk(email); store(s); emit('SIGNED_IN', s); return { data: { session: s }, error: null }; },
     signUp: async ({ email }) => ({ data: { session: null, user: { email } }, error: null }),
     signInAnonymously: async (o) => { window.__anonOpts = o || null; if (cfg.captcha && !(o && o.options && o.options.captchaToken)) return { data: {}, error: { message: 'captcha verification process failed' } }; if (cfg.noAnon) return { data: {}, error: { message: 'Anonymous sign-ins are disabled' } }; const s = mk(null, true); store(s); emit('SIGNED_IN', s); return { data: { session: s }, error: null }; },
-    resetPasswordForEmail: async () => ({ data: {}, error: null }),
+    resetPasswordForEmail: async (email, o) => { (window.__resets = window.__resets || []).push({ email, o }); return window.__resetErr ? { data: {}, error: { message: window.__resetErr } } : { data: {}, error: null }; },
     updateUser: async (attrs) => { window.__updateUser = attrs; if (attrs && attrs.email) { if (attrs.email === 'vergeben@example.com') return { data: {}, error: { message: 'A user with this email address has already been registered' } }; const s = load(); if (s) { s.user.new_email = attrs.email; store(s); emit('USER_UPDATED', s); } } return { data: {}, error: null }; },
     linkIdentity: async (o) => { window.__linked = o.provider; return { data: {}, error: null }; },
     signInWithOAuth: async (o) => { window.__oauth = o.provider; return { data: {}, error: null }; },

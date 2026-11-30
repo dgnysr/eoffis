@@ -69,5 +69,31 @@ async function open(b, url, opts = {}) {
   await p.waitForSelector('#eoA-save'); await p.fill('#eoA-pw', 'AltesPasswort1'); await p.click('#eoA-save');
   await p.waitForSelector('.eoA-note.err'); ok(/anderes Passwort als das bisherige/.test(await p.textContent('.eoA-note.err')), 'Gleiches Passwort wie bisher → deutscher Hinweis');
   await p.context().close();
+  // 4. „Passwort vergessen?“ → eigene Seite nur mit E-Mail-Feld (Wunsch Dogan 30.11.2026)
+  const { loadApp } = require('./siteharness');
+  ({ page: p } = await newPage(b, new KvStore(), { uid: '5' })); p.setDefaultTimeout(10000);
+  await loadApp(p, null, { stayOnLogin: true });
+  await p.fill('#eoA-mail', 'kunde@example.com'); await p.click('#eoA-forgot');
+  await p.waitForSelector('#eoA-send');
+  ok(/Passwort zurücksetzen/.test(await p.textContent('#eoA-t')) && !(await p.$('#eoA-pw')) && !(await p.$('#eoA-demo')) && !(await p.$('#eoA-login')) && !(await p.$('.eoA-btn.oa')),
+    'Passwort vergessen: nur E-Mail-Feld, kein Passwortfeld, kein Testen/Anmelden/Google');
+  ok(await p.inputValue('#eoA-mail') === 'kunde@example.com', 'Bereits eingetippte E-Mail wird übernommen');
+  await p.fill('#eoA-mail', 'keine-mail'); await p.click('#eoA-send');
+  ok(/gültige E-Mail-Adresse/.test(await p.textContent('.eoA-note.err')) && await p.evaluate(() => !window.__resets) && await p.inputValue('#eoA-mail') === 'keine-mail', 'Ungültige E-Mail: Hinweis, nichts gesendet, Eingabe bleibt');
+  await p.evaluate(() => { window.__resetErr = 'For security purposes, you can only request this after 29 seconds.'; });
+  await p.fill('#eoA-mail', 'kunde@example.com'); await p.click('#eoA-send'); await p.waitForSelector('.eoA-note.err');
+  ok(/etwa eine Minute/.test(await p.textContent('.eoA-note.err')) && await p.isVisible('#eoA-send'), 'Zu schnell erneut angefordert: deutscher Hinweis');
+  await p.evaluate(() => { window.__resetErr = ''; window.__resets = []; });
+  await p.click('#eoA-send'); await p.waitForFunction(() => /neuesten/.test(document.querySelector('.eoA-note')?.textContent || ''));
+  ok(await p.evaluate(() => window.__resets.length === 1 && window.__resets[0].email === 'kunde@example.com' && /\/index\.html$/.test(window.__resets[0].o.redirectTo)) && !(await p.$('#eoA-send')),
+    'Link senden: genau eine Mail, Rückkehr zur App, danach kein zweiter Senden-Knopf');
+  await p.click('#eoA-back'); await p.waitForSelector('#eoA-login');
+  ok(await p.isVisible('#eoA-pw') && await p.inputValue('#eoA-mail') === 'kunde@example.com', 'Zurück zur Anmeldung: Anmeldefelder wieder da, E-Mail bleibt');
+  await p.click('#eoA-forgot'); await p.click('#eoA-back'); ok(await p.isVisible('#eoA-login'), '„Zurück zur Anmeldung“ auch ohne Senden');
+  await p.context().close();
+  ({ page: p } = await newPage(b, new KvStore(), { uid: '6', captcha: true })); await loadApp(p, null, { stayOnLogin: true });
+  await p.click('#eoA-forgot'); await p.fill('#eoA-mail', 'kunde@example.com'); await p.click('#eoA-send'); await p.waitForSelector('.eoA-note.err');
+  ok(/kein Roboter/.test(await p.textContent('.eoA-note.err')) && await p.isVisible('#eoA-send') && await p.evaluate(() => !window.__resets), 'Roboter-Prüfung aktiv: ohne Bestätigung keine Mail, Seite bleibt');
+  await p.context().close();
   await b.close();
 })();

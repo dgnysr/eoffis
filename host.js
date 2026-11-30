@@ -38,7 +38,10 @@
     or: 'Bereits Kunde?', login: 'Anmelden', signup: 'Neues Konto registrieren', demo: 'Kostenlos testen',
     google: 'Mit Google fortfahren', apple: 'Mit Apple fortfahren',
     forgot: 'Passwort vergessen?', checkMail: 'Fast geschafft: Bitte bestätigen Sie Ihre E-Mail-Adresse über den Link in der Mail, dann hier anmelden.',
-    resetSent: 'Wir haben Ihnen eine Mail zum Zurücksetzen geschickt.', newPw: 'Neues Passwort festlegen', savePw: 'Passwort speichern',
+    resetSent: 'Wir haben Ihnen eine Mail geschickt. Bitte öffnen Sie den Link darin. Haben Sie mehrere Mails angefordert, gilt nur der Link aus der neuesten.',
+    forgotTitle: 'Passwort zurücksetzen', forgotHint: 'Geben Sie Ihre E-Mail-Adresse ein. Wir schicken Ihnen einen Link, mit dem Sie ein neues Passwort festlegen.',
+    sendLink: 'Link senden', back: 'Zurück zur Anmeldung', errMail: 'Bitte geben Sie eine gültige E-Mail-Adresse ein.',
+    errRate: 'Bitte warten Sie etwa eine Minute, bevor Sie eine neue Mail anfordern.', errSend: 'Die Mail konnte nicht gesendet werden. Bitte versuchen Sie es später erneut.', newPw: 'Neues Passwort festlegen', savePw: 'Passwort speichern',
     setPw: 'Passwort festlegen', setPwHint: 'Ihr Konto ist gesichert. Mit einem Passwort melden Sie sich künftig auch auf anderen Geräten an.', later: 'Später',
     pwSaved: 'Passwort gespeichert.', notConfigured: 'Die App ist noch nicht mit der Datenbank verbunden (config.js fehlt).',
     errLogin: 'Anmeldung fehlgeschlagen. E-Mail oder Passwort prüfen.', errShort: 'Bitte E-Mail und ein Passwort mit mindestens 8 Zeichen eingeben.',
@@ -66,17 +69,24 @@
   const capMissing = () => !!CFG.turnstileSiteKey && !capToken;
   const oauthBtns = (prefix) => OAUTH.map((p) => `<button class="eoA-btn oa ${p}" id="${prefix}-${p}">${p === 'apple' ? '' : '<b>G</b> '}${p === 'apple' ? T.apple : T.google}</button>`).join('');
 
-  function overlay(mode, note, isError) {
+  let lastMail = ''; // E-Mail bleibt beim Wechsel Anmelden ↔ Passwort zurücksetzen erhalten
+  function overlay(mode, note, isError, done) {
     let el = document.getElementById('eoAuth');
     if (!el) { el = document.createElement('div'); el.id = 'eoAuth'; document.body.appendChild(el); }
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const pwMode = mode === 'reset' || mode === 'setpw';
+    const forgot = mode === 'forgot';
     el.innerHTML = `<div class="eoA-card" role="dialog" aria-labelledby="eoA-t">
       <div class="eoA-logo"><img src="icon.svg" alt="" width="56" height="56"><span>eOffis</span></div>
-      <h1 id="eoA-t">${esc(mode === 'reset' ? T.newPw : mode === 'setpw' ? T.setPw : T.title)}</h1>
-      ${pwMode ? (mode === 'setpw' ? `<p class="eoA-sub">${esc(T.setPwHint)}</p>` : '') : `<p class="eoA-sub">${esc(T.sub)}</p>`}
+      <h1 id="eoA-t">${esc(mode === 'reset' ? T.newPw : mode === 'setpw' ? T.setPw : forgot ? T.forgotTitle : T.title)}</h1>
+      ${pwMode ? (mode === 'setpw' ? `<p class="eoA-sub">${esc(T.setPwHint)}</p>` : '') : forgot ? (done ? '' : `<p class="eoA-sub">${esc(T.forgotHint)}</p>`) : `<p class="eoA-sub">${esc(T.sub)}</p>`}
       ${note ? `<p class="eoA-note${isError ? ' err' : ''}" role="status">${esc(note)}</p>` : ''}
-      ${!sb ? '' : pwMode ? `
+      ${!sb ? '' : forgot ? (done ? `
+        <button class="eoA-btn sec" id="eoA-back">${esc(T.back)}</button>` : `
+        <label>${esc(T.email)}<input id="eoA-mail" type="email" autocomplete="username" inputmode="email" value="${esc(lastMail)}"></label>
+        <div id="eoA-cap" class="eoA-cap"></div>
+        <button class="eoA-btn" id="eoA-send">${esc(T.sendLink)}</button>
+        <button class="eoA-link" id="eoA-back">${esc(T.back)}</button>`) : pwMode ? `
         <label>${esc(T.pw)}<input id="eoA-pw" type="password" autocomplete="new-password" minlength="8"></label>
         <button class="eoA-btn" id="eoA-save">${esc(T.savePw)}</button>
         ${mode === 'setpw' ? `<button class="eoA-link" id="eoA-skip">${esc(T.later)}</button>` : ''}` : `
@@ -92,7 +102,8 @@
     </div>`;
     const $ = (id) => document.getElementById(id);
     captchaMount($('eoA-cap'));
-    const val = () => [($('eoA-mail') || {}).value?.trim() || '', ($('eoA-pw') || {}).value || ''];
+    const val = () => { const m = ($('eoA-mail') || {}).value?.trim() || ''; if ($('eoA-mail')) lastMail = m; return [m, ($('eoA-pw') || {}).value || '']; };
+    if ($('eoA-mail') && !$('eoA-mail').value && lastMail) $('eoA-mail').value = lastMail;
     const busy = async (fn) => { el.querySelectorAll('button').forEach((b) => (b.disabled = true)); try { await fn(); } finally { el.querySelectorAll('button').forEach((b) => (b.disabled = false)); } };
     const needCap = (m) => { if (!capMissing()) return false; overlay(m || 'login', T.captcha, true); return true; };
     if ($('eoA-login')) $('eoA-login').onclick = () => busy(async () => {
@@ -108,11 +119,15 @@
       if (error) return overlay('login', error.message, true);
       if (!data.session) overlay('login', T.checkMail);
     });
-    if ($('eoA-forgot')) $('eoA-forgot').onclick = () => busy(async () => {
-      const [email] = val(); if (!email) return overlay('login', T.email + '?', true);
-      if (needCap()) return;
+    // „Passwort vergessen?“: eigene, schlichte Seite nur mit E-Mail-Feld (Wunsch Dogan 30.11.2026)
+    if ($('eoA-forgot')) $('eoA-forgot').onclick = () => { val(); overlay('forgot'); setTimeout(() => { const m = $('eoA-mail'); if (m) m.focus(); }, 0); };
+    if ($('eoA-back')) $('eoA-back').onclick = () => overlay('login');
+    if ($('eoA-send')) $('eoA-send').onclick = () => busy(async () => {
+      const [email] = val(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return overlay('forgot', T.errMail, true);
+      if (needCap('forgot')) return;
       const { error } = await sb.auth.resetPasswordForEmail(email, Object.assign({ redirectTo: here() }, capOpts())); capReset();
-      overlay('login', error ? error.message : T.resetSent, !!error);
+      if (error) return overlay('forgot', /rate|after \d+ seconds|429/i.test(error.message + ' ' + (error.status || '')) ? T.errRate : /captcha/i.test(error.message) ? T.captcha : T.errSend, true);
+      overlay('forgot', T.resetSent, false, true);
     });
     if ($('eoA-demo')) $('eoA-demo').onclick = () => busy(async () => {
       if (needCap()) return;
