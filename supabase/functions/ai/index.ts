@@ -81,8 +81,25 @@ function parseJson(text: string): unknown {
   const t = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/, '').trim();
   try { return JSON.parse(t); } catch { /* weiter */ }
   const a = t.search(/[[{]/), b = Math.max(t.lastIndexOf('}'), t.lastIndexOf(']'));
-  if (a >= 0 && b > a) return JSON.parse(t.slice(a, b + 1));
+  if (a >= 0 && b > a) {
+    const cut = t.slice(a, b + 1);
+    try { return JSON.parse(cut); } catch { /* weiter */ }
+    // Häufigster Modellfehler: echte Zeilenumbrüche/Tabs in Zeichenketten (z. B. mehrzeilige Anschriften) und Kommas vor } oder ].
+    try { return JSON.parse(repairJson(cut)); } catch { /* weiter */ }
+  }
   throw new Error('Antwort war kein JSON');
+}
+function repairJson(t: string): string {
+  let out = '', inStr = false, esc = false;
+  for (const ch of t) {
+    if (inStr) {
+      if (esc) { esc = false; out += ch; continue; }
+      if (ch === '\\') { esc = true; out += ch; continue; }
+      if (ch === '"') { inStr = false; out += ch; continue; }
+      out += ch === '\n' ? '\\n' : ch === '\r' ? '\\r' : ch === '\t' ? '\\t' : ch < ' ' ? ' ' : ch;
+    } else { if (ch === '"') inStr = true; out += ch; }
+  }
+  return out.replace(/,\s*([}\]])/g, '$1');
 }
 
 Deno.serve(async (req) => {

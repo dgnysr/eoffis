@@ -131,6 +131,9 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
       world.fetch = async (u, o) => { world.urls.push(u); return new Response(JSON.stringify({ content: [{ type: 'text', text: u.includes('bedrock') ? 'kein json' : '[1]' }] }), { status: 200 }); };
       r = await ai({ prompt: 'x', json: true }, 't1'); const jg = await r.json();
       ok(r.status === 200 && Array.isArray(jg.value) && jg.provider === 'anthropic-fallback', 'Bedrock-Antwort ohne JSON: Ausweich über Anthropic');
+      world.fetch = async (u) => { world.urls.push(u); return new Response(JSON.stringify({ content: [{ type: 'text', text: 'Hier das Ergebnis:\n{"adr":"Hauptstr. 1\n12345 Ort\tDE","l":[1,2,],}' }] }), { status: 200 }); };
+      r = await ai({ prompt: 'x', json: true }, 't1'); const jh = await r.json();
+      ok(r.status === 200 && jh.provider === 'bedrock' && jh.value?.adr === 'Hauptstr. 1\n12345 Ort\tDE' && jh.value.l.length === 2, 'KI-JSON mit echten Zeilenumbrüchen/Kommas wird repariert (kein Fehler, kein Umweg)', JSON.stringify(jh));
       world.fetch = f0; }
     ai = load('ai/index.ts', world, Object.assign({}, ENV, { BEDROCK_API_KEY: 'br-test' }));
     const n0 = world.urls.length; r = await ai({ prompt: 'x' }, 't1');

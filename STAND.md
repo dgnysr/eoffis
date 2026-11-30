@@ -17,6 +17,12 @@ Backend: Supabase-Projekt `lqohxlxemawzrtdqjnci` (`supabase/schema.sql`), KI-Fun
 Server: GitHub → Actions → „Server einrichten“ → *Run workflow* (ersetzt die Handarbeit aus `README.md`; offen bleibt nur Apple).
 
 ## Änderungsverlauf
+### 30.11.2026 – KI-Fehler nach Bedrock-Umstellung abgesichert
+- Dogan sah bei „Text einfügen“ einmal „Die KI konnte nicht antworten“ (Server: 502 von Bedrock, 11:52).
+- **Ausfallsicherung (`supabase/functions/ai/index.ts`):** Scheitert Bedrock (Fehler, Auslastung, Antwort kein JSON), läuft derselbe Auftrag automatisch über Anthropic (`provider: anthropic-fallback`, Grund in `fallback_reason` und im Funktions-Log). Kunde sieht keinen Fehler.
+- **JSON-Reparatur:** echte Zeilenumbrüche/Tabs in Zeichenketten und Kommas vor `}`/`]` werden repariert, bevor eine Antwort als Fehler gilt.
+- **Live-Prüfung „Server einrichten“:** zusätzlich Dokument-Auswertung als JSON (wie „Text einfügen“) und mit Seitenbild (wie Scan) direkt über Bedrock; scheitert eine davon, bleibt die KI beim bisherigen Anbieter. Hinweis-Annotation mit Grund.
+- Tests: `functions_test.js` +3, `setup_test.js` angepasst. Gesamtlauf 484/0.
 ### 30.11.2026 – Extremtest der 8 neuen Funktionen (L1–L8) + Direkt-Links
 - Wunsch Dogan: alle 8 Funktionen mit kaum vorstellbaren Werten und vielen Kunden gleichzeitig prüfen.
 - **Behoben:** Doppelklick legte doppelt an bzw. öffnete doppelt (Frage-Suche, Mail vorbereiten, Freigabe-Link, Text einfügen, Notfall-Ordner); veraltete KI-Antwort überschrieb neue Frage; sehr langer eingefügter Text erzeugte 400+ Seiten (jetzt max. Seitenzahl + Hinweis „gekürzt“); Notfall-Mappe max. 100 Belege mit Hinweis; Suche nach verlangten Unterlagen bei 5000 Belegen zu langsam (jetzt Zwischenspeicher, <100 ms).
