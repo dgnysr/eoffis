@@ -1,0 +1,33 @@
+# Prüft wöchentlich (montags), ob Claude Sonnet 5.5 über Amazon Bedrock EU (Stockholm) für das AWS-Konto freigeschaltet ist.
+# Grün = 5.5 antwortet (dann Repo-Variable BEDROCK_MODEL_ID auf das Modell setzen und „Server einrichten“ starten – erst nach OK von Dogan).
+# Rot = noch gesperrt (AccessDenied) oder anderer Fehler. Ändert nichts am Live-Betrieb.
+name: Bedrock-Modell prüfen
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/bedrock_check.yml']
+  schedule:
+    - cron: '30 8 * * 1'
+  workflow_dispatch:
+    inputs:
+      model:
+        description: 'Modell-ID (EU-Profil)'
+        default: 'eu.anthropic.claude-sonnet-5-5'
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Testaufruf an Bedrock (EU)
+        env:
+          BEDROCK_API_KEY: ${{ secrets.BEDROCK_API_KEY }}
+          MODEL: ${{ inputs.model || 'eu.anthropic.claude-sonnet-5-5' }}
+        run: |
+          [ -n "$BEDROCK_API_KEY" ] || { echo "::error::BEDROCK_API_KEY fehlt"; exit 1; }
+          code=$(curl -sS -o out.json -w '%{http_code}' -X POST \
+            "https://bedrock-runtime.eu-north-1.amazonaws.com/model/${MODEL}/invoke" \
+            -H "authorization: Bearer $BEDROCK_API_KEY" -H 'content-type: application/json' \
+            -d '{"anthropic_version":"bedrock-2023-05-31","max_tokens":16,"messages":[{"role":"user","content":"Antworte nur mit OK."}]}')
+          echo "Modell $MODEL: HTTP $code"; head -c 300 out.json; echo
+          if [ "$code" = 200 ]; then echo "::notice::$MODEL ist freigeschaltet"; else echo "::error::$MODEL noch nicht verfügbar (HTTP $code)"; exit 1; fi
