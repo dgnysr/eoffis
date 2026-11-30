@@ -5,7 +5,7 @@ name: Server einrichten
 on:
   push:
     branches: [main]
-    paths: ['supabase/**', 'scripts/supabase_setup.mjs']
+    paths: ['supabase/**', 'scripts/supabase_setup.mjs', '.github/workflows/server.yml']
   workflow_dispatch:
     inputs:
       testmail:
@@ -31,7 +31,8 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           AI_PROVIDER: ${{ vars.AI_PROVIDER || 'bedrock' }}
           BEDROCK_API_KEY: ${{ secrets.BEDROCK_API_KEY }}
-          BEDROCK_MODEL_ID: ${{ secrets.BEDROCK_MODEL_ID || vars.BEDROCK_MODEL_ID || 'eu.anthropic.claude-sonnet-5-5' }}
+          # Modell: Repo-Variable BEDROCK_MODEL_ID (z. B. eu.anthropic.claude-sonnet-5-5, sobald AWS es freigibt); Standard Sonnet 4.6 EU
+          BEDROCK_MODEL_ID: ${{ vars.BEDROCK_MODEL_ID || 'eu.anthropic.claude-sonnet-4-6' }}
           BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
           MAIL_FROM: ${{ secrets.MAIL_FROM }}
           BREVO_SMTP_USER: ${{ secrets.BREVO_SMTP_USER }}

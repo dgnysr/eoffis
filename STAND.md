@@ -17,6 +17,10 @@ Backend: Supabase-Projekt `lqohxlxemawzrtdqjnci` (`supabase/schema.sql`), KI-Fun
 Server: GitHub → Actions → „Server einrichten“ → *Run workflow* (ersetzt die Handarbeit aus `README.md`; offen bleibt nur Apple).
 
 ## Änderungsverlauf
+### 30.11.2026 – KI über Amazon Bedrock EU mit Claude Sonnet 4.6
+- Entscheidung Dogan: KI läuft ab jetzt über Amazon Bedrock in der EU (Region Stockholm eu-north-1, EU-Inferenzprofil `eu.anthropic.claude-sonnet-4-6`, Daten bleiben in der EU). Sonnet 5.5 ist für das AWS-Konto noch gesperrt (AccessDeniedException), Freischaltung bei AWS angefragt.
+- Modell einstellbar: GitHub-Repo-Variable `BEDROCK_MODEL_ID` (Settings → Secrets and variables → Actions → Variables). Wechsel auf 5.5 später: Variable auf `eu.anthropic.claude-sonnet-5-5` setzen, „Server einrichten“ starten. Bedrock schaltet sich weiterhin nur nach bestandenem Testaufruf scharf, sonst bleibt der bisherige Anbieter. Testlauf meldet jetzt das Modell.
+- „Server einrichten“ startet auch bei Änderungen an `server.yml`. Tests: `tests/setup_test.js` +1. Gesamtlauf 462/0.
 ### 30.11.2026 – „Passwort vergessen?“ als eigene, schlichte Seite
 - Wunsch Dogan: Nach „Passwort vergessen?“ erscheint nur noch „Passwort zurücksetzen“ mit E-Mail-Feld, „Link senden“ und „Zurück zur Anmeldung“ (kein Passwortfeld, kein Testen/Google). Bereits eingetippte E-Mail wird übernommen; Roboter-Prüfung bleibt aktiv. Nach dem Senden: Hinweis „nur der Link aus der neuesten Mail gilt“, kein zweiter Senden-Knopf. Fehler auf Deutsch (ungültige Adresse, zu schnell erneut angefordert, Senden fehlgeschlagen) statt englischer Servermeldung.
 - Tests: `tests/passwort_reset.js` +8 (jetzt 19). Gesamtlauf 461/0.

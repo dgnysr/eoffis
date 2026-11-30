@@ -199,7 +199,7 @@ if (tok) {
     }
     const brOk = br.s === 200 && br.b?.provider === 'bedrock' && !!br.b?.text;
     if (!brOk) await api('POST', `/v1/projects/${ref}/secrets`, [{ name: 'AI_PROVIDER', value: 'anthropic' }]);
-    ok('KI über Amazon Bedrock (EU) antwortet' + (brOk ? '' : ' – nicht aktiviert, KI bleibt beim bisherigen Anbieter'), brOk, { status: br.s, code: br.b?.code, error: String(br.b?.error || '').slice(0, 300) });
+    ok('KI über Amazon Bedrock (EU) antwortet' + ` (Modell ${env.BEDROCK_MODEL_ID})` + (brOk ? '' : ' – nicht aktiviert, KI bleibt beim bisherigen Anbieter'), brOk, { status: br.s, code: br.b?.code, error: String(br.b?.error || '').slice(0, 300) });
   }
   const fremd = await call('/rest/v1/kv?select=path&limit=5', {}, tok);
   ok('Nur eigene Daten sichtbar', Array.isArray(fremd.b) && fremd.b.every((x) => x.path.startsWith(`data/users/${uidv}/`)), fremd);

@@ -1,6 +1,6 @@
 // Supabase Edge Function „ai“ für die eOffis Web-App – einzige Stelle mit dem Claude-API-Schlüssel.
 // KI-Anbieter (seit 28.11.2026): bevorzugt Claude über Amazon Bedrock in der EU (Stockholm) – Secrets BEDROCK_API_KEY und BEDROCK_MODEL_ID
-// (EU-Inferenzprofil, z. B. eu.anthropic.…), optional BEDROCK_REGION (Standard eu-north-1, Stockholm). Sind beide gesetzt, geht NICHTS mehr an
+// (EU-Inferenzprofil, seit 30.11.2026 eu.anthropic.claude-sonnet-4-6; später 5.5 per Repo-Variable BEDROCK_MODEL_ID), optional BEDROCK_REGION (Standard eu-north-1, Stockholm). Sind beide gesetzt, geht NICHTS mehr an
 // api.anthropic.com. Nur ohne Bedrock-Schlüssel (Übergang) gilt ANTHROPIC_API_KEY, optional ANTHROPIC_MODEL,
 // AI_DAILY_LIMIT (Standard 150), AI_DEMO_DAILY_LIMIT (Standard 5, Konten ohne E-Mail). Dann Funktion „ai“ mit diesem Code anlegen
 // und „Verify JWT“ AUSschalten – die Funktion prüft die Anmeldung selbst (auth.getUser), das funktioniert auch mit den neuen API-Schlüsseln.
