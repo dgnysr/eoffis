@@ -819,7 +819,7 @@ VIEWS.dutwiz = {
   },
   after() {
     const q = $('#dw_q');
-    if (q) { let tm; q.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { dwRead(); S.dw.q = q.value; const pos = q.selectionStart; render(); const n = $('#dw_q'); n.focus(); n.setSelectionRange(pos, pos); }, 200); }; }
+    if (q) { let tm; q.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { if (S.view !== 'dutwiz' || !S.dw) return; dwRead(); S.dw.q = q.value; const pos = q.selectionStart; render(); const n = $('#dw_q'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 200); }; }
     const ack = $('#dw_ack'); if (ack) ack.onchange = () => { $('#dw_make').disabled = !ack.checked; };
   },
 };

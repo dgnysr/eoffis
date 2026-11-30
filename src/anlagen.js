@@ -14,9 +14,15 @@ function reqDocsClean(list) {
 /** passende Unterlagen in der Ablage, beste zuerst (ohne das Schreiben selbst und ohne Beispiele) */
 // Schnell auch bei Tausenden Belegen: je Beleg kurzer Suchtext (Titel, Art, Absender, Beschreibung, Textanfang) und je Wort nur einmal prüfen
 const REQ_TXT = new WeakMap();
-function reqHit(x, w) {
+/** Zwischenspeicher je Beleg; wird neu berechnet, sobald Titel/Art/Absender/Text sich ändern (z. B. nach Bearbeiten oder neuer Auswertung) */
+function reqCache(x) {
   let c = REQ_TXT.get(x);
-  if (!c) { c = { head: (String(x.title || '') + ' ' + String(x.doc_type || '')).toLowerCase(), all: [x.title, x.doc_type, x.sender, x.contract_number, x.explanation, String(x.ocr_text || '').slice(0, 2000)].filter(Boolean).join(' ').toLowerCase(), w: new Map() }; REQ_TXT.set(x, c); }
+  if (c && c.t === x.title && c.dt === x.doc_type && c.s === x.sender && c.n === x.contract_number && c.e === x.explanation && c.o === x.ocr_text) return c;
+  c = { t: x.title, dt: x.doc_type, s: x.sender, n: x.contract_number, e: x.explanation, o: x.ocr_text,
+    head: (String(x.title || '') + ' ' + String(x.doc_type || '')).toLowerCase(), all: [x.title, x.doc_type, x.sender, x.contract_number, x.explanation, String(x.ocr_text || '').slice(0, 2000)].filter(Boolean).join(' ').toLowerCase(), w: new Map() };
+  REQ_TXT.set(x, c); return c;
+}
+function reqHit(c, w) {
   let v = c.w.get(w); if (v === undefined) { v = c.head.includes(w) ? 3 : c.all.includes(w) ? 1 : 0; c.w.set(w, v); }
   return v;
 }
@@ -26,10 +32,11 @@ function reqCandidates(d, req) {
   const out = [];
   for (const x of S.docs) {
     if (x.id === d.id || x.example) continue;
-    let sc = 0; for (const w of words) sc += reqHit(x, w);
+    const c = reqCache(x); let sc = 0; for (const w of words) sc += reqHit(c, w);
     if (sc >= 2) out.push({ x, sc });
   }
-  return out.sort((a, b) => b.sc - a.sc || String(b.x.created_at || '').localeCompare(String(a.x.created_at || ''))).slice(0, 8).map((o) => o.x);
+  const dt = (x) => String(x.document_date || x.created_at || '');
+  return out.sort((a, b) => b.sc - a.sc || dt(b.x).localeCompare(dt(a.x)) || String(b.x.created_at || '').localeCompare(String(a.x.created_at || '')) || String(a.x.id).localeCompare(String(b.x.id))).slice(0, 8).map((o) => o.x);
 }
 /** gewählte Unterlage je Anforderung: eigene Auswahl (req_pick) oder bester Treffer; '' = bewusst keine */
 function reqPicked(d) {
@@ -43,11 +50,11 @@ function reqPicked(d) {
 function reqCard(d) {
   const rows = reqPicked(d); if (!rows.length) return '';
   const found = rows.filter((x) => x.doc).length;
-  return `<div class="card" id="reqCard"><h2>${esc(t('mail.reqTitle'))}</h2><p class="small muted">${esc(t('mail.reqH', { found, count: rows.length }))}</p>
+  return `<div class="card" id="reqCard"><h2>${esc(t('mail.reqTitle'))}</h2><p class="small muted">${esc(found ? t('mail.reqH', { found, count: rows.length }) : t('mail.reqNoneH'))}</p>
     ${rows.map(({ r, i, c, doc }) => `<div style="padding:10px 0;border-top:1px solid var(--line)"><p style="margin:0 0 6px;font-weight:700">${doc ? '✓' : '✗'} ${esc(r.name)}</p>
       ${c.length || doc ? `<select class="in" data-a="reqPick" data-i="${i}" aria-label="${esc(r.name)}">${c.concat(doc && !c.includes(doc) ? [doc] : []).map((x) => `<option value="${esc(x.id)}" ${doc && doc.id === x.id ? 'selected' : ''}>${esc(x.title)}${x.document_date ? ' (' + esc(fmtDate(x.document_date)) + ')' : ''}</option>`).join('')}<option value="" ${doc ? '' : 'selected'}>${esc(t('mail.reqNone'))}</option></select>` : ''}
       ${doc ? '' : `<button class="btn sm sec" data-go="scan">${ico('camera')}${esc(t('mail.reqScan'))}</button>`}</div>`).join('')}
-    <button class="btn" data-a="reqMail" ${found ? '' : 'disabled'}>${esc(t('mail.reqPrepare', { count: found }))}</button></div>`;
+    ${found ? `<button class="btn" data-a="reqMail">${esc(t('mail.reqPrepare', { count: found }))}</button>` : ''}</div>`;
 }
 function mailBody(names) {
   const p = S.profile || {};

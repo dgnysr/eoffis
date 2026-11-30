@@ -118,7 +118,14 @@ function t(key, vars) {
   const get = (d) => key.split('.').reduce((o, k) => (o && o[k] !== undefined ? o[k] : undefined), d);
   let s = get(I18N[lang]);
   if (typeof s !== 'string') s = get(I18N.de);
-  if (typeof s !== 'string') return key;
+  if (typeof s !== 'string') {
+    // Zusammengesetzte Schlüssel (z. B. tasks.kind_<Art>, docs.folder_<Ordner>) mit unbekanntem/fehlendem Wert:
+    // nie den Schlüssel zeigen, sondern „Sonstiges“ bzw. nichts (Extremtest 30.11.2026)
+    const m = key.match(/^(.*\.[A-Za-z]+)_[^.]*$/);
+    if (!m || /_(one|other)$/.test(key)) return key;
+    const o = m[1] + '_other'; const f = t(o, vars);
+    return f !== o ? f : '';
+  }
   if (vars) s = s.replace(/\{\{(\w+)\}\}/g, (_, v) => (vars[v] !== undefined ? vars[v] : ''));
   return s;
 }
@@ -205,7 +212,9 @@ function dataUrlToBlob(d) {
 const toISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const fromISO = (s) => { const [y, m, d] = s.slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); };
 const todayISO = () => toISO(new Date());
-function fmtDate(iso) { if (!iso) return '–'; const [y, m, d] = String(iso).slice(0, 10).split('-'); return `${d}.${m}.${y}`; }
+function fmtDate(iso) { if (!iso) return '–'; const v = String(iso); if (!/^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0, 40); const [y, m, d] = v.slice(0, 10).split('-'); return `${d}.${m}.${y}`; }
+/** Datum mit Uhrzeit; ungültige Werte nie als „Invalid Date“ zeigen (Extremtest 30.11.2026) */
+function fmtDT(v) { const x = new Date(v); return v && !isNaN(x) ? x.toLocaleString('de-DE') : fmtDate(v); }
 function parseDate(input) {
   const s = String(input || '').trim();
   let y, m, d, mm;
@@ -730,7 +739,7 @@ function askIndex() {
   const lines = []; let size = 0;
   for (const d of S.docs) {
     if (d.example) continue;
-    const l = [d.id, clip(d.title, 120), clip(d.sender, 80), clip(d.doc_type, 60), d.folder, d.document_date || clip(d.created_at, 10),
+    const l = [d.id, clip(d.title, 120), clip(d.sender, 80), clip(d.doc_type, 60), d.folder ? 'Ordner „' + t('docs.folder_' + d.folder) + '“' : '', d.document_date || clip(d.created_at, 10),
       d.amount_gross != null ? money(d.amount_gross, d.currency) : '', d.due_date ? 'fällig ' + d.due_date : '', d.paid ? 'bezahlt' : '',
       d.contract_number ? 'Vertrag ' + clip(d.contract_number, 40) : '', d.contract_end ? 'Vertragsende ' + d.contract_end : '', d.cancellation_date ? 'kündbar bis ' + d.cancellation_date : '',
       d.archived ? 'archiviert' : '', clip(d.explanation, 200), clip(d.ocr_text, 300)].join(' | ');
@@ -768,7 +777,7 @@ ${idx.join('\n')}`;
 }
 function docSearchAfter() {
   const q = $('#dq'); if (!q) return;
-  let tm; q.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { S.filters.q = q.value; S.lim = null; const pos = q.selectionStart; render(); const n = $('#dq'); n.focus(); n.setSelectionRange(pos, pos); }, 250); };
+  let tm; q.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { if (S.view !== 'docs') return; S.filters.q = q.value; S.lim = null; const pos = q.selectionStart; render(); const n = $('#dq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 250); };
 }
 VIEWS.docs = {
   title: () => t('web.uiAblage'),
@@ -1296,7 +1305,7 @@ function docStep4(d, st) {
       ${['payment_required', 'is_incoming_invoice', 'is_contract'].map((k) => `<label class="check"><input type="checkbox" data-a="docFlag" data-k="${k}" ${d[k] ? 'checked' : ''} ${d.archived ? 'disabled' : ''}>${esc(t({ payment_required: 'doc.paymentRequired', is_incoming_invoice: 'doc.incomingInvoice', is_contract: 'doc.isContract' }[k]))}</label>`).join('')}
       ${d.archived ? '' : `<button class="btn" data-a="docSave">${esc(t('common.save'))}</button>`}</div>` : ''}
     <div class="card"><h2>${esc(t('web.history'))}</h2>
-      ${(d.history || []).slice().reverse().slice(0, 12).map((h) => `<p class="small"><span class="num">${esc(new Date(h.at).toLocaleString('de-DE'))}</span> · ${esc(t('web.' + h.action))}${h.note ? ' · ' + esc(h.note) : ''}</p>`).join('')}
+      ${(d.history || []).slice().reverse().slice(0, 12).map((h) => `<p class="small"><span class="num">${esc(fmtDT(h.at))}</span> · ${esc(t('web.' + h.action))}${h.note ? ' · ' + esc(h.note) : ''}</p>`).join('')}
       ${d.sha256 ? `<p class="muted small">${esc(t('doc.checksum'))}</p><p class="mono small" style="overflow-wrap:anywhere">${esc(d.sha256)}</p>` : ''}</div>`;
 }
 async function persistDoc(d, patch, note) {
@@ -1382,7 +1391,7 @@ Antworte nur mit einem JSON-Objekt dieser Form:
     S.docUi = { aiNote: inp.cut ? t('web.pagesSent', { count: inp.cut }) : '', calIds };
   } catch (e) {
     if (e && e.conflict) { await reloadAll(); S.docUi = { aiNote: t('doc.conflict') }; }
-    else { console.error(e); S.docUi = { aiNote: aiError(e) }; }
+    else { console.warn(e); S.docUi = { aiNote: aiError(e) }; } // erwarteter KI-Ausfall: Kunde sieht verständlichen Hinweis
   }
   if (S.view === 'doc') render();
 }
@@ -1660,9 +1669,11 @@ VIEWS.reply = {
   title: () => t('reply.title'),
   render() {
     const d = getDoc(S.params.id); if (!d) return '';
-    const R = S.replyUi || (S.replyUi = { step: 'consent', kind: 'reply', questions: null, answers: {} });
+    if (S.replyUi && S.replyUi.docId !== d.id) S.replyUi = null; // nie den Stand eines anderen Briefs übernehmen
+    const R = S.replyUi || (S.replyUi = { docId: d.id, step: 'consent', kind: 'reply', questions: null, answers: {} });
     const rep = S.replies.find((r) => r.docId === d.id);
     if (rep && R.step !== 'edit') { R.step = 'edit'; R.kind = rep.kind; }
+    if (!rep && R.step === 'edit') R.step = 'consent';
     if (R.step === 'consent') {
       const kinds = d.is_contract ? ['reply', 'statement', 'cancellation'] : ['reply', 'statement'];
       return `<div class="card"><h2>${esc(d.title)}</h2><p>${esc(t('reply.consent'))}</p>
@@ -1990,7 +2001,7 @@ function renderFinalInvoice(inv) {
       <div class="tot"><span class="muted">${esc(t('inv.net'))}</span><span>${money(s.net)}</span>${s.vat_lines.map((v) => `<span class="muted">${esc(t('inv.vat'))} ${v.rate} %</span><span>${money(v.vat)}</span>`).join('')}<span class="g">${esc(t('inv.gross'))}</span><span class="g">${money(s.gross)}</span></div>
       <button class="btn" data-a="invPdf">${esc(t('web.downloadPdf'))}</button>
       ${s.e_ready ? `<div class="grid2"><button class="btn sec" data-a="invXr">XRechnung (XML)</button><button class="btn sec" data-a="invZf">ZUGFeRD (PDF)</button></div>` : ''}</div>
-    <p class="muted small">${esc(t('web.finalized', { date: new Date(inv.finalized_at).toLocaleString('de-DE') }))}</p>
+    <p class="muted small">${esc(t('web.finalized', { date: fmtDT(inv.finalized_at) }))}</p>
     <p class="muted small">${esc(t('inv.hash'))}:</p><p class="mono small" style="overflow-wrap:anywhere">${esc(inv.final_hash || '')}</p>`;
 }
 function invoicePdfDoc(s) {
@@ -2210,7 +2221,7 @@ VIEWS.more = {
   },
   after() {
     const q = $('#hubq'); if (!q) return;
-    let tm; q.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { S.hubQ = q.value; const pos = q.selectionStart; render(); const n = $('#hubq'); n.focus(); n.setSelectionRange(pos, pos); }, 200); };
+    let tm; q.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { if (!q.isConnected && !$('#hubq')) return; S.hubQ = q.value; const pos = q.selectionStart; render(); const n = $('#hubq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 200); };
   },
 };
 VIEWS.settings = {
@@ -2391,7 +2402,7 @@ document.addEventListener('click', async (e) => {
     case 'docStep': S.docUi = Object.assign({}, S.docUi, { step: +v }); render(); window.scrollTo(0, 0); return;
     case 'toggleFields': S.docUi.fieldsOpen = !S.docUi.fieldsOpen; return render();
     case 'todoTask': return guard(async () => { const text = (d.suggested_task && !(d.next_steps || []).includes(d.suggested_task) ? [d.suggested_task] : []).concat(d.next_steps || [])[i]; const rec = { id: uid(), document_id: d.id, title: text, kind: /zahl|überweis|bezahl/i.test(text) ? 'payment' : /antwort|schreib/i.test(text) ? 'reply' : 'other', due_date: d.due_date || null, status: 'open', priority: 'normal', notes: d.title, created_at: nowIso(), version: 0 }; const saved = await saveVersioned('tasks', rec); S.tasks.push(saved); toast(t('web.taskMade')); render(); });
-    case 'replyGo': S.replyUi = { step: 'questions', kind: v, questions: null, answers: {} }; go('reply', { id: d.id }); return replyStart();
+    case 'replyGo': S.replyUi = { docId: d.id, step: 'questions', kind: v, questions: null, answers: {} }; go('reply', { id: d.id }); return replyStart();
     case 'docChecked': return guard(async () => { await persistDoc(d, a.checked ? { status: 'reviewed', reviewed_at: nowIso() } : { status: 'saved', reviewed_at: null }, t('web.checked')); render(); });
     case 'erTake': return erTake();
     case 'docService': return guard(async () => { await persistDoc(d, { service_received: v }, t('web.service')); render(); });
@@ -3999,7 +4010,7 @@ document.addEventListener('click', async (e) => {
     case 'vdPrev': vdRead(); if (S.vd.i === 0) S.vd = null; else S.vd.i--; return render();
     case 'vdMake': vdRead(); return guard(vdMake);
     case 'ctrSave': return guard(ctrSave);
-    case 'ctrCancel': { const d = getDoc(v || S.params.id); S.replyUi = { step: 'questions', kind: 'cancellation', questions: null, answers: {} }; go('reply', { id: d.id }); return replyStart(); }
+    case 'ctrCancel': { const d = getDoc(v || S.params.id); S.replyUi = { docId: d.id, step: 'questions', kind: 'cancellation', questions: null, answers: {} }; go('reply', { id: d.id }); return replyStart(); }
     case 'pkOpen': S.pk = { sel: new Set(CHECK_FIRMA.map(([, re]) => firmaDocs().find((d) => re.test(docText(d)))).filter(Boolean).map((d) => d.id)), who: '' }; if (!S.pk.sel.size) firmaDocs().forEach((d) => S.pk.sel.add(d.id)); return pkModal();
     case 'pkSel': a.checked ? S.pk.sel.add(v) : S.pk.sel.delete(v); return;
     case 'pkMake': return pkMake();
@@ -5542,7 +5553,7 @@ VIEWS.dutwiz = {
   },
   after() {
     const q = $('#dw_q');
-    if (q) { let tm; q.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { dwRead(); S.dw.q = q.value; const pos = q.selectionStart; render(); const n = $('#dw_q'); n.focus(); n.setSelectionRange(pos, pos); }, 200); }; }
+    if (q) { let tm; q.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { if (S.view !== 'dutwiz' || !S.dw) return; dwRead(); S.dw.q = q.value; const pos = q.selectionStart; render(); const n = $('#dw_q'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 200); }; }
     const ack = $('#dw_ack'); if (ack) ack.onchange = () => { $('#dw_make').disabled = !ack.checked; };
   },
 };
@@ -5789,9 +5800,15 @@ function reqDocsClean(list) {
 /** passende Unterlagen in der Ablage, beste zuerst (ohne das Schreiben selbst und ohne Beispiele) */
 // Schnell auch bei Tausenden Belegen: je Beleg kurzer Suchtext (Titel, Art, Absender, Beschreibung, Textanfang) und je Wort nur einmal prüfen
 const REQ_TXT = new WeakMap();
-function reqHit(x, w) {
+/** Zwischenspeicher je Beleg; wird neu berechnet, sobald Titel/Art/Absender/Text sich ändern (z. B. nach Bearbeiten oder neuer Auswertung) */
+function reqCache(x) {
   let c = REQ_TXT.get(x);
-  if (!c) { c = { head: (String(x.title || '') + ' ' + String(x.doc_type || '')).toLowerCase(), all: [x.title, x.doc_type, x.sender, x.contract_number, x.explanation, String(x.ocr_text || '').slice(0, 2000)].filter(Boolean).join(' ').toLowerCase(), w: new Map() }; REQ_TXT.set(x, c); }
+  if (c && c.t === x.title && c.dt === x.doc_type && c.s === x.sender && c.n === x.contract_number && c.e === x.explanation && c.o === x.ocr_text) return c;
+  c = { t: x.title, dt: x.doc_type, s: x.sender, n: x.contract_number, e: x.explanation, o: x.ocr_text,
+    head: (String(x.title || '') + ' ' + String(x.doc_type || '')).toLowerCase(), all: [x.title, x.doc_type, x.sender, x.contract_number, x.explanation, String(x.ocr_text || '').slice(0, 2000)].filter(Boolean).join(' ').toLowerCase(), w: new Map() };
+  REQ_TXT.set(x, c); return c;
+}
+function reqHit(c, w) {
   let v = c.w.get(w); if (v === undefined) { v = c.head.includes(w) ? 3 : c.all.includes(w) ? 1 : 0; c.w.set(w, v); }
   return v;
 }
@@ -5801,10 +5818,11 @@ function reqCandidates(d, req) {
   const out = [];
   for (const x of S.docs) {
     if (x.id === d.id || x.example) continue;
-    let sc = 0; for (const w of words) sc += reqHit(x, w);
+    const c = reqCache(x); let sc = 0; for (const w of words) sc += reqHit(c, w);
     if (sc >= 2) out.push({ x, sc });
   }
-  return out.sort((a, b) => b.sc - a.sc || String(b.x.created_at || '').localeCompare(String(a.x.created_at || ''))).slice(0, 8).map((o) => o.x);
+  const dt = (x) => String(x.document_date || x.created_at || '');
+  return out.sort((a, b) => b.sc - a.sc || dt(b.x).localeCompare(dt(a.x)) || String(b.x.created_at || '').localeCompare(String(a.x.created_at || '')) || String(a.x.id).localeCompare(String(b.x.id))).slice(0, 8).map((o) => o.x);
 }
 /** gewählte Unterlage je Anforderung: eigene Auswahl (req_pick) oder bester Treffer; '' = bewusst keine */
 function reqPicked(d) {
@@ -5818,11 +5836,11 @@ function reqPicked(d) {
 function reqCard(d) {
   const rows = reqPicked(d); if (!rows.length) return '';
   const found = rows.filter((x) => x.doc).length;
-  return `<div class="card" id="reqCard"><h2>${esc(t('mail.reqTitle'))}</h2><p class="small muted">${esc(t('mail.reqH', { found, count: rows.length }))}</p>
+  return `<div class="card" id="reqCard"><h2>${esc(t('mail.reqTitle'))}</h2><p class="small muted">${esc(found ? t('mail.reqH', { found, count: rows.length }) : t('mail.reqNoneH'))}</p>
     ${rows.map(({ r, i, c, doc }) => `<div style="padding:10px 0;border-top:1px solid var(--line)"><p style="margin:0 0 6px;font-weight:700">${doc ? '✓' : '✗'} ${esc(r.name)}</p>
       ${c.length || doc ? `<select class="in" data-a="reqPick" data-i="${i}" aria-label="${esc(r.name)}">${c.concat(doc && !c.includes(doc) ? [doc] : []).map((x) => `<option value="${esc(x.id)}" ${doc && doc.id === x.id ? 'selected' : ''}>${esc(x.title)}${x.document_date ? ' (' + esc(fmtDate(x.document_date)) + ')' : ''}</option>`).join('')}<option value="" ${doc ? '' : 'selected'}>${esc(t('mail.reqNone'))}</option></select>` : ''}
       ${doc ? '' : `<button class="btn sm sec" data-go="scan">${ico('camera')}${esc(t('mail.reqScan'))}</button>`}</div>`).join('')}
-    <button class="btn" data-a="reqMail" ${found ? '' : 'disabled'}>${esc(t('mail.reqPrepare', { count: found }))}</button></div>`;
+    ${found ? `<button class="btn" data-a="reqMail">${esc(t('mail.reqPrepare', { count: found }))}</button>` : ''}</div>`;
 }
 function mailBody(names) {
   const p = S.profile || {};

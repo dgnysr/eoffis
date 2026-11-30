@@ -117,7 +117,14 @@ function t(key, vars) {
   const get = (d) => key.split('.').reduce((o, k) => (o && o[k] !== undefined ? o[k] : undefined), d);
   let s = get(I18N[lang]);
   if (typeof s !== 'string') s = get(I18N.de);
-  if (typeof s !== 'string') return key;
+  if (typeof s !== 'string') {
+    // Zusammengesetzte Schlüssel (z. B. tasks.kind_<Art>, docs.folder_<Ordner>) mit unbekanntem/fehlendem Wert:
+    // nie den Schlüssel zeigen, sondern „Sonstiges“ bzw. nichts (Extremtest 30.11.2026)
+    const m = key.match(/^(.*\.[A-Za-z]+)_[^.]*$/);
+    if (!m || /_(one|other)$/.test(key)) return key;
+    const o = m[1] + '_other'; const f = t(o, vars);
+    return f !== o ? f : '';
+  }
   if (vars) s = s.replace(/\{\{(\w+)\}\}/g, (_, v) => (vars[v] !== undefined ? vars[v] : ''));
   return s;
 }
@@ -204,7 +211,9 @@ function dataUrlToBlob(d) {
 const toISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const fromISO = (s) => { const [y, m, d] = s.slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); };
 const todayISO = () => toISO(new Date());
-function fmtDate(iso) { if (!iso) return '–'; const [y, m, d] = String(iso).slice(0, 10).split('-'); return `${d}.${m}.${y}`; }
+function fmtDate(iso) { if (!iso) return '–'; const v = String(iso); if (!/^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0, 40); const [y, m, d] = v.slice(0, 10).split('-'); return `${d}.${m}.${y}`; }
+/** Datum mit Uhrzeit; ungültige Werte nie als „Invalid Date“ zeigen (Extremtest 30.11.2026) */
+function fmtDT(v) { const x = new Date(v); return v && !isNaN(x) ? x.toLocaleString('de-DE') : fmtDate(v); }
 function parseDate(input) {
   const s = String(input || '').trim();
   let y, m, d, mm;
@@ -729,7 +738,7 @@ function askIndex() {
   const lines = []; let size = 0;
   for (const d of S.docs) {
     if (d.example) continue;
-    const l = [d.id, clip(d.title, 120), clip(d.sender, 80), clip(d.doc_type, 60), d.folder, d.document_date || clip(d.created_at, 10),
+    const l = [d.id, clip(d.title, 120), clip(d.sender, 80), clip(d.doc_type, 60), d.folder ? 'Ordner „' + t('docs.folder_' + d.folder) + '“' : '', d.document_date || clip(d.created_at, 10),
       d.amount_gross != null ? money(d.amount_gross, d.currency) : '', d.due_date ? 'fällig ' + d.due_date : '', d.paid ? 'bezahlt' : '',
       d.contract_number ? 'Vertrag ' + clip(d.contract_number, 40) : '', d.contract_end ? 'Vertragsende ' + d.contract_end : '', d.cancellation_date ? 'kündbar bis ' + d.cancellation_date : '',
       d.archived ? 'archiviert' : '', clip(d.explanation, 200), clip(d.ocr_text, 300)].join(' | ');
@@ -767,7 +776,7 @@ ${idx.join('\n')}`;
 }
 function docSearchAfter() {
   const q = $('#dq'); if (!q) return;
-  let tm; q.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { S.filters.q = q.value; S.lim = null; const pos = q.selectionStart; render(); const n = $('#dq'); n.focus(); n.setSelectionRange(pos, pos); }, 250); };
+  let tm; q.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { if (S.view !== 'docs') return; S.filters.q = q.value; S.lim = null; const pos = q.selectionStart; render(); const n = $('#dq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 250); };
 }
 VIEWS.docs = {
   title: () => t('web.uiAblage'),
@@ -1295,7 +1304,7 @@ function docStep4(d, st) {
       ${['payment_required', 'is_incoming_invoice', 'is_contract'].map((k) => `<label class="check"><input type="checkbox" data-a="docFlag" data-k="${k}" ${d[k] ? 'checked' : ''} ${d.archived ? 'disabled' : ''}>${esc(t({ payment_required: 'doc.paymentRequired', is_incoming_invoice: 'doc.incomingInvoice', is_contract: 'doc.isContract' }[k]))}</label>`).join('')}
       ${d.archived ? '' : `<button class="btn" data-a="docSave">${esc(t('common.save'))}</button>`}</div>` : ''}
     <div class="card"><h2>${esc(t('web.history'))}</h2>
-      ${(d.history || []).slice().reverse().slice(0, 12).map((h) => `<p class="small"><span class="num">${esc(new Date(h.at).toLocaleString('de-DE'))}</span> · ${esc(t('web.' + h.action))}${h.note ? ' · ' + esc(h.note) : ''}</p>`).join('')}
+      ${(d.history || []).slice().reverse().slice(0, 12).map((h) => `<p class="small"><span class="num">${esc(fmtDT(h.at))}</span> · ${esc(t('web.' + h.action))}${h.note ? ' · ' + esc(h.note) : ''}</p>`).join('')}
       ${d.sha256 ? `<p class="muted small">${esc(t('doc.checksum'))}</p><p class="mono small" style="overflow-wrap:anywhere">${esc(d.sha256)}</p>` : ''}</div>`;
 }
 async function persistDoc(d, patch, note) {
@@ -1381,7 +1390,7 @@ Antworte nur mit einem JSON-Objekt dieser Form:
     S.docUi = { aiNote: inp.cut ? t('web.pagesSent', { count: inp.cut }) : '', calIds };
   } catch (e) {
     if (e && e.conflict) { await reloadAll(); S.docUi = { aiNote: t('doc.conflict') }; }
-    else { console.error(e); S.docUi = { aiNote: aiError(e) }; }
+    else { console.warn(e); S.docUi = { aiNote: aiError(e) }; } // erwarteter KI-Ausfall: Kunde sieht verständlichen Hinweis
   }
   if (S.view === 'doc') render();
 }
@@ -1659,9 +1668,11 @@ VIEWS.reply = {
   title: () => t('reply.title'),
   render() {
     const d = getDoc(S.params.id); if (!d) return '';
-    const R = S.replyUi || (S.replyUi = { step: 'consent', kind: 'reply', questions: null, answers: {} });
+    if (S.replyUi && S.replyUi.docId !== d.id) S.replyUi = null; // nie den Stand eines anderen Briefs übernehmen
+    const R = S.replyUi || (S.replyUi = { docId: d.id, step: 'consent', kind: 'reply', questions: null, answers: {} });
     const rep = S.replies.find((r) => r.docId === d.id);
     if (rep && R.step !== 'edit') { R.step = 'edit'; R.kind = rep.kind; }
+    if (!rep && R.step === 'edit') R.step = 'consent';
     if (R.step === 'consent') {
       const kinds = d.is_contract ? ['reply', 'statement', 'cancellation'] : ['reply', 'statement'];
       return `<div class="card"><h2>${esc(d.title)}</h2><p>${esc(t('reply.consent'))}</p>
@@ -1989,7 +2000,7 @@ function renderFinalInvoice(inv) {
       <div class="tot"><span class="muted">${esc(t('inv.net'))}</span><span>${money(s.net)}</span>${s.vat_lines.map((v) => `<span class="muted">${esc(t('inv.vat'))} ${v.rate} %</span><span>${money(v.vat)}</span>`).join('')}<span class="g">${esc(t('inv.gross'))}</span><span class="g">${money(s.gross)}</span></div>
       <button class="btn" data-a="invPdf">${esc(t('web.downloadPdf'))}</button>
       ${s.e_ready ? `<div class="grid2"><button class="btn sec" data-a="invXr">XRechnung (XML)</button><button class="btn sec" data-a="invZf">ZUGFeRD (PDF)</button></div>` : ''}</div>
-    <p class="muted small">${esc(t('web.finalized', { date: new Date(inv.finalized_at).toLocaleString('de-DE') }))}</p>
+    <p class="muted small">${esc(t('web.finalized', { date: fmtDT(inv.finalized_at) }))}</p>
     <p class="muted small">${esc(t('inv.hash'))}:</p><p class="mono small" style="overflow-wrap:anywhere">${esc(inv.final_hash || '')}</p>`;
 }
 function invoicePdfDoc(s) {
@@ -2209,7 +2220,7 @@ VIEWS.more = {
   },
   after() {
     const q = $('#hubq'); if (!q) return;
-    let tm; q.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { S.hubQ = q.value; const pos = q.selectionStart; render(); const n = $('#hubq'); n.focus(); n.setSelectionRange(pos, pos); }, 200); };
+    let tm; q.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { if (!q.isConnected && !$('#hubq')) return; S.hubQ = q.value; const pos = q.selectionStart; render(); const n = $('#hubq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 200); };
   },
 };
 VIEWS.settings = {
@@ -2390,7 +2401,7 @@ document.addEventListener('click', async (e) => {
     case 'docStep': S.docUi = Object.assign({}, S.docUi, { step: +v }); render(); window.scrollTo(0, 0); return;
     case 'toggleFields': S.docUi.fieldsOpen = !S.docUi.fieldsOpen; return render();
     case 'todoTask': return guard(async () => { const text = (d.suggested_task && !(d.next_steps || []).includes(d.suggested_task) ? [d.suggested_task] : []).concat(d.next_steps || [])[i]; const rec = { id: uid(), document_id: d.id, title: text, kind: /zahl|überweis|bezahl/i.test(text) ? 'payment' : /antwort|schreib/i.test(text) ? 'reply' : 'other', due_date: d.due_date || null, status: 'open', priority: 'normal', notes: d.title, created_at: nowIso(), version: 0 }; const saved = await saveVersioned('tasks', rec); S.tasks.push(saved); toast(t('web.taskMade')); render(); });
-    case 'replyGo': S.replyUi = { step: 'questions', kind: v, questions: null, answers: {} }; go('reply', { id: d.id }); return replyStart();
+    case 'replyGo': S.replyUi = { docId: d.id, step: 'questions', kind: v, questions: null, answers: {} }; go('reply', { id: d.id }); return replyStart();
     case 'docChecked': return guard(async () => { await persistDoc(d, a.checked ? { status: 'reviewed', reviewed_at: nowIso() } : { status: 'saved', reviewed_at: null }, t('web.checked')); render(); });
     case 'erTake': return erTake();
     case 'docService': return guard(async () => { await persistDoc(d, { service_received: v }, t('web.service')); render(); });

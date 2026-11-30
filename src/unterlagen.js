@@ -469,7 +469,7 @@ document.addEventListener('click', async (e) => {
     case 'vdPrev': vdRead(); if (S.vd.i === 0) S.vd = null; else S.vd.i--; return render();
     case 'vdMake': vdRead(); return guard(vdMake);
     case 'ctrSave': return guard(ctrSave);
-    case 'ctrCancel': { const d = getDoc(v || S.params.id); S.replyUi = { step: 'questions', kind: 'cancellation', questions: null, answers: {} }; go('reply', { id: d.id }); return replyStart(); }
+    case 'ctrCancel': { const d = getDoc(v || S.params.id); S.replyUi = { docId: d.id, step: 'questions', kind: 'cancellation', questions: null, answers: {} }; go('reply', { id: d.id }); return replyStart(); }
     case 'pkOpen': S.pk = { sel: new Set(CHECK_FIRMA.map(([, re]) => firmaDocs().find((d) => re.test(docText(d)))).filter(Boolean).map((d) => d.id)), who: '' }; if (!S.pk.sel.size) firmaDocs().forEach((d) => S.pk.sel.add(d.id)); return pkModal();
     case 'pkSel': a.checked ? S.pk.sel.add(v) : S.pk.sel.delete(v); return;
     case 'pkMake': return pkMake();

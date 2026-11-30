@@ -43,7 +43,8 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-body { background: var(--paper); color: var(--ink); font-family: var(--f-body); font-size: 17px; line-height: 1.45; }
+body { background: var(--paper); color: var(--ink); font-family: var(--f-body); font-size: 17px; line-height: 1.45; overflow-wrap: anywhere; }
+/* Extremtest 30.11.2026: sehr lange Wörter (Namen, Betreffzeilen, Ordner) dürfen nie seitlich aus dem Handy-Bildschirm ragen */
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--sheet); }
 button, input, select, textarea { font: inherit; color: inherit; }
 h1, h2, h3 { font-family: var(--f-display); margin: 0; text-wrap: balance; letter-spacing: -.01em; }
