@@ -1346,7 +1346,9 @@ Antworte nur mit einem JSON-Objekt dieser Form:
     if (!r || typeof r !== 'object') throw { code: 'invalid_json' };
     const docDate = (r.document_date && parseDate(r.document_date)) || todayISO();
     // Benennung: Rechnung = „Rechnungssteller Rechnungsnummer“, sonst „Dokumenttyp Datum“
-    const title = r.invoice_number && r.sender ? `${r.sender} ${r.invoice_number}`.trim() : `${r.doc_type || r.title || 'Dokument'} ${fmtDate(docDate)}`;
+    // Verträge ohne Schreibdatum: Vertragsbeginn statt Scan-Datum (Einzeltest Dogan 30.11.2026)
+    const nameDate = (r.document_date && parseDate(r.document_date)) || (r.contract_start && parseDate(r.contract_start)) || docDate;
+    const title = r.invoice_number && r.sender ? `${r.sender} ${r.invoice_number}`.trim() : `${r.doc_type || r.title || 'Dokument'} ${fmtDate(nameDate)}`;
     const sa = r.suggested_action && typeof r.suggested_action === 'object' ? r.suggested_action : {};
     const saType = ['reply', 'statement', 'cancellation'].includes(sa.type) && (sa.type !== 'cancellation' || r.is_contract) ? sa.type : 'none';
     const num = (x) => (typeof x === 'number' && isFinite(x) ? x : parseMoney(x));
