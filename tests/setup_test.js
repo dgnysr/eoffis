@@ -32,7 +32,7 @@ function mock(opts) {
       if (u === '/rest/v1/rpc/industry_list') return send(200, [{ key: 'alle' }, { key: 'immobilienmakler' }]);
       if (u === '/rest/v1/rpc/account_info') return send(200, { state: opts.accState || 'trial' });
       if (u === '/functions/v1/eoffis-api') return send(200, { set: false });
-      if (u === '/functions/v1/smooth-processor') return opts.noAi ? send(503, { code: 'not_configured' }) : /Antworte nur/.test(String(b || '')) ? (opts.bedrockFail ? send(502, { error: 'AccessDenied', code: 'unavailable' }) : send(200, { text: 'OK', provider: 'bedrock' })) : send(400, { error: 'Kein Text' });
+      if (u === '/functions/v1/smooth-processor') return opts.noAi ? send(503, { code: 'not_configured' }) : (() => { try { const q = JSON.parse(String(b || '{}')); return q.json === true || Array.isArray(q.images); } catch { return false; } })() ? (opts.bedrockFail ? send(200, { text: 'x', value: {}, provider: 'anthropic-fallback', fallback_reason: 'Bedrock 400' }) : send(200, JSON.parse(String(b)).json ? { value: { amount_gross: 411.35 }, provider: 'bedrock' } : { text: 'Schwarz', provider: 'bedrock' })) : /Antworte nur/.test(String(b || '')) ? (opts.bedrockFail ? send(502, { error: 'AccessDenied', code: 'unavailable' }) : send(200, { text: 'OK', provider: 'bedrock' })) : send(400, { error: 'Kein Text' });
       send(404, {});
     });
   });

@@ -199,6 +199,21 @@ if (tok) {
     }
     const brOk = br.s === 200 && br.b?.provider === 'bedrock' && !!br.b?.text;
     if (!brOk) await api('POST', `/v1/projects/${ref}/secrets`, [{ name: 'AI_PROVIDER', value: 'anthropic' }]);
+    if (brOk) {
+      // Wie im echten Betrieb: Dokument-Auswertung als JSON (Text einfügen) und mit Seitenbild (Scan) – beides muss direkt über Bedrock laufen.
+      const brief = 'Stadtwerke Musterstadt GmbH, Hauptstr. 1, 12345 Musterstadt\nRechnung Nr. 2026-4711 vom 25.11.2026\nKundennummer 998877\nStrom November 2026: 1.234 kWh, netto 345,67 EUR, USt 19 % 65,68 EUR, brutto 411,35 EUR.\nBitte zahlen Sie bis 10.12.2026 auf IBAN DE02 1203 0000 0000 2020 51.\n'.repeat(12);
+      const jr = await call('/functions/v1/' + aiName, { method: 'POST', body: JSON.stringify({ json: true, prompt: 'Du bist der Dokumentassistent von eOffis. Lies das Dokument genau, erfinde nichts. Text des Dokuments:\n' + brief + '\nSchreibe "explanation" (2–5 Sätze, Sie-Form), "next_steps", "invoice_checks" (Pflichtangaben § 14 UStG, je {"label","status","detail"}), "ocr_text" (vollständiger Originaltext). Antworte nur mit einem JSON-Objekt: {"title":string,"sender":string|null,"invoice_number":string|null,"amount_gross":number|null,"payment_due_date":string|null,"iban":string|null,"explanation":string,"next_steps":[string],"invoice_checks":[{"label":string,"status":string,"detail":string}],"ocr_text":string}' }) }, tok);
+      const jOk = jr.s === 200 && jr.b?.provider === 'bedrock' && jr.b?.value && Math.abs(Number(jr.b.value.amount_gross) - 411.35) < 0.01;
+      if (!jOk) console.log(`::warning::Bedrock Dokument-Auswertung (JSON): status ${jr.s}, provider ${jr.b?.provider}, Grund: ${String(jr.b?.fallback_reason || jr.b?.error || '').slice(0, 250)}`);
+      ok('KI über Bedrock: Dokument-Auswertung als JSON (wie „Text einfügen“)', jOk, { status: jr.s, provider: jr.b?.provider, reason: jr.b?.fallback_reason || jr.b?.error });
+      const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC';
+      const ir = await call('/functions/v1/' + aiName, { method: 'POST', body: JSON.stringify({ prompt: 'Welche Farbe hat das Bild ungefähr? Antworte mit einem Wort.', images: [{ type: 'image/png', data: png }] }) }, tok);
+      const iOk = ir.s === 200 && ir.b?.provider === 'bedrock' && !!ir.b?.text;
+      if (!iOk) console.log(`::warning::Bedrock Bild-Auswertung: status ${ir.s}, provider ${ir.b?.provider}, Grund: ${String(ir.b?.fallback_reason || ir.b?.error || '').slice(0, 250)}`);
+      ok('KI über Bedrock: Auswertung mit Seitenbild (wie Scan)', iOk, { status: ir.s, provider: ir.b?.provider, reason: ir.b?.fallback_reason || ir.b?.error });
+      // Nur wenn alle echten Aufrufe direkt über Bedrock gehen, bleibt Bedrock aktiv; sonst zurück zum bisherigen Anbieter (schnell, ohne Umweg).
+      if (!(jOk && iOk)) await api('POST', `/v1/projects/${ref}/secrets`, [{ name: 'AI_PROVIDER', value: 'anthropic' }]);
+    }
     ok('KI über Amazon Bedrock (EU) antwortet' + ` (Modell ${env.BEDROCK_MODEL_ID})` + (brOk ? '' : ' – nicht aktiviert, KI bleibt beim bisherigen Anbieter'), brOk, { status: br.s, code: br.b?.code, error: String(br.b?.error || '').slice(0, 300) });
   }
   const fremd = await call('/rest/v1/kv?select=path&limit=5', {}, tok);

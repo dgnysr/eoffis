@@ -64,6 +64,7 @@ async function callClaude(prompt: string, images: Img[], wantJson: boolean, maxT
     clearTimeout(timer);
     if (res.ok) {
       const data = await res.json();
+      if (data.stop_reason === 'max_tokens') console.error(`KI-Antwort abgeschnitten (${useBedrock ? 'Bedrock' : 'Anthropic'}, max_tokens ${maxTokens})`);
       return (data.content as { type: string; text?: string }[]).filter((b) => b.type === 'text').map((b) => b.text).join('');
     }
     last = res.status;
@@ -130,6 +131,7 @@ Deno.serve(async (req) => {
   try {
     let provider = BEDROCK_KEY ? 'bedrock' : 'anthropic';
     let out: { value?: unknown; text?: string };
+    let fallbackReason: string | undefined;
     try {
       const text = await callClaude(body.prompt, images, wantJson, maxTokens);
       out = wantJson ? { value: parseJson(text) } : { text };
@@ -137,11 +139,11 @@ Deno.serve(async (req) => {
       // Ausfallsicherung: Scheitert Bedrock (Fehler, Auslastung, kein JSON), antwortet derselbe Auftrag über Anthropic – der Kunde sieht keinen Fehler.
       console.error('KI-Fehler (' + provider + '):', (e as Error).message);
       if (!BEDROCK_KEY || !ANTHROPIC_KEY) throw e;
-      provider = 'anthropic-fallback';
+      provider = 'anthropic-fallback'; fallbackReason = String((e as Error).message || '').slice(0, 300);
       const text = await callClaude(body.prompt, images, wantJson, maxTokens, false);
       out = wantJson ? { value: parseJson(text) } : { text };
     }
-    return json({ ...out, provider });
+    return json({ ...out, provider, ...(fallbackReason ? { fallback_reason: fallbackReason } : {}) });
   } catch (e) {
     try { await admin.rpc('ai_give_back', { p_owner: u.user.id }); } catch { /* egal */ }
     const code = (e as { code?: string }).code;
