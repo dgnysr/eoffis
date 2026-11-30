@@ -125,6 +125,13 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
     ok(world.last.o.headers.authorization === 'Bearer br-test' && !('x-api-key' in world.last.o.headers), 'Bedrock: Schlüssel als Bearer, kein Anthropic-Header');
     ok(world.last.b.anthropic_version === 'bedrock-2023-05-31' && !('model' in world.last.b) && world.last.b.max_tokens > 0, 'Bedrock: Anfrageformat (Version, kein model-Feld)');
     ok(world.urls.every((x) => !x.includes('api.anthropic.com')), 'Bedrock: nichts geht an api.anthropic.com');
+    { const f0 = world.fetch; world.fetch = async (u, o) => { world.urls.push(u); return u.includes('bedrock') ? new Response('{"message":"ValidationException"}', { status: 400 }) : new Response(JSON.stringify({ content: [{ type: 'text', text: '{"a":1}' }] }), { status: 200 }); };
+      const n1 = world.urls.length; r = await ai({ prompt: 'x', json: true }, 't1'); const jf = await r.json();
+      ok(r.status === 200 && jf.value?.a === 1 && jf.provider === 'anthropic-fallback' && world.urls[n1].includes('bedrock') && world.urls[n1 + 1] === 'https://api.anthropic.com/v1/messages', 'Bedrock-Fehler: Auftrag läuft automatisch über Anthropic weiter, Kunde sieht keinen Fehler', JSON.stringify(jf));
+      world.fetch = async (u, o) => { world.urls.push(u); return new Response(JSON.stringify({ content: [{ type: 'text', text: u.includes('bedrock') ? 'kein json' : '[1]' }] }), { status: 200 }); };
+      r = await ai({ prompt: 'x', json: true }, 't1'); const jg = await r.json();
+      ok(r.status === 200 && Array.isArray(jg.value) && jg.provider === 'anthropic-fallback', 'Bedrock-Antwort ohne JSON: Ausweich über Anthropic');
+      world.fetch = f0; }
     ai = load('ai/index.ts', world, Object.assign({}, ENV, { BEDROCK_API_KEY: 'br-test' }));
     const n0 = world.urls.length; r = await ai({ prompt: 'x' }, 't1');
     ok(r.status === 200 && world.urls[n0] === 'https://api.anthropic.com/v1/messages', 'Übergang: Bedrock-Schlüssel ohne AI_PROVIDER/Modell-ID → KI läuft weiter über Anthropic (nichts bricht)');

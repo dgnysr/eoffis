@@ -30,7 +30,9 @@ const RETRY = new Set([408, 429, 500, 502, 503, 504, 529]);
 
 type Img = { type: string; data: string };
 
-async function callClaude(prompt: string, images: Img[], wantJson: boolean, maxTokens: number): Promise<string> {
+const ANTHROPIC_KEY = Deno.env.get('ANTHROPIC_API_KEY');
+
+async function callClaude(prompt: string, images: Img[], wantJson: boolean, maxTokens: number, useBedrock = !!BEDROCK_KEY): Promise<string> {
   const content: Record<string, unknown>[] = images.map((i) => ({
     type: 'image', source: { type: 'base64', media_type: i.type === 'image/png' ? 'image/png' : 'image/jpeg', data: i.data },
   }));
@@ -45,7 +47,7 @@ async function callClaude(prompt: string, images: Img[], wantJson: boolean, maxT
     const timer = setTimeout(() => ctrl.abort(), Math.min(90000, end - Date.now()));
     let res: Response;
     try {
-      res = BEDROCK_KEY
+      res = useBedrock
         ? await fetch(`https://bedrock-runtime.${BEDROCK_REGION}.amazonaws.com/model/${encodeURIComponent(BEDROCK_MODEL!)}/invoke`, {
           method: 'POST', signal: ctrl.signal,
           headers: { 'authorization': `Bearer ${BEDROCK_KEY}`, 'content-type': 'application/json', 'accept': 'application/json' },
@@ -53,7 +55,7 @@ async function callClaude(prompt: string, images: Img[], wantJson: boolean, maxT
         })
         : await fetch('https://api.anthropic.com/v1/messages', {
           method: 'POST', signal: ctrl.signal,
-          headers: { 'x-api-key': API_KEY!, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+          headers: { 'x-api-key': (useBedrock ? API_KEY : ANTHROPIC_KEY ?? API_KEY)!, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
           body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, system, messages: [{ role: 'user', content }] }),
         });
     } catch {
@@ -66,7 +68,7 @@ async function callClaude(prompt: string, images: Img[], wantJson: boolean, maxT
     }
     last = res.status;
     const text = await res.text();
-    if (!RETRY.has(res.status)) throw new Error(`Claude API (${BEDROCK_KEY ? 'Bedrock' : 'Anthropic'}) ${res.status}: ${text.slice(0, 200)}`);
+    if (!RETRY.has(res.status)) throw new Error(`Claude API (${useBedrock ? 'Bedrock' : 'Anthropic'}) ${res.status}: ${text.slice(0, 200)}`);
     const ra = Number(res.headers.get('retry-after'));
     await sleep(Math.min(Number.isFinite(ra) && ra > 0 ? ra * 1000 : 1000 * 2 ** attempt, Math.max(0, end - Date.now() - 5000)));
   }
@@ -126,9 +128,20 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const text = await callClaude(body.prompt, images, wantJson, maxTokens);
-    const provider = BEDROCK_KEY ? 'bedrock' : 'anthropic';
-    return json(wantJson ? { value: parseJson(text), provider } : { text, provider });
+    let provider = BEDROCK_KEY ? 'bedrock' : 'anthropic';
+    let out: { value?: unknown; text?: string };
+    try {
+      const text = await callClaude(body.prompt, images, wantJson, maxTokens);
+      out = wantJson ? { value: parseJson(text) } : { text };
+    } catch (e) {
+      // Ausfallsicherung: Scheitert Bedrock (Fehler, Auslastung, kein JSON), antwortet derselbe Auftrag über Anthropic – der Kunde sieht keinen Fehler.
+      console.error('KI-Fehler (' + provider + '):', (e as Error).message);
+      if (!BEDROCK_KEY || !ANTHROPIC_KEY) throw e;
+      provider = 'anthropic-fallback';
+      const text = await callClaude(body.prompt, images, wantJson, maxTokens, false);
+      out = wantJson ? { value: parseJson(text) } : { text };
+    }
+    return json({ ...out, provider });
   } catch (e) {
     try { await admin.rpc('ai_give_back', { p_owner: u.user.id }); } catch { /* egal */ }
     const code = (e as { code?: string }).code;
