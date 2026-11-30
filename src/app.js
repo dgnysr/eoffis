@@ -835,7 +835,7 @@ VIEWS.docs = {
   render() {
     const F = S.filters, q = F.q.trim().toLowerCase();
     const search = `<input class="in" id="dq" type="search" value="${esc(F.q)}" placeholder="${esc(t('docs.searchAsk'))}" autocomplete="off" aria-label="${esc(t('common.search'))}">`;
-    if (q) { const m = docSearch(q, S.docs), hits = S.docs.filter(m), ask = askBox(F.q); return search + ask + `<div id="dlist">${hits.length || !ask ? docRows(hits) : ''}</div>`; }
+    if (q) { const m = docSearch(q, S.docs), hits = S.docs.filter(m), ask = askBox(F.q); return search + ask + `<div id="dlist">${hits.length ? docRows(hits) : !ask ? `<p class="muted" style="padding:12px 4px">${esc(t('docs.noHits', { q: F.q.trim().slice(0, 80) }))}</p>` : ''}</div>`; }
     const live = S.docs.filter((d) => !d.archived);
     const review = live.filter((d) => d.status === 'saved').length;
     const cnt = (f) => live.filter((d) => d.folder === f).length;
@@ -872,7 +872,7 @@ VIEWS.doclist = {
         return hit ? cell({ icon: 'check', ic: 'g', title: t('web.uiCk_' + k), sub: hit.title, attrs: `data-go="doc" data-id="${hit.id}"` })
           : cell({ icon: 'camera', ic: 'o', title: t('web.uiCk_' + k), sub: t('web.uiMissing'), attrs: 'data-go="scan"' }); }).join('')}</div></div>${typeof firmaExtraHtml === 'function' ? firmaExtraHtml() : ''}` : '';
     return `${firma}<input class="in" id="dq" type="search" value="${esc(F.q)}" placeholder="${esc(t('common.search') + ': ' + t('docs.searchPh'))}" autocomplete="off" aria-label="${esc(t('common.search'))}">
-      <div id="dlist">${firma && !list.length ? '' : docRows(list)}</div>`;
+      <div id="dlist">${firma && !list.length ? '' : !list.length && q ? `<p class="muted" style="padding:12px 4px">${esc(t('docs.noHits', { q: F.q.trim().slice(0, 80) }))}</p>` : docRows(list)}</div>`;
   },
   after: docSearchAfter,
 };

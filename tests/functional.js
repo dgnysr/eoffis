@@ -133,7 +133,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     await p.click('.tab[data-go=docs]'); const ov = await text();
     assert(/Ordner/.test(ov) && /Firma & Stammdaten/.test(ov) && /Bank & Kredite/.test(ov) && /Archiv/.test(ov), 'Ordnerübersicht fehlt');
     await p.fill('#dq', '998877'); await p.waitForTimeout(400); assert(/SW-2026-77/.test(await text()), 'Volltextsuche (auch Archiv) findet nichts');
-    await p.fill('#dq', 'gibtesnicht'); await p.waitForTimeout(400); assert(/Noch keine Belege/.test(await text()), 'Leerzustand fehlt');
+    await p.fill('#dq', 'gibtesnicht'); await p.waitForTimeout(400); assert(/Nichts gefunden für „gibtesnicht“/.test(await text()) && !/Noch keine Belege/.test(await text()), 'Leerzustand (kein Treffer) fehlt');
     await p.fill('#dq', ''); await p.waitForTimeout(400);
     await p.click('[data-a=openList][data-v=archived]'); assert(await ev(() => S.view) === 'doclist' && /SW-2026-77/.test(await text()), 'Archiv-Liste');
     await p.click('[data-a=back]'); await p.click('[data-go=contracts]'); assert(await ev(() => S.view === 'contracts'), 'Verträge-Ansicht');

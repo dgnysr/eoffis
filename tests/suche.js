@@ -64,6 +64,14 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     });
     assert(r.n1 === 52 && r.n2 === 52 && r.t1 < 1500 && r.t2 < 200, JSON.stringify(r));
   });
+  await check('Kein Treffer: Hinweis „Nichts gefunden …“ statt Scan-Knopf; Enter/Tippen daneben führt nicht zum Scannen', async () => {
+    await p.evaluate(() => { S.filters.q = ''; go('docs'); });
+    await p.fill('#dq', 'Zahnarztpraxis'); await p.waitForTimeout(500);
+    const r = await p.evaluate(() => ({ tx: document.querySelector('#dlist').innerText, scanBtn: !!document.querySelector('#dlist [data-go=scan]') }));
+    assert(/Nichts gefunden für „Zahnarztpraxis“/.test(r.tx) && !r.scanBtn, JSON.stringify(r));
+    await p.press('#dq', 'Enter'); await p.mouse.click(200, 400); await p.waitForTimeout(300);
+    assert(await p.evaluate(() => S.view === 'docs'), 'Seite gewechselt zu ' + await p.evaluate(() => S.view));
+  });
   await check('Keine Fehler im Browser', async () => assert(!errors.length, errors.join(' | ')));
   await browser.close();
   process.exit(failed ? 1 : 0);
