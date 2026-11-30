@@ -4,11 +4,29 @@
 (function () {
   'use strict';
   const CFG = window.EOFFIS_CONFIG || {};
+  /* Fehler aus einem E-Mail-Link (z. B. „Passwort zurücksetzen“: Link abgelaufen oder schon benutzt) VOR dem Start von
+     supabase-js aus der Adresse nehmen. Sonst meldet supabase-js ab, die App lädt neu, der Fehler steht wieder in der
+     Adresse – die Seite lädt endlos (Fehler vom 30.11.2026). Stattdessen: Hinweis auf der Anmeldeseite. */
+  const AUTH_KEYS = ['error', 'error_code', 'error_description', 'sb'];
+  const linkError = (() => {
+    try {
+      const h = new URLSearchParams((location.hash || '').replace(/^#/, '')), q = new URLSearchParams(location.search);
+      const get = (k) => h.get(k) || q.get(k) || '';
+      if (!get('error') && !get('error_code') && !get('error_description')) return '';
+      const code = get('error_code') || get('error') || 'unknown';
+      if (!/^[a-z0-9_]{1,60}$/i.test(code)) return 'unknown';
+      AUTH_KEYS.forEach((k) => { h.delete(k); q.delete(k); });
+      const hs = h.toString(), qs = q.toString();
+      history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '') + (hs ? '#' + hs : ''));
+      return code;
+    } catch { return ''; }
+  })();
   const configured = !!CFG.supabaseUrl && !/DEIN-PROJEKT/.test(CFG.supabaseUrl) && !!CFG.supabaseAnonKey && !/DEIN-ANON/.test(CFG.supabaseAnonKey);
   const sb = window.supabase && configured ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'eoffis.auth' },
   }) : null;
   let session = null;
+  let recovery = false; // true, solange nach dem Link „Passwort zurücksetzen“ das neue Passwort noch fehlt
   let resolveReady;
   const ready = new Promise((r) => { resolveReady = r; });
 
@@ -26,7 +44,12 @@
     errLogin: 'Anmeldung fehlgeschlagen. E-Mail oder Passwort prüfen.', errShort: 'Bitte E-Mail und ein Passwort mit mindestens 8 Zeichen eingeben.',
     errDemo: 'Der Test konnte nicht gestartet werden. Bitte später erneut versuchen.', captcha: 'Bitte kurz bestätigen, dass Sie kein Roboter sind.',
     wait: 'Bitte warten …',
+    linkExpired: 'Der Link aus der E-Mail ist abgelaufen oder wurde schon benutzt. Bitte geben Sie Ihre E-Mail-Adresse ein, tippen Sie auf „Passwort vergessen?“ und öffnen Sie nur den Link aus der neuesten Mail.',
+    samePw: 'Bitte wählen Sie ein anderes Passwort als das bisherige.',
+    linkError: 'Der Link aus der E-Mail hat nicht funktioniert. Bitte fordern Sie eine neue Mail an.',
   };
+  const linkNote = linkError ? (/otp_expired|access_denied/i.test(linkError) ? T.linkExpired : T.linkError) : '';
+  const showLogin = () => overlay('login', linkNote, !!linkNote);
   const OAUTH = (Array.isArray(CFG.oauth) ? CFG.oauth : []).filter((p) => p === 'google' || p === 'apple');
   const here = () => location.origin + location.pathname;
   /* Roboter-Prüfung (Cloudflare Turnstile) – nur aktiv, wenn turnstileSiteKey in config.js steht */
@@ -104,7 +127,7 @@
     if ($('eoA-save')) $('eoA-save').onclick = () => busy(async () => {
       const [, password] = val(); if (password.length < 8) return overlay(mode, T.errShort, true);
       const { error } = await sb.auth.updateUser({ password });
-      if (error) overlay(mode, error.message, true); else { try { localStorage.removeItem('eoffis.setpw'); } catch { /* egal */ } hideOverlay(); }
+      if (error) overlay(mode, /different from the old|same.*password/i.test(error.message) ? T.samePw : error.message, true); else { recovery = false; try { localStorage.removeItem('eoffis.setpw'); } catch { /* egal */ } hideOverlay(); }
     });
     if ($('eoA-skip')) $('eoA-skip').onclick = () => { try { localStorage.removeItem('eoffis.setpw'); } catch { /* egal */ } hideOverlay(); };
   }
@@ -118,15 +141,23 @@
   if (!sb) { document.addEventListener('DOMContentLoaded', () => overlay('login', T.notConfigured, true)); }
   else {
     sb.auth.onAuthStateChange((event, s) => {
-      if (event === 'PASSWORD_RECOVERY') { overlay('reset'); return; }
-      if (s && !session) { session = s; hideOverlay(); resolveReady(); maybeAskPassword(s); }
-      else if (s) { session = s; if (event === 'USER_UPDATED' || event === 'SIGNED_IN') { maybeAskPassword(s); window.dispatchEvent(new Event('eoffis-account')); } }
-      if (event === 'SIGNED_OUT') location.reload();
+      if (event === 'PASSWORD_RECOVERY') {
+        // Link „Passwort zurücksetzen“: angemeldet, aber zuerst das neue Passwort festlegen
+        recovery = true; if (s) { const first = !session; session = s; if (first) resolveReady(); }
+        overlay('reset'); return;
+      }
+      if (s && !session) { session = s; if (!recovery) { hideOverlay(); maybeAskPassword(s); } resolveReady(); }
+      else if (s) { session = s; if (event === 'USER_UPDATED' || event === 'SIGNED_IN') { if (!recovery) maybeAskPassword(s); window.dispatchEvent(new Event('eoffis-account')); } }
+      if (event === 'SIGNED_OUT') {
+        // Neu laden ohne Anmelde-Reste in der Adresse (sonst Gefahr einer Endlosschleife)
+        try { if (location.hash) history.replaceState(history.state, '', location.pathname + location.search); } catch { /* egal */ }
+        location.reload();
+      }
     });
     sb.auth.getSession().then(({ data }) => {
-      if (data.session) { session = data.session; resolveReady(); maybeAskPassword(data.session); }
-      else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => !session && overlay('login'));
-      else overlay('login');
+      if (data.session) { session = data.session; resolveReady(); if (!recovery) maybeAskPassword(data.session); }
+      else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => !session && showLogin());
+      else showLogin();
     });
   }
 
