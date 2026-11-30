@@ -1,4 +1,4 @@
-# Prüft wöchentlich (montags), ob Claude Sonnet 5.5 über Amazon Bedrock EU (Stockholm) für das AWS-Konto freigeschaltet ist.
+# Prüft täglich (9:30 Uhr deutscher Winterzeit), ob Claude Sonnet 5.5 über Amazon Bedrock EU (Stockholm) für das AWS-Konto freigeschaltet ist.
 # Grün = 5.5 antwortet (dann Repo-Variable BEDROCK_MODEL_ID auf das Modell setzen und „Server einrichten“ starten – erst nach OK von Dogan).
 # Rot = noch gesperrt (AccessDenied) oder anderer Fehler. Ändert nichts am Live-Betrieb.
 name: Bedrock-Modell prüfen
@@ -7,7 +7,7 @@ on:
     branches: [main]
     paths: ['.github/workflows/bedrock_check.yml']
   schedule:
-    - cron: '30 8 * * 1'
+    - cron: '30 8 * * *'
   workflow_dispatch:
     inputs:
       model:
