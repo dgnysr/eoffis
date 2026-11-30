@@ -1,0 +1,30 @@
+# Echter KI-Test gegen den Live-Server mit der veröffentlichten App (scripts/ki_e2e.mjs).
+# Nur von Hand starten (kostet ca. 40 KI-Aufrufe). Legt ein Wegwerf-Testkonto an und löscht es danach wieder.
+name: KI-Test live
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Browser bereitstellen
+        run: |
+          npm i --no-save --silent playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: KI wie ein Kunde testen
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          node scripts/ki_e2e.mjs 2>&1 | tee out.txt
+          code=${PIPESTATUS[0]}
+          # Ergebnis als Hinweise am Lauf (lesbar über die Check-Run-Annotationen)
+          enc() { sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}'; }
+          echo "::notice title=Ergebnis::$(grep -E '^(PASS|KI-Test)' out.txt | cut -c1-200 | enc)"
+          echo "::notice title=Details::$(grep -E '^   ' out.txt | cut -c1-300 | head -60 | enc)"
+          grep -E '^FAIL' out.txt | head -9 | while IFS= read -r l; do echo "::error::$(echo "${l:0:900}" | enc)"; done
+          exit $code
