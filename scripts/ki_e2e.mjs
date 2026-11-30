@@ -42,7 +42,7 @@ try {
   ok('Testkonto angelegt und angemeldet', sess.access_token && uidv, sess);
 
   browser = await chromium.launch();
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'de-DE' });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'de-DE', bypassCSP: true });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
