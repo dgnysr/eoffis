@@ -4,6 +4,8 @@ Dieses Dokument ist der Einstieg für jede neue Sitzung, egal ob vom Smartphone 
 **So geht es weiter:** Im Claude-Projekt „Betriebsakte mit eOffis“ schreiben: *„Weitermachen laut UEBERGABE.md und STAND.md im Repo dgnysr/eoffis.“*
 Alle Einzelheiten jeder Änderung stehen in `STAND.md` (Änderungsverlauf, neueste oben).
 
+> **Neuester Stand 30.11.2026 (abends):** Extremtest der ganzen App (`tests/extrem_app.js`) und Workflow „KI-Test live“ (`ki_e2e.yml`, nur von Hand) eingeführt, Gesamtlauf 496/0. Einzeltests der neuen Funktionen mit Dogan laufen: bestanden L6, L1, L7 Teil 1+2, L3, L8, QR-Inhalt, tolerante Suche. **Am PC als Nächstes:** L7 Teil 3 (Mail über Thunderbird), L2 mit Banking-App, L5 Notfall-Mappe, L4 Teilen (Android). Genaue Schritte: Projektdatei `uebergabe/OFFENE_ARBEITEN_2026-11-27.md`, Abschnitt „Neue Funktionen aus dem Brainstorming“ → „MORGEN AM PC“. Vor jeder Veröffentlichung: `bash tests/run_all.sh`; bei neuen KI-Funktionen zusätzlich „KI-Test live“ starten.
+
 ## Wo was liegt
 | Was | Wo |
 |---|---|
