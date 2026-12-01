@@ -188,6 +188,7 @@ const LETTER = {
     const nOpen = await ev(() => accDocs().filter((d) => !isTransferred(d)).length);
     assert(new RegExp(nOpen + ' Beleg\\(e\\) noch nicht an DATEV').test(tx), 'Hinweis offene: ' + nOpen);
     assert((await p.$$('.acc-row.acc-open')).length === nOpen, 'Hervorhebung');
+    await p.evaluate(() => document.querySelectorAll('details.acc-y, details.acc-m').forEach((d) => { d.open = true; })); // unabhängig vom heutigen Monat
     await p.click('[data-a=accSelMonth][data-v="2026-11"]'); const sel = await ev(() => S.accSel.size); assert(sel >= 4, 'Monat auswählen: ' + sel);
     assert(/ausgewählt/.test(await text()), 'Auswahlleiste fehlt'); await p.click('[data-a=accSelClear]'); assert(await ev(() => S.accSel.size) === 0, 'Auswahl aufheben');
   });
@@ -250,6 +251,7 @@ const LETTER = {
     await p.click('[data-a=accFile]'); await p.waitForFunction((i) => getDoc(i).pc_saved_at, id);
     const paths = await ev(() => window.__paths()); assert(paths.includes('2026/09_September/Rechnungen/2026-09-15_Stadtwerke_Muster_GmbH_PC-9_119,00EUR.pdf'), 'Pfade: ' + paths.join(' | '));
     await p.click('[data-a=openAcc]').catch(() => {}); await ev(() => go('acc')); await settle();
+    await p.evaluate(() => document.querySelectorAll('details.acc-y, details.acc-m').forEach((d) => { d.open = true; })); // unabhängig vom heutigen Monat
     await p.click('[data-a=accSelMonth][data-v="2026-11"]'); await p.click('[data-a=accSelPc]');
     const n = (await ev(() => window.__paths())).length; assert(n > 3, 'Sammelspeichern auf PC: ' + n);
   });
