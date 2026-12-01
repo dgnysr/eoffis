@@ -5934,9 +5934,7 @@ function mailModal() {
     <p class="small" style="font-weight:700;margin:8px 0 4px">${esc(tn('mail.att', docs.length))}</p>
     ${docs.length ? `<div class="mail-att">${docs.map((x) => `<div class="row between" style="gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0;overflow-wrap:anywhere">📎 ${esc(x.title)}</span><button class="btn sm ghost" data-a="mailDrop" data-v="${esc(x.id)}" aria-label="${esc(t('mail.drop'))}" style="width:auto;flex:0 0 auto;margin:0">✕</button></div>`).join('')}</div>` : `<p class="small muted">${esc(t('mail.noAtt'))}</p>`}
     ${M.busy ? busyCard(t('mail.busy')) : `<button class="btn" data-a="mailGo" data-v="${share ? 'share' : 'desk'}">${esc(t(share ? 'mail.goShare' : 'mail.goDesk'))}</button>
-    <p class="small muted">${esc(t(share ? 'mail.shareHint' : 'mail.deskHint'))}</p>
-    ${canFiles && !share && docs.length ? `<button class="btn sm ghost" data-a="mailGo" data-v="share">${esc(t('mail.goShareAlt'))}</button>` : ''}
-    ${share ? `<button class="btn sm ghost" data-a="mailGo" data-v="desk">${esc(t('mail.goDeskAlt'))}</button>` : ''}`}
+    <p class="small muted">${esc(t(share ? 'mail.shareHint' : 'mail.deskHint'))}</p>`}
     <button class="btn ghost" data-a="mailClose">${esc(t('common.close'))}</button></div></div>`;
 }
 function mailMobile() { return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent || '')); }

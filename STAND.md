@@ -17,6 +17,8 @@ Backend: Supabase-Projekt `lqohxlxemawzrtdqjnci` (`supabase/schema.sql`), KI-Fun
 Server: GitHub → Actions → „Server einrichten“ → *Run workflow* (ersetzt die Handarbeit aus `README.md`; offen bleibt nur Apple).
 
 ## Änderungsverlauf
+### 01.12.2026 – Mail-Fenster: nur noch EIN Sende-Knopf (Wunsch Dogan)
+- Zwei Sende-Wege verwirrten. Jetzt genau ein Knopf, das Gerät entscheidet: PC „Anhänge speichern und Mail-Programm öffnen“ (Standard-Mailprogramm, z. B. Thunderbird), Handy/Tablet „Mail-App öffnen (mit Anhängen)“ (Teilen-Menü, iPhone „Mail“). Tests paket11 angepasst.
 ### 01.12.2026 – Bedrock-Antworten „kein JSON“ (Ausweich griff 10×)
 - Server-Log 30.11.: 10 Dokument-Auswertungen über Bedrock (Sonnet 4.6) lieferten kein lesbares JSON; die Ausfallsicherung beantwortete alle über Anthropic (Kunde merkte nichts, aber doppelte Wartezeit).
 - `parseJson`: nimmt jetzt den ersten vollständigen JSON-Wert (Erklärtext mit eigenen Klammern danach stört nicht mehr). Bleibt ein Fehler, protokolliert die Funktion nur die FORM (Länge, Fehlerstelle, Zeichenklassen) – keine Inhalte – zur Ursachensuche.

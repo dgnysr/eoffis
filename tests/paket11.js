@@ -97,7 +97,7 @@ const EVIL = '<img src=x onerror="window.__xss=1">"\'&';
     assert(!r.err && !r.done && r.n === 1, JSON.stringify(r));
     await ev(() => { navigator.share = async (o) => { __shared.push({ n: (o.files || []).length }); }; S.mail = null; mailModal(); });
   });
-  await check('iPhone/Android: Teilen-Menü zuerst (Mail-App mit Anhängen), zweiter Knopf öffnet Mail-Programm direkt mit Empfänger/Betreff', async () => {
+  await check('iPhone/Android: genau EIN Knopf – Teilen-Menü (Mail-App mit Anhängen); Direktweg bleibt technisch möglich', async () => {
     const r = await ev(async () => {
       const mm = mailMobile; mailMobile = () => true; const saved = []; const sf = saveFile; saveFile = async (n) => { saved.push(n); };
       let href = ''; const oc = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { href = this.href; };
@@ -110,9 +110,9 @@ const EVIL = '<img src=x onerror="window.__xss=1">"\'&';
         await mailGo('desk'); return { btns, hint, sh, saved, href };
       } finally { mailMobile = mm; saveFile = sf; HTMLAnchorElement.prototype.click = oc; S.mail = null; mailModal(); }
     });
-    assert(r.btns.join() === 'share,desk' && r.hint && r.sh === 1 && r.saved.length === 1 && /^mailto:a%40b\.de\?subject=Betreff%20X/.test(r.href), JSON.stringify(r));
+    assert(r.btns.join() === 'share' && r.hint && r.sh === 1 && r.saved.length === 1 && /^mailto:a%40b\.de\?subject=Betreff%20X/.test(r.href), JSON.stringify(r));
   });
-  await check('PC mit Teilen-Menü (Windows, Thunderbird fehlt dort): zuerst „speichern + Mail-Programm öffnen“, Teilen nur als zweiter Knopf', async () => {
+  await check('PC (auch mit Teilen-Menü, Thunderbird fehlt dort): genau EIN Knopf „Anhänge speichern und Mail-Programm öffnen“', async () => {
     const r = await ev(async () => {
       const mm = mailMobile; mailMobile = () => false; const saved = []; const sf = saveFile; saveFile = async (n) => { saved.push(n); };
       let href = ''; const oc = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { href = this.href; };
@@ -126,7 +126,7 @@ const EVIL = '<img src=x onerror="window.__xss=1">"\'&';
         return { btns, hint: /Downloads/.test(hint) && /Thunderbird/.test(hint), desk, share };
       } finally { mailMobile = mm; saveFile = sf; HTMLAnchorElement.prototype.click = oc; S.mail = null; mailModal(); }
     });
-    assert(r.btns.length === 2 && r.btns[0][0] === 'desk' && /Mail-Programm öffnen/.test(r.btns[0][1]) && r.btns[1][0] === 'share' && /Teilen-Menü/.test(r.btns[1][1]), JSON.stringify(r.btns));
+    assert(r.btns.length === 1 && r.btns[0][0] === 'desk' && /Mail-Programm öffnen/.test(r.btns[0][1]), JSON.stringify(r.btns));
     assert(r.hint && r.desk.saved.length === 1 && /Gewerbe|Mietvertrag/.test(r.desk.saved[0]) && /^mailto:a%40b\.de/.test(r.desk.href) && r.desk.shared === 0 && r.share === 1, JSON.stringify(r));
   });
   await check('PC ohne Datei-Teilen: Anhänge werden gespeichert, Mail-Programm öffnet mit Empfänger/Betreff/Text', async () => {
