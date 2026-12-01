@@ -1,4 +1,4 @@
-# Prüft täglich (9:30 Uhr deutscher Winterzeit), ob Claude Sonnet 5.5 über Amazon Bedrock EU (Stockholm) für das AWS-Konto freigeschaltet ist.
+# Prüft täglich (ca. 9:07 Uhr deutscher Winterzeit; ungerade Minute, weil GitHub volle/halbe Stunden oft verzögert oder auslässt), ob Claude Sonnet 5.5 über Amazon Bedrock EU (Stockholm) für das AWS-Konto freigeschaltet ist.
 # Grün = 5.5 antwortet (dann Repo-Variable BEDROCK_MODEL_ID auf das Modell setzen und „Server einrichten“ starten – erst nach OK von Dogan).
 # Noch gesperrt (HTTP 403) ist KEIN Fehler: Lauf bleibt grün mit Hinweis „noch gesperrt“ (keine tägliche Fehlermail).
 # Rot nur bei echten Problemen (Schlüssel fehlt/ungültig, Netz, Serverfehler). Ändert nichts am Live-Betrieb.
@@ -8,7 +8,7 @@ on:
     branches: [main]
     paths: ['.github/workflows/bedrock_check.yml']
   schedule:
-    - cron: '30 8 * * *'
+    - cron: '7 8 * * *'
   workflow_dispatch:
     inputs:
       model:
