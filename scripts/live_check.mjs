@@ -18,7 +18,7 @@ ok(/supabaseUrl:\s*'https:\/\/[a-z0-9]+\.supabase\.co'/.test(cfg) && /supabaseAn
 const b = await chromium.launch(); const errs = [];
 for (const [name, dev] of [['PC', {}], ['Handy', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' }]]) {
   const ctx = await b.newContext(dev); const p = await ctx.newPage();
-  p.on('pageerror', (e) => errs.push(name + ': ' + e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/turnstile|challenges\.cloudflare|favicon/i.test(m.text())) errs.push(name + ': ' + m.text()); });
+  p.on('pageerror', (e) => errs.push(name + ': ' + e.message)); p.on('console', (m) => { const u = (m.location() || {}).url || ''; if (m.type() === 'error' && u.startsWith(BASE) && !/turnstile|challenges\.cloudflare|favicon|^%c/i.test(m.text())) errs.push(name + ': ' + m.text() + ' @' + u.slice(BASE.length, BASE.length + 60)); }); // nur eigene Seite (Cloudflare-Roboterprüfung meldet eigene Konsolenzeilen)
   for (let k = 0; k < 3; k++) { // auch nach mehrfachem Neuladen (F5)
     await p.goto(BASE + (k ? '' : '?nc=' + Date.now()), { waitUntil: 'load' }); await p.waitForTimeout(2500);
     const r = await p.evaluate(() => ({ cfg: !!(window.EOFFIS_CONFIG && window.EOFFIS_CONFIG.supabaseUrl), sb: !!window.supabase, tx: (document.querySelector('#eoAuth') || document.body).innerText.slice(0, 400) }));
