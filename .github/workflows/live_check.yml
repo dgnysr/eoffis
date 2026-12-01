@@ -1,0 +1,28 @@
+# Nach jeder Veröffentlichung: Live-Seite wie ein Kunde laden (ohne KI, ohne Konto). Schlägt fehl → Fehlermail an Dogan.
+name: Live-Seite prüfen
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'eoffis-app.js', 'host.js', 'config.js', 'vendor/**', 'host.css', 'sw.js']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Browser bereitstellen
+        run: |
+          npm i --no-save --silent playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Live-Seite laden
+        run: |
+          node scripts/live_check.mjs 2>&1 | tee out.txt
+          code=${PIPESTATUS[0]}
+          enc() { sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}'; }
+          echo "::notice title=Ergebnis::$(cut -c1-220 out.txt | head -40 | enc)"
+          grep -E '^FAIL' out.txt | head -9 | while IFS= read -r l; do echo "::error::$(echo "${l:0:900}" | enc)"; done
+          exit $code

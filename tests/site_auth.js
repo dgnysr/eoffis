@@ -66,8 +66,10 @@ const ok = (c, m) => console.log((c ? 'PASS ' : 'FAIL ') + m);
   await p.click('#eoA-google'); ok(await p.evaluate(() => window.__oauth === 'google'), 'Mit Google fortfahren → Google-Anmeldung');
   await p.context().close();
   // 5. Ohne config.js → klare Meldung statt leerer Seite
-  ({ page: p } = await newPage(b, new KvStore(), { uid: '4', noConfig: true })); await p.goto('https://eoffis.test/index.html');
-  await p.waitForSelector('#eoAuth'); ok(/nicht mit der Datenbank verbunden/.test(await p.textContent('#eoAuth')), 'Fehlende Einrichtung → klare Meldung');
+  // (01.12.2026: kam config.js kurz nicht an, lädt die Seite einmal selbst neu; erst danach der Hinweis)
+  ({ page: p } = await newPage(b, new KvStore(), { uid: '4', noConfig: true })); let cfgLoads = 0; p.on('request', (r) => { if (/config\.js/.test(r.url())) cfgLoads++; });
+  await p.goto('https://eoffis.test/index.html');
+  await p.waitForSelector('#eoAuth', { timeout: 15000 }); ok(/Verbindung zur Datenbank konnte nicht geladen werden/.test(await p.textContent('#eoAuth')) && cfgLoads === 2, 'Fehlende Einrichtung → einmal neu laden, dann klare Meldung (' + cfgLoads + ')');
   // 6. Fremde Daten: anderer Nutzer sieht nichts
   const s3 = new KvStore();
   s3.rows.set('data/users/A/main', { path: 'data/users/A/main', owner: 'A', parent: 'data/users/A', data: { company_name: 'Fremd' } });

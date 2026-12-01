@@ -43,7 +43,7 @@
     sendLink: 'Link senden', back: 'Zurück zur Anmeldung', errMail: 'Bitte geben Sie eine gültige E-Mail-Adresse ein.',
     errRate: 'Bitte warten Sie etwa eine Minute, bevor Sie eine neue Mail anfordern.', errSend: 'Die Mail konnte nicht gesendet werden. Bitte versuchen Sie es später erneut.', newPw: 'Neues Passwort festlegen', savePw: 'Passwort speichern',
     setPw: 'Passwort festlegen', setPwHint: 'Ihr Konto ist gesichert. Mit einem Passwort melden Sie sich künftig auch auf anderen Geräten an.', later: 'Später',
-    pwSaved: 'Passwort gespeichert.', notConfigured: 'Die App ist noch nicht mit der Datenbank verbunden (config.js fehlt).',
+    pwSaved: 'Passwort gespeichert.', notConfigured: 'Die Verbindung zur Datenbank konnte nicht geladen werden. Bitte prüfen Sie Ihre Internetverbindung und laden Sie die Seite neu.',
     errLogin: 'Anmeldung fehlgeschlagen. E-Mail oder Passwort prüfen.', errShort: 'Bitte E-Mail und ein Passwort mit mindestens 8 Zeichen eingeben.',
     errDemo: 'Der Test konnte nicht gestartet werden. Bitte später erneut versuchen.', captcha: 'Bitte kurz bestätigen, dass Sie kein Roboter sind.',
     wait: 'Bitte warten …',
@@ -153,7 +153,14 @@
     if (want && s && s.user && s.user.email && !s.user.is_anonymous) setTimeout(() => overlay('setpw'), 300);
   }
 
-  if (!sb) { document.addEventListener('DOMContentLoaded', () => overlay('login', T.notConfigured, true)); }
+  /* Ein Grundbaustein (config.js oder supabase) kam nicht an – meist kurz während einer Veröffentlichung oder bei schlechtem Netz
+     (Fehler vom 01.12.2026 nach F5). Dann einmal still neu laden; erst wenn es danach immer noch fehlt, Hinweis zeigen. */
+  if (!sb) {
+    let retry = false;
+    try { const last = +sessionStorage.getItem('eoffis.cfgRetry') || 0; if (Date.now() - last > 60000) { sessionStorage.setItem('eoffis.cfgRetry', String(Date.now())); retry = true; } } catch { /* ohne Speicher kein Neuladen (sonst Schleife) */ }
+    if (retry) setTimeout(() => location.reload(), 1200);
+    else document.addEventListener('DOMContentLoaded', () => overlay('login', T.notConfigured, true));
+  }
   else {
     sb.auth.onAuthStateChange((event, s) => {
       if (event === 'PASSWORD_RECOVERY') {
