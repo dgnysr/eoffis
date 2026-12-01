@@ -384,6 +384,9 @@ input.in:focus, textarea.in:focus, select.in:focus { outline: none; box-shadow: 
 .seg { background: var(--fill); border-radius: 10px; }
 .seg button { border-radius: 8px; font-weight: 600; }
 .seg button[aria-pressed="true"] { box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04); }
+/* Gewählte Option eindeutig: Petrol-Rahmen + Häkchen (Test 01.12.2026: „7 Tage / 30 Tage“ war nicht klar erkennbar) */
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+.seg button[aria-pressed="true"]::before { content: "✓ "; }
 .empty { padding: 36px 16px; }
 .empty svg { width: 52px; height: 52px; stroke-width: 1.5; opacity: .7; }
 /* Dialoge als Blatt von unten (Sheet) */
