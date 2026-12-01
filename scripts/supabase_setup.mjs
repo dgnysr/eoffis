@@ -186,6 +186,20 @@ if (tok) {
   ok('Probezeit-Status', ac.b?.state === 'trial', ac);
   const ea = await call('/functions/v1/eoffis-api', { method: 'POST', body: JSON.stringify({ action: 'lexware_key_status' }) }, tok);
   ok('Server-Funktion eoffis-api', ea.s === 200, ea);
+  // Freigabe-Link wie die Vertrauensperson (01.12.2026: Server durfte „shares“ nicht lesen → jeder Link „gesperrt“)
+  const shId = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''), shPath = `${uidv}/${shId}.bin`;
+  const up = await fetch(`${pu}/storage/v1/object/shares/${shPath}`, { method: 'POST', headers: { apikey: anonKey, authorization: 'Bearer ' + tok, 'content-type': 'application/octet-stream' }, body: new Uint8Array([1, 2, 3]) });
+  const ins = await call('/rest/v1/shares', { method: 'POST', body: JSON.stringify({ id: shId, owner: uidv, path: shPath, filename: 'Selbsttest.zip', size: 3, count: 1, days: 7, expires_at: new Date(Date.now() + 86400000).toISOString() }) }, tok);
+  const sg = await call('/functions/v1/eoffis-api', { method: 'POST', body: JSON.stringify({ action: 'share_get', id: shId }) });
+  ok('Freigabe-Link öffnen (ohne Konto)', up.ok && ins.s === 201 && sg.s === 200 && /^https:/.test(sg.b?.url || ''), { up: up.status, ins: ins.s, sg });
+  const sg0 = await call('/functions/v1/eoffis-api', { method: 'POST', body: JSON.stringify({ action: 'share_get', id: '0'.repeat(32) }) });
+  ok('Unbekannter Freigabe-Link → „gesperrt oder existiert nicht“', sg0.s === 404 && sg0.b?.code === 'revoked', sg0);
+  await call(`/rest/v1/shares?id=eq.${shId}`, { method: 'PATCH', body: JSON.stringify({ revoked_at: new Date().toISOString() }) }, tok);
+  const sg1 = await call('/functions/v1/eoffis-api', { method: 'POST', body: JSON.stringify({ action: 'share_get', id: shId }) });
+  ok('Gesperrter Freigabe-Link wird abgewiesen', sg1.s === 404 && sg1.b?.code === 'revoked', sg1);
+  await fetch(`${pu}/storage/v1/object/shares`, { method: 'DELETE', headers: { apikey: anonKey, authorization: 'Bearer ' + tok, 'content-type': 'application/json' }, body: JSON.stringify({ prefixes: [shPath] }) });
+  const gr = await sql(`select count(*)::int n from information_schema.role_table_grants where table_schema='public' and grantee='service_role' and privilege_type='SELECT' and table_name in ('shares','push_subs','kv','subscriptions','secrets')`);
+  ok('Server-Rechte für Freigaben, Erinnerungen, Probezeit', JSON.stringify(gr).includes('"n":5'), gr);
   const ai = await call('/functions/v1/' + aiName, { method: 'POST', body: '{}' }, tok);
   ok(ai.b?.code === 'not_configured' ? 'KI-Funktion: KI-Schlüssel (Bedrock oder Anthropic) fehlt' : 'KI-Funktion erreichbar', ai.s === 400, ai);
   if (env.AI_PROVIDER === 'bedrock' && env.BEDROCK_API_KEY && env.BEDROCK_MODEL_ID) {

@@ -280,7 +280,9 @@ Deno.serve(async (req) => {
     const id = String(pre.id || '');
     if (!/^[0-9a-f]{32}$/.test(id)) return json({ error: 'Link ungültig', code: 'invalid' }, 400);
     const admin = adminClient();
-    const { data: sh } = await admin.from('shares').select('path,filename,count,expires_at,revoked_at').eq('id', id).maybeSingle();
+    const { data: sh, error: dbErr } = await admin.from('shares').select('path,filename,count,expires_at,revoked_at').eq('id', id).maybeSingle();
+    // Datenbankfehler nicht als „gesperrt“ ausgeben (01.12.2026: fehlende Rechte sahen aus wie ein gesperrter Link)
+    if (dbErr) { console.error('share_get', dbErr.message); return json({ error: 'Der Server ist gerade nicht erreichbar. Bitte später erneut versuchen.', code: 'db' }, 503); }
     if (!sh || sh.revoked_at) return json({ error: 'Dieser Link wurde gesperrt oder existiert nicht.', code: 'revoked' }, 404);
     if (new Date(sh.expires_at) < new Date()) return json({ error: 'Dieser Link ist abgelaufen.', code: 'expired', expires_at: sh.expires_at }, 410);
     const { data: signed, error } = await admin.storage.from('shares').createSignedUrl(sh.path, 300);
