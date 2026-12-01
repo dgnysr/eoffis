@@ -86,8 +86,31 @@ function parseJson(text: string): unknown {
     try { return JSON.parse(cut); } catch { /* weiter */ }
     // Häufigster Modellfehler: echte Zeilenumbrüche/Tabs in Zeichenketten (z. B. mehrzeilige Anschriften) und Kommas vor } oder ].
     try { return JSON.parse(repairJson(cut)); } catch { /* weiter */ }
+    // Text nach dem JSON (z. B. Hinweise mit eigenen Klammern): nur den ersten vollständigen JSON-Wert nehmen.
+    const first = firstJsonValue(t.slice(a));
+    if (first) {
+      try { return JSON.parse(first); } catch { /* weiter */ }
+      try { return JSON.parse(repairJson(first)); } catch { /* weiter */ }
+    }
   }
+  let why = '';
+  try { JSON.parse(t); } catch (e) { why = (e as Error).message; }
+  // Nur Form, keine Inhalte protokollieren (Länge, Fehlerstelle, Zeichen davor/danach als Klassen).
+  const m = /position (\d+)/.exec(why); const pos = m ? Number(m[1]) : -1;
+  const shape = (x: string) => x.replace(/[A-Za-zÄÖÜäöüß]/g, 'a').replace(/\d/g, '9');
+  console.error(`JSON-Fehler: Länge ${text.length}, Start ${shape(t.slice(0, 12))}, Ende ${shape(t.slice(-12))}, ${why.replace(/"[^"]*"/g, "…").slice(0, 80)}${pos >= 0 ? ', Umgebung ' + shape(t.slice(Math.max(0, pos - 25), pos + 25)) : ''}`);
   throw new Error('Antwort war kein JSON');
+}
+function firstJsonValue(t: string): string | null {
+  let depth = 0, inStr = false, esc = false;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (inStr) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inStr = false; continue; }
+    if (ch === '"') inStr = true;
+    else if (ch === '{' || ch === '[') depth++;
+    else if (ch === '}' || ch === ']') { depth--; if (depth === 0) return t.slice(0, i + 1); }
+  }
+  return null;
 }
 function repairJson(t: string): string {
   let out = '', inStr = false, esc = false;

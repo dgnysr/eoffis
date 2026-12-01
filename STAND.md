@@ -17,6 +17,10 @@ Backend: Supabase-Projekt `lqohxlxemawzrtdqjnci` (`supabase/schema.sql`), KI-Fun
 Server: GitHub → Actions → „Server einrichten“ → *Run workflow* (ersetzt die Handarbeit aus `README.md`; offen bleibt nur Apple).
 
 ## Änderungsverlauf
+### 01.12.2026 – Bedrock-Antworten „kein JSON“ (Ausweich griff 10×)
+- Server-Log 30.11.: 10 Dokument-Auswertungen über Bedrock (Sonnet 4.6) lieferten kein lesbares JSON; die Ausfallsicherung beantwortete alle über Anthropic (Kunde merkte nichts, aber doppelte Wartezeit).
+- `parseJson`: nimmt jetzt den ersten vollständigen JSON-Wert (Erklärtext mit eigenen Klammern danach stört nicht mehr). Bleibt ein Fehler, protokolliert die Funktion nur die FORM (Länge, Fehlerstelle, Zeichenklassen) – keine Inhalte – zur Ursachensuche.
+- Tests: `functions_test.js` +1.
 ### 30.11.2026 abends – Jedes Suchfeld tolerant und mit klarer Rückmeldung (Einzeltest Dogan am Handy)
 - Lupe oben / Suchfeld auf „Mehr“ suchten nur Funktionen → bei „Hausverwaltung“ nur „–“. Jetzt: Unterlagen (tolerant, Treffer öffnet Beleg, „Alle n Treffer in der Ablage“) UND Funktionen; nichts gefunden → „Nichts gefunden für „…““.
 - Ablage-Suche ohne Treffer zeigte „Noch keine Belege – Scannen“ (Tipp daneben führte zum Scannen) → Hinweis „Nichts gefunden …“.
