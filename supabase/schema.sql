@@ -467,3 +467,10 @@ revoke all on function public.operator_activate() from public, anon, authenticat
 drop trigger if exists eoffis_operator_activate on auth.users;
 create trigger eoffis_operator_activate after insert or update of email on auth.users
   for each row execute function public.operator_activate();
+
+-- 01.12.2026: Server-Funktion „eoffis-api“ (Service-Rolle) braucht Lesezugriff auf Freigaben, Geräte und Daten.
+-- Ohne diese Rechte meldete der Freigabe-Link „Dieser Link wurde gesperrt oder existiert nicht.“ (permission denied for table shares),
+-- und die tägliche Morgen-Erinnerung/Probezeit-Push konnten die Geräte nicht lesen.
+grant select, update on public.shares to service_role;
+grant select, update, delete on public.push_subs to service_role;
+grant select on public.kv to service_role;
