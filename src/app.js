@@ -1703,6 +1703,8 @@ function letterPdf(L) {
   const pdf = new jsPDF({ unit: 'mm', format: 'a4' });
   const left = 25, width = 165, lh = 5;
   pdf.setFont('helvetica', 'normal');
+  // Falz- und Lochmarken (DIN 5008, Form B): selbst ausdrucken, zweimal falten, Anschrift passt ins Fenster eines DIN-lang-Umschlags
+  if (pdf.setDrawColor && pdf.line) { pdf.setDrawColor(150); pdf.setLineWidth(0.2); pdf.line(3, 105, 8, 105); pdf.line(3, 210, 8, 210); pdf.line(3, 148.5, 6, 148.5); }
   pdf.setFontSize(7); pdf.text(addrLines(L.sender).join(' · '), left, 48, { maxWidth: 85 });
   pdf.setFontSize(10.5);
   const rl = addrLines(L.recipient).slice(0, 9);
@@ -1746,6 +1748,7 @@ VIEWS.reply = {
     return `<div class="banner warn">${esc(t('reply.checkHint'))}</div>
       <div class="row between"><span class="pill c-grey">${esc(t('reply.kind_' + rep.kind))}</span><span class="muted small" id="saveState">${esc(R.saveState || '')}</span></div>
       <div class="grid2"><button class="btn" data-a="letterPdf">${esc(t('web.downloadPdf'))}</button><button class="btn sec" data-a="letterCopy">${esc(t('web.copyText'))}</button></div>
+      <p class="small muted">${esc(t('reply.postHint'))}</p>
       ${field('l_email', t('web.email'), L.email || '', 'type="email" data-l="email" autocomplete="off"')}
       <a class="btn ghost" id="mailLink" href="mailto:${encodeURIComponent(L.email || '')}?subject=${encodeURIComponent(letterSubject(L))}&body=${encodeURIComponent(letterMail(L))}" target="_blank" rel="noopener">${esc(t('web.mailApp'))}</a>
       <p class="muted small">${esc(t('web.mailNote'))}</p>

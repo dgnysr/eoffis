@@ -267,7 +267,10 @@ if (env.BREVO_API_KEY) {
     let wr;
     if (mine.length) wr = await fetch(brevo + '/v3/webhooks/' + mine[0].id, { method: 'PUT', headers: bh, body: JSON.stringify({ url: hook, events: ['inboundEmailProcessed'], domain: INBOX_DOMAIN, description: 'eOffis Beleg-Postfach' }) }).catch((e) => ({ ok: false, status: e.message, text: async () => '' }));
     else wr = await fetch(brevo + '/v3/webhooks', { method: 'POST', headers: bh, body: JSON.stringify({ type: 'inbound', url: hook, events: ['inboundEmailProcessed'], domain: INBOX_DOMAIN, description: 'eOffis Beleg-Postfach' }) }).catch((e) => ({ ok: false, status: e.message, text: async () => '' }));
-    ok('Beleg-Postfach: Brevo-Weiterleitung für ' + INBOX_DOMAIN, wr.ok, `${wr.status} ${(await wr.text().catch(() => '')).slice(0, 200)}`);
+    const wInfo = `${wr.status} ${(await wr.text().catch(() => '')).slice(0, 200)}`;
+    // Solange das Beleg-Postfach für Kunden aus ist (config.js inbox: false), nur Hinweis statt Fehler (keine Fehlermail)
+    if (wr.ok || /inbox:\s*true/.test(cfg)) ok('Beleg-Postfach: Brevo-Weiterleitung für ' + INBOX_DOMAIN, wr.ok, wInfo);
+    else { log('HINWEIS Beleg-Postfach: Brevo-Weiterleitung noch nicht möglich – ' + wInfo); console.log('::warning::Beleg-Postfach: Brevo-Weiterleitung noch nicht möglich – ' + wInfo.replace(/\n/g, ' ')); }
   }
   if (env.TESTMAIL === 'true' && env.OPERATOR_EMAIL && env.MAIL_FROM) {
     const m = env.MAIL_FROM.match(/^(.*)<(.+)>$/), sender = m ? { name: m[1].trim(), email: m[2].trim() } : { name: 'eOffis', email: env.MAIL_FROM.trim() };
