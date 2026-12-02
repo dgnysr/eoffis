@@ -203,6 +203,14 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
   world.removed = []; world.due = []; world.tables.push_subs = [];
   r = await api({ action: 'daily' }, null, { 'x-cron-secret': 'cron-geheim' }); j = await r.json();
   ok(j.shares && j.shares.removed === 1 && world.removed.includes('u1/alt.bin') && !world.removed.includes('u1/a.bin') && world.tables.shares.find((x) => x.id === 'b'.repeat(32)).path === '', 'Abgelaufene Freigabe: Datei gelöscht, gültige bleibt');
+  { const f0 = world.fetch; let br = 0; world.fetch = async (u, o) => { if (u.includes('bedrock-runtime')) { br++; world.brUrl = u; return new Response('{"message":"not available for this account"}', { status: 403 }); } return f0(u, o); };
+    const api2 = load('eoffis-api/index.ts', world, Object.assign({}, ENV, { BEDROCK_API_KEY: 'br', BEDROCK_MODEL_ID: 'eu.anthropic.claude-sonnet-4-6' }));
+    r = await api2({ action: 'daily' }, null, { 'x-cron-secret': 'cron-geheim' }); j = await r.json();
+    ok(j.nextModel === 'GESPERRT' && br === 1 && /eu-north-1\.amazonaws\.com\/model\/eu\.anthropic\.claude-sonnet-5-5\/invoke/.test(world.brUrl), 'Täglicher Lauf: prüft, ob Sonnet 5.5 (EU) freigeschaltet ist', JSON.stringify(j.nextModel));
+    const api3 = load('eoffis-api/index.ts', world, Object.assign({}, ENV, { BEDROCK_API_KEY: 'br', BEDROCK_MODEL_ID: 'eu.anthropic.claude-sonnet-5-5' }));
+    r = await api3({ action: 'daily' }, null, { 'x-cron-secret': 'cron-geheim' }); j = await r.json();
+    ok(!('nextModel' in j) && br === 1, 'Täglicher Lauf: keine Modellprüfung mehr, wenn 5.5 schon aktiv');
+    world.fetch = f0; }
   // Löschen auf ausdrücklichen Wunsch
   world.deleted = [];
   r = await api({ action: 'account_delete' }, 't2'); ok(r.status === 400 && !world.deleted.length, 'Konto löschen: ohne Bestätigung abgelehnt');

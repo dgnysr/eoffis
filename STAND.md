@@ -17,6 +17,9 @@ Backend: Supabase-Projekt `lqohxlxemawzrtdqjnci` (`supabase/schema.sql`), KI-Fun
 Server: GitHub → Actions → „Server einrichten“ → *Run workflow* (ersetzt die Handarbeit aus `README.md`; offen bleibt nur Apple).
 
 ## Änderungsverlauf
+### 02.12.2026 – Sonnet-5.5-Prüfung im täglichen Serverlauf
+- GitHub hat den Zeitplan von „Bedrock-Modell prüfen“ am 01. und 02.12. nicht ausgeführt. Darum prüft jetzt zusätzlich der tägliche Serverlauf (`eoffis-api` „daily“, 7 Uhr) mit einem Mini-Aufruf, ob `BEDROCK_NEXT_MODEL` (Standard `eu.anthropic.claude-sonnet-5-5`) freigeschaltet ist. Ergebnis im Funktions-Log: „Modellprüfung …: FREI/GESPERRT“. Entfällt automatisch, sobald das Modell aktiv ist.
+- Tests: `functions_test.js` +2.
 ### 01.12.2026 – Mail-Fenster: nur noch EIN Sende-Knopf (Wunsch Dogan)
 - Zwei Sende-Wege verwirrten. Jetzt genau ein Knopf, das Gerät entscheidet: PC „Anhänge speichern und Mail-Programm öffnen“ (Standard-Mailprogramm, z. B. Thunderbird), Handy/Tablet „Mail-App öffnen (mit Anhängen)“ (Teilen-Menü, iPhone „Mail“). Tests paket11 angepasst.
 ### 01.12.2026 – Bedrock-Antworten „kein JSON“ (Ausweich griff 10×)

@@ -261,6 +261,18 @@ async function daily() {
   // Brevo schaltet API-Schlüssel nach 90 Tagen ohne Nutzung ab: täglich einmal kurz lesen (zugleich Funktionsprüfung)
   const bk = Deno.env.get('BREVO_API_KEY');
   if (bk) { try { const r = await fetch('https://api.brevo.com/v3/smtp/statistics/aggregatedReport?days=1', { headers: { 'api-key': bk, accept: 'application/json' } }); out.mailKey = r.ok ? 'ok' : r.status; } catch (e) { out.mailKey = (e as Error).message; } }
+  // Wartet ein neueres KI-Modell auf Freischaltung bei AWS (Standard Sonnet 5.5 EU)? Täglich ein Mini-Testaufruf, Ergebnis im Funktions-Log.
+  const brKey = Deno.env.get('BEDROCK_API_KEY'), nextModel = Deno.env.get('BEDROCK_NEXT_MODEL') ?? 'eu.anthropic.claude-sonnet-5-5';
+  if (brKey && nextModel && nextModel !== Deno.env.get('BEDROCK_MODEL_ID')) {
+    try {
+      const r = await fetch(`https://bedrock-runtime.${Deno.env.get('BEDROCK_REGION') ?? 'eu-north-1'}.amazonaws.com/model/${encodeURIComponent(nextModel)}/invoke`, {
+        method: 'POST', headers: { authorization: `Bearer ${brKey}`, 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({ anthropic_version: 'bedrock-2023-05-31', max_tokens: 8, messages: [{ role: 'user', content: 'OK?' }] }),
+      });
+      out.nextModel = r.ok ? 'FREI' : r.status === 403 ? 'GESPERRT' : 'FEHLER ' + r.status;
+    } catch (e) { out.nextModel = 'FEHLER ' + (e as Error).message; }
+    console.log(`Modellprüfung ${nextModel}: ${out.nextModel}`);
+  }
   return json(out);
 }
 
