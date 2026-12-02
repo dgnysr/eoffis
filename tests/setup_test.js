@@ -16,7 +16,7 @@ function mock(opts) {
       if (u.startsWith('/v1/') && req.headers.authorization !== 'Bearer good') return send(401, { message: 'bad token' });
       if (u === '/v1/projects/ref' && req.method === 'GET') return send(200, { status: st.status.length > 1 ? st.status.shift() : st.status[0] });
       if (u === '/v1/projects/ref/restore') { st.restored = true; return send(200, {}); }
-      if (u === '/v1/projects/ref/database/query') { const q = JSON.parse(b).query; st.sql.push(q); return send(201, /count\(\*\)/.test(q) ? [{ n: 1 }] : []); }
+      if (u === '/v1/projects/ref/database/query') { const q = JSON.parse(b).query; st.sql.push(q); return send(201, /role_table_grants/.test(q) ? [{ n: 5 }] : /count\(\*\)/.test(q) ? [{ n: 1 }] : []); }
       if (u === '/v1/projects/ref/secrets' && req.method === 'GET') return send(200, (opts.have || []).map((name) => ({ name, value: 'x' })));
       if (u === '/v1/projects/ref/secrets') { st.secrets = JSON.parse(b); (st.allSecrets = st.allSecrets || []).push(...st.secrets); return send(201); }
       if (u === '/v1/projects/ref/config/auth') { st.auth = Object.assign(st.auth || {}, JSON.parse(b)); (st.authLog = st.authLog || []).push(JSON.parse(b)); return send(200, {}); }
@@ -24,7 +24,12 @@ function mock(opts) {
       if (u === '/v3/smtp/email') { st.mails = (st.mails || []).concat([JSON.parse(b)]); return send(201, { messageId: 'x' }); }
       if (u === '/auth/v1/recover') { st.recover = JSON.parse(b).email; return send(200, {}); }
       if (u === '/auth/v1/signup') { const tk = (JSON.parse(b || '{}').gotrue_meta_security || {}).captcha_token; st.signupCap = { tk, secret: st.auth && st.auth.security_captcha_secret }; if (st.auth && st.auth.security_captcha_enabled && !(tk === 'XXXX.DUMMY.TOKEN.XXXX' && st.auth.security_captcha_secret === '1x0000000000000000000000000000000AA')) return send(400, { msg: 'captcha verification process failed' }); return send(200, { access_token: 'tok', user: { id: UID } }); }
+      // Freigabe-Link (öffentlich, ohne Anmeldung): bekannte ID → Datei, unbekannte/gesperrte → „revoked“
+      if (u === '/functions/v1/eoffis-api' && /"share_get"/.test(b)) { const id = JSON.parse(b).id; const sh = (st.shares || {})[id]; return sh && !sh.revoked ? send(200, { url: 'https://x.test/f', filename: 'Selbsttest.zip', count: 1 }) : send(404, { code: 'revoked' }); }
       if (req.headers.authorization !== 'Bearer tok' || req.headers.apikey !== 'ANON') return send(401, {});
+      if (u.startsWith('/storage/v1/object/shares')) return send(200, {});
+      if (u === '/rest/v1/shares' && req.method === 'POST') { const r = JSON.parse(b); (st.shares = st.shares || {})[r.id] = r; return send(201); }
+      if (u.startsWith('/rest/v1/shares?id=eq.') && req.method === 'PATCH') { const sh = (st.shares || {})[u.split('eq.')[1]]; if (sh) sh.revoked = true; return send(204); }
       if (u === '/rest/v1/kv' && req.method === 'POST') return send(201);
       if (u.startsWith('/rest/v1/kv?')) return send(200, [{ path: `data/users/${UID}/main/assets/selftest` }]);
       if (u.startsWith('/rest/v1/industries')) return send(200, [{ key: 'alle' }, { key: 'juwelier' }]);
@@ -76,7 +81,7 @@ async function run(name, opts, check) {
     ok('Täglicher Lauf wird ersetzt, nicht verdoppelt', /cron\.unschedule[\s\S]*cron\.schedule/.test(cs));
     ok('Beide Funktionen ohne „Verify JWT“ bereitgestellt (ohne Rückfrage)', /--yes/.test(r.cli) && /deploy smooth-processor --project-ref ref --no-verify-jwt/.test(r.cli) && /deploy eoffis-api --project-ref ref --no-verify-jwt/.test(r.cli) && /\[functions\.smooth-processor\]\nverify_jwt = false/.test(r.toml));
     ok('Anmeldung: Testen ohne E-Mail, Konto sichern, Rücksprung', r.st.auth && r.st.auth.external_anonymous_users_enabled && r.st.auth.security_manual_linking_enabled && r.st.auth.site_url === 'https://dgnysr.github.io/eoffis/');
-    ok('Kundenprüfung bestanden und Testkonto gelöscht', /Prüfung: 10\/10/.test(r.o) && r.st.sql.some((q) => q.includes(`delete from auth.users where id = '${UID}'`)), r.o);
+    ok('Kundenprüfung bestanden und Testkonto gelöscht', /Prüfung: 14\/14/.test(r.o) && r.st.sql.some((q) => q.includes(`delete from auth.users where id = '${UID}'`)), r.o);
     ok('Ohne Brevo-/Google-Angaben: Anmeldung unverändert', !('smtp_host' in r.st.auth) && !('mailer_subjects_recovery' in r.st.auth) && !('external_google_enabled' in r.st.auth) && /oauth:\s*\[\]/.test(r.cfg));
     ok('Fehlende optionale Schlüssel werden genannt', /Noch offen.*BREVO_API_KEY/.test(r.o));
   });
