@@ -187,6 +187,7 @@ document.addEventListener('click', async (e) => {
         if (v === 'text') { S.txtOpen = true; S.scan = S.scan || null; return go('scan'); }
         if (v === 'scan') return go('scan');
         if (v === 'notfall') return go('notfall');
+        if (v === 'postfach') return go('postfach');
         if (v === 'ask' || v === 'docs') { S.filters.q = ''; S.ask = null; go('docs'); setTimeout(() => { const q = $('#dq'); if (q) q.focus(); }, 60); return; }
         if (v === 'last') { const d = S.docs.filter((x) => !x.example).sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))[0]; if (d) { S.docUi = null; return go('doc', { id: d.id }); } }
       }

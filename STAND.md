@@ -250,3 +250,8 @@ Server: GitHub → Actions → „Server einrichten“ → *Run workflow* (erset
 - Nach der KI-Analyse: Fristen automatisch unter „Fristen“; Vorschlag „In Handy-Kalender eintragen“ (.ics, Erinnerung 1 Woche + 1 Tag vorher, 9 Uhr) bzw. einzeln Google Kalender
 ### Davor
 - Eigenständige Web-App (GitHub Pages + Supabase) statt Artefakt, Anmeldung/Demo, KI über Supabase, Kamera/Galerie/Import am Handy
+
+## 02.12.2026 – F1 Beleg-Postfach gebaut (noch ausgeschaltet)
+- Jeder Kunde bekommt <key>@belege.eoffis.de (RPC inbox_address). Brevo „Inbound parsing“ schickt Mails an eoffis-api?inbound=<INBOUND_SECRET>; Anhänge (PDF/Bilder ≤ 10 MB, max. 10, 50 Mails/Tag) landen im privaten Speicher „inbox“, Tabelle public.inbox; nach 30 Tagen gelöscht (täglicher Lauf).
+- App: „Mehr“ → „Beleg-Postfach“ (Adresse kopieren, eingegangene Mails, „Übernehmen“ = wie Datei importieren + KI, „Löschen“, Anleitung automatische Weiterleitung Gmail/Outlook/IONOS/web.de/iPhone), Hinweis auf der Startseite, ?go=postfach. Tests: tests/postfach.js, Server-Selbsttest (Adresse, falsches Kennwort, Mail kommt an, Brevo-Webhook).
+- DNS 02.12.: MX belege.eoffis.de → inbound1.sendinblue.com (10) / inbound2.sendinblue.com (20) bei IONOS eingetragen. Einschalten für Kunden: config.js `inbox: true` nach erfolgreichem Echttest.

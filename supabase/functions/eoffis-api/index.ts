@@ -198,6 +198,9 @@ const LOCALE: Record<string, string> = { de: 'de-DE', tr: 'tr-TR', pl: 'pl-PL', 
 async function deleteAccount(admin: ReturnType<typeof createClient>, owner: string) {
   const { data: files } = await admin.storage.from('shares').list(owner, { limit: 1000 });
   if (files && files.length) await admin.storage.from('shares').remove(files.map((f: { name: string }) => `${owner}/${f.name}`));
+  const { data: post } = await admin.from('inbox').select('files').eq('owner', owner).limit(1000);
+  const pp = ((post || []) as { files: { path: string }[] }[]).flatMap((r) => (r.files || []).map((f) => f.path));
+  if (pp.length) await admin.storage.from('inbox').remove(pp);
   const { error } = await admin.auth.admin.deleteUser(owner);
   return !error;
 }
@@ -252,10 +255,68 @@ async function sharesCleanup(admin: ReturnType<typeof createClient>) {
   for (const r of rows) await admin.from('shares').update({ path: '' }).eq('id', r.id);
   return { removed: rows.length };
 }
+/* ---------- F1 Beleg-Postfach (02.12.2026): Brevo „Inbound parsing“ → Anhänge in den privaten Speicher „inbox“ ---------- */
+const INBOX_DOMAIN = () => (Deno.env.get('INBOX_DOMAIN') || 'belege.eoffis.de').toLowerCase();
+const INBOX_TYPES = /^(application\/pdf|image\/(jpeg|png|heic|heif|webp)|application\/xml|text\/xml)$/i;
+const INBOX_MAX_FILE = 10 * 1024 * 1024, INBOX_MAX_FILES = 10, INBOX_PER_DAY = 50;
+const safeFile = (n: string) => (n || 'Anhang').normalize('NFKD').replace(/[^\w.\- ]+/g, '').replace(/\s+/g, '_').slice(-80) || 'Anhang';
+type InItem = { To?: { Address?: string }[]; Recipients?: string[]; From?: { Address?: string; Name?: string }; Subject?: string;
+  RawTextBody?: string; ExtractedMarkdownMessage?: string; SpamScore?: number; Spam?: { Score?: number };
+  Attachments?: { Name?: string; ContentType?: string; ContentLength?: number; DownloadToken?: string }[] };
+async function inboundMail(admin: ReturnType<typeof createClient>, items: InItem[]) {
+  const key = Deno.env.get('BREVO_API_KEY'); const dom = INBOX_DOMAIN();
+  const stats = { stored: 0, unknown: 0, spam: 0, limited: 0, files: 0 };
+  for (const it of (items || []).slice(0, 20)) {
+    const spam = Number(it.SpamScore ?? it.Spam?.Score ?? 0);
+    if (spam >= 5) { stats.spam++; continue; }
+    const rcpts = [...(it.Recipients || []), ...(it.To || []).map((t) => t.Address || '')].map((a) => String(a).toLowerCase().trim());
+    const keys = [...new Set(rcpts.filter((a) => a.endsWith('@' + dom)).map((a) => a.split('@')[0]).filter((k) => /^[a-z0-9]{6,16}$/.test(k)))];
+    for (const k of keys.slice(0, 3)) {
+      const { data: row } = await admin.from('inbox_keys').select('owner').eq('key', k).maybeSingle();
+      if (!row) { stats.unknown++; continue; }
+      const owner = String(row.owner);
+      const { count } = await admin.from('inbox').select('id', { count: 'exact', head: true }).eq('owner', owner).gte('received_at', new Date(Date.now() - 86400000).toISOString());
+      if ((count || 0) >= INBOX_PER_DAY) { stats.limited++; continue; }
+      const id = crypto.randomUUID(); const files: { name: string; type: string; path: string; size: number }[] = [];
+      for (const [i, a] of (it.Attachments || []).entries()) {
+        if (files.length >= INBOX_MAX_FILES || !a.DownloadToken || !key) break;
+        const type = String(a.ContentType || '').split(';')[0].trim();
+        if (!INBOX_TYPES.test(type) || Number(a.ContentLength || 0) > INBOX_MAX_FILE) continue;
+        try {
+          const r = await fetch('https://api.brevo.com/v3/inbound/attachments/' + encodeURIComponent(a.DownloadToken), { headers: { 'api-key': key } });
+          if (!r.ok) continue;
+          const bytes = new Uint8Array(await r.arrayBuffer());
+          if (!bytes.length || bytes.length > INBOX_MAX_FILE) continue;
+          const name = safeFile(String(a.Name || 'Anhang')), path = `${owner}/${id}/${i}-${name}`;
+          const up = await admin.storage.from('inbox').upload(path, bytes, { contentType: type, upsert: false });
+          if (up.error) continue;
+          files.push({ name: String(a.Name || name).slice(0, 120), type, path, size: bytes.length }); stats.files++;
+        } catch { /* nächster Anhang */ }
+      }
+      const body = String(it.ExtractedMarkdownMessage || it.RawTextBody || '').slice(0, 30000);
+      if (!files.length && body.trim().length < 20) continue; // leere Mail
+      const { error } = await admin.from('inbox').insert({ id, owner, from_addr: String(it.From?.Address || '').slice(0, 200), subject: String(it.Subject || '').slice(0, 300), body, files });
+      if (error) { if (files.length) await admin.storage.from('inbox').remove(files.map((f) => f.path)); console.error('inbox', error.message); continue; }
+      stats.stored++;
+    }
+  }
+  return stats;
+}
+/** Nicht übernommene Post nach 30 Tagen löschen (Datensparsamkeit) */
+async function inboxCleanup(admin: ReturnType<typeof createClient>) {
+  const { data, error } = await admin.from('inbox').select('id,files').lt('received_at', new Date(Date.now() - 30 * 86400000).toISOString()).limit(1000);
+  if (error) throw error;
+  const rows = (data || []) as { id: string; files: { path: string }[] }[];
+  const paths = rows.flatMap((r) => (r.files || []).map((f) => f.path));
+  if (paths.length) await admin.storage.from('inbox').remove(paths);
+  if (rows.length) await admin.from('inbox').delete().in('id', rows.map((r) => r.id));
+  return { removed: rows.length };
+}
 async function daily() {
   const admin = adminClient();
   const out: Record<string, unknown> = {};
   try { out.shares = await sharesCleanup(admin); } catch (e) { out.sharesError = (e as Error).message; }
+  try { out.inbox = await inboxCleanup(admin); } catch (e) { out.inboxError = (e as Error).message; }
   try { out.trial = await trialDaily(admin); } catch (e) { out.trialError = (e as Error).message; }
   try { out.push = await pushDaily(admin); } catch (e) { out.pushError = (e as Error).message; }
   // Brevo schaltet API-Schlüssel nach 90 Tagen ohne Nutzung ab: täglich einmal kurz lesen (zugleich Funktionsprüfung)
@@ -283,6 +344,15 @@ Deno.serve(async (req) => {
   if (cronSecret && req.headers.get('x-cron-secret') === cronSecret) {
     try { const b = await req.json(); if (b.action === 'daily' || b.action === 'push_daily') return await daily(); } catch { /* weiter */ }
     return json({ error: 'Unbekannte Aktion' }, 400);
+  }
+  // Beleg-Postfach: Brevo liefert eingegangene Mails (nur mit geheimem Kennwort in der Adresse)
+  const inSecret = Deno.env.get('INBOUND_SECRET');
+  const inParam = new URL(req.url).searchParams.get('inbound');
+  if (inParam !== null) {
+    if (!inSecret || inParam !== inSecret) return json({ error: 'Nicht erlaubt' }, 403);
+    let b: { items?: InItem[] } = {};
+    try { b = await req.json(); } catch { return json({ error: 'Ungültige Anfrage' }, 400); }
+    try { return json(await inboundMail(adminClient(), Array.isArray(b.items) ? b.items : [])); } catch (e) { console.error('inbound', (e as Error).message); return json({ error: 'Fehler' }, 500); }
   }
   // Öffentlich: Freigabe-Link öffnen (Steuerberater ohne Konto). Der Server liefert nur verschlüsselte Daten;
   // entschlüsselt wird im Browser mit dem Schlüssel aus dem Link (#…) und dem getrennt mitgeteilten Code.

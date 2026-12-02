@@ -96,6 +96,10 @@ if (!have.has('VAPID_PRIVATE_KEY') || !have.has('VAPID_PUBLIC_KEY') || !vapidPub
   vapidPub = b64u(Buffer.concat([Buffer.from([4]), Buffer.from(pj.x, 'base64url'), Buffer.from(pj.y, 'base64url')]));
   put.push({ name: 'VAPID_PUBLIC_KEY', value: vapidPub }, { name: 'VAPID_PRIVATE_KEY', value: sj.d });
 }
+// Beleg-Postfach: Kennwort in der Brevo-Webhook-Adresse, wird bei jedem Lauf erneuert (Webhook wird unten mitgezogen)
+const inboundSecret = env.BREVO_API_KEY ? crypto.randomBytes(24).toString('hex') : '';
+if (inboundSecret) put.push({ name: 'INBOUND_SECRET', value: inboundSecret });
+const INBOX_DOMAIN = (env.INBOX_DOMAIN || 'belege.eoffis.de').toLowerCase();
 const cronSecret = b64u(crypto.randomBytes(24)); // wird bei jedem Lauf erneuert und gleichzeitig im Zeitplan eingetragen
 put.push({ name: 'AI_PROVIDER', value: 'anthropic' }, { name: 'CRON_SECRET', value: cronSecret }, { name: 'SITE_URL', value: SITE }, { name: 'VAPID_SUBJECT', value: SITE });
 for (const k of ['ANTHROPIC_API_KEY', 'BEDROCK_API_KEY', 'BEDROCK_MODEL_ID', 'BREVO_API_KEY', 'MAIL_FROM']) if (env[k]) put.push({ name: k, value: env[k] });
@@ -200,6 +204,18 @@ if (tok) {
   await fetch(`${pu}/storage/v1/object/shares`, { method: 'DELETE', headers: { apikey: anonKey, authorization: 'Bearer ' + tok, 'content-type': 'application/json' }, body: JSON.stringify({ prefixes: [shPath] }) });
   const gr = await sql(`select count(*)::int n from information_schema.role_table_grants where table_schema='public' and grantee='service_role' and privilege_type='SELECT' and table_name in ('shares','push_subs','kv','subscriptions','secrets')`);
   ok('Server-Rechte für Freigaben, Erinnerungen, Probezeit', JSON.stringify(gr).includes('"n":5'), gr);
+  // Beleg-Postfach wie Brevo: Mail an die eigene Adresse kommt an, fremdes Kennwort wird abgewiesen
+  const ia = await call('/rest/v1/rpc/inbox_address', { method: 'POST', body: '{}' }, tok);
+  const ikey = typeof ia.b === 'string' ? ia.b : '';
+  ok('Beleg-Postfach: eigene Adresse', /^[a-z0-9]{6,16}$/.test(ikey), ia);
+  const iw = await call('/functions/v1/eoffis-api?inbound=falsch', { method: 'POST', body: '{"items":[]}' });
+  ok('Beleg-Postfach: falsches Kennwort abgewiesen', iw.s === 403, iw);
+  if (inboundSecret && ikey) {
+    const im = await call('/functions/v1/eoffis-api?inbound=' + inboundSecret, { method: 'POST', body: JSON.stringify({ items: [{ Recipients: [ikey + '@' + INBOX_DOMAIN, 'zzzzzzzz@' + INBOX_DOMAIN], From: { Address: 'test@example.com' }, Subject: 'Selbsttest Rechnung', RawTextBody: 'Rechnung Nr. 1, Betrag 10,00 EUR, bitte überweisen.', Attachments: [] }] }) });
+    const rows = await call('/rest/v1/inbox?select=id,subject', {}, tok);
+    ok('Beleg-Postfach: Mail kommt beim Kunden an', im.s === 200 && im.b?.stored === 1 && im.b?.unknown === 1 && Array.isArray(rows.b) && rows.b.some((r) => r.subject === 'Selbsttest Rechnung'), { im, rows: rows.s });
+    if (Array.isArray(rows.b)) for (const r of rows.b) await call('/rest/v1/inbox?id=eq.' + r.id, { method: 'DELETE' }, tok);
+  }
   const ai = await call('/functions/v1/' + aiName, { method: 'POST', body: '{}' }, tok);
   ok(ai.b?.code === 'not_configured' ? 'KI-Funktion: KI-Schlüssel (Bedrock oder Anthropic) fehlt' : 'KI-Funktion erreichbar', ai.s === 400, ai);
   if (env.AI_PROVIDER === 'bedrock' && env.BEDROCK_API_KEY && env.BEDROCK_MODEL_ID) {
@@ -242,6 +258,17 @@ if (env.BREVO_API_KEY) {
   const bk = await fetch(brevo + '/v3/smtp/statistics/aggregatedReport?days=1', { headers: { 'api-key': bkey, accept: 'application/json' } }).catch((e) => ({ ok: false, status: e.message, text: async () => '' }));
   // Brevo nennt den Grund (z. B. „unrecognised IP address“ oder „Key not found“) – ohne den Schlüssel selbst
   ok('E-Mail-Schlüssel (Brevo) gültig', bk.ok, bk.ok ? '' : `${bk.status} ${(await bk.text().catch(() => '')).slice(0, 200)}`);
+  // Beleg-Postfach: Brevo leitet Mails an <key>@belege.eoffis.de an eoffis-api weiter (MX-Einträge bei IONOS: inbound1/2.sendinblue.com)
+  if (inboundSecret) {
+    const hook = pu + '/functions/v1/eoffis-api?inbound=' + inboundSecret;
+    const bh = { 'api-key': bkey, 'content-type': 'application/json', accept: 'application/json' };
+    const lst = await fetch(brevo + '/v3/webhooks?type=inbound', { headers: bh }).then((r) => r.json()).catch(() => ({}));
+    const mine = ((lst && lst.webhooks) || []).filter((w) => String(w.domain || '').toLowerCase() === INBOX_DOMAIN);
+    let wr;
+    if (mine.length) wr = await fetch(brevo + '/v3/webhooks/' + mine[0].id, { method: 'PUT', headers: bh, body: JSON.stringify({ url: hook, events: ['inboundEmailProcessed'], domain: INBOX_DOMAIN, description: 'eOffis Beleg-Postfach' }) }).catch((e) => ({ ok: false, status: e.message, text: async () => '' }));
+    else wr = await fetch(brevo + '/v3/webhooks', { method: 'POST', headers: bh, body: JSON.stringify({ type: 'inbound', url: hook, events: ['inboundEmailProcessed'], domain: INBOX_DOMAIN, description: 'eOffis Beleg-Postfach' }) }).catch((e) => ({ ok: false, status: e.message, text: async () => '' }));
+    ok('Beleg-Postfach: Brevo-Weiterleitung für ' + INBOX_DOMAIN, wr.ok, `${wr.status} ${(await wr.text().catch(() => '')).slice(0, 200)}`);
+  }
   if (env.TESTMAIL === 'true' && env.OPERATOR_EMAIL && env.MAIL_FROM) {
     const m = env.MAIL_FROM.match(/^(.*)<(.+)>$/), sender = m ? { name: m[1].trim(), email: m[2].trim() } : { name: 'eOffis', email: env.MAIL_FROM.trim() };
     const r = await fetch(brevo + '/v3/smtp/email', { method: 'POST', headers: { 'api-key': bkey, 'content-type': 'application/json', accept: 'application/json' },

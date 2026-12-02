@@ -474,3 +474,61 @@ create trigger eoffis_operator_activate after insert or update of email on auth.
 grant select, update on public.shares to service_role;
 grant select, update, delete on public.push_subs to service_role;
 grant select on public.kv to service_role;
+
+-- ===== F1 Beleg-Postfach (02.12.2026) =====
+-- Jeder Kunde bekommt eine eigene Adresse <key>@belege.eoffis.de. Brevo empfängt die Mails (MX auf belege.eoffis.de)
+-- und schickt sie an eoffis-api (?inbound=<INBOUND_SECRET>). Der Server legt Anhänge im privaten Speicher „inbox“ ab;
+-- die App übernimmt sie wie „Datei importieren“ und löscht sie danach. Nicht übernommene Mails werden nach 30 Tagen gelöscht.
+create table if not exists public.inbox_keys (
+  owner uuid primary key references auth.users(id) on delete cascade,
+  key text not null unique check (key ~ '^[a-z0-9]{6,16}$'),
+  created_at timestamptz not null default now()
+);
+alter table public.inbox_keys enable row level security;
+drop policy if exists "eigene Postfach-Adresse" on public.inbox_keys;
+create policy "eigene Postfach-Adresse" on public.inbox_keys for select to authenticated using (owner = (select auth.uid()));
+revoke insert, update, delete on public.inbox_keys from anon, authenticated;
+grant select on public.inbox_keys to authenticated;
+grant select, insert on public.inbox_keys to service_role;
+
+create table if not exists public.inbox (
+  id uuid primary key default gen_random_uuid(),
+  owner uuid not null references auth.users(id) on delete cascade,
+  received_at timestamptz not null default now(),
+  from_addr text, subject text, body text,
+  files jsonb not null default '[]'::jsonb
+);
+create index if not exists inbox_owner_idx on public.inbox (owner, received_at);
+alter table public.inbox enable row level security;
+drop policy if exists "eigene Post lesen" on public.inbox;
+create policy "eigene Post lesen" on public.inbox for select to authenticated using (owner = (select auth.uid()));
+drop policy if exists "eigene Post löschen" on public.inbox;
+create policy "eigene Post löschen" on public.inbox for delete to authenticated using (owner = (select auth.uid()));
+revoke insert, update on public.inbox from anon, authenticated;
+grant select, delete on public.inbox to authenticated;
+grant select, insert, delete on public.inbox to service_role;
+
+insert into storage.buckets (id, name, public, file_size_limit) values ('inbox', 'inbox', false, 10485760)
+  on conflict (id) do nothing;
+drop policy if exists "eigene Post-Dateien" on storage.objects;
+create policy "eigene Post-Dateien" on storage.objects for select to authenticated
+  using (bucket_id = 'inbox' and (storage.foldername(name))[1] = (select auth.uid())::text);
+drop policy if exists "eigene Post-Dateien löschen" on storage.objects;
+create policy "eigene Post-Dateien löschen" on storage.objects for delete to authenticated
+  using (bucket_id = 'inbox' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- Adresse holen oder beim ersten Mal anlegen (10 Zeichen, ohne verwechselbare Zeichen)
+create or replace function public.inbox_address() returns text language plpgsql security definer set search_path = public as $$
+declare k text; u uuid := auth.uid(); i int := 0;
+begin
+  if u is null then raise exception 'not_granted'; end if;
+  select key into k from public.inbox_keys where owner = u;
+  if k is not null then return k; end if;
+  loop
+    k := (select string_agg(substr('abcdefghjkmnpqrstuvwxyz23456789', 1 + floor(random() * 31)::int, 1), '') from generate_series(1, 10));
+    begin insert into public.inbox_keys (owner, key) values (u, k); return k;
+    exception when unique_violation then i := i + 1; if i > 5 then raise; end if; end;
+  end loop;
+end $$;
+revoke all on function public.inbox_address() from public, anon;
+grant execute on function public.inbox_address() to authenticated;

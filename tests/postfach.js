@@ -1,0 +1,123 @@
+// F1 Beleg-Postfach (02.12.2026): Adresse, Eingang, Übernehmen (PDF und Text), Löschen, offener Scan, Startseite, Mehr, Demo.
+const { FakeDB, newPage, loadApp, chromium } = require('./siteharness');
+let failed = 0;
+async function check(name, fn) {
+  try { await Promise.race([fn(), new Promise((_, j) => setTimeout(() => j(new Error('Zeitüberschreitung')), 60000))]); console.log('PASS ' + name); }
+  catch (e) { failed++; console.log('FAIL ' + name + ' – ' + String(e.message || e).split('\n')[0].slice(0, 400)); }
+}
+const assert = (c, m) => { if (!c) throw new Error(m); };
+
+(async () => {
+  const browser = await chromium.launch();
+  const { page: p, errors } = await newPage(browser, new FakeDB(), { uid: '88888888-8888-4888-8888-888888888882' });
+  p.setDefaultTimeout(15000);
+  await loadApp(p);
+  if (await p.evaluate(() => S.view === 'setup')) { await p.fill('#s_name', 'Postfach Test'); await p.click('[data-a=setupSave]'); }
+  await p.waitForFunction(() => S.view === 'home');
+  // Server-Seite nachbilden: zwei Mails (PDF-Rechnung, reine Text-Mail); Aufrufe mitschreiben
+  await p.evaluate(() => {
+    const pdf = new window.jspdf.jsPDF(); pdf.text('Rechnung R-77 Stadtwerke 99,00 EUR', 20, 20);
+    const blob = pdf.output('blob');
+    window.__pf = { removed: [], rows: [
+      { id: 'm1', received_at: '2026-12-02T08:00:00Z', from_addr: 'rechnung@stadtwerke.test', subject: 'Ihre Rechnung R-77', body: 'Anbei', files: [{ name: 'R-77.pdf', type: 'application/pdf', path: 'x/m1/0-R-77.pdf', size: blob.size }] },
+      { id: 'm2', received_at: '2026-12-02T09:00:00Z', from_addr: 'noreply@google.test', subject: 'Gmail-Weiterleitungsbestätigung', body: 'Bestätigungscode: 123456789\nBitte geben Sie den Code ein.', files: [] },
+      { id: 'm3', received_at: '2026-12-02T10:00:00Z', from_addr: 'spam@x.test', subject: '<img src=x onerror=window.__xss=1>', body: '<script>window.__xss=1</script>', files: [] },
+    ] };
+    window.EOFFIS_HOST.inbox = {
+      address: async () => 'k7f3a9mnpq@belege.eoffis.de',
+      list: async () => window.__pf.rows.slice(),
+      files: async (r) => r.files.map((f) => new File([blob], f.name, { type: f.type })),
+      remove: async (r) => { window.__pf.removed.push(r.id); window.__pf.rows = window.__pf.rows.filter((x) => x.id !== r.id); },
+    };
+    PF.list = null; PF.at = 0; PF.addr = '';
+  });
+
+  await check('Mehr → „Beleg-Postfach“ vorhanden und öffnet Adresse + Anleitung', async () => {
+    await p.evaluate(() => go('more'));
+    await p.click('#main [data-go=postfach]');
+    await p.waitForFunction(() => S.view === 'postfach' && /k7f3a9mnpq@belege\.eoffis\.de/.test(document.querySelector('#main').innerText));
+    const tx = await p.textContent('#main');
+    assert(/Ihre eOffis-Adresse/.test(tx) && /Adresse kopieren/.test(tx) && /Einmal einrichten: automatisch weiterleiten/.test(tx), tx.slice(0, 300));
+    await p.waitForFunction(() => /3 E-Mails eingegangen/.test(document.querySelector('#main').innerText));
+    assert(/Bestätigungscode: 123456789/.test(await p.textContent('#main')), 'Text der Mail (Bestätigungscode) nicht sichtbar');
+    assert(!(await p.evaluate(() => window.__xss)), 'XSS');
+  });
+  await check('Startseite zeigt „3 Unterlagen per E-Mail eingegangen“ mit „Ansehen“', async () => {
+    await p.evaluate(() => go('home'));
+    const tx = await p.textContent('#main');
+    assert(/3 Unterlagen per E-Mail eingegangen/.test(tx), tx.slice(0, 200));
+    await p.click('#main [data-go=postfach]'); assert(await p.evaluate(() => S.view === 'postfach'), 'Ansehen öffnet nicht');
+  });
+  await check('PDF-Mail „Übernehmen“ → Beleg angelegt, KI-Auswertung startet, Mail auf dem Server gelöscht', async () => {
+    const n0 = await p.evaluate(() => S.docs.length);
+    await p.click('[data-a=pfTake][data-v=m1]');
+    await p.waitForFunction(() => S.view === 'doc', null, { timeout: 20000 });
+    const r = await p.evaluate(() => ({ n: S.docs.length, removed: window.__pf.removed.slice(), src: (getDoc(S.params.id) || {}).sources || [] }));
+    assert(r.n === n0 + 1 && r.removed.includes('m1') && r.src.some((s) => /R-77\.pdf/.test(s)), JSON.stringify(r));
+  });
+  await check('Text-Mail ohne Anhang „Übernehmen“ → als Text-Seite übernommen', async () => {
+    await p.evaluate(() => go('postfach'));
+    await p.waitForSelector('[data-a=pfTake][data-v=m2]');
+    await p.click('[data-a=pfTake][data-v=m2]');
+    await p.waitForFunction(() => S.view === 'doc' && window.__pf.removed.includes('m2'), null, { timeout: 20000 });
+  });
+  await check('„Löschen“ fragt nach; Abbrechen behält, Bestätigen löscht', async () => {
+    await p.evaluate(() => go('postfach'));
+    await p.waitForSelector('[data-a=pfDel][data-v=m3]');
+    await p.click('[data-a=pfDel][data-v=m3]'); await p.click('#askNo');
+    assert(!(await p.evaluate(() => window.__pf.removed.includes('m3'))), 'ohne Bestätigung gelöscht');
+    await p.click('[data-a=pfDel][data-v=m3]'); await p.click('#askYes');
+    await p.waitForFunction(() => window.__pf.removed.includes('m3'));
+    await p.waitForFunction(() => /Noch keine E-Mails eingegangen/.test(document.querySelector('#main').innerText));
+  });
+  await check('Angefangener Scan: Übernehmen mischt nichts hinein, sondern führt zum Scan', async () => {
+    await p.evaluate(async () => {
+      window.__pf.rows.push({ id: 'm4', received_at: '2026-12-02T11:00:00Z', from_addr: 'a@b.test', subject: 'Noch eine', body: 'Rechnung Text lang genug für die Übernahme', files: [] });
+      S.scan = { items: [], open: true }; const c = document.createElement('canvas'); c.width = 50; c.height = 50; await addPageFromCanvas(c, 'Foto'); await persistDraft();
+      PF.at = 0; go('postfach');
+    });
+    await p.waitForSelector('[data-a=pfTake][data-v=m4]');
+    await p.click('[data-a=pfTake][data-v=m4]');
+    await p.waitForFunction(() => S.view === 'scan');
+    const r = await p.evaluate(() => ({ items: S.scan.items.length, removed: window.__pf.removed.includes('m4') }));
+    assert(r.items === 1 && !r.removed, JSON.stringify(r));
+    await p.evaluate(async () => { S.scan.items = []; await persistDraft(); });
+  });
+  await check('Doppelklick auf „Übernehmen“ legt nur einen Beleg an', async () => {
+    await p.evaluate(() => { PF.at = 0; go('postfach'); });
+    await p.waitForSelector('[data-a=pfTake][data-v=m4]');
+    const n0 = await p.evaluate(() => S.docs.length);
+    await p.evaluate(() => { const b = document.querySelector('[data-a=pfTake][data-v=m4]'); b.click(); b.click(); });
+    await p.waitForFunction(() => S.view === 'doc', null, { timeout: 20000 }); await p.waitForTimeout(500);
+    assert(await p.evaluate((n0) => S.docs.length === n0 + 1, n0), 'doppelt angelegt');
+  });
+  await check('Server nicht erreichbar → verständlicher Hinweis, Mail bleibt erhalten', async () => {
+    await p.evaluate(() => {
+      window.__pf.rows.push({ id: 'm5', received_at: '2026-12-02T12:00:00Z', from_addr: 'a@b.test', subject: 'Kaputt', body: '', files: [{ name: 'x.pdf', type: 'application/pdf', path: 'p', size: 1 }] });
+      window.EOFFIS_HOST.inbox.files = async () => { throw new Error('offline'); };
+      PF.at = 0; go('postfach');
+    });
+    await p.waitForSelector('[data-a=pfTake][data-v=m5]');
+    await p.click('[data-a=pfTake][data-v=m5]');
+    await p.waitForFunction(() => /nicht übernommen werden/.test(document.body.innerText));
+    assert(!(await p.evaluate(() => window.__pf.removed.includes('m5'))) && await p.evaluate(() => S.view === 'postfach'), 'Mail verloren oder Seite gewechselt');
+  });
+  await check('Ohne eingerichtetes Postfach: kein Eintrag unter „Mehr“', async () => {
+    await p.evaluate(() => { window.__keep = window.EOFFIS_HOST.inbox; window.EOFFIS_HOST.inbox = null; go('more'); });
+    assert(!(await p.$('#main [data-go=postfach]')), 'Eintrag sichtbar');
+    await p.evaluate(() => { window.EOFFIS_HOST.inbox = window.__keep; });
+  });
+  await check('Alle 6 Sprachen vollständig, Deutsch mit „Sie“', async () => {
+    const r = await p.evaluate(() => { const miss = []; for (const l of Object.keys(I18N)) for (const k of Object.keys(I18N.de.pf)) if (!I18N[l].pf || !I18N[l].pf[k]) miss.push(l + '.' + k); const du = Object.entries(I18N.de.pf).filter(([, v]) => /\b(du|dein\w*|dich|dir)\b/i.test(v)).map(([k]) => k); return { miss, du }; });
+    assert(!r.miss.length && !r.du.length, JSON.stringify(r));
+  });
+  await check('Schmal (360 px): nichts ragt heraus', async () => {
+    await p.setViewportSize({ width: 360, height: 740 });
+    await p.evaluate(() => { PF.at = 0; go('postfach'); });
+    await p.waitForTimeout(300);
+    assert(await p.evaluate(() => document.documentElement.scrollWidth <= 361), 'horizontal scroll');
+  });
+  await check('Keine Fehler im Browser', async () => assert(!errors.length, errors.join(' | ')));
+  await browser.close();
+  process.exit(failed ? 1 : 0);
+})();

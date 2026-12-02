@@ -380,8 +380,24 @@
     async suggest(name, note) { const { error } = await sb.rpc('industry_suggest', { p_name: name, p_note: note || null }); if (error) throw error; },
   } : null;
 
+  /* ---------- F1 Beleg-Postfach (02.12.2026): eigene Adresse; per Mail eingegangene Belege abholen und danach löschen ---------- */
+  const INBOX_DOM = CFG.inboxDomain || 'belege.eoffis.de';
+  const inbox = sb && CFG.inbox ? {
+    async address() { const { data, error } = await sb.rpc('inbox_address'); if (error) throw error; return String(data) + '@' + INBOX_DOM; },
+    async list() { const { data, error } = await sb.from('inbox').select('id,received_at,from_addr,subject,body,files').order('received_at', { ascending: true }).limit(50); if (error) throw error; return data || []; },
+    async files(row) {
+      const out = [];
+      for (const f of row.files || []) { const { data, error } = await sb.storage.from('inbox').download(f.path); if (!error && data) out.push(new File([data], f.name || 'Anhang', { type: f.type || data.type || '' })); }
+      return out;
+    },
+    async remove(row) {
+      const paths = (row.files || []).map((f) => f.path); if (paths.length) await sb.storage.from('inbox').remove(paths);
+      const { error } = await sb.from('inbox').delete().eq('id', row.id); if (error) throw error;
+    },
+  } : null;
+
   window.EOFFIS_HOST = {
-    fn, push, share, account, duties,
+    fn, push, share, account, duties, inbox,
     siteUrl: location.origin + location.pathname,
     logout: async () => { try { localStorage.removeItem('eoffis.space'); } catch { /* egal */ } await sb.auth.signOut(); },
     email: () => (session && session.user && session.user.email) || null,

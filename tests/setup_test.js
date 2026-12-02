@@ -24,10 +24,17 @@ function mock(opts) {
       if (u === '/v3/smtp/email') { st.mails = (st.mails || []).concat([JSON.parse(b)]); return send(201, { messageId: 'x' }); }
       if (u === '/auth/v1/recover') { st.recover = JSON.parse(b).email; return send(200, {}); }
       if (u === '/auth/v1/signup') { const tk = (JSON.parse(b || '{}').gotrue_meta_security || {}).captcha_token; st.signupCap = { tk, secret: st.auth && st.auth.security_captcha_secret }; if (st.auth && st.auth.security_captcha_enabled && !(tk === 'XXXX.DUMMY.TOKEN.XXXX' && st.auth.security_captcha_secret === '1x0000000000000000000000000000000AA')) return send(400, { msg: 'captcha verification process failed' }); return send(200, { access_token: 'tok', user: { id: UID } }); }
+      if (u.startsWith('/functions/v1/eoffis-api?inbound=')) { if (u.endsWith('=falsch')) return send(403, { error: 'Nicht erlaubt' }); const it = (JSON.parse(b).items || [])[0] || {}; const mine = (it.Recipients || []).some((a) => a.startsWith('abcdef2345@')); if (mine) (st.inbox = st.inbox || []).push({ id: 'i1', subject: it.Subject }); return send(200, { stored: mine ? 1 : 0, unknown: (it.Recipients || []).length - (mine ? 1 : 0) }); }
+      if (u === '/v3/webhooks?type=inbound') return send(200, { webhooks: opts.hooks || [] });
+      if (u === '/v3/webhooks' && req.method === 'POST') { st.hookNew = JSON.parse(b); return send(201, { id: 9 }); }
+      if (/^\/v3\/webhooks\/\d+$/.test(u) && req.method === 'PUT') { st.hookPut = JSON.parse(b); return send(204); }
       // Freigabe-Link (öffentlich, ohne Anmeldung): bekannte ID → Datei, unbekannte/gesperrte → „revoked“
       if (u === '/functions/v1/eoffis-api' && /"share_get"/.test(b)) { const id = JSON.parse(b).id; const sh = (st.shares || {})[id]; return sh && !sh.revoked ? send(200, { url: 'https://x.test/f', filename: 'Selbsttest.zip', count: 1 }) : send(404, { code: 'revoked' }); }
       if (req.headers.authorization !== 'Bearer tok' || req.headers.apikey !== 'ANON') return send(401, {});
       if (u.startsWith('/storage/v1/object/shares')) return send(200, {});
+      if (u === '/rest/v1/rpc/inbox_address') return send(200, 'abcdef2345');
+      if (u.startsWith('/rest/v1/inbox?select')) return send(200, st.inbox || []);
+      if (u.startsWith('/rest/v1/inbox?id=eq.')) { st.inbox = []; return send(204); }
       if (u === '/rest/v1/shares' && req.method === 'POST') { const r = JSON.parse(b); (st.shares = st.shares || {})[r.id] = r; return send(201); }
       if (u.startsWith('/rest/v1/shares?id=eq.') && req.method === 'PATCH') { const sh = (st.shares || {})[u.split('eq.')[1]]; if (sh) sh.revoked = true; return send(204); }
       if (u === '/rest/v1/kv' && req.method === 'POST') return send(201);
@@ -81,7 +88,7 @@ async function run(name, opts, check) {
     ok('Täglicher Lauf wird ersetzt, nicht verdoppelt', /cron\.unschedule[\s\S]*cron\.schedule/.test(cs));
     ok('Beide Funktionen ohne „Verify JWT“ bereitgestellt (ohne Rückfrage)', /--yes/.test(r.cli) && /deploy smooth-processor --project-ref ref --no-verify-jwt/.test(r.cli) && /deploy eoffis-api --project-ref ref --no-verify-jwt/.test(r.cli) && /\[functions\.smooth-processor\]\nverify_jwt = false/.test(r.toml));
     ok('Anmeldung: Testen ohne E-Mail, Konto sichern, Rücksprung', r.st.auth && r.st.auth.external_anonymous_users_enabled && r.st.auth.security_manual_linking_enabled && r.st.auth.site_url === 'https://dgnysr.github.io/eoffis/');
-    ok('Kundenprüfung bestanden und Testkonto gelöscht', /Prüfung: 14\/14/.test(r.o) && r.st.sql.some((q) => q.includes(`delete from auth.users where id = '${UID}'`)), r.o);
+    ok('Kundenprüfung bestanden und Testkonto gelöscht', /Prüfung: 16\/16/.test(r.o) && r.st.sql.some((q) => q.includes(`delete from auth.users where id = '${UID}'`)), r.o);
     ok('Ohne Brevo-/Google-Angaben: Anmeldung unverändert', !('smtp_host' in r.st.auth) && !('mailer_subjects_recovery' in r.st.auth) && !('external_google_enabled' in r.st.auth) && /oauth:\s*\[\]/.test(r.cfg));
     ok('Fehlende optionale Schlüssel werden genannt', /Noch offen.*BREVO_API_KEY/.test(r.o));
   });
@@ -94,6 +101,8 @@ async function run(name, opts, check) {
     ok('Anmelde-Mails über Brevo mit eigener Absender-Adresse', r.code === 0 && a.smtp_host === 'smtp-relay.brevo.com' && a.smtp_admin_email === 'info@eoffis.de' && a.smtp_sender_name === 'eOffis' && a.smtp_user === 'abc@smtp-brevo.com', r.o);
     ok('Anmeldung mit Google eingeschaltet und in der App sichtbar', a.external_google_enabled === true && a.external_google_client_id === 'gid.apps.googleusercontent.com' && /oauth:\s*\['google'\]/.test(r.cfg));
     ok('Geheimnisse nicht im Protokoll', !/xsmtp|gsec|brevo-ok/.test(r.o));
+    const sec = ((r.st.allSecrets || []).find((x) => x.name === 'INBOUND_SECRET') || {}).value || '';
+    ok('Beleg-Postfach: Brevo-Weiterleitung mit Kennwort angelegt, Mail kommt beim Kunden an', sec.length >= 32 && r.st.hookNew && r.st.hookNew.type === 'inbound' && r.st.hookNew.domain === 'belege.eoffis.de' && r.st.hookNew.url.endsWith('/functions/v1/eoffis-api?inbound=' + sec) && /PASS Beleg-Postfach: Mail kommt beim Kunden an/.test(r.o) && !r.o.includes(sec), r.o.slice(-600));
     ok('Brevo-Schlüssel geprüft, Test-E-Mails an den Betreiber (Brevo + Anmelde-Mail)', /PASS E-Mail-Schlüssel/.test(r.o) && r.st.mails && r.st.mails[0].to[0].email === 'chef@x.de' && r.st.mails[0].sender.email === 'info@eoffis.de' && r.st.recover === 'chef@x.de', r.o.slice(-400));
     ok('Anmelde-Mails auf Deutsch mit „Sie“ und Link', ['confirmation','email_change','magic_link','recovery','invite'].every((k) => /^eOffis: /.test(r.st.auth['mailer_subjects_' + k] || '') && (r.st.auth['mailer_templates_' + k + '_content'] || '').includes('{{ .ConfirmationURL }}') && / Sie /.test(r.st.auth['mailer_templates_' + k + '_content']) && !/\b(du|dein)\b/i.test(r.st.auth['mailer_templates_' + k + '_content'])));
     ok('Test-E-Mail an die Antwort-Adresse info@ (Weiterleitung prüfen)', r.st.mails && r.st.mails.length === 2 && r.st.mails[1].to[0].email === 'info@eoffis.de' && /PASS Test-E-Mail an die Antwort-Adresse/.test(r.o), r.o.slice(-400));

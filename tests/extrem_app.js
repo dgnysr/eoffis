@@ -140,7 +140,7 @@ const SKIP_A = new Set(['logout', 'ktoDelGo', 'ktoDel', 'leaveDemo', 'resetDemo'
       const vis = (el) => el && el.offsetParent !== null;
       const txt = [document.querySelector('#main'), document.querySelector('#layer'), ...document.querySelectorAll('.toast')].filter(Boolean).map((e) => e.innerText).join('\n');
       const bad = (txt.match(/[^\n]{0,30}(\bundefined\b|\bNaN\b|Invalid Date|\[object [A-Za-z]+\]|\{\{[a-z]+\}\})[^\n]{0,20}/m) || [])[0];
-      const keyLike = (txt.match(/(^|\s)(web|doc|docs|scan|nf|mail|home|tasks|common|ba|acc|kto|dut|inv|set|more)\.[a-z][A-Za-z_]+(\s|$|,)/) || [])[0];
+      const keyLike = (txt.match(/(^|\s)(web|doc|docs|scan|nf|mail|home|tasks|common|ba|acc|kto|dut|inv|set|more|pf)\.[a-z][A-Za-z_]{2,}(\s|$|,)/) || [])[0];
       const W = window.innerWidth;
       let over = null;
       if (document.documentElement.scrollWidth > W + 2) {
