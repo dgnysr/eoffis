@@ -1,0 +1,15 @@
+name: DNS prüfen
+on: workflow_dispatch
+permissions: {}
+jobs:
+  dns:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for n in belege.eoffis.de; do
+            for s in 8.8.8.8 1.1.1.1; do echo "== $s"; dig +short TXT $n @$s; dig +short MX $n @$s; done
+          done
+          NS=$(dig +short NS eoffis.de @8.8.8.8 | head -1); echo "== autoritativ $NS"
+          for r in "TXT belege" "MX belege" "CNAME brevo1._domainkey.belege" "CNAME brevo2._domainkey.belege" "TXT _dmarc.belege" "TXT eoffis.de"; do
+            set -- $r; n=$2; [ "$n" = eoffis.de ] || n=$n.eoffis.de; echo "-- $1 $n"; dig +short $1 $n @$NS
+          done
