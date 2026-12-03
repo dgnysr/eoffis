@@ -263,6 +263,41 @@ const safeFile = (n: string) => (n || 'Anhang').normalize('NFKD').replace(/[^\w.
 type InItem = { To?: { Address?: string }[]; Recipients?: string[]; From?: { Address?: string; Name?: string }; Subject?: string;
   RawTextBody?: string; ExtractedMarkdownMessage?: string; SpamScore?: number; Spam?: { Score?: number };
   Attachments?: { Name?: string; ContentType?: string; ContentLength?: number; DownloadToken?: string }[] };
+/** Mail-Text lesbar machen (03.12.2026): Brevo liefert HTML-Mails teils als maskiertes HTML („&lt;html&gt;…“) → Klartext, Links bleiben sichtbar.
+ *  Linear (Zerlegen an Tags, keine verschachtelten Suchmuster), damit auch riesige oder kaputte Mails nicht hängen. */
+const MAIL_ENT: Record<string, string> = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'", nbsp: ' ' };
+function mailDecode(s: string) {
+  return s.replace(/&(#x[0-9a-f]{1,6}|#\d{1,8}|[a-z]{2,6});/gi, (m, e) => {
+    const l = e.toLowerCase();
+    if (l[0] === '#') { const n = l[1] === 'x' ? parseInt(l.slice(2), 16) : parseInt(l.slice(1), 10); return n > 0 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : ''; }
+    return MAIL_ENT[l] != null ? MAIL_ENT[l] : m;
+  });
+}
+function mailText(raw: unknown) {
+  let t = String(raw == null ? '' : raw).slice(0, 200000); // Obergrenze gegen sehr große Mails
+  for (let k = 0; k < 3 && /&(amp;)*lt;\/?[a-z!]/i.test(t); k++) t = mailDecode(t);
+  if (/<\/?[a-z!][^<>]*>/i.test(t)) {
+    const SKIP = ['head', 'style', 'script', 'title'], NL = ['p', 'div', 'tr', 'table', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
+    let out = '', skip = '', href = '', at: string | null = null;
+    const put = (x: string) => { if (at != null) at += x; else out += x; };
+    const endA = () => { if (at == null) return; const x = mailDecode(at.replace(/\s+/g, ' ').trim()), h = mailDecode(href); at = null;
+      out += !/^https?:\/\//i.test(h) || !x || x === h ? (x || (/^https?:\/\//i.test(h) ? h : '')) : `${x} (${h})`; };
+    for (const p of t.split(/(<[^<>]*>)/)) {
+      const m = p[0] === '<' && p.length > 1 && p[p.length - 1] === '>' ? /^<\s*(\/?)\s*([a-z0-9!]+)/i.exec(p) : null;
+      if (!m) { if (!skip) put(p); continue; }
+      const close = !!m[1], name = m[2].toLowerCase();
+      if (skip) { if (close && name === skip) skip = ''; continue; }
+      if (name[0] === '!') continue;
+      if (!close && SKIP.includes(name)) { if (!/\/>$/.test(p)) skip = name; continue; }
+      if (name === 'a') { if (close) endA(); else { endA(); const h = /href\s*=\s*["']?([^"'\s>]+)/i.exec(p); href = h ? h[1] : ''; at = ''; } continue; }
+      if (name === 'br' || (close && NL.includes(name))) put('\n');
+      else if (!close && name === 'li') put('\n• ');
+    }
+    endA(); t = out;
+  }
+  t = mailDecode(t).replace(/\r\n?/g, '\n').replace(/ /g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n');
+  return t.trim();
+}
 async function inboundMail(admin: ReturnType<typeof createClient>, items: InItem[]) {
   const key = Deno.env.get('BREVO_API_KEY'); const dom = INBOX_DOMAIN();
   const stats = { stored: 0, unknown: 0, spam: 0, limited: 0, files: 0 };
@@ -293,7 +328,7 @@ async function inboundMail(admin: ReturnType<typeof createClient>, items: InItem
           files.push({ name: String(a.Name || name).slice(0, 120), type, path, size: bytes.length }); stats.files++;
         } catch { /* nächster Anhang */ }
       }
-      const body = String(it.ExtractedMarkdownMessage || it.RawTextBody || '').slice(0, 30000);
+      const body = mailText(it.RawTextBody || it.ExtractedMarkdownMessage || '').slice(0, 30000);
       if (!files.length && body.trim().length < 20) continue; // leere Mail
       const { error } = await admin.from('inbox').insert({ id, owner, from_addr: String(it.From?.Address || '').slice(0, 200), subject: String(it.Subject || '').slice(0, 300), body, files });
       if (error) { if (files.length) await admin.storage.from('inbox').remove(files.map((f) => f.path)); console.error('inbox', error.message); continue; }
