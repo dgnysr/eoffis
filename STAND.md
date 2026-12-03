@@ -17,6 +17,9 @@ Backend: Supabase-Projekt `lqohxlxemawzrtdqjnci` (`supabase/schema.sql`), KI-Fun
 Server: GitHub → Actions → „Server einrichten“ → *Run workflow* (ersetzt die Handarbeit aus `README.md`; offen bleibt nur Apple).
 
 ## Änderungsverlauf
+### 03.12.2026 – F1 Beleg-Postfach mit Gmail ERFOLGREICH getestet; Anhang-Namen lesbar
+- Echttest mit Dogan: Gmail-Weiterleitungsadresse bestätigt (2. Bestätigungsmail kam vollständig an), Gmail-Filter (Betreff „Rechnung“ + Anhang) leitet weiter, „Rechnung Test“ mit PDF (317 KB) kam im Beleg-Postfach an. F1 erledigt.
+- Gefunden: Anhang-Namen kommen von Brevo teils prozent-kodiert („Lidl_Kn%C3%B6llchen.pdf“). `mailFileName()` in `host.js` (App, beim Übernehmen) und `eoffis-api` (Server, beim Speichern; getrennt eingespielt) macht daraus „Lidl_Knöllchen.pdf“, Pfadzeichen werden ersetzt. Test `tests/postfach.js` +1. Gesamtlauf 524/0.
 ### 03.12.2026 – Beleg-Postfach: Links nur aus echten URL-Zeichen; Server speichert Klartext
 - Server-Teil eingespielt (Dogans Ja): `eoffis-api` speichert eingehende Mails als Klartext (`mailText`, `RawTextBody` bevorzugt, vorher Brevos gekürzte Fassung) – Server einrichten 22/22.
 - Dogans Klick auf den Gmail-Bestätigungslink endete bei Google 404 (Pfad „/“). Die Mail war danach gelöscht, Ursache nicht mehr nachprüfbar; wahrscheinlich war der Link in Brevos gekürzter Fassung unvollständig (gespeichert waren nur 765 Zeichen). Vorsorglich: Links in der Vorschau bestehen nur noch aus echten URL-Zeichen (unsichtbare Zeichen wie U+200B verlängern sie nicht mehr). Neuer Test mit vollständigem Gmail-Text (Bestätigungs-, Abbruch- und Hilfe-Link exakt). Gesamtlauf 523/0.

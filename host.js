@@ -382,12 +382,14 @@
 
   /* ---------- F1 Beleg-Postfach (02.12.2026): eigene Adresse; per Mail eingegangene Belege abholen und danach löschen ---------- */
   const INBOX_DOM = CFG.inboxDomain || 'belege.eoffis.de';
+  // Anhang-Namen wie „Lidl_Kn%C3%B6llchen.pdf“ (Prozent-Kodierung aus der Mail) lesbar machen (03.12.2026)
+  const mailFileName = (n) => { let x = String(n || '').trim(); if (/%[0-9a-f]{2}/i.test(x)) { try { x = decodeURIComponent(x); } catch { /* unverändert */ } } return x.replace(/[\u0000-\u001f\/\\]+/g, '_').slice(0, 120) || 'Anhang'; };
   const inbox = sb && CFG.inbox ? {
     async address() { const { data, error } = await sb.rpc('inbox_address'); if (error) throw error; return String(data) + '@' + INBOX_DOM; },
     async list() { const { data, error } = await sb.from('inbox').select('id,received_at,from_addr,subject,body,files').order('received_at', { ascending: true }).limit(50); if (error) throw error; return data || []; },
     async files(row) {
       const out = [];
-      for (const f of row.files || []) { const { data, error } = await sb.storage.from('inbox').download(f.path); if (!error && data) out.push(new File([data], f.name || 'Anhang', { type: f.type || data.type || '' })); }
+      for (const f of row.files || []) { const { data, error } = await sb.storage.from('inbox').download(f.path); if (!error && data) out.push(new File([data], mailFileName(f.name), { type: f.type || data.type || '' })); }
       return out;
     },
     async remove(row) {

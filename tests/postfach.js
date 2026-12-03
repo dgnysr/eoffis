@@ -168,6 +168,13 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     assert((await prev.innerText()).includes('Bestätigungscode: 123456789'), 'Code fehlt');
     await p.evaluate(() => { PF.list = []; });
   });
+  await check('Anhang-Namen mit Prozent-Kodierung (Lidl_Kn%C3%B6llchen.pdf) werden lesbar – App und Server gleich', async () => {
+    const fs = require('fs'), path = require('path');
+    const pick = (f) => { const x = fs.readFileSync(path.join(__dirname, f), 'utf8'); const a = x.indexOf('const mailFileName'); return new Function(x.slice(a, x.indexOf('\n', a)).replace('(n: unknown)', '(n)') + '; return mailFileName;')(); };
+    const fns = [pick('../host.js')]; if (fs.readFileSync(path.join(__dirname, '../supabase/functions/eoffis-api/index.ts'), 'utf8').includes('const mailFileName')) fns.push(pick('../supabase/functions/eoffis-api/index.ts')); // Server-Teil getrennt eingespielt
+    const cases = [['Lidl_Kn%C3%B6llchen.pdf', 'Lidl_Knöllchen.pdf'], ['Rechnung 100%.pdf', 'Rechnung 100%.pdf'], ['%E0%A4%A.pdf', '%E0%A4%A.pdf'], ['..%2F..%2Fetc%2Fpasswd', '.._.._etc_passwd'], ['', 'Anhang'], [null, 'Anhang'], ['a'.repeat(300) + '.pdf', 'a'.repeat(120)], ['Größe.pdf', 'Größe.pdf']];
+    for (const fn of fns) for (const [i, o] of cases) assert(fn(i) === o, `${JSON.stringify(i)} → ${JSON.stringify(fn(i))}`);
+  });
   await check('Jedes Symbol der App ist vorhanden (Beleg-Postfach hatte unter „Mehr“ ein leeres Symbol)', async () => {
     const miss = await p.evaluate(() => { const names = new Set(); for (const [, items] of HUB()) for (const it of items) names.add(it[0]);
       for (const n of ['archive','bell','box','cal','camera','check','clip','clock','doc','flask','folder','info','invoice','lock','mail','mic','pen','plus','search','spark','xml','gear']) names.add(n);
