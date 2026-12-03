@@ -17,6 +17,12 @@ Backend: Supabase-Projekt `lqohxlxemawzrtdqjnci` (`supabase/schema.sql`), KI-Fun
 Server: GitHub → Actions → „Server einrichten“ → *Run workflow* (ersetzt die Handarbeit aus `README.md`; offen bleibt nur Apple).
 
 ## Änderungsverlauf
+### 03.12.2026 – Beleg-Postfach: kürzere Adressen (Wunsch Dogan)
+- Neue Adressen haben 6 statt 10 Zeichen (z. B. `k7f3am@belege.eoffis.de`), Alphabet ohne verwechselbare Zeichen (kein i, l, o, 0, 1; rund 887 Mio. Möglichkeiten). Schutz gegen Fremd-Post weiterhin über Spamfilter (Brevo-Spamwert ≥ 5 wird verworfen) und höchstens 50 Mails pro Kunde und Tag.
+- Bestehende 10-Zeichen-Adressen (auch die des Betreibers) bleiben unverändert gültig; der Server nimmt weiter 6–16 Zeichen an.
+- `inbox_address()`: Kollision mit vergebener Adresse → neuer Versuch (bis 50), gleichzeitige Doppelaufrufe desselben Kunden → immer dieselbe Adresse (kein Fehler mehr).
+- Angebote/Kostenvoranschläge/Werbung → Ordner „Sonstiges“ statt „Buchhaltung“: bereits am 02.12. veröffentlicht (Commit 6270d33).
+- Tests: `parallel_db.sh` +7 (echtes PostgreSQL: alte Adresse bleibt, 28 Kunden × 5 gleichzeitige Abrufe, 6 Zeichen/Alphabet, erzwungene Kollision, ohne Anmeldung keine Adresse). Gesamtlauf 519/0.
 ### 02.12.2026 – Sonnet-5.5-Prüfung im täglichen Serverlauf
 - GitHub hat den Zeitplan von „Bedrock-Modell prüfen“ am 01. und 02.12. nicht ausgeführt. Darum prüft jetzt zusätzlich der tägliche Serverlauf (`eoffis-api` „daily“, 7 Uhr) mit einem Mini-Aufruf, ob `BEDROCK_NEXT_MODEL` (Standard `eu.anthropic.claude-sonnet-5-5`) freigeschaltet ist. Ergebnis im Funktions-Log: „Modellprüfung …: FREI/GESPERRT“. Entfällt automatisch, sobald das Modell aktiv ist.
 - Tests: `functions_test.js` +2.

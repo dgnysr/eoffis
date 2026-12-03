@@ -38,5 +38,26 @@ mis=$($P -c "select count(*) from kv where path like 'data/users/%/main/docs/d%'
 for k in $(seq 0 29); do u=${U[$k]}; ( echo "begin; set local role authenticated; select set_config('request.jwt.claim.sub', '$u', true); select '$u ' || count(*) || ' ' || count(*) filter (where path not like 'data/users/$u/%') from kv; commit;" | $P 2>/dev/null | grep -E "^$u [0-9]+ [0-9]+$" >> "$D/r5" ) & done; wait
 bad=$(awk '$2 != 20 || $3 != 0' "$D/r5" | wc -l); lines=$(wc -l < "$D/r5")
 ok $([ "$bad" = 0 ] && [ "$lines" = 30 ] && echo 1 || echo 0) "30 Kunden lesen gleichzeitig → jeder sieht genau seine 20, nichts Fremdes" "$bad/$lines"
+# 6) Beleg-Postfach (03.12.2026): neue Adressen 6 Zeichen, alte 10-Zeichen-Adressen bleiben, Kollisionen und Doppelaufrufe sicher
+AS() { echo "begin; set local role authenticated; select set_config('request.jwt.claim.sub', '$1', true); $2; commit;"; }
+$P -c "insert into inbox_keys (owner, key) values ('${U[1]}', 'abcdefgh23')" >/dev/null
+k=$(AS "${U[1]}" "select inbox_address()" | $P 2>/dev/null | grep -E '^[a-z0-9]+$')
+ok $([ "$k" = abcdefgh23 ] && echo 1 || echo 0) "Bestehende 10-Zeichen-Adresse bleibt unverändert gültig" "$k"
+for k in $(seq 2 29); do u=${U[$k]}; for j in 1 2 3 4 5; do ( AS "$u" "select '$u ' || inbox_address()" | $P 2>>"$D/err6" | grep -E "^$u " >> "$D/r6" ) & done; done; wait
+n=$($P -c "select count(*) from inbox_keys where owner <> '${U[1]}'"); bad=$(awk '{print $1}' "$D/r6" | sort | uniq | while read u; do [ "$(grep "^$u " "$D/r6" | awk '{print $2}' | sort -u | wc -l)" = 1 ] || echo x; done | wc -l)
+lines=$(wc -l < "$D/r6")
+ok $([ "$n" = 28 ] && [ "$bad" = 0 ] && [ "$lines" = 140 ] && echo 1 || echo 0) "28 Kunden × 5 gleichzeitige Abrufe → je genau eine Adresse, jeder Abruf liefert sie" "$n/$bad/$lines"
+w=$($P -c "select count(*) from inbox_keys where owner <> '${U[1]}' and key !~ '^[abcdefghjkmnpqrstuvwxyz23456789]{6}\$'")
+ok $([ "$w" = 0 ] && echo 1 || echo 0) "Neue Adressen: genau 6 Zeichen, ohne verwechselbare Zeichen (i, l, o, 0, 1)" "$w"
+# Kollision erzwingen: gleicher Zufalls-Startwert → erster Versuch trifft eine vergebene Adresse
+$P -c "delete from inbox_keys where owner = '${U[0]}'" >/dev/null
+first=$($P -c "select setseed(0.42); select string_agg(substr('abcdefghjkmnpqrstuvwxyz23456789', 1 + floor(random() * 31)::int, 1), '') from generate_series(1, 6)" | tail -1)
+pre=$(echo "begin; set local role authenticated; select set_config('request.jwt.claim.sub', '${U[0]}', true); select setseed(0.42); select inbox_address(); rollback;" | $P 2>&1 | grep -E '^[a-z0-9]{6}$' | tail -1)
+ok $([ "$pre" = "$first" ] && echo 1 || echo 0) "Kollisionstest gültig (gleicher Startwert ergäbe dieselbe Adresse)" "$pre/$first"
+$P -c "update inbox_keys set key = '$first' where owner = '${U[2]}'" >/dev/null
+k=$(echo "begin; set local role authenticated; select set_config('request.jwt.claim.sub', '${U[0]}', true); select setseed(0.42); select inbox_address(); commit;" | $P 2>&1 | grep -E '^[a-z0-9]{6}$' | tail -1)
+ok $([ -n "$k" ] && [ "$k" != "$first" ] && echo 1 || echo 0) "Kollision mit vergebener Adresse → automatisch neue Adresse" "$first/$k"
+o=$($P -c "select owner from inbox_keys where key = '$first'"); ok $([ "$o" = "${U[2]}" ] && echo 1 || echo 0) "Vergebene Adresse bleibt beim bisherigen Kunden" "$o"
+e=$(AS "" "select inbox_address()" | $P 2>&1 | grep -c not_granted); ok $([ "$e" -ge 1 ] && echo 1 || echo 0) "Ohne Anmeldung keine Adresse" "$e"
 [ "$fail" = 1 ] && grep -v "row-level security" "$D/err4" | head -5
 exit $fail

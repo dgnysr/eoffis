@@ -517,7 +517,9 @@ drop policy if exists "eigene Post-Dateien löschen" on storage.objects;
 create policy "eigene Post-Dateien löschen" on storage.objects for delete to authenticated
   using (bucket_id = 'inbox' and (storage.foldername(name))[1] = (select auth.uid())::text);
 
--- Adresse holen oder beim ersten Mal anlegen (10 Zeichen, ohne verwechselbare Zeichen)
+-- Adresse holen oder beim ersten Mal anlegen. Seit 03.12.2026: neue Adressen 6 Zeichen aus 31 eindeutigen Zeichen
+-- (ohne i, l, o, 0, 1; rund 887 Mio. Möglichkeiten). Bestehende 10-Zeichen-Adressen bleiben unverändert gültig.
+-- Kollision (Schlüssel schon vergeben) → neuer Versuch; gleichzeitiger zweiter Aufruf desselben Kunden → vorhandene Adresse.
 create or replace function public.inbox_address() returns text language plpgsql security definer set search_path = public as $$
 declare k text; u uuid := auth.uid(); i int := 0;
 begin
@@ -525,9 +527,12 @@ begin
   select key into k from public.inbox_keys where owner = u;
   if k is not null then return k; end if;
   loop
-    k := (select string_agg(substr('abcdefghjkmnpqrstuvwxyz23456789', 1 + floor(random() * 31)::int, 1), '') from generate_series(1, 10));
-    begin insert into public.inbox_keys (owner, key) values (u, k); return k;
-    exception when unique_violation then i := i + 1; if i > 5 then raise; end if; end;
+    k := (select string_agg(substr('abcdefghjkmnpqrstuvwxyz23456789', 1 + floor(random() * 31)::int, 1), '') from generate_series(1, 6));
+    insert into public.inbox_keys (owner, key) values (u, k) on conflict do nothing;
+    if found then return k; end if;
+    select key into k from public.inbox_keys where owner = u;
+    if k is not null then return k; end if;
+    i := i + 1; if i >= 50 then raise exception 'inbox_key_exhausted'; end if;
   end loop;
 end $$;
 revoke all on function public.inbox_address() from public, anon;
