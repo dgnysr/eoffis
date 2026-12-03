@@ -155,6 +155,19 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     assert(await prev.locator('img').count() === 0 && !(await p.evaluate(() => window.__xss)), 'Fremd-Code');
     await p.evaluate(() => { PF.list = []; });
   });
+  await check('Gmail-Bestätigung (vollständiger Text): Link wird ganz übernommen, auch mit Null-Breite-Zeichen/Klammern/Satzzeichen', async () => {
+    const L1 = 'https://mail-settings.google.com/mail/vf-%5BANGjdJ_aB3xY9-Qw_Zr8KpLm%5D-HkTnPq_7WxYzAbCdEfGhIjKl';
+    const L2 = 'https://mail-settings.google.com/mail/uf-%5BANGjdJ_aB3xY9%5D-ZzYy';
+    const body = `dgnysr@googlemail.com hat die automatische Weiterleitung von E‑Mails\nan Ihre E‑Mail-Adresse ug7shzdjat@belege.eoffis.de angefordert.\nBestätigungscode: 123456789\n\nWenn Sie dgnysr@googlemail.com erlauben möchten, E‑Mails automatisch\nan Ihre Adresse weiterzuleiten, klicken Sie auf den Link unten, um die\nAnfrage zu bestätigen:\n\n${L1}\n\nWenn Sie auf den Link klicken und er nicht funktioniert, kopieren Sie ihn.\nAbbrechen: (${L2}).\nMehr: https://support.google.com/mail/answer/184973?hl=de&amp;x=1​wurde`;
+    await p.evaluate((b) => { PF.list = [{ id: 'g2', received_at: '2026-12-03T15:43:15Z', from_addr: 'forwarding-noreply@google.com', subject: 'Gmail', files: [], body: '&lt;html&gt;&lt;meta charset=UTF-8&gt;' + b.replace(/&/g, '&amp;') }]; PF.at = Date.now(); PF.loaded = true; go('postfach'); }, body);
+    const prev = p.locator('[data-v=g2]').first().locator('xpath=ancestor::div[contains(@class,"cell")]').locator('.cs.small');
+    const hrefs = await prev.locator('a').evaluateAll((as) => as.map((a) => a.href));
+    assert(hrefs[0] === L1, 'Link 1: ' + hrefs[0]);
+    assert(hrefs[1] === L2, 'Link 2: ' + hrefs[1]);
+    assert(hrefs[2] === 'https://support.google.com/mail/answer/184973?hl=de&x=1', 'Link 3: ' + hrefs[2]);
+    assert((await prev.innerText()).includes('Bestätigungscode: 123456789'), 'Code fehlt');
+    await p.evaluate(() => { PF.list = []; });
+  });
   await check('Jedes Symbol der App ist vorhanden (Beleg-Postfach hatte unter „Mehr“ ein leeres Symbol)', async () => {
     const miss = await p.evaluate(() => { const names = new Set(); for (const [, items] of HUB()) for (const it of items) names.add(it[0]);
       for (const n of ['archive','bell','box','cal','camera','check','clip','clock','doc','flask','folder','info','invoice','lock','mail','mic','pen','plus','search','spark','xml','gear']) names.add(n);

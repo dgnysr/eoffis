@@ -6191,8 +6191,8 @@ function mailText(raw) {
   t = mailDecode(t).replace(/\r\n?/g, '\n').replace(/ /g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n');
   return t.trim();
 }
-/** Links in der Vorschau anklickbar (nur http/https, Text vorher maskiert) */
-const pfLinks = (s) => esc(s).replace(/https?:\/\/[^\s<>"']+/g, (u) => { const h = u.replace(/[.,;:!?)]+$/, ''); return `<a href="${h}" target="_blank" rel="noopener noreferrer" style="overflow-wrap:anywhere">${h}</a>${u.slice(h.length)}`; });
+/** Links in der Vorschau anklickbar (nur http/https, Text vorher maskiert; nur echte URL-Zeichen, damit unsichtbare Zeichen den Link nicht verlängern) */
+const pfLinks = (s) => esc(s).replace(/https?:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&*+,;=%()]+/g, (u) => { const h = u.replace(/[.,;:!?)]+$/, ''); return `<a href="${h}" target="_blank" rel="noopener noreferrer" style="overflow-wrap:anywhere">${h}</a>${u.slice(h.length)}`; });
 async function pfRefresh() {
   const H = pfHost(); if (!H || store.space === 'demo') { PF.list = []; return; }
   try { PF.list = await H.list(); } catch (e) { console.warn(e); PF.list = PF.list || []; }

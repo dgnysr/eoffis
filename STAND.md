@@ -17,6 +17,9 @@ Backend: Supabase-Projekt `lqohxlxemawzrtdqjnci` (`supabase/schema.sql`), KI-Fun
 Server: GitHub → Actions → „Server einrichten“ → *Run workflow* (ersetzt die Handarbeit aus `README.md`; offen bleibt nur Apple).
 
 ## Änderungsverlauf
+### 03.12.2026 – Beleg-Postfach: Links nur aus echten URL-Zeichen; Server speichert Klartext
+- Server-Teil eingespielt (Dogans Ja): `eoffis-api` speichert eingehende Mails als Klartext (`mailText`, `RawTextBody` bevorzugt, vorher Brevos gekürzte Fassung) – Server einrichten 22/22.
+- Dogans Klick auf den Gmail-Bestätigungslink endete bei Google 404 (Pfad „/“). Die Mail war danach gelöscht, Ursache nicht mehr nachprüfbar; wahrscheinlich war der Link in Brevos gekürzter Fassung unvollständig (gespeichert waren nur 765 Zeichen). Vorsorglich: Links in der Vorschau bestehen nur noch aus echten URL-Zeichen (unsichtbare Zeichen wie U+200B verlängern sie nicht mehr). Neuer Test mit vollständigem Gmail-Text (Bestätigungs-, Abbruch- und Hilfe-Link exakt). Gesamtlauf 523/0.
 ### 03.12.2026 – Beleg-Postfach: HTML-Mails als lesbarer Text (Gmail-Test mit Dogan)
 - Gmail-Weiterleitungstest: Bestätigungsmail kam im Beleg-Postfach an (Adresse ug7…, 10 Zeichen). Die Vorschau zeigte aber rohes, maskiertes HTML („&lt;html&gt;&lt;meta …“).
 - Neu `mailText()` (App, `src/postfach.js`): maskiertes/doppelt maskiertes HTML → Klartext, Kopf/Stil/Skript/Kommentare entfernt, Absätze/Listen als Zeilen, Links als „Text (Adresse)“, nur http/https; arbeitet linear (riesige oder kaputte Mails hängen nicht). Vorschau zeigt bis 1.500 Zeichen, Links anklickbar (neuer Tab). Auch „Übernehmen“ ohne Anhang nutzt den Klartext.
