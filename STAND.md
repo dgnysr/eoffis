@@ -17,6 +17,8 @@ Backend: Supabase-Projekt `lqohxlxemawzrtdqjnci` (`supabase/schema.sql`), KI-Fun
 Server: GitHub → Actions → „Server einrichten“ → *Run workflow* (ersetzt die Handarbeit aus `README.md`; offen bleibt nur Apple).
 
 ## Änderungsverlauf
+### 03.12.2026 – Symbol „Beleg-Postfach“ unter „Mehr“ war leer
+- Das Briefumschlag-Symbol `mail` fehlte in der Symbolliste (auch auf dem Knopf „Adresse kopieren“). Ergänzt; neuer Test in `tests/postfach.js` prüft, dass jedes Symbol unter „Mehr“ und jedes im Code genutzte Symbol vorhanden ist. Gesamtlauf 520/0.
 ### 03.12.2026 – Beleg-Postfach: kürzere Adressen (Wunsch Dogan)
 - Neue Adressen haben 6 statt 10 Zeichen (z. B. `k7f3am@belege.eoffis.de`), Alphabet ohne verwechselbare Zeichen (kein i, l, o, 0, 1; rund 887 Mio. Möglichkeiten). Schutz gegen Fremd-Post weiterhin über Spamfilter (Brevo-Spamwert ≥ 5 wird verworfen) und höchstens 50 Mails pro Kunde und Tag.
 - Bestehende 10-Zeichen-Adressen (auch die des Betreibers) bleiben unverändert gültig; der Server nimmt weiter 6–16 Zeichen an.

@@ -117,6 +117,13 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     await p.waitForTimeout(300);
     assert(await p.evaluate(() => document.documentElement.scrollWidth <= 361), 'horizontal scroll');
   });
+  await check('Jedes Symbol der App ist vorhanden (Beleg-Postfach hatte unter „Mehr“ ein leeres Symbol)', async () => {
+    const miss = await p.evaluate(() => { const names = new Set(); for (const [, items] of HUB()) for (const it of items) names.add(it[0]);
+      for (const n of ['archive','bell','box','cal','camera','check','clip','clock','doc','flask','folder','info','invoice','lock','mail','mic','pen','plus','search','spark','xml','gear']) names.add(n);
+      return [...names].filter((n) => !ICON[n]); });
+    assert(!miss.length, 'fehlt: ' + miss.join(', '));
+    await p.evaluate(() => go('more')); await p.waitForSelector('[data-go=postfach] svg *');
+  });
   await check('Keine Fehler im Browser', async () => assert(!errors.length, errors.join(' | ')));
   await browser.close();
   process.exit(failed ? 1 : 0);
