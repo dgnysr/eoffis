@@ -6156,6 +6156,43 @@ function d3DateBlock(iso) {
 // „Datei importieren“ übernommen (dann KI-Auswertung wie beim Scan) und danach auf dem Server gelöscht. eOffis sendet selbst nichts.
 const PF = { list: null, addr: '', busy: false, loaded: false };
 const pfHost = () => (window.EOFFIS_HOST && window.EOFFIS_HOST.inbox) || null;
+/** Mail-Text lesbar machen (03.12.2026): Brevo liefert HTML-Mails teils als maskiertes HTML („&lt;html&gt;…“) → Klartext, Links bleiben sichtbar.
+ *  Linear (Zerlegen an Tags, keine verschachtelten Suchmuster), damit auch riesige oder kaputte Mails nicht hängen. */
+const MAIL_ENT = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'", nbsp: ' ' };
+function mailDecode(s) {
+  return s.replace(/&(#x[0-9a-f]{1,6}|#\d{1,8}|[a-z]{2,6});/gi, (m, e) => {
+    const l = e.toLowerCase();
+    if (l[0] === '#') { const n = l[1] === 'x' ? parseInt(l.slice(2), 16) : parseInt(l.slice(1), 10); return n > 0 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : ''; }
+    return MAIL_ENT[l] != null ? MAIL_ENT[l] : m;
+  });
+}
+function mailText(raw) {
+  let t = String(raw == null ? '' : raw).slice(0, 200000); // Obergrenze gegen sehr große Mails
+  for (let k = 0; k < 3 && /&(amp;)*lt;\/?[a-z!]/i.test(t); k++) t = mailDecode(t);
+  if (/<\/?[a-z!][^<>]*>/i.test(t)) {
+    const SKIP = ['head', 'style', 'script', 'title'], NL = ['p', 'div', 'tr', 'table', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
+    let out = '', skip = '', href = '', at = null;
+    const put = (x) => { if (at != null) at += x; else out += x; };
+    const endA = () => { if (at == null) return; const x = mailDecode(at.replace(/\s+/g, ' ').trim()), h = mailDecode(href); at = null;
+      out += !/^https?:\/\//i.test(h) || !x || x === h ? (x || (/^https?:\/\//i.test(h) ? h : '')) : `${x} (${h})`; };
+    for (const p of t.split(/(<[^<>]*>)/)) {
+      const m = p[0] === '<' && p.length > 1 && p[p.length - 1] === '>' ? /^<\s*(\/?)\s*([a-z0-9!]+)/i.exec(p) : null;
+      if (!m) { if (!skip) put(p); continue; }
+      const close = !!m[1], name = m[2].toLowerCase();
+      if (skip) { if (close && name === skip) skip = ''; continue; }
+      if (name[0] === '!') continue;
+      if (!close && SKIP.includes(name)) { if (!/\/>$/.test(p)) skip = name; continue; }
+      if (name === 'a') { if (close) endA(); else { endA(); const h = /href\s*=\s*["']?([^"'\s>]+)/i.exec(p); href = h ? h[1] : ''; at = ''; } continue; }
+      if (name === 'br' || (close && NL.includes(name))) put('\n');
+      else if (!close && name === 'li') put('\n• ');
+    }
+    endA(); t = out;
+  }
+  t = mailDecode(t).replace(/\r\n?/g, '\n').replace(/ /g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n');
+  return t.trim();
+}
+/** Links in der Vorschau anklickbar (nur http/https, Text vorher maskiert) */
+const pfLinks = (s) => esc(s).replace(/https?:\/\/[^\s<>"']+/g, (u) => { const h = u.replace(/[.,;:!?)]+$/, ''); return `<a href="${h}" target="_blank" rel="noopener noreferrer" style="overflow-wrap:anywhere">${h}</a>${u.slice(h.length)}`; });
 async function pfRefresh() {
   const H = pfHost(); if (!H || store.space === 'demo') { PF.list = []; return; }
   try { PF.list = await H.list(); } catch (e) { console.warn(e); PF.list = PF.list || []; }
@@ -6174,7 +6211,7 @@ VIEWS.postfach = {
       <div class="sec-h">${esc(PF.loaded ? (L.length ? tn('pf.inH', L.length) : t('pf.none')) : '…')}</div>
       ${L.length ? `<div class="group">${L.map((m) => `<div class="cell noicon" style="cursor:default"><span class="cx"><span class="ct">${esc(m.subject || m.from_addr || '–')}</span>
         <span class="cs" style="display:block">${esc([m.from_addr, fmtDT(m.received_at), (m.files || []).length ? tn('pf.files', m.files.length) : t('pf.noFiles')].filter(Boolean).join(' · '))}</span>
-        ${!(m.files || []).length && m.body ? `<span class="cs small" style="display:block;white-space:pre-wrap;max-height:7em;overflow:auto">${esc(String(m.body).slice(0, 600))}</span>` : ''}</span>
+        ${!(m.files || []).length && m.body ? `<span class="cs small" style="display:block;white-space:pre-wrap;max-height:12em;overflow:auto;overflow-wrap:anywhere">${pfLinks(mailText(m.body).slice(0, 1500))}</span>` : ''}</span>
         <span class="row" style="gap:6px;flex-shrink:0"><button class="btn sm" data-a="pfTake" data-v="${esc(m.id)}" ${PF.busy ? 'disabled' : ''}>${esc(t('pf.take'))}</button>
         <button class="btn sm ghost" data-a="pfDel" data-v="${esc(m.id)}" ${PF.busy ? 'disabled' : ''}>${esc(t('pf.del'))}</button></span></div>`).join('')}</div>` : ''}
       <details class="card"><summary style="cursor:pointer;font-weight:700">${esc(t('pf.autoH'))}</summary>
@@ -6202,7 +6239,7 @@ async function pfTake(id) {
     S.scan = { items: [], open: true };
     if (files.length) await importFiles(files);
     if (!S.scan.items.length) { // ohne (lesbaren) Anhang: Text der Mail wie „Text einfügen“
-      const text = [m.subject, m.from_addr ? 'Von: ' + m.from_addr : '', '', m.body || ''].join('\n').slice(0, TXT_MAX);
+      const text = [m.subject, m.from_addr ? 'Von: ' + m.from_addr : '', '', mailText(m.body)].join('\n').slice(0, TXT_MAX);
       if (text.trim().length > 10) { for (const [i, c] of textToCanvases(text, MAX_PAGES).entries()) await addPageFromCanvas(c, `${t('scan.txtName')} · ${i + 1}`); await persistDraft(); }
     }
     if (!S.scan.items.length) throw new Error('empty');

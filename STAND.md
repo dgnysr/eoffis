@@ -17,6 +17,11 @@ Backend: Supabase-Projekt `lqohxlxemawzrtdqjnci` (`supabase/schema.sql`), KI-Fun
 Server: GitHub → Actions → „Server einrichten“ → *Run workflow* (ersetzt die Handarbeit aus `README.md`; offen bleibt nur Apple).
 
 ## Änderungsverlauf
+### 03.12.2026 – Beleg-Postfach: HTML-Mails als lesbarer Text (Gmail-Test mit Dogan)
+- Gmail-Weiterleitungstest: Bestätigungsmail kam im Beleg-Postfach an (Adresse ug7…, 10 Zeichen). Die Vorschau zeigte aber rohes, maskiertes HTML („&lt;html&gt;&lt;meta …“).
+- Neu `mailText()` (App, `src/postfach.js`): maskiertes/doppelt maskiertes HTML → Klartext, Kopf/Stil/Skript/Kommentare entfernt, Absätze/Listen als Zeilen, Links als „Text (Adresse)“, nur http/https; arbeitet linear (riesige oder kaputte Mails hängen nicht). Vorschau zeigt bis 1.500 Zeichen, Links anklickbar (neuer Tab). Auch „Übernehmen“ ohne Anhang nutzt den Klartext.
+- Server (`eoffis-api`) speichert künftig gleich den Klartext (bevorzugt `RawTextBody`) – getrennt eingespielt, da Push unter `supabase/` den Server-Lauf startet.
+- Tests: `tests/postfach.js` +2 (12 Extremfälle inkl. Gmail-Text, Fremd-Code, 200.000 Zeichen, kaputte Tags; App und Server liefern dasselbe). Gesamtlauf 522/0.
 ### 03.12.2026 – Symbol „Beleg-Postfach“ unter „Mehr“ war leer
 - Das Briefumschlag-Symbol `mail` fehlte in der Symbolliste (auch auf dem Knopf „Adresse kopieren“). Ergänzt; neuer Test in `tests/postfach.js` prüft, dass jedes Symbol unter „Mehr“ und jedes im Code genutzte Symbol vorhanden ist. Gesamtlauf 520/0.
 ### 03.12.2026 – Beleg-Postfach: kürzere Adressen (Wunsch Dogan)

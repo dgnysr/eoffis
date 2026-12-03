@@ -117,6 +117,44 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     await p.waitForTimeout(300);
     assert(await p.evaluate(() => document.documentElement.scrollWidth <= 361), 'horizontal scroll');
   });
+  await check('HTML-Mails (auch maskiert, wie Gmail-Bestätigung über Brevo) werden lesbarer Klartext – App und Server gleich', async () => {
+    const fs = require('fs');
+    const ts = fs.readFileSync(require('path').join(__dirname, '../supabase/functions/eoffis-api/index.ts'), 'utf8');
+    const src = ts.slice(ts.indexOf('const MAIL_ENT'), ts.indexOf('async function inboundMail('))
+      .replace(': Record<string, string>', '').replace(/\((\w+): (string|unknown)\)/g, '($1)').replace('at: string | null = null', 'at = null');
+    const server = ts.includes('function mailText(') ? new Function(src + '; return mailText;')() : null; // Server-Teil wird getrennt eingespielt
+    const gmail = '&lt;html&gt;&lt;meta http-equiv="Content-Type" content="text/html; charset=UTF-8"&gt;dgnysr@x.test hat die automatische Weiterleitung angefordert.\n\nhttps://mail-settings.google.com/mail/vf-%5BANGjdJ%5D-abc\n\nBestätigungscode: 123456789&lt;/html&gt;';
+    const cases = [
+      [gmail, (r) => !/[<>]|&lt;|&gt;|&amp;|meta|html/i.test(r) && r.includes('https://mail-settings.google.com/mail/vf-%5BANGjdJ%5D-abc') && r.includes('Bestätigungscode: 123456789')],
+      ['&amp;lt;p&amp;gt;Doppelt&amp;lt;/p&amp;gt;', (r) => r === 'Doppelt'],
+      ['<html><head><style>p{color:red}</style><title>T</title></head><body><p>Hallo&nbsp;Welt</p><p><a href="https://x.test/a?b=1&amp;c=2">Bestätigen</a></p><script>alert(1)</script><!-- k --></body></html>', (r) => r === 'Hallo Welt\nBestätigen (https://x.test/a?b=1&c=2)'],
+      ['<a href="javascript:alert(1)">Klick</a>', (r) => r === 'Klick'],
+      ['Preis < 5 € & mehr > 3', (r) => r === 'Preis < 5 € & mehr > 3'],
+      ['Rechnung R-1\r\n\r\n\r\n\r\nBetrag 10,00 €   \n', (r) => r === 'Rechnung R-1\n\nBetrag 10,00 €'],
+      ['&#128512; &#x1F600; &#55296; &#99999999;', (r) => r === '😀 😀'],
+      [null, (r) => r === ''], [undefined, (r) => r === ''], ['<ul><li>A</li><li>B</li></ul>', (r) => r === '• A\n• B'],
+      ['x'.repeat(200000) + '&lt;b&gt;', (r) => r.length === 200000],
+      ['<style'.repeat(40000) + '<a href="https://x'.repeat(5000), (r) => typeof r === 'string'],
+    ];
+    const t0 = Date.now(); const app = await p.evaluate((cs) => cs.map((c) => mailText(c)), cases.map((c) => c[0]));
+    assert(Date.now() - t0 < 3000, 'zu langsam: ' + (Date.now() - t0) + ' ms');
+    cases.forEach(([inp, ok], i) => {
+      const a = app[i], b = server ? server(inp) : a;
+      assert(a === b, `App/Server verschieden bei Fall ${i}: ${JSON.stringify(a).slice(0, 120)} / ${JSON.stringify(b).slice(0, 120)}`);
+      assert(ok(a), `Fall ${i}: ${JSON.stringify(a).slice(0, 200)}`);
+    });
+  });
+  await check('Vorschau der Gmail-Bestätigung: Klartext, Link anklickbar, kein Fremd-Code', async () => {
+    await p.evaluate(() => { PF.list = [{ id: 'g1', received_at: '2026-12-03T15:43:15Z', from_addr: 'forwarding-noreply@google.com', subject: 'Gmail: Bestätigen der Weiterleitung', files: [],
+      body: '&lt;html&gt;&lt;meta charset=UTF-8&gt;Bitte bestätigen:\n\nhttps://mail-settings.google.com/mail/vf-abc"onmouseover=window.__xss=1\n\n&lt;img src=x onerror=window.__xss=1&gt;' }]; PF.at = Date.now(); PF.loaded = true; go('postfach'); });
+    const prev = p.locator('[data-v=g1]').first().locator('xpath=ancestor::div[contains(@class,"cell")]').locator('.cs.small');
+    const txt = await prev.innerText();
+    assert(!/&lt;|<html|meta/.test(txt) && txt.includes('Bitte bestätigen:'), txt);
+    const href = await prev.locator('a').first().getAttribute('href');
+    assert(href && href.startsWith('https://mail-settings.google.com/mail/vf-abc'), href);
+    assert(await prev.locator('img').count() === 0 && !(await p.evaluate(() => window.__xss)), 'Fremd-Code');
+    await p.evaluate(() => { PF.list = []; });
+  });
   await check('Jedes Symbol der App ist vorhanden (Beleg-Postfach hatte unter „Mehr“ ein leeres Symbol)', async () => {
     const miss = await p.evaluate(() => { const names = new Set(); for (const [, items] of HUB()) for (const it of items) names.add(it[0]);
       for (const n of ['archive','bell','box','cal','camera','check','clip','clock','doc','flask','folder','info','invoice','lock','mail','mic','pen','plus','search','spark','xml','gear']) names.add(n);
