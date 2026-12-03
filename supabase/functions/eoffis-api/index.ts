@@ -259,6 +259,8 @@ async function sharesCleanup(admin: ReturnType<typeof createClient>) {
 const INBOX_DOMAIN = () => (Deno.env.get('INBOX_DOMAIN') || 'belege.eoffis.de').toLowerCase();
 const INBOX_TYPES = /^(application\/pdf|image\/(jpeg|png|heic|heif|webp)|application\/xml|text\/xml)$/i;
 const INBOX_MAX_FILE = 10 * 1024 * 1024, INBOX_MAX_FILES = 10, INBOX_PER_DAY = 50;
+/** Anhang-Name aus der Mail: Prozent-Kodierung („Kn%C3%B6llchen“) auflösen, Steuerzeichen/Pfadzeichen ersetzen (03.12.2026) */
+const mailFileName = (n: unknown) => { let x = String(n || '').trim(); if (/%[0-9a-f]{2}/i.test(x)) { try { x = decodeURIComponent(x); } catch { /* unverändert */ } } return x.replace(/[\u0000-\u001f\/\\]+/g, '_').slice(0, 120) || 'Anhang'; };
 const safeFile = (n: string) => (n || 'Anhang').normalize('NFKD').replace(/[^\w.\- ]+/g, '').replace(/\s+/g, '_').slice(-80) || 'Anhang';
 type InItem = { To?: { Address?: string }[]; Recipients?: string[]; From?: { Address?: string; Name?: string }; Subject?: string;
   RawTextBody?: string; ExtractedMarkdownMessage?: string; SpamScore?: number; Spam?: { Score?: number };
@@ -322,10 +324,10 @@ async function inboundMail(admin: ReturnType<typeof createClient>, items: InItem
           if (!r.ok) continue;
           const bytes = new Uint8Array(await r.arrayBuffer());
           if (!bytes.length || bytes.length > INBOX_MAX_FILE) continue;
-          const name = safeFile(String(a.Name || 'Anhang')), path = `${owner}/${id}/${i}-${name}`;
+          const orig = mailFileName(a.Name), name = safeFile(orig), path = `${owner}/${id}/${i}-${name}`;
           const up = await admin.storage.from('inbox').upload(path, bytes, { contentType: type, upsert: false });
           if (up.error) continue;
-          files.push({ name: String(a.Name || name).slice(0, 120), type, path, size: bytes.length }); stats.files++;
+          files.push({ name: orig, type, path, size: bytes.length }); stats.files++;
         } catch { /* nächster Anhang */ }
       }
       const body = mailText(it.RawTextBody || it.ExtractedMarkdownMessage || '').slice(0, 30000);
