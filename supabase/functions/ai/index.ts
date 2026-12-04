@@ -38,7 +38,7 @@ async function callClaude(prompt: string, images: Img[], wantJson: boolean, maxT
   }));
   content.push({ type: 'text', text: prompt });
   const system = wantJson
-    ? 'Du bist der Büroassistent von eOffis für kleine Betriebe in Deutschland. Antworte ausschließlich mit einem einzigen gültigen JSON-Wert, ohne Erklärtext und ohne Markdown. Erfinde keine Angaben; unbekannte Werte sind null. Deutsche Texte für die Nutzer sprechen sie immer mit „Sie“ an.'
+    ? 'Du bist der Büroassistent von eOffis für kleine Betriebe in Deutschland. Antworte ausschließlich mit einem einzigen gültigen JSON-Wert, ohne Erklärtext und ohne Markdown. Innerhalb von Texten nur typografische Anführungszeichen „…“ verwenden, nie gerade (\"). Erfinde keine Angaben; unbekannte Werte sind null. Deutsche Texte für die Nutzer sprechen sie immer mit „Sie“ an.'
     : 'Du bist der Büroassistent von eOffis für kleine Betriebe in Deutschland. Antworte sachlich, klar und ohne Markdown-Formatierung. Deutsche Texte für die Nutzer sprechen sie immer mit „Sie“ an.';
   const end = Date.now() + 140000;
   let last = 0;
@@ -113,14 +113,25 @@ function firstJsonValue(t: string): string | null {
   return null;
 }
 function repairJson(t: string): string {
-  let out = '', inStr = false, esc = false;
-  for (const ch of t) {
+  // Repariert typische Modellfehler: echte Zeilenumbrüche/Tabs in Zeichenketten, gerade Anführungszeichen mitten im Text
+  // (z. B. „Mahnung" statt „Mahnung“ – Sonnet 4.6 über Bedrock, 03.12.2026) und Kommas vor } oder ].
+  let out = '', inStr = false, esc = false, deOpen = 0;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
     if (inStr) {
       if (esc) { esc = false; out += ch; continue; }
       if (ch === '\\') { esc = true; out += ch; continue; }
-      if (ch === '"') { inStr = false; out += ch; continue; }
+      if (ch === '„') deOpen++;
+      if (ch === '“' && deOpen > 0) deOpen--;
+      if (ch === '"') {
+        let j = i + 1; while (j < t.length && /\s/.test(t[j])) j++;
+        const next = j < t.length ? t[j] : '';
+        if (deOpen > 0) { deOpen--; out += '“'; continue; }          // schließt ein deutsches „…
+        if (next && !/[,}\]:]/.test(next)) { out += '\\"'; continue; } // Anführungszeichen im Text
+        inStr = false; out += ch; continue;
+      }
       out += ch === '\n' ? '\\n' : ch === '\r' ? '\\r' : ch === '\t' ? '\\t' : ch < ' ' ? ' ' : ch;
-    } else { if (ch === '"') inStr = true; out += ch; }
+    } else { if (ch === '"') { inStr = true; deOpen = 0; } out += ch; }
   }
   return out.replace(/,\s*([}\]])/g, '$1');
 }

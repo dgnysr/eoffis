@@ -17,6 +17,10 @@ Backend: Supabase-Projekt `lqohxlxemawzrtdqjnci` (`supabase/schema.sql`), KI-Fun
 Server: GitHub → Actions → „Server einrichten“ → *Run workflow* (ersetzt die Handarbeit aus `README.md`; offen bleibt nur Apple).
 
 ## Änderungsverlauf
+### 04.12.2026 – Ursache der Bedrock-JSON-Fehler gefunden und behoben
+- Fehlerform im Log (03.12., 3×): Sonnet 4.6 schreibt deutsche Anführungszeichen als „Wort" (gerades Schlusszeichen) bzw. "Wort" mitten im Text → ungültiges JSON → Ausweich über Anthropic.
+- `repairJson`: gerades " nach offenem „ wird zu “; ein " im Text (nicht gefolgt von , } ] :) wird maskiert. System-Anweisung zusätzlich: im JSON nur „…“ verwenden.
+- Tests: `functions_test.js` +1.
 ### 03.12.2026 – F1 Beleg-Postfach mit Gmail ERFOLGREICH getestet; Anhang-Namen lesbar
 - Echttest mit Dogan: Gmail-Weiterleitungsadresse bestätigt (2. Bestätigungsmail kam vollständig an), Gmail-Filter (Betreff „Rechnung“ + Anhang) leitet weiter, „Rechnung Test“ mit PDF (317 KB) kam im Beleg-Postfach an. F1 erledigt.
 - Gefunden: Anhang-Namen kommen von Brevo teils prozent-kodiert („Lidl_Kn%C3%B6llchen.pdf“). `mailFileName()` in `host.js` (App, beim Übernehmen) und `eoffis-api` (Server, beim Speichern; getrennt eingespielt) macht daraus „Lidl_Knöllchen.pdf“, Pfadzeichen werden ersetzt. Test `tests/postfach.js` +1. Gesamtlauf 524/0.

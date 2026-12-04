@@ -137,6 +137,10 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
       world.fetch = async (u) => { world.urls.push(u); return new Response(JSON.stringify({ content: [{ type: 'text', text: '```json\n{"t":"a {b}","n":[1]}\n```\n\nHinweis: Felder {x} wurden geschätzt.' }] }), { status: 200 }); };
       r = await ai({ prompt: 'x', json: true }, 't1'); const jt = await r.json();
       ok(r.status === 200 && jt.provider === 'bedrock' && jt.value?.t === 'a {b}' && jt.value.n[0] === 1, 'KI-JSON mit Erklärtext und Klammern danach: erster JSON-Wert wird genommen', JSON.stringify(jt));
+      { const bad = '{"title":"Mahnung","explanation":"Sie haben eine „Zahlungserinnerung". Bitte zahlen Sie.","next_steps":["Prüfen Sie „§ 286 BGB Abs. 3". Danach zahlen.","Sagen Sie "Danke" zum Anbieter"],"n":1}';
+        world.fetch = async (u) => { world.urls.push(u); return new Response(JSON.stringify({ content: [{ type: 'text', text: bad }] }), { status: 200 }); };
+        r = await ai({ prompt: 'x', json: true }, 't1'); const jq = await r.json();
+        ok(r.status === 200 && jq.provider === 'bedrock' && jq.value?.explanation === 'Sie haben eine „Zahlungserinnerung“. Bitte zahlen Sie.' && jq.value.next_steps[0] === 'Prüfen Sie „§ 286 BGB Abs. 3“. Danach zahlen.' && jq.value.next_steps[1] === 'Sagen Sie "Danke" zum Anbieter' && jq.value.n === 1, 'KI-JSON mit „Wort" (gerades Schlusszeichen) und "Wort" im Text wird repariert – direkt über Bedrock', JSON.stringify(jq)); }
       world.fetch = f0; }
     ai = load('ai/index.ts', world, Object.assign({}, ENV, { BEDROCK_API_KEY: 'br-test' }));
     const n0 = world.urls.length; r = await ai({ prompt: 'x' }, 't1');
