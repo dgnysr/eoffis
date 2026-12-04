@@ -8,6 +8,17 @@ Alle Einzelheiten jeder Änderung stehen in `STAND.md` (Änderungsverlauf, neues
 
 > **Stand 30.11.2026 (abends):** Extremtest der ganzen App (`tests/extrem_app.js`) und Workflow „KI-Test live“ (`ki_e2e.yml`, nur von Hand) eingeführt, Gesamtlauf 496/0. Einzeltests der neuen Funktionen mit Dogan laufen: bestanden L6, L1, L7 Teil 1+2, L3, L8, QR-Inhalt, tolerante Suche. **Am PC als Nächstes:** L7 Teil 3 (Mail über Thunderbird), L2 mit Banking-App, L5 Notfall-Mappe, L4 Teilen (Android). Genaue Schritte: Projektdatei `uebergabe/OFFENE_ARBEITEN_2026-11-27.md`, Abschnitt „Neue Funktionen aus dem Brainstorming“ → „MORGEN AM PC“. Vor jeder Veröffentlichung: `bash tests/run_all.sh`; bei neuen KI-Funktionen zusätzlich „KI-Test live“ starten.
 
+## VOR DEM ONLINE-GANG – bevor fremde Betriebe echte Daten eingeben (Dogan 04.12.2026, dauerhaft pflegen)
+Jeder Thread prüft diese Liste bei jedem Stand. Erledigtes mit Datum abhaken. Auslöser: Praxistest mit fremden Betrieben (E10), Veröffentlichung Google-Anmeldung (E8) oder eoffis.de öffentlich – was zuerst kommt. Dann Karte an Dogan.
+1. [ ] Rechtstexte: IT-Recht Kanzlei „SaaS B2B“ buchen (19,90 € netto/Monat, Dogan, geführt Schritt für Schritt); Impressum, Datenschutzerklärung, AGB und AVV in App und Startseite einbauen; Telefonnummer und USt-IdNr. klären (E1, E5, E6, E19).
+2. [ ] eoffis.de: Startseite fertig (Entwurf https://claude.ai/artifact/VdHqXdMryRQzaHWQ1TbHWA, Datei /mnt/project-files/startseite/), App zu bunny.net umziehen und testen, dann DNS bei IONOS auf bunny umschalten (E7). Dabei mitziehen: Supabase-Anmelde-Adressen, Google-OAuth-Ursprünge, Turnstile-Domain, live_check-Adresse, Push. Nutzer melden sich einmal neu an.
+3. [ ] Google-Anmeldung veröffentlichen (E8), erst nach 1 und 2.
+4. [ ] Pflichtenlisten fachlich prüfen lassen (E9: IHK, Kammer oder Steuerberater).
+5. [ ] Notfallplan: Vertretung festlegen, wenn Dogan länger nicht erreichbar ist (Abschnitt 7 im Verarbeitungsverzeichnis https://claude.ai/artifact/UuaD8U1obo97yxfPcJQUs5); bunny.net in die Dienstleister-Tabelle aufnehmen.
+6. [ ] IONOS-Zwei-Faktor-Anmeldung einschalten.
+Vor dem Härtetest (wenn alle Funktionen fertig sind): E22 Beleg-Postfach behalten? mit Dogan besprechen.
+Zusätzlich VOR ZAHLENDEN KUNDEN: (a) Supabase Pro (25 $/Monat, tägliche Sicherung des Anbieters); (b) AWS-Ausgabenlimit erhöhen (Empfehlung 20 → 50 $, sonst stoppt die KI-Auswertung); (c) Bezahlsystem (ganz am Ende).
+
 ## Wo was liegt
 | Was | Wo |
 |---|---|
