@@ -1287,10 +1287,11 @@ function docStep1(d, st) {
       <div class="grid2"><button class="btn sm sec" data-go="contract" data-id="${d.id}">${esc(t('unt.ctrEdit'))}</button><button class="btn sm ghost" data-a="ctrCancel" data-v="${d.id}">${esc(t('unt.ctrCancel'))}</button></div></div>` : ''}
     ${d.discount_date ? `<div class="banner">${esc(t('web.discount'))}: ${d.discount_percent ? esc(numStr(d.discount_percent)) + ' % ' : ''}${esc(t('web.discountUntil'))} ${esc(fmtDate(d.discount_date))}${d.discount_percent && d.amount_gross ? ' → ' + esc(money(Math.round(d.amount_gross * (100 - d.discount_percent)) / 100, d.currency)) : ''}${d.discount_terms ? ' · ' + esc(d.discount_terms) : ''}</div>` : ''}
     ${d.einvoice ? `<div class="card"><h2>${esc(t('web.positions'))}</h2><p class="muted small">${esc(t('web.format'))}: ${esc(d.einvoice.format)}</p>${einvoiceTable(d.einvoice)}</div>` : ''}
-    ${d.page_count && S.sample ? `<div class="card"><h2>${esc(t('doc.translate'))}</h2>
-      <div class="chips">${['easy'].concat(LANGS).map((l) => chip(l === 'easy' ? t('doc.easy') : t('lang.' + l), st.trLang === l, `data-a="translate" data-v="${l}" ${st.translating ? 'disabled' : ''}`)).join('')}</div>
+    ${d.page_count && S.sample ? `<div class="tr-wrap">
+      <div class="grid2"><button class="btn sm sec" aria-pressed="${st.trLang === 'easy' ? 'true' : 'false'}" data-a="translate" data-v="easy" ${st.translating ? 'disabled' : ''}>${esc(t('doc.easy'))}</button><button class="btn sm sec tr-btn" aria-expanded="${st.trOpen ? 'true' : 'false'}" data-a="trMenu" ${st.translating ? 'disabled' : ''}>${ico('lang')}<span>${esc(t('doc.translate'))}</span><svg class="tr-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+      ${st.trOpen ? `<div class="tr-menu" role="menu">${LANGS.filter((l) => l !== lang).map((l) => `<button class="tr-item" role="menuitem" data-a="translate" data-v="${l}" ${l === 'ar' ? 'dir="rtl"' : ''}>${esc(t('lang.' + l))}</button>`).join('')}</div>` : ''}
       ${st.translating && !st.translation ? `<p class="muted">${esc(t('web.thinking'))}</p>` : ''}
-      ${st.translation ? `<p class="prose" id="trOut" ${(st.trLang === 'easy' ? lang : st.trLang) === 'ar' ? 'dir="rtl"' : ''}>${esc(st.translation)}</p>${st.trLang === 'easy' ? `<p class="muted small" id="easyNote">${esc(t('doc.easyNote'))}</p>` : ''}` : ''}</div>` : ''}`;
+      ${st.translation ? `<div class="card">${st.trLang && st.trLang !== 'easy' ? `<h2>${esc(t('lang.' + st.trLang))}</h2>` : ''}<p class="prose" id="trOut" ${(st.trLang === 'easy' ? lang : st.trLang) === 'ar' ? 'dir="rtl"' : ''}>${esc(st.translation)}</p>${st.trLang === 'easy' ? `<p class="muted small" id="easyNote">${esc(t('doc.easyNote'))}</p>` : ''}</div>` : ''}</div>` : ''}`;
 }
 function docStep2(d) {
   const docTasks = S.tasks.filter((x) => x.document_id === d.id);
@@ -1454,7 +1455,7 @@ Antworte nur mit einem JSON-Objekt dieser Form:
 }
 async function translateDoc(l) {
   const d = getDoc(S.params.id); if (!d || !S.sample) return;
-  S.docUi = Object.assign({}, S.docUi, { translating: true, trLang: l, translation: '' }); render();
+  S.docUi = Object.assign({}, S.docUi, { translating: true, trLang: l, translation: '', trOpen: false }); render();
   try {
     const inp = await aiInputFor(d);
     const prompt = l === 'easy'
@@ -2423,6 +2424,7 @@ document.addEventListener('click', async (e) => {
     case 'cropCancel': S.crop = null; return render();
     case 'analyze': return analyzeDoc(S.params.id);
     case 'translate': return translateDoc(v);
+    case 'trMenu': { const u = S.docUi || (S.docUi = {}); u.trOpen = !u.trOpen; return render(); }
     case 'takeDate': return guard(async () => { await takeDate(d, d.dates[i]); render(); });
     case 'setReminder': { const dt = parseDate(val('remDate')); if (!dt) return toast(t('common.invalidDate')); return guard(async () => { await takeDate(d, { kind: d.payment_required ? 'payment' : 'reply', date: dt, description: t('doc.setReminder') }); render(); }); }
     case 'docFlag': return guard(async () => { await persistDoc(d, { [a.dataset.k]: a.checked }); render(); });

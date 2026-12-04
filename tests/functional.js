@@ -100,7 +100,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     assert(/V-123/.test(tx) && /Skonto/.test(tx), 'Vertrag/Skonto nicht angezeigt');
   });
   await check('F10', 'Übersetzen', async () => {
-    await p.click('[data-a=translate][data-v=tr]'); await p.waitForFunction(() => S.docUi && S.docUi.translation, null, { timeout: 10000 });
+    await p.click('[data-a=trMenu]'); await p.click('[data-a=translate][data-v=tr]'); await p.waitForFunction(() => S.docUi && S.docUi.translation, null, { timeout: 10000 });
   });
   await check('F11', 'Schritt 2: Aufgabe aus Analyse, Frist, Erinnerung, Leistung erhalten', async () => {
     await p.click('[data-a=docStep][data-v="2"]');

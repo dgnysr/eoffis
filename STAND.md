@@ -2,6 +2,11 @@
 
 **Aktueller Stand:** Stand 28.11.2026 (Design 3: ruhige Oberfläche ohne KI-Merkmale; davor 27.11.: Entscheidungen Archiv/Löschung, Geldwäsche 2027, MaBV, gesetzliche Hinweise, Kündigungsfristen) – Paket 1–3, Design 2026, Sicherheit (A), Probezeit (B), Server-Einrichtung per Knopfdruck, Betriebs-Akte: Inventar und Pflichten-Kalender (Branch `main`) – live unter https://dgnysr.github.io/eoffis/
 
+## 04.12.2026 – Beleg: „Übersetzen“ als Knopf mit Sprachliste (Wunsch Dogan)
+- Statt 7 Sprach-Knöpfen stehen nur noch „Einfach erklärt“ und „Übersetzen“ (mit Pfeil) nebeneinander. Ein Tipp auf „Übersetzen“ klappt die Sprachen auf, die Wahl übersetzt und schließt die Liste; die Übersetzung steht in einer Karte mit dem Sprachnamen.
+- Die eingestellte App-Sprache fehlt in der Liste (dafür gibt es „Einfach erklärt“); bei türkischer App steht dort „Deutsch“.
+- Tests: paket10 (Liste, App-Sprache fehlt, Auf-/Zuklappen, 320 px), functional F10. Gesamtlauf 546 Prüfungen, 0 Fehler.
+
 ## 04.12.2026 – Nächtliche verschlüsselte Sicherung (Punkt 6, bis Supabase Pro)
 - Entscheidung Dogan 04.12.: eigene Sicherung jetzt, Pro-Tarif erst vor zahlenden Kunden.
 - Workflow „Nächtliche Sicherung“ (backup.yml, 1:17 UTC) + scripts/backup.mjs: alle Tabellen aus public + auth.users/identities seitenweise über die Verwaltungs-API → gzip → AES-256-GCM (Schlüssel BACKUP_KEY, scrypt) → bunny.net Storage (Falkenstein) → wieder laden + prüfen → älter als 30 Tage löschen.

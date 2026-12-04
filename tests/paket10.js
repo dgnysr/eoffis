@@ -25,9 +25,24 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     S.docUi = null; go('doc', { id: 'easy1' });
   });
 
-  await check('Beleg: Knopf „Einfach erklärt“ steht vor den Sprachen', async () => {
-    const chips = await ev(() => [...document.querySelectorAll('[data-a=translate]')].map((b) => b.dataset.v + '=' + b.textContent));
-    assert(chips[0] === 'easy=Einfach erklärt' && chips.length === 7, JSON.stringify(chips));
+  await check('Beleg: „Einfach erklärt“ und „Übersetzen“ nebeneinander, Sprachen erst nach Tipp, ohne App-Sprache', async () => {
+    const before = await ev(() => [...document.querySelectorAll('[data-a=translate]')].map((b) => b.dataset.v + '=' + b.textContent));
+    assert(before.length === 1 && before[0] === 'easy=Einfach erklärt', JSON.stringify(before));
+    assert((await p.textContent('[data-a=trMenu]')).trim() === 'Übersetzen' && (await p.getAttribute('[data-a=trMenu]', 'aria-expanded')) === 'false', 'Knopf Übersetzen fehlt');
+    await p.click('[data-a=trMenu]');
+    const langs = await ev(() => [...document.querySelectorAll('.tr-menu [data-a=translate]')].map((b) => b.dataset.v + '=' + b.textContent));
+    assert(JSON.stringify(langs) === JSON.stringify(['tr=Türkçe', 'pl=Polski', 'ru=Русский', 'ar=العربية', 'ro=Română']), JSON.stringify(langs));
+    assert((await p.getAttribute('[data-a=trMenu]', 'aria-expanded')) === 'true', 'aria-expanded');
+    await p.click('[data-a=trMenu]'); assert(!(await p.$('.tr-menu')), 'Liste klappt nicht zu');
+    await ev(() => { setLang('tr'); render(); }); await p.click('[data-a=trMenu]');
+    const tr = await ev(() => [...document.querySelectorAll('.tr-menu [data-a=translate]')].map((b) => b.dataset.v));
+    assert(tr.includes('de') && !tr.includes('tr') && tr.length === 5, JSON.stringify(tr));
+    await ev(() => { setLang('de'); S.docUi = null; render(); });
+  });
+  await check('Handy 320 px: Knöpfe passen ohne Abschneiden', async () => {
+    const vp = p.viewportSize(); await p.setViewportSize({ width: 320, height: 640 });
+    const ok = await ev(() => { const b = document.querySelector('[data-a=trMenu]'); return b.scrollWidth <= b.clientWidth + 1 && document.documentElement.scrollWidth <= 321; });
+    await p.setViewportSize(vp); assert(ok, 'zu breit');
   });
   await check('Einfach erklärt (Deutsch): Gliederung, „Sie“, Hinweis „keine Rechtsberatung“', async () => {
     await p.click('[data-a=translate][data-v=easy]');
@@ -38,8 +53,9 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     assert(/Das Finanzamt/.test(tx) && /Keine Rechtsberatung/.test(tx), tx.slice(-300));
   });
   await check('Übersetzen zeigt keinen Erklär-Hinweis', async () => {
-    await p.click('[data-a=translate][data-v=tr]');
+    await p.click('[data-a=trMenu]'); await p.click('.tr-menu [data-a=translate][data-v=tr]');
     await p.waitForFunction(() => !S.docUi.translating);
+    assert(!(await p.$('.tr-menu')) && /Türkçe/.test(await p.textContent('#main')), 'Liste nicht zu oder Überschrift fehlt');
     assert(!(await p.$('#easyNote')) && /Türkisch/.test(await ev(() => __prompts[__prompts.length - 1])), 'Hinweis oder Sprache falsch');
   });
   await check('Arabische Oberfläche: Erklärung auf Arabisch, von rechts nach links', async () => {
