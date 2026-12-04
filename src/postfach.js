@@ -52,7 +52,8 @@ VIEWS.postfach = {
     if (store.space === 'demo') return `<p class="muted">${esc(t('pf.demo'))}</p>`;
     const L = PF.list || [];
     const prov = ['gmail', 'outlook', 'ionos', 'webde', 'iphone'];
-    return `<p class="muted">${esc(t('pf.intro'))}</p>
+    const fromSetup = S.params && S.params.setup;
+    return `${fromSetup ? `<div class="card"><p><b>${esc(t('pf.portalH'))}</b></p><p class="small">${esc(t('pf.portal'))}</p></div>` : ''}<p class="muted">${esc(t('pf.intro'))}</p>
       <div class="sec-h">${esc(t('pf.addrH'))}</div>
       <div class="card"><p class="mono" id="pfAddr" style="font-size:1.05rem;overflow-wrap:anywhere;user-select:all">${esc(PF.addr || '…')}</p>
         <button class="btn sm" data-a="pfCopy" ${PF.addr ? '' : 'disabled'}>${ico('mail')}${esc(t('pf.copy'))}</button></div>
@@ -63,7 +64,7 @@ VIEWS.postfach = {
         <span class="row" style="gap:6px;flex-shrink:0"><button class="btn sm" data-a="pfTake" data-v="${esc(m.id)}" ${PF.busy ? 'disabled' : ''}>${esc(t('pf.take'))}</button>
         <button class="btn sm ghost" data-a="pfDel" data-v="${esc(m.id)}" ${PF.busy ? 'disabled' : ''}>${esc(t('pf.del'))}</button></span></div>`).join('')}</div>` : ''}
       <details class="card"><summary style="cursor:pointer;font-weight:700">${esc(t('pf.autoH'))}</summary>
-        <p class="small">${esc(t('pf.autoIntro'))}</p>${prov.map((k) => `<p class="small">${esc(t('pf.' + k))}</p>`).join('')}</details>
+        <p class="small">${esc(t('pf.portal'))}</p><p class="small">${esc(t('pf.autoIntro'))}</p>${prov.map((k) => `<p class="small">${esc(t('pf.' + k))}</p>`).join('')}</details>
       <p class="muted small">${esc(t('pf.limits'))}</p>`;
   },
   after() {

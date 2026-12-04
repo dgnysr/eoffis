@@ -651,6 +651,9 @@ VIEWS.setup = {
       <div class="chips" id="s_ind">${INDUSTRIES.map((i, n) => chip(t('settings.ind_' + i), S.setupInd === i, `data-a="pickInd" data-v="${i}"`)).join('')}</div>
       ${blSelect('s_bl', '')}
       ${field('s_mail', t('settings.advisorEmail'), '', 'type="email" autocomplete="off"')}
+      ${typeof pfHost === 'function' && pfHost() && store.space !== 'demo' ? `<div class="f" style="font-weight:700;color:var(--muted);font-size:.86rem">${esc(t('pf.setupQ'))}</div>
+      <div class="chips" id="s_oi">${['upload', 'mail'].map((k) => chip(t('pf.setup_' + k), (S.setupOi || 'upload') === k, `data-a="pickOi" data-v="${k}"`)).join('')}</div>
+      <p class="muted small">${esc(t('pf.setupNote'))}</p>` : ''}
       <button class="btn" data-a="setupSave">${esc(t('web.start'))}</button></div>
 `;
   },
@@ -2385,12 +2388,16 @@ document.addEventListener('click', async (e) => {
     case 'closeModal': $('#layer').innerHTML = ''; return;
     case 'modalGo': $('#layer').innerHTML = ''; return go(v);
     case 'setupLang': setLang(v); return render();
+    case 'pickOi': S.setupOi = v === 'mail' ? 'mail' : 'upload'; document.querySelectorAll('[data-a="pickOi"]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === S.setupOi)); return;
     case 'pickInd': S.setupInd = v; document.querySelectorAll('[data-a="pickInd"]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v)); return;
     case 'setupSave': {
       const name = val('s_name').trim(); if (!name) { $('#s_name').focus(); return toast(t('auth.companyName')); }
       return guard(async () => {
         const p = { company_name: name, industry: S.setupInd || 'sonstiges', language: lang, tax_advisor_email: val('s_mail').trim() || null, bundesland: BUNDESLAENDER.includes(val('s_bl')) ? val('s_bl') : null, address: '', tax_number: '', vat_id: '', iban: '', invoice_prefix: 'RE-', next_invoice_no: 1, dauerfrist: false, created_at: nowIso() };
-        await store.setProfile(p); S.profile = p; go('home'); takeShared();
+        // G4 (04.12.2026): Rechnungen aus Online-Konten – nur Wege ohne Passwort; „per E-Mail“ zeigt danach die eigene eOffis-Adresse mit Anleitung
+        const oi = S.setupOi === 'mail' && typeof pfHost === 'function' && pfHost() && store.space !== 'demo';
+        if (oi) p.online_invoices = 'mail';
+        await store.setProfile(p); S.profile = p; if (oi) go('postfach', { setup: 1 }); else go('home'); takeShared();
       });
     }
     case 'enterDemo': return switchSpace('demo');

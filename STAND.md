@@ -2,6 +2,12 @@
 
 **Aktueller Stand:** Stand 28.11.2026 (Design 3: ruhige Oberfläche ohne KI-Merkmale; davor 27.11.: Entscheidungen Archiv/Löschung, Geldwäsche 2027, MaBV, gesetzliche Hinweise, Kündigungsfristen) – Paket 1–3, Design 2026, Sicherheit (A), Probezeit (B), Server-Einrichtung per Knopfdruck, Betriebs-Akte: Inventar und Pflichten-Kalender (Branch `main`) – live unter https://dgnysr.github.io/eoffis/
 
+## 04.12.2026 – G4 Rechnungen aus Online-Konten (nur Wege ohne Passwort)
+- Entscheidung Dogan 04.12.: eOffis holt NICHT selbst mit Zugangsdaten ab (90–95 % der Kunden würden es nicht erlauben; GetMyInvoices ab 19 €/Monat zusätzlich, fremde Passwörter = Risiko).
+- Einrichtung fragt einmal (nur mit Beleg-Postfach, nicht im Test ohne Konto): „Rechnungen aus Online-Konten (z. B. Telefon, Strom, Versicherung): Wie sollen sie zu eOffis kommen?“ – „Ich lade sie selbst hoch“ (vorausgewählt) / „Per E-Mail an eOffis“ + „eOffis fragt nie nach Ihren Passwörtern.“
+- „Per E-Mail an eOffis“ → Profil `online_invoices: 'mail'`, öffnet Beleg-Postfach mit Hinweiskarte (Adresse im Kundenkonto bei „Rechnung per E-Mail“ eintragen; sonst herunterladen und „Datei importieren“). Der Hinweis steht dauerhaft auch unter „Einmal einrichten“. 6 Sprachen.
+- Tests: tests/postfach.js +2; Gesamtlauf 527/0.
+
 ## Weiterentwickeln (Ausgangspunkt für jede neue Sitzung)
 1. Repository `dgnysr/eoffis` klonen – **immer auf dem neuesten Stand von `main` aufbauen**.
 2. Quellcode ändern in `src/app.js`, `src/buchhaltung.js` (Paket 1), `src/heute.js` (Paket 2), `src/unterlagen.js` (Paket 3), `src/design.js` (Design 2026), `src/konto.js` (Probezeit, Speicher, Abo), `src/betriebsakte.js` (Betriebs-Akte: Inventar, Pflichten-Kalender), `src/design3.js` (Design 3, wird zuletzt geladen), `src/shell.html` (CSS), `src/i18n.json` (Texte, 6 Sprachen). Zusatzmodule fügt `build_site.py` vor `boot();` ein.
