@@ -1,6 +1,6 @@
 # Nächtliche, verschlüsselte Sicherung der Datenbank zu bunny.net Storage (Falkenstein, DE) – Entscheidung Dogan 04.12.2026.
 # Benötigt: Secrets SUPABASE_ACCESS_TOKEN, BACKUP_KEY (nur Dogan kennt ihn; ohne ihn ist keine Sicherung lesbar), BUNNY_STORAGE_KEY;
-# Variable BUNNY_STORAGE_ZONE (Name der Storage-Zone). Rot = Sicherung fehlgeschlagen → nachsehen.
+# Speicherzone „eoffis-sicherung“ (Frankfurt, Hostname storage.bunnycdn.com; per Variable BUNNY_STORAGE_ZONE/BUNNY_STORAGE_HOST änderbar). Rot = Sicherung fehlgeschlagen → nachsehen.
 name: Nächtliche Sicherung
 on:
   schedule:
@@ -22,7 +22,7 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
           BUNNY_STORAGE_KEY: ${{ secrets.BUNNY_STORAGE_KEY }}
-          BUNNY_STORAGE_ZONE: ${{ vars.BUNNY_STORAGE_ZONE }}
+          BUNNY_STORAGE_ZONE: ${{ vars.BUNNY_STORAGE_ZONE || 'eoffis-sicherung' }}
           BUNNY_STORAGE_HOST: ${{ vars.BUNNY_STORAGE_HOST }}
         run: |
           if [ -z "$BUNNY_STORAGE_KEY" ] && [ -z "$BACKUP_KEY" ]; then echo "::notice::Sicherung noch nicht eingerichtet (Secrets BACKUP_KEY und BUNNY_STORAGE_KEY fehlen)"; exit 0; fi
