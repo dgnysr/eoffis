@@ -2,6 +2,12 @@
 
 **Aktueller Stand:** Stand 28.11.2026 (Design 3: ruhige Oberfläche ohne KI-Merkmale; davor 27.11.: Entscheidungen Archiv/Löschung, Geldwäsche 2027, MaBV, gesetzliche Hinweise, Kündigungsfristen) – Paket 1–3, Design 2026, Sicherheit (A), Probezeit (B), Server-Einrichtung per Knopfdruck, Betriebs-Akte: Inventar und Pflichten-Kalender (Branch `main`) – live unter https://dgnysr.github.io/eoffis/
 
+## 04.12.2026 – Testzugang ohne E-Mail: Löschung nach 35 Tagen mit Hinweisen
+- Entscheidung Dogan 04.12.: Testzugänge (anonym, „Kostenlos testen“) werden am Ende der Probezeit (35 Tage) gelöscht, kein 12-Monats-Archiv.
+- 7 Tage und 1 Tag vorher: Push (falls erlaubt, Stufen `anon_warn`/`anon_last`) und auf jeder Seite der App ein Hinweis „Ihr Testzugang wird in … gelöscht … Möchten Sie eOffis weiter nutzen?“ mit Knopf „Konto sichern“ (alles bleibt erhalten). Keine E-Mail möglich (keine Adresse).
+- schema.sql: `eoffis_account.delete_at` = Probezeit-Ende für Testzugänge; `eoffis_trial_due` neue Stufen. Stand 04.12.: 7 Testzugänge, ältester vom 05.11. → erste Löschungen ab ca. 10.12.
+- Tests: Datenbank 96/0, Anmeldung 30/0, Paket4 angepasst; Gesamtlauf 536/0.
+
 ## 04.12.2026 – KI nur noch in der EU (kein Ausweichweg zu Anthropic USA)
 - Entscheidung Dogan 04.12.: Belege verlassen nie die EU. Scheitert Bedrock, wird der Auftrag einmal erneut über Bedrock gestellt (provider `bedrock-retry`); erst danach Fehlermeldung an den Kunden.
 - Notbetrieb nur über Secret `AI_US_FALLBACK=1` (dann DSE-Hinweis nötig). Tests functions_test.js 57/0.

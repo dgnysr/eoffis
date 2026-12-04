@@ -35,6 +35,15 @@ const ok = (c, m) => console.log((c ? 'PASS ' : 'FAIL ') + m);
   ok(await p.evaluate(() => S.view === 'setup'), 'Test beginnt mit eigenen Betriebsdaten');
   await p.fill('#s_name', 'Testbetrieb Nord'); await p.click('[data-a=setupSave]'); await p.waitForFunction(() => S.view === 'home' && S.acct);
   ok(/Kostenloser Test · noch \d+ Tage/.test(await p.textContent('.kto-line')) && await p.$('.kto-line [data-a=ktoSecure]'), 'Start: Testzeitraum + „Konto sichern“');
+  { // Testzugang (04.12.2026): 7 Tage und 1 Tag vor der Löschung Hinweis mit „Konto sichern“ auf jeder Seite
+    const day = 86400000;
+    const banner = (trialEndDays, state) => p.evaluate(([d, st, D]) => { window.__acct0 = window.__acct0 || S.acct; S.acct = Object.assign({}, window.__acct0, { state: st, warn_at: new Date(Date.now() - D).toISOString(), trial_end: new Date(Date.now() + d * D - 3600000).toISOString() }); go('docs'); const b = document.querySelector('.kto-anon'); return b ? b.innerText + (b.querySelector('[data-a=ktoSecure]') ? ' |BTN' : '') : ''; }, [trialEndDays, state, day]);
+    let b1 = await banner(5, 'trial'); ok(/Testzugang wird in 5 Tagen gelöscht \(\d\d\.\d\d\.\d{4}\)/.test(b1) && /weiter nutzen/.test(b1) && /Konto sichern \|BTN/.test(b1), 'Testzugang: 7 Tage vorher Hinweis mit „Konto sichern“ ' + b1);
+    b1 = await banner(1, 'trial'); ok(/wird morgen gelöscht/.test(b1) && /\|BTN/.test(b1), 'Testzugang: 1 Tag vorher letzter Hinweis ' + b1);
+    b1 = await banner(0, 'readonly'); ok(/wird heute gelöscht/.test(b1) && !(await p.$('.kto-ro')), 'Testzugang abgelaufen: „heute gelöscht“ statt Archiv-Hinweis ' + b1);
+    await p.evaluate(() => { S.acct = window.__acct0; go('home'); });
+    ok(!(await p.$('.kto-anon')), 'Testzugang vor den letzten 7 Tagen: kein Lösch-Hinweis');
+  }
   await p.click('.kto-line [data-a=ktoSecure]'); await p.waitForSelector('#kto_mail');
   await p.fill('#kto_mail', 'keine-mail'); await p.click('[data-a=ktoSend]'); ok(/gültige E-Mail/.test(await p.textContent('#kto_err')), 'Konto sichern: ungültige E-Mail abgelehnt');
   await p.fill('#kto_mail', 'vergeben@example.com'); await p.click('[data-a=ktoSend]'); await p.waitForFunction(() => /schon ein Konto/.test(document.getElementById('kto_err').textContent));

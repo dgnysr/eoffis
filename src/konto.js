@@ -3,7 +3,7 @@
 // Die Regeln selbst stehen in der Datenbank (supabase/schema.sql: eoffis_plan, eoffis_account); hier nur Anzeige und Hinweise.
 const KTO_TEXT = {
   de: {
-    trialLeft: 'Kostenloser Test · noch {{n}} Tage', trialLeft1: 'Kostenloser Test · noch 1 Tag', secure: 'Konto sichern',
+    trialLeft: 'Kostenloser Test · noch {{n}} Tage', trialLeft1: 'Kostenloser Test · noch 1 Tag', secure: 'Konto sichern', anonDel: 'Ihr Testzugang wird in {{n}} Tagen gelöscht ({{date}}). Möchten Sie eOffis weiter nutzen? Dann sichern Sie jetzt Ihr Konto – alles bleibt erhalten.', anonDel1: 'Ihr Testzugang wird morgen gelöscht. Möchten Sie eOffis weiter nutzen? Sichern Sie heute Ihr Konto – alles bleibt erhalten.', anonDel0: 'Ihr Testzugang wird heute gelöscht. Sichern Sie jetzt Ihr Konto, damit alles erhalten bleibt.',
     endsIn: 'Ihr Testzugang endet in {{n}} Tagen', endsIn1: 'Ihr Testzugang endet morgen', aboBtn: 'Abo abschließen',
     roBanner: 'Testzeitraum abgelaufen – ansehen und herunterladen bis {{date}}.',
     quotaWarn: 'Speicher zu {{p}} % belegt ({{used}} von {{max}} MB)', quotaMore: 'Mehr Speicher',
@@ -26,7 +26,7 @@ const KTO_TEXT = {
     quotaAnon: 'Ohne E-Mail stehen 20 MB zur Verfügung. Mit Ihrer E-Mail-Adresse bekommen Sie 200 MB.', quotaFree: 'Platz freimachen', quotaSoon: 'Mehr Speicher gibt es bald als Erweiterung zum Abo. Fragen Sie uns gern über „Abo anfragen“.',
   },
   tr: {
-    trialLeft: 'Ücretsiz deneme · {{n}} gün kaldı', trialLeft1: 'Ücretsiz deneme · 1 gün kaldı', secure: 'Hesabı güvenceye al',
+    trialLeft: 'Ücretsiz deneme · {{n}} gün kaldı', trialLeft1: 'Ücretsiz deneme · 1 gün kaldı', secure: 'Hesabı güvenceye al', anonDel: 'Deneme erişimin {{n}} gün içinde silinecek ({{date}}). eOffis’i kullanmaya devam etmek ister misin? Hesabını şimdi güvenceye al – her şey korunur.', anonDel1: 'Deneme erişimin yarın silinecek. eOffis’i kullanmaya devam etmek ister misin? Hesabını bugün güvenceye al – her şey korunur.', anonDel0: 'Deneme erişimin bugün silinecek. Her şeyin korunması için hesabını şimdi güvenceye al.',
     endsIn: 'Deneme süren {{n}} gün içinde bitiyor', endsIn1: 'Deneme süren yarın bitiyor', aboBtn: 'Abone ol',
     roBanner: 'Deneme süresi bitti – {{date}} tarihine kadar görüntüleyip indirebilirsin.',
     quotaWarn: 'Depolama %{{p}} dolu ({{used}} / {{max}} MB)', quotaMore: 'Daha fazla alan',
@@ -49,7 +49,7 @@ const KTO_TEXT = {
     quotaAnon: 'E-posta olmadan 20 MB kullanılabilir. E-posta adresinle 200 MB alırsın.', quotaFree: 'Yer aç', quotaSoon: 'Ek alan yakında aboneliğe ek olarak sunulacak. “Abonelik talep et” ile bize yazabilirsin.',
   },
   pl: {
-    trialLeft: 'Bezpłatny test · zostało {{n}} dni', trialLeft1: 'Bezpłatny test · został 1 dzień', secure: 'Zabezpiecz konto',
+    trialLeft: 'Bezpłatny test · zostało {{n}} dni', trialLeft1: 'Bezpłatny test · został 1 dzień', secure: 'Zabezpiecz konto', anonDel: 'Dostęp testowy zostanie usunięty za {{n}} dni ({{date}}). Chcesz dalej korzystać z eOffis? Zabezpiecz teraz konto – wszystko zostanie zachowane.', anonDel1: 'Dostęp testowy zostanie jutro usunięty. Chcesz dalej korzystać z eOffis? Zabezpiecz dziś konto – wszystko zostanie zachowane.', anonDel0: 'Dostęp testowy zostanie dziś usunięty. Zabezpiecz teraz konto, aby wszystko zachować.',
     endsIn: 'Twój dostęp testowy kończy się za {{n}} dni', endsIn1: 'Twój dostęp testowy kończy się jutro', aboBtn: 'Wykup abonament',
     roBanner: 'Okres testowy minął – przeglądanie i pobieranie do {{date}}.',
     quotaWarn: 'Pamięć zajęta w {{p}} % ({{used}} z {{max}} MB)', quotaMore: 'Więcej miejsca',
@@ -72,7 +72,7 @@ const KTO_TEXT = {
     quotaAnon: 'Bez e-maila dostępne jest 20 MB. Z adresem e-mail otrzymasz 200 MB.', quotaFree: 'Zwolnij miejsce', quotaSoon: 'Dodatkowa pamięć wkrótce jako rozszerzenie abonamentu. Napisz do nas przez „Poproś o abonament”.',
   },
   ru: {
-    trialLeft: 'Бесплатный тест · осталось {{n}} дн.', trialLeft1: 'Бесплатный тест · остался 1 день', secure: 'Сохранить аккаунт',
+    trialLeft: 'Бесплатный тест · осталось {{n}} дн.', trialLeft1: 'Бесплатный тест · остался 1 день', secure: 'Сохранить аккаунт', anonDel: 'Тестовый доступ будет удалён через {{n}} дн. ({{date}}). Хотите и дальше пользоваться eOffis? Сохраните аккаунт сейчас – всё останется.', anonDel1: 'Тестовый доступ будет удалён завтра. Хотите и дальше пользоваться eOffis? Сохраните аккаунт сегодня – всё останется.', anonDel0: 'Тестовый доступ будет удалён сегодня. Сохраните аккаунт сейчас, чтобы всё осталось.',
     endsIn: 'Пробный доступ закончится через {{n}} дн.', endsIn1: 'Пробный доступ закончится завтра', aboBtn: 'Оформить подписку',
     roBanner: 'Пробный период истёк – просмотр и скачивание до {{date}}.',
     quotaWarn: 'Память занята на {{p}} % ({{used}} из {{max}} МБ)', quotaMore: 'Больше памяти',
@@ -95,7 +95,7 @@ const KTO_TEXT = {
     quotaAnon: 'Без e-mail доступно 20 МБ. С e-mail вы получите 200 МБ.', quotaFree: 'Освободить место', quotaSoon: 'Дополнительная память скоро появится как расширение подписки. Напишите нам через «Запросить подписку».',
   },
   ar: {
-    trialLeft: 'تجربة مجانية · متبقٍ {{n}} يومًا', trialLeft1: 'تجربة مجانية · متبقٍ يوم واحد', secure: 'تأمين الحساب',
+    trialLeft: 'تجربة مجانية · متبقٍ {{n}} يومًا', trialLeft1: 'تجربة مجانية · متبقٍ يوم واحد', secure: 'تأمين الحساب', anonDel: 'سيُحذف وصولك التجريبي خلال {{n}} أيام ({{date}}). هل تريد مواصلة استخدام eOffis؟ أمّن حسابك الآن – وسيُحفظ كل شيء.', anonDel1: 'سيُحذف وصولك التجريبي غدًا. هل تريد مواصلة استخدام eOffis؟ أمّن حسابك اليوم – وسيُحفظ كل شيء.', anonDel0: 'سيُحذف وصولك التجريبي اليوم. أمّن حسابك الآن ليُحفظ كل شيء.',
     endsIn: 'تنتهي تجربتك خلال {{n}} أيام', endsIn1: 'تنتهي تجربتك غدًا', aboBtn: 'اشترك',
     roBanner: 'انتهت الفترة التجريبية – العرض والتنزيل حتى {{date}}.',
     quotaWarn: 'التخزين ممتلئ بنسبة {{p}} % ({{used}} من {{max}} ميغابايت)', quotaMore: 'مساحة أكبر',
@@ -118,7 +118,7 @@ const KTO_TEXT = {
     quotaAnon: 'بدون بريد إلكتروني تتوفر 20 ميغابايت. مع بريدك تحصل على 200 ميغابايت.', quotaFree: 'إفراغ مساحة', quotaSoon: 'ستتوفر مساحة إضافية قريبًا كإضافة للاشتراك. راسلنا عبر «طلب اشتراك».',
   },
   ro: {
-    trialLeft: 'Test gratuit · mai ai {{n}} zile', trialLeft1: 'Test gratuit · mai ai 1 zi', secure: 'Securizează contul',
+    trialLeft: 'Test gratuit · mai ai {{n}} zile', trialLeft1: 'Test gratuit · mai ai 1 zi', secure: 'Securizează contul', anonDel: 'Accesul de test va fi șters în {{n}} zile ({{date}}). Vrei să folosești în continuare eOffis? Securizează acum contul – totul rămâne păstrat.', anonDel1: 'Accesul de test va fi șters mâine. Vrei să folosești în continuare eOffis? Securizează astăzi contul – totul rămâne păstrat.', anonDel0: 'Accesul de test va fi șters astăzi. Securizează acum contul ca să păstrezi totul.',
     endsIn: 'Accesul de test se încheie în {{n}} zile', endsIn1: 'Accesul de test se încheie mâine', aboBtn: 'Abonează-te',
     roBanner: 'Perioada de test a expirat – vizualizare și descărcare până la {{date}}.',
     quotaWarn: 'Spațiu ocupat {{p}} % ({{used}} din {{max}} MB)', quotaMore: 'Mai mult spațiu',
@@ -177,7 +177,11 @@ window.addEventListener('eoffis-account', async () => { await kontoRefresh(); kt
     let h = orig.apply(this, arguments);
     const A = S.acct; if (!A || !KH()) return h;
     const st = A.state;
-    if (st === 'readonly' || st === 'expired') {
+    if (ktoAnon() && (st === 'readonly' || st === 'expired' || (st === 'trial' && Date.now() >= new Date(A.warn_at).getTime()))) {
+      // Testzugang ohne E-Mail (04.12.2026): wird nach 35 Tagen gelöscht – ab 7 Tagen vorher auf jeder Seite Hinweis mit „Konto sichern“
+      const n = st === 'trial' ? ktoDays(A.trial_end) : 0;
+      h = `<div class="banner warn kto-b kto-anon"><span>${esc(n <= 0 ? t('kto.anonDel0') : n === 1 ? t('kto.anonDel1') : t('kto.anonDel', { n, date: fmtDate(A.trial_end) }))}</span><button class="btn sm" data-a="ktoSecure">${esc(t('kto.secure'))}</button></div>` + h;
+    } else if (st === 'readonly' || st === 'expired') {
       h = `<div class="banner warn kto-b kto-ro"><span>${esc(t('kto.roBanner', { date: fmtDate(A.delete_at) }))}</span><button class="btn sm" data-go="abo">${esc(t('kto.aboBtn'))}</button></div>` + h;
     } else if (st === 'trial' && (S.view === 'home' || S.view === 'more')) {
       const n = ktoDays(A.trial_end), warn = Date.now() >= new Date(A.warn_at).getTime();

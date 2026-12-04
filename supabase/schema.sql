@@ -225,7 +225,8 @@ begin
     'trial_start', st,
     'warn_at', st + make_interval(days => (pl->>'warn_days')::int),
     'trial_end', st + make_interval(days => (pl->>'trial_days')::int),
-    'delete_at', st + make_interval(days => (pl->>'trial_days')::int + (pl->>'readonly_days')::int),
+    -- Testzugang ohne E-Mail (anonym): wird am Ende der Probezeit gelöscht (Entscheidung Dogan 04.12.2026), kein Archiv
+    'delete_at', st + make_interval(days => (pl->>'trial_days')::int + case when u.anon then 0 else (pl->>'readonly_days')::int end),
     'used_bytes', coalesce(used, 0), 'quota_bytes', lim, 'abo_requested', s.abo_requested_at is not null);
 end $$;
 revoke all on function public.eoffis_account(uuid) from public, anon, authenticated;
@@ -324,6 +325,11 @@ language sql stable security definer set search_path = public, auth as $$
   -- Gelöscht wird nur, wenn die letzte Warnung wirklich mindestens 30 Tage vorher verschickt wurde (auch nach Ausfall des täglichen Laufs)
   -- und nie, solange eine Abo-Anfrage vorliegt (Bezahlsystem fehlt noch: Betreiber schaltet frei).
   select id, email, anon, case
+      -- Testzugang ohne E-Mail (04.12.2026): Hinweis 7 Tage und 1 Tag vorher (Push, falls erlaubt; in der App immer), Löschung nach 35 Tagen
+      when anon and (acc->>'state') in ('readonly', 'expired') then 'delete'
+      when anon and (acc->>'state') = 'trial' and now() >= (acc->>'trial_end')::timestamptz - interval '1 day' and notified_delwarn is null then 'anon_last'
+      when anon and (acc->>'state') = 'trial' and now() >= (acc->>'warn_at')::timestamptz and notified_warn is null then 'anon_warn'
+      when anon then null
       when abo_requested_at is not null and (acc->>'state') in ('readonly', 'expired') then null
       when (acc->>'state') = 'expired' and not warned then 'delete_warn'
       when (acc->>'state') = 'expired' and notified_delwarn <= now() - dw then 'delete'

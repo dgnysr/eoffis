@@ -99,8 +99,10 @@ const OHNE_FRIST = Object.assign({}, BRIEF, { title: 'Info-Schreiben', dates: []
   });
   await check('K06', 'Probezeit endet in 5 Tagen → Hinweis mit Abo-Knopf; ohne E-Mail erst Konto sichern', async () => {
     db.account.day = 30; await ev(() => kontoRefresh()); await home();
-    assert(/Ihr Testzugang endet in 5 Tagen/.test(await text()), 'Hinweis fehlt: ' + (await text()).slice(0, 160));
-    await p.click('.kto-b [data-go=abo]'); await p.waitForFunction(() => S.view === 'abo');
+    // Testzugang ohne E-Mail wird nach 35 Tagen gelöscht (04.12.2026): Hinweis nennt die Löschung und bietet „Konto sichern“
+    assert(/Ihr Testzugang wird in 5 Tagen gelöscht/.test(await text()) && await p.$('.kto-anon [data-a=ktoSecure]'), 'Hinweis fehlt: ' + (await text()).slice(0, 160));
+    await p.click('.kto-anon [data-a=ktoSecure]'); await p.waitForSelector('#kto_mail'); await closeLayer();
+    await ev(() => go('abo')); await p.waitForFunction(() => S.view === 'abo');
     const tx = await text(); assert(/eOffis Abo/.test(await p.textContent('#top')) && /Abo anfragen/.test(tx) && /Probezeit bis/.test(tx), 'Abo-Seite: ' + tx.slice(0, 400));
     await p.click('[data-a=ktoAbo]'); await p.waitForSelector('#kto_mail');
     assert(/zuerst Ihr Konto/.test(await modal()) && db.aboRequests === 0, 'ohne E-Mail keine Abo-Anfrage erwartet');
@@ -108,7 +110,7 @@ const OHNE_FRIST = Object.assign({}, BRIEF, { title: 'Info-Schreiben', dates: []
   });
   await check('K07', 'Nach Ablauf nur lesen: Unterlagen sichtbar, Scannen/Speichern gesperrt mit Erklärung, Kalender-Export geht', async () => {
     db.account.state = 'readonly'; db.account.day = 40; await ev(() => kontoRefresh()); await home();
-    assert(/Testzeitraum abgelaufen/.test(await text()), 'Hinweis „abgelaufen“ fehlt');
+    assert(/Ihr Testzugang wird heute gelöscht/.test(await text()), 'Hinweis „heute gelöscht“ fehlt');
     await p.click('.tab[data-go=scan]'); await p.waitForFunction(() => /Nur noch lesen/.test(document.getElementById('layer').textContent));
     assert(await ev(() => S.view !== 'scan'), 'Scan trotzdem geöffnet'); await closeLayer();
     await p.click('.tab[data-go=docs]'); assert(await ev(() => S.docs.length >= 3) && /zu prüfen.*4/.test(await text()), 'Unterlagen nicht sichtbar: ' + (await text()).slice(0, 300));

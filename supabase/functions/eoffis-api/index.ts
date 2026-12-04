@@ -158,10 +158,11 @@ async function pushDaily(admin: ReturnType<typeof createClient>) {
 }
 
 /* ---------- Probezeit: Nachrichten (Push + E-Mail) und Löschung ---------- */
-type Stage = 'warn' | 'end' | 'remind' | 'delete_warn';
+type BaseStage = 'warn' | 'end' | 'remind' | 'delete_warn';
+type Stage = BaseStage | 'anon_warn' | 'anon_last';
 // Nach der Probezeit: 12 Monate Archiv (nur lesen), Erinnerung alle 90 Tage, letzte Warnung 30 Tage vor der Löschung.
 // Jede Nachricht nach der Probezeit nennt die gesetzliche Aufbewahrungspflicht (8/10 Jahre) und „Alles herunterladen“. {{date}} = Löschtag.
-const TRIAL_TEXT: Record<string, Record<Stage, [string, string]> & { cta: string; dl: string }> = {
+const TRIAL_BASE: Record<string, Record<BaseStage, [string, string]> & { cta: string; dl: string }> = {
   de: { warn: ['Ihr Testzugang endet in 7 Tagen', 'Möchten Sie eOffis weiter nutzen? Schließen Sie jetzt ein Abo ab – Ihre Unterlagen bleiben vollständig erhalten.'],
     end: ['Ihr Testzugang ist abgelaufen', 'Ihre Unterlagen bleiben 12 Monate im Archiv: ansehen und herunterladen, aber nicht ändern. Bitte beachten Sie die gesetzliche Aufbewahrungspflicht (meist 8 bzw. 10 Jahre) und laden Sie alles herunter. Mit einem Abo geht es sofort weiter.'],
     remind: ['Ihre Unterlagen liegen im Archiv', 'Bis {{date}} können Sie Ihre Unterlagen noch ansehen und herunterladen. Denken Sie an die gesetzliche Aufbewahrungspflicht (meist 8 bzw. 10 Jahre): Laden Sie jetzt alles herunter oder schließen Sie ein Abo ab.'],
@@ -193,6 +194,22 @@ const TRIAL_TEXT: Record<string, Record<Stage, [string, string]> & { cta: string
     delete_warn: ['Documentele vor fi șterse în 30 de zile', 'La {{date}} documentele vor fi șterse definitiv. Din cauza obligației legale de păstrare (de obicei 8 sau 10 ani): descărcați acum tot sau abonați-vă.'],
     cta: 'Abonați-vă acum', dl: 'Descărcați tot' },
 };
+// Testzugang ohne E-Mail (04.12.2026): Hinweis 7 Tage und 1 Tag vor der Löschung, nur als Push (keine E-Mail-Adresse); in der App zusätzlich ein Hinweis mit „Konto sichern“.
+const ANON_TEXT: Record<string, Record<'anon_warn' | 'anon_last', [string, string]>> = {
+  de: { anon_warn: ['Ihr Testzugang wird in 7 Tagen gelöscht', 'Möchten Sie eOffis weiter nutzen? Tippen Sie in der App auf „Konto sichern“ – dann bleibt alles erhalten.'],
+    anon_last: ['Ihr Testzugang wird morgen gelöscht', 'Möchten Sie eOffis weiter nutzen? Tippen Sie heute in der App auf „Konto sichern“ – sonst werden Ihre Testdaten morgen gelöscht.'] },
+  tr: { anon_warn: ['Deneme erişiminiz 7 gün içinde silinecek', 'eOffis’i kullanmaya devam etmek ister misiniz? Uygulamada „Hesabı güvenceye al“ seçeneğine dokunun – her şey korunur.'],
+    anon_last: ['Deneme erişiminiz yarın silinecek', 'eOffis’i kullanmaya devam etmek ister misiniz? Bugün uygulamada „Hesabı güvenceye al“ seçeneğine dokunun – aksi halde test verileriniz yarın silinir.'] },
+  pl: { anon_warn: ['Dostęp testowy zostanie usunięty za 7 dni', 'Chcesz dalej korzystać z eOffis? Stuknij w aplikacji „Zabezpiecz konto” – wszystko zostanie zachowane.'],
+    anon_last: ['Dostęp testowy zostanie jutro usunięty', 'Chcesz dalej korzystać z eOffis? Stuknij dziś w aplikacji „Zabezpiecz konto” – inaczej dane testowe zostaną jutro usunięte.'] },
+  ru: { anon_warn: ['Тестовый доступ будет удалён через 7 дней', 'Хотите и дальше пользоваться eOffis? Нажмите в приложении «Сохранить аккаунт» – всё сохранится.'],
+    anon_last: ['Тестовый доступ будет удалён завтра', 'Хотите и дальше пользоваться eOffis? Нажмите сегодня в приложении «Сохранить аккаунт» – иначе тестовые данные завтра будут удалены.'] },
+  ar: { anon_warn: ['سيُحذف وصولك التجريبي خلال 7 أيام', 'هل تريد مواصلة استخدام eOffis؟ اضغط في التطبيق على «تأمين الحساب» – وسيُحفظ كل شيء.'],
+    anon_last: ['سيُحذف وصولك التجريبي غدًا', 'هل تريد مواصلة استخدام eOffis؟ اضغط اليوم في التطبيق على «تأمين الحساب» – وإلا ستُحذف بياناتك التجريبية غدًا.'] },
+  ro: { anon_warn: ['Accesul de test va fi șters în 7 zile', 'Doriți să folosiți în continuare eOffis? Atingeți în aplicație „Securizează contul” – totul rămâne păstrat.'],
+    anon_last: ['Accesul de test va fi șters mâine', 'Doriți să folosiți în continuare eOffis? Atingeți astăzi în aplicație „Securizează contul” – altfel datele de test vor fi șterse mâine.'] },
+};
+const TRIAL_TEXT = Object.fromEntries(Object.keys(TRIAL_BASE).map((l) => [l, { ...TRIAL_BASE[l], ...(ANON_TEXT[l] || ANON_TEXT.de) }])) as Record<string, Record<Stage, [string, string]> & { cta: string; dl: string }>;
 const LOCALE: Record<string, string> = { de: 'de-DE', tr: 'tr-TR', pl: 'pl-PL', ru: 'ru-RU', ar: 'ar', ro: 'ro-RO' };
 /** Konto samt allem löschen: Freigabe-Dateien zuerst, dann das Konto (alle Tabellen hängen per „on delete cascade“ daran) */
 async function deleteAccount(admin: ReturnType<typeof createClient>, owner: string) {
@@ -233,12 +250,13 @@ async function trialDaily(admin: ReturnType<typeof createClient>) {
     if (!(r.stage in TRIAL_TEXT.de)) return;
     const stage = r.stage as Stage, lang = await userLang(admin, r.owner), T = TRIAL_TEXT[lang];
     const date = r.delete_at ? new Date(r.delete_at).toLocaleDateString(LOCALE[lang] || 'de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' }) : '';
-    const title = T[stage][0], body = T[stage][1].replace('{{date}}', date), url = SITE() + '?abo=1';
-    const dl = stage === 'warn' ? undefined : T.dl, dlUrl = stage === 'warn' ? undefined : SITE() + '?export=1';
+    const anonStage = stage === 'anon_warn' || stage === 'anon_last';
+    const title = T[stage][0], body = T[stage][1].replace('{{date}}', date), url = SITE() + (anonStage ? '' : '?abo=1');
+    const dl = stage === 'warn' || anonStage ? undefined : T.dl, dlUrl = stage === 'warn' || anonStage ? undefined : SITE() + '?export=1';
     const { data: subs } = await admin.from('push_subs').select('endpoint,p256dh,auth,lang,space,owner').eq('owner', r.owner);
-    if (vapid()) for (const s of (subs || []) as Sub[]) { if (await sendTo(admin, s, { title, body, lang, tag: 'eoffis-abo', url: './?abo=1' })) stats.pushes++; }
+    if (vapid()) for (const s of (subs || []) as Sub[]) { if (await sendTo(admin, s, { title, body, lang, tag: 'eoffis-abo', url: anonStage ? './' : './?abo=1' })) stats.pushes++; }
     if (r.email) { try { if (await sendMail(r.email, title, body, T.cta, url, dl, dlUrl)) stats.mails++; } catch { /* nächster Versuch nicht nötig */ } }
-    const col = { warn: 'notified_warn', end: 'notified_end', remind: 'notified_remind', delete_warn: 'notified_delwarn' }[stage];
+    const col = { warn: 'notified_warn', end: 'notified_end', remind: 'notified_remind', delete_warn: 'notified_delwarn', anon_warn: 'notified_warn', anon_last: 'notified_delwarn' }[stage];
     await admin.from('subscriptions').upsert({ owner: r.owner, [col]: new Date().toISOString(), updated_at: new Date().toISOString() }, { onConflict: 'owner' });
     stats[stage]++;
   });
