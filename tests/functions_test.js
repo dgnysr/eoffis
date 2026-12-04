@@ -127,10 +127,14 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
     ok(world.urls.every((x) => !x.includes('api.anthropic.com')), 'Bedrock: nichts geht an api.anthropic.com');
     { const f0 = world.fetch; world.fetch = async (u, o) => { world.urls.push(u); return u.includes('bedrock') ? new Response('{"message":"ValidationException"}', { status: 400 }) : new Response(JSON.stringify({ content: [{ type: 'text', text: '{"a":1}' }] }), { status: 200 }); };
       const n1 = world.urls.length; r = await ai({ prompt: 'x', json: true }, 't1'); const jf = await r.json();
-      ok(r.status === 200 && jf.value?.a === 1 && jf.provider === 'anthropic-fallback' && world.urls[n1].includes('bedrock') && world.urls[n1 + 1] === 'https://api.anthropic.com/v1/messages', 'Bedrock-Fehler: Auftrag läuft automatisch über Anthropic weiter, Kunde sieht keinen Fehler', JSON.stringify(jf));
-      world.fetch = async (u, o) => { world.urls.push(u); return new Response(JSON.stringify({ content: [{ type: 'text', text: u.includes('bedrock') ? 'kein json' : '[1]' }] }), { status: 200 }); };
-      r = await ai({ prompt: 'x', json: true }, 't1'); const jg = await r.json();
-      ok(r.status === 200 && Array.isArray(jg.value) && jg.provider === 'anthropic-fallback', 'Bedrock-Antwort ohne JSON: Ausweich über Anthropic');
+      ok(r.status !== 200 && world.urls.slice(n1).length >= 2 && world.urls.slice(n1).every((x) => x.includes('bedrock')), 'Bedrock-Fehler: erneuter Versuch nur in der EU, nichts geht an api.anthropic.com (Entscheidung 04.12.2026)', JSON.stringify([r.status, jf, world.urls.slice(n1)]));
+      { let k = 0; world.fetch = async (u, o) => { world.urls.push(u); k++; return new Response(JSON.stringify({ content: [{ type: 'text', text: k === 1 ? 'kein json' : '[1]' }] }), { status: 200 }); };
+        const n2 = world.urls.length; r = await ai({ prompt: 'x', json: true }, 't1'); const jg = await r.json();
+        ok(r.status === 200 && Array.isArray(jg.value) && jg.provider === 'bedrock-retry' && world.urls.slice(n2).every((x) => x.includes('bedrock')), 'Bedrock-Antwort ohne JSON: zweiter Versuch über Bedrock (EU) klappt', JSON.stringify(jg)); }
+      { const E2 = Object.assign({}, E, { AI_US_FALLBACK: '1' }); const ai2 = load('ai/index.ts', world, E2);
+        world.fetch = async (u, o) => { world.urls.push(u); return u.includes('bedrock') ? new Response('{"message":"ValidationException"}', { status: 400 }) : new Response(JSON.stringify({ content: [{ type: 'text', text: '{"a":1}' }] }), { status: 200 }); };
+        r = await ai2({ prompt: 'x', json: true }, 't1'); const ju = await r.json();
+        ok(r.status === 200 && ju.provider === 'anthropic-fallback', 'Notbetrieb nur mit Secret AI_US_FALLBACK=1: Ausweich über Anthropic', JSON.stringify(ju)); }
       world.fetch = async (u) => { world.urls.push(u); return new Response(JSON.stringify({ content: [{ type: 'text', text: 'Hier das Ergebnis:\n{"adr":"Hauptstr. 1\n12345 Ort\tDE","l":[1,2,],}' }] }), { status: 200 }); };
       r = await ai({ prompt: 'x', json: true }, 't1'); const jh = await r.json();
       ok(r.status === 200 && jh.provider === 'bedrock' && jh.value?.adr === 'Hauptstr. 1\n12345 Ort\tDE' && jh.value.l.length === 2, 'KI-JSON mit echten Zeilenumbrüchen/Kommas wird repariert (kein Fehler, kein Umweg)', JSON.stringify(jh));

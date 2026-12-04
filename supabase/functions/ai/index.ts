@@ -1,7 +1,7 @@
 // Supabase Edge Function „ai“ für die eOffis Web-App – einzige Stelle mit dem Claude-API-Schlüssel.
 // KI-Anbieter (seit 28.11.2026): bevorzugt Claude über Amazon Bedrock in der EU (Stockholm) – Secrets BEDROCK_API_KEY und BEDROCK_MODEL_ID
 // (EU-Inferenzprofil, seit 30.11.2026 eu.anthropic.claude-sonnet-4-6; später 5.5 per Repo-Variable BEDROCK_MODEL_ID), optional BEDROCK_REGION (Standard eu-north-1, Stockholm). Sind beide gesetzt, geht NICHTS mehr an
-// api.anthropic.com. Nur ohne Bedrock-Schlüssel (Übergang) gilt ANTHROPIC_API_KEY, optional ANTHROPIC_MODEL,
+// api.anthropic.com (auch nicht als Ausweichweg, Entscheidung 04.12.2026). Nur ohne Bedrock-Schlüssel (Übergang) gilt ANTHROPIC_API_KEY, optional ANTHROPIC_MODEL,
 // AI_DAILY_LIMIT (Standard 150), AI_DEMO_DAILY_LIMIT (Standard 5, Konten ohne E-Mail). Dann Funktion „ai“ mit diesem Code anlegen
 // und „Verify JWT“ AUSschalten – die Funktion prüft die Anmeldung selbst (auth.getUser), das funktioniert auch mit den neuen API-Schlüsseln.
 // Sicherheit (08.11.2026): KI-Zähler nur über den Service-Schlüssel; Anfragen auf den Bedarf von eOffis begrenzt;
@@ -187,11 +187,14 @@ Deno.serve(async (req) => {
       const text = await callClaude(body.prompt, images, wantJson, maxTokens);
       out = wantJson ? { value: parseJson(text) } : { text };
     } catch (e) {
-      // Ausfallsicherung: Scheitert Bedrock (Fehler, Auslastung, kein JSON), antwortet derselbe Auftrag über Anthropic – der Kunde sieht keinen Fehler.
+      // Ausfallsicherung: Scheitert Bedrock (Fehler, Auslastung, kein JSON), wird der Auftrag EINMAL erneut über Bedrock (EU) gestellt.
+      // Entscheidung Dogan 04.12.2026: Belege verlassen nie die EU – kein Ausweichweg mehr zu Anthropic (USA).
+      // Nur zum Notbetrieb abschaltbar über das Secret AI_US_FALLBACK=1 (dann Hinweis in der Datenschutzerklärung nötig).
       console.error('KI-Fehler (' + provider + '):', (e as Error).message);
-      if (!BEDROCK_KEY || !ANTHROPIC_KEY) throw e;
-      provider = 'anthropic-fallback'; fallbackReason = String((e as Error).message || '').slice(0, 300);
-      const text = await callClaude(body.prompt, images, wantJson, maxTokens, false);
+      if (!BEDROCK_KEY) throw e;
+      const us = Deno.env.get('AI_US_FALLBACK') === '1' && !!ANTHROPIC_KEY;
+      provider = us ? 'anthropic-fallback' : 'bedrock-retry'; fallbackReason = String((e as Error).message || '').slice(0, 300);
+      const text = await callClaude(body.prompt, images, wantJson, maxTokens, !us);
       out = wantJson ? { value: parseJson(text) } : { text };
     }
     return json({ ...out, provider, ...(fallbackReason ? { fallback_reason: fallbackReason } : {}) });

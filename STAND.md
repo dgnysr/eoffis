@@ -2,6 +2,10 @@
 
 **Aktueller Stand:** Stand 28.11.2026 (Design 3: ruhige Oberfläche ohne KI-Merkmale; davor 27.11.: Entscheidungen Archiv/Löschung, Geldwäsche 2027, MaBV, gesetzliche Hinweise, Kündigungsfristen) – Paket 1–3, Design 2026, Sicherheit (A), Probezeit (B), Server-Einrichtung per Knopfdruck, Betriebs-Akte: Inventar und Pflichten-Kalender (Branch `main`) – live unter https://dgnysr.github.io/eoffis/
 
+## 04.12.2026 – KI nur noch in der EU (kein Ausweichweg zu Anthropic USA)
+- Entscheidung Dogan 04.12.: Belege verlassen nie die EU. Scheitert Bedrock, wird der Auftrag einmal erneut über Bedrock gestellt (provider `bedrock-retry`); erst danach Fehlermeldung an den Kunden.
+- Notbetrieb nur über Secret `AI_US_FALLBACK=1` (dann DSE-Hinweis nötig). Tests functions_test.js 57/0.
+
 ## 04.12.2026 – G4 Rechnungen aus Online-Konten (nur Wege ohne Passwort)
 - Entscheidung Dogan 04.12.: eOffis holt NICHT selbst mit Zugangsdaten ab (90–95 % der Kunden würden es nicht erlauben; GetMyInvoices ab 19 €/Monat zusätzlich, fremde Passwörter = Risiko).
 - Einrichtung fragt einmal (nur mit Beleg-Postfach, nicht im Test ohne Konto): „Rechnungen aus Online-Konten (z. B. Telefon, Strom, Versicherung): Wie sollen sie zu eOffis kommen?“ – „Ich lade sie selbst hoch“ (vorausgewählt) / „Per E-Mail an eOffis“ + „eOffis fragt nie nach Ihren Passwörtern.“
