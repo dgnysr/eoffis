@@ -2,6 +2,14 @@
 
 **Aktueller Stand:** Stand 28.11.2026 (Design 3: ruhige Oberfläche ohne KI-Merkmale; davor 27.11.: Entscheidungen Archiv/Löschung, Geldwäsche 2027, MaBV, gesetzliche Hinweise, Kündigungsfristen) – Paket 1–3, Design 2026, Sicherheit (A), Probezeit (B), Server-Einrichtung per Knopfdruck, Betriebs-Akte: Inventar und Pflichten-Kalender (Branch `main`) – live unter https://dgnysr.github.io/eoffis/
 
+## 04.12.2026 – Nächtliche verschlüsselte Sicherung (Punkt 6, bis Supabase Pro)
+- Entscheidung Dogan 04.12.: eigene Sicherung jetzt, Pro-Tarif erst vor zahlenden Kunden.
+- Workflow „Nächtliche Sicherung“ (backup.yml, 1:17 UTC) + scripts/backup.mjs: alle Tabellen aus public + auth.users/identities seitenweise über die Verwaltungs-API → gzip → AES-256-GCM (Schlüssel BACKUP_KEY, scrypt) → bunny.net Storage (Falkenstein) → wieder laden + prüfen → älter als 30 Tage löschen.
+- Wiederherstellen: `BACKUP_KEY=… node scripts/backup.mjs --decrypt eoffis-JJJJ-MM-TT.enc > sicherung.ndjson` (eine Zeile je Datensatz).
+- Nicht gesichert: Dateien im Speicher (Beleg-Postfach max. 30 Tage, Freigabe-Links) – nur vorübergehend.
+- Einrichtung durch Dogan: bunny-Konto, Storage-Zone (Falkenstein), Secrets BACKUP_KEY + BUNNY_STORAGE_KEY, Variable BUNNY_STORAGE_ZONE. Ohne Secrets bleibt der Lauf grün mit Hinweis.
+- Tests: tests/backup_test.js 9/0.
+
 ## 04.12.2026 – Testzugang ohne E-Mail: Löschung nach 35 Tagen mit Hinweisen
 - Entscheidung Dogan 04.12.: Testzugänge (anonym, „Kostenlos testen“) werden am Ende der Probezeit (35 Tage) gelöscht, kein 12-Monats-Archiv.
 - 7 Tage und 1 Tag vorher: Push (falls erlaubt, Stufen `anon_warn`/`anon_last`) und auf jeder Seite der App ein Hinweis „Ihr Testzugang wird in … gelöscht … Möchten Sie eOffis weiter nutzen?“ mit Knopf „Konto sichern“ (alles bleibt erhalten). Keine E-Mail möglich (keine Adresse).
