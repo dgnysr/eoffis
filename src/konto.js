@@ -192,7 +192,7 @@ window.addEventListener('eoffis-account', async () => { await kontoRefresh(); kt
       h = `<div class="banner warn kto-b kto-soon"><span>${esc(msg + (ktoAnon() ? ' ' + t('wn.secureAdd') : ''))}</span>${ktoAnon() ? `<button class="btn sm" data-a="ktoSecure">${esc(t('kto.secure'))}</button>` : `<button class="btn sm" data-go="abo">${esc(t('kto.aboBtn'))}</button>`}</div>` + h;
     } else if (st === 'trial' && ktoAnon() && (S.view === 'home' || S.view === 'more')) {
       const n = ktoDays(A.trial_end);
-      h = `<div class="demo-line kto-line"><span>${ico('spark')}${esc(n <= 1 ? t('kto.trialLeft1') : t('kto.trialLeft', { n }))}</span><button data-a="ktoSecure">${esc(t('kto.secure'))}</button></div>` + h;
+      h = `<div class="demo-line kto-line"><span data-go="abo" role="button" tabindex="0" style="cursor:pointer">${ico('spark')}${esc(n <= 1 ? t('kto.trialLeft1') : t('kto.trialLeft', { n }))}</span><button data-a="ktoSecure">${esc(t('kto.secure'))}</button></div>` + h;
     }
     const p = ktoPct();
     if (p >= 80 && (S.view === 'home' || S.view === 'docs' || S.view === 'scan' || S.view === 'more')) {

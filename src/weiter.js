@@ -394,3 +394,15 @@ document.addEventListener('click', (e) => {
   }
   return undefined;
 });
+
+/* „Mehr“: Eintrag „eOffis weiter nutzen“ direkt unter der Betriebskarte (Handytest Dogan 05.12.2026) */
+(function () {
+  const r = VIEWS.more.render;
+  VIEWS.more.render = function () {
+    const h = r.apply(this, arguments);
+    if (store.space === 'demo') return h;
+    const c = `<div class="group wn-more">${cell({ icon: 'spark', title: t('wn.go'), sub: t('wn.sub'), attrs: 'data-go="abo"' })}</div>`;
+    const i = h.indexOf('</div>');
+    return i < 0 ? c + h : h.slice(0, i + 6) + c + h.slice(i + 6);
+  };
+})();

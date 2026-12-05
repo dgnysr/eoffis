@@ -4457,7 +4457,7 @@ window.addEventListener('eoffis-account', async () => { await kontoRefresh(); kt
       h = `<div class="banner warn kto-b kto-soon"><span>${esc(msg + (ktoAnon() ? ' ' + t('wn.secureAdd') : ''))}</span>${ktoAnon() ? `<button class="btn sm" data-a="ktoSecure">${esc(t('kto.secure'))}</button>` : `<button class="btn sm" data-go="abo">${esc(t('kto.aboBtn'))}</button>`}</div>` + h;
     } else if (st === 'trial' && ktoAnon() && (S.view === 'home' || S.view === 'more')) {
       const n = ktoDays(A.trial_end);
-      h = `<div class="demo-line kto-line"><span>${ico('spark')}${esc(n <= 1 ? t('kto.trialLeft1') : t('kto.trialLeft', { n }))}</span><button data-a="ktoSecure">${esc(t('kto.secure'))}</button></div>` + h;
+      h = `<div class="demo-line kto-line"><span data-go="abo" role="button" tabindex="0" style="cursor:pointer">${ico('spark')}${esc(n <= 1 ? t('kto.trialLeft1') : t('kto.trialLeft', { n }))}</span><button data-a="ktoSecure">${esc(t('kto.secure'))}</button></div>` + h;
     }
     const p = ktoPct();
     if (p >= 80 && (S.view === 'home' || S.view === 'docs' || S.view === 'scan' || S.view === 'more')) {
@@ -6683,5 +6683,17 @@ document.addEventListener('click', (e) => {
   }
   return undefined;
 });
+
+/* „Mehr“: Eintrag „eOffis weiter nutzen“ direkt unter der Betriebskarte (Handytest Dogan 05.12.2026) */
+(function () {
+  const r = VIEWS.more.render;
+  VIEWS.more.render = function () {
+    const h = r.apply(this, arguments);
+    if (store.space === 'demo') return h;
+    const c = `<div class="group wn-more">${cell({ icon: 'spark', title: t('wn.go'), sub: t('wn.sub'), attrs: 'data-go="abo"' })}</div>`;
+    const i = h.indexOf('</div>');
+    return i < 0 ? c + h : h.slice(0, i + 6) + c + h.slice(i + 6);
+  };
+})();
 
 boot();
