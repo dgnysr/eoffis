@@ -43,7 +43,7 @@ for (const k of LARGE_TITLE) {
     const due = S.tasks.filter((x) => x.status !== 'done' && x.due_date && daysUntil(x.due_date) <= 7);
     const over = due.some((x) => daysUntil(x.due_date) < 0);
     const rev = S.docs.filter((d) => !d.archived && d.status === 'saved').length;
-    const acc = typeof isTransferred === 'function' ? S.docs.filter((d) => !d.archived && d.folder === 'buchhaltung' && !isTransferred(d)).length : 0;
+    const acc = typeof isTransferred === 'function' ? S.docs.filter((d) => !d.archived && d.folder === 'buchhaltung' && (typeof hoIsOpen === 'function' ? hoIsOpen(d) : !isTransferred(d))).length : 0;
     const tile = (n, label, cls, icon, attrs) => `<button class="${n ? cls : 's-ok'}" ${attrs}><i>${ico(n ? icon : 'check')}</i><b>${n}</b><span>${esc(label)}</span></button>`;
     const hello = `<div class="hello"><small>${esc(fmtDate(todayISO()))}</small><b>${esc(greet)}</b><span>${esc(p.company_name || '')}</span></div>
       <div class="sum">${tile(due.length, t('ds.sDue'), over ? 's-red' : 's-orange', 'clock', 'data-go="tasks"')}${tile(rev, t('ds.sRev'), 's-blue', 'doc', 'data-a="openList" data-v="review"')}${tile(acc, t('ds.sAcc'), 's-orange', 'invoice', 'data-a="openAcc"')}</div>`;

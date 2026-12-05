@@ -51,7 +51,7 @@ const OHNE_FRIST = Object.assign({}, BRIEF, { title: 'Info-Schreiben', dates: []
 
   // ---------- Testzugang ohne E-Mail ----------
   await check('K01', 'Kostenlos testen: Start ohne E-Mail, Testzeitraum und „Konto sichern“ sichtbar', async () => {
-    await loadApp(p, null, { stayOnLogin: true }); await p.click('#eoA-demo');
+    await loadApp(p, null, { stayOnLogin: true }); await p.click('#eoA-noMail'); await p.click('#eoA-demo');
     await p.waitForFunction(() => typeof S !== 'undefined' && S.loaded && S.view === 'setup');
     await p.fill('#s_name', 'Malerbetrieb Test'); await p.click('[data-a=setupSave]'); await p.waitForFunction(() => S.view === 'home' && S.acct);
     const tx = await text(); assert(/Kostenloser Test · noch 34 Tage/.test(tx) && /Konto sichern/.test(tx), 'Hinweis: ' + tx.slice(0, 160));
@@ -97,20 +97,20 @@ const OHNE_FRIST = Object.assign({}, BRIEF, { title: 'Info-Schreiben', dates: []
     await p.click('[data-a=ktoQuota]'); assert(/Speicher voll|20 MB/.test(await modal()), '„Mehr Speicher“ ohne Erklärung');
     } finally { db.account.used = undefined; await ev(() => kontoRefresh()); await closeLayer(); }
   });
-  await check('K06', 'Probezeit endet in 5 Tagen → Hinweis mit Abo-Knopf; ohne E-Mail erst Konto sichern', async () => {
+  await check('K06', 'Test endet in 5 Tagen → Hinweis „Noch 5 Tage Test“; ohne E-Mail erst Konto sichern', async () => {
     db.account.day = 30; await ev(() => kontoRefresh()); await home();
-    // Testzugang ohne E-Mail wird nach 35 Tagen gelöscht (04.12.2026): Hinweis nennt die Löschung und bietet „Konto sichern“
-    assert(/Ihr Testzugang wird in 5 Tagen gelöscht/.test(await text()) && await p.$('.kto-anon [data-a=ktoSecure]'), 'Hinweis fehlt: ' + (await text()).slice(0, 160));
-    await p.click('.kto-anon [data-a=ktoSecure]'); await p.waitForSelector('#kto_mail'); await closeLayer();
+    // Regel 05.12.2026: ab Tag 28 „Noch n Tage Test“, ohne E-Mail mit „Konto sichern“
+    assert(/Noch 5 Tage Test/.test(await text()) && await p.$('.kto-soon [data-a=ktoSecure]'), 'Hinweis fehlt: ' + (await text()).slice(0, 160));
+    await p.click('.kto-soon [data-a=ktoSecure]'); await p.waitForSelector('#kto_mail'); await closeLayer();
     await ev(() => go('abo')); await p.waitForFunction(() => S.view === 'abo');
-    const tx = await text(); assert(/eOffis Abo/.test(await p.textContent('#top')) && /Abo anfragen/.test(tx) && /Probezeit bis/.test(tx), 'Abo-Seite: ' + tx.slice(0, 400));
+    const tx = await text(); assert(/eOffis weiter nutzen/.test(await p.textContent('#top')) && /Unverbindlich anfragen/.test(tx) && /14,90/.test(tx) && !/Abo/.test(tx), 'Abo-Seite: ' + tx.slice(0, 400));
     await p.click('[data-a=ktoAbo]'); await p.waitForSelector('#kto_mail');
-    assert(/zuerst Ihr Konto/.test(await modal()) && db.aboRequests === 0, 'ohne E-Mail keine Abo-Anfrage erwartet');
+    assert(/zuerst Ihr Konto/.test(await modal()) && db.aboRequests === 0, 'ohne E-Mail keine Anfrage erwartet');
     await closeLayer(); db.account.day = undefined; await ev(() => kontoRefresh());
   });
   await check('K07', 'Nach Ablauf nur lesen: Unterlagen sichtbar, Scannen/Speichern gesperrt mit Erklärung, Kalender-Export geht', async () => {
     db.account.state = 'readonly'; db.account.day = 40; await ev(() => kontoRefresh()); await home();
-    assert(/Ihr Testzugang wird heute gelöscht/.test(await text()), 'Hinweis „heute gelöscht“ fehlt');
+    assert(/Ihr Test ist beendet/.test(await text()) && await p.$('.kto-ro [data-a=ktoDlDlg]'), 'Hinweis „Test beendet“ mit „Alles herunterladen“ fehlt');
     await p.click('.tab[data-go=scan]'); await p.waitForFunction(() => /Nur noch lesen/.test(document.getElementById('layer').textContent));
     assert(await ev(() => S.view !== 'scan'), 'Scan trotzdem geöffnet'); await closeLayer();
     await p.click('.tab[data-go=docs]'); assert(await ev(() => S.docs.length >= 3) && /zu prüfen.*4/.test(await text()), 'Unterlagen nicht sichtbar: ' + (await text()).slice(0, 300));
@@ -134,22 +134,22 @@ const OHNE_FRIST = Object.assign({}, BRIEF, { title: 'Info-Schreiben', dates: []
   const db2 = new FakeDB(3);
   const cfg2 = { uid: '55555555-5555-4555-8555-555555555555', analysis: BRIEF };
   ({ page: p, errors } = await newPage(browser, db2, cfg2)); p.setDefaultTimeout(9000); PAGE = p; wrap(p);
-  await check('K10', 'Mit E-Mail: keine Frage nach E-Mail, Abo anfragen → Danke-Hinweis', async () => {
+  await check('K10', 'Mit E-Mail: keine Frage nach E-Mail, unverbindlich anfragen → Danke-Hinweis', async () => {
     await loadApp(p, ''); await p.fill('#s_name', 'Elektro Test'); await p.click('[data-a=setupSave]'); await p.waitForFunction(() => S.view === 'home' && S.acct);
     assert(!/Konto sichern|Kostenloser Test/.test(await text()), 'Hinweis für Konto ohne E-Mail sichtbar');
     await scan('ai', BRIEF); await p.waitForTimeout(900); assert(!(await modal()), 'E-Mail-Frage trotz Konto');
     db2.account.day = 33; await ev(() => kontoRefresh()); await home();
-    assert(/endet in 2 Tagen/.test(await text()), 'Hinweis 2 Tage fehlt');
+    assert(/Noch 2 Tage Test/.test(await text()), 'Hinweis 2 Tage fehlt');
     await p.click('.kto-b [data-go=abo]'); await p.click('[data-a=ktoAbo]'); await p.waitForFunction(() => /Danke/.test(document.getElementById('main').textContent));
     assert(db2.aboRequests === 1, 'Anfrage nicht gespeichert');
     await p.click('[data-a=back]'); await p.click('[data-go=abo]').catch(() => {}); await ev(() => go('abo'));
     assert(/Danke/.test(await text()) && !(await p.$('[data-a=ktoAbo]')), 'Anfrage doppelt möglich');
   });
-  await check('K11', 'Abo aktiv → kein Ablauf-Hinweis, Abo-Seite bestätigt', async () => {
+  await check('K11', 'Freigeschaltet → kein Ablauf-Hinweis, Seite bestätigt', async () => {
     db2.account.state = 'active'; db2.account.day = 90; await ev(() => kontoRefresh()); await home();
-    assert(!/Testzeitraum|endet in|Kostenloser Test/.test(await text()), 'Ablauf-Hinweis trotz Abo');
-    await ev(() => go('abo')); assert(/Abo ist aktiv/.test(await text()), 'Abo-Seite');
-    await p.click('.tab[data-go=more]'); await p.click('[data-go=settings]'); assert(/Abo aktiv/.test(await text()), 'Einstellungen: Abo');
+    assert(!/Testzeitraum|Tage Test|Test endet|Kostenloser Test/.test(await text()), 'Ablauf-Hinweis trotz Freischaltung');
+    await ev(() => go('abo')); assert(/für Sie freigeschaltet/.test(await text()), 'Seite „eOffis weiter nutzen“');
+    await p.click('.tab[data-go=more]'); await p.click('[data-go=settings]'); assert(/Freigeschaltet/.test(await text()) && !/Abo/.test(await text()), 'Einstellungen: Freigeschaltet');
     db2.account.state = undefined; db2.account.day = undefined;
   });
   await check('K12', 'Server nicht erreichbar/alte Datenbank ohne Kontostatus → App läuft normal weiter', async () => {

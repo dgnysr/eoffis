@@ -38,7 +38,7 @@ const JPG = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(__dirname, 'be
 
   await check('Archiv-Hinweis oben mit „Alles herunterladen“', async () => {
     await p.waitForSelector('.banner.kto-b [data-a=ktoDlDlg]');
-    assert(/Archiv/.test(await p.textContent('.banner.kto-b')), 'Text');
+    assert(/Test ist beendet.*herunterladen/.test(await p.textContent('.banner.kto-b')), 'Text');
   });
   await check('Herunterladen erklärt die Aufbewahrungspflicht (8/10 Jahre)', async () => {
     await p.click('.banner.kto-b [data-a=ktoDlDlg]');
@@ -68,7 +68,7 @@ const JPG = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(__dirname, 'be
   });
   await check('Löschen nach Bestätigung: Server-Auftrag, danach abgemeldet', async () => {
     await p.fill('#kto_word', 'löschen'); await p.click('#layer [data-a=ktoDelGo]');
-    await p.waitForSelector('#eoA-login', { timeout: 15000 });
+    await p.waitForSelector('#eoA-trial', { timeout: 15000 });
     assert(deletes.length === 1 && deletes[0].confirm === 'LÖSCHEN' && deletes[0].retention_ack === true, JSON.stringify(deletes));
   });
   await check('Keine Fehler im Browser', async () => assert(!errors.length, errors.join(' | ').slice(0, 200)));

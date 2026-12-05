@@ -14,7 +14,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     const { page: p, errors } = await newPage(browser, new FakeDB(2), { uid: '44444444-4444-4444-8444-444444444441' });
     p.setDefaultTimeout(9000);
     const modal = async () => ((await p.textContent('#layer')) || '').replace(/\s+/g, ' ');
-    await loadApp(p, null, { stayOnLogin: true }); await p.click('#eoA-demo');
+    await loadApp(p, null, { stayOnLogin: true }); await p.click('#eoA-noMail'); await p.click('#eoA-demo');
     await p.waitForFunction(() => typeof S !== 'undefined' && S.loaded && S.view === 'setup');
     await check('Schon bei der Einrichtung sichtbar: Testzugang', async () => { await p.waitForSelector('#top .accbtn.anon'); });
     await p.fill('#s_name', 'Friseur Test'); await p.click('[data-a=setupSave]'); await p.waitForFunction(() => S.view === 'home' && S.acct);
@@ -40,7 +40,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
       assert(await p.evaluate(() => S.loaded && !document.getElementById('eoAuth')), 'schon abgemeldet');
     });
     await check('„Trotzdem abmelden“ meldet wirklich ab', async () => {
-      await p.click('#layer [data-sure="1"]'); await p.waitForSelector('#eoA-demo', { timeout: 15000 });
+      await p.click('#layer [data-sure="1"]'); await p.waitForSelector('#eoA-trial', { timeout: 15000 });
     });
     await check('Keine Fehler im Browser (Testzugang)', async () => assert(!errors.length, errors.join(' | ').slice(0, 200)));
   }
@@ -58,7 +58,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     await check('Tipp darauf: „Angemeldet als …“ und Abmelden ohne Warnung', async () => {
       await p.click('#top .accbtn'); const m = ((await p.textContent('#layer')) || '');
       assert(/Angemeldet als test@example.com/.test(m) && /Konto gesichert/.test(m) && !(await p.$('#layer [data-a=ktoSecure]')), m.slice(0, 160));
-      await p.click('#layer [data-a=logout]'); await p.waitForSelector('#eoA-login', { timeout: 15000 });
+      await p.click('#layer [data-a=logout]'); await p.waitForSelector('#eoA-trial', { timeout: 15000 });
     });
     await check('Keine Fehler im Browser (eigenes Konto)', async () => assert(!errors.length, errors.join(' | ').slice(0, 200)));
   }

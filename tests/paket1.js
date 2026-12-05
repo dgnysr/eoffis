@@ -185,23 +185,23 @@ const LETTER = {
     const ov = await text(); assert(/Buchhaltung \(Rechnungen, Lieferscheine\)/.test(ov) && /nicht übertragen/.test(ov), 'Ordnerzeile ohne Hinweis: ' + ov.slice(0, 300));
     await p.click('[data-a=openAcc]'); assert(await ev(() => S.view) === 'acc', 'Ordner öffnet nicht');
     const tx = await text(); assert(/2026/.test(tx) && /November 2026/.test(tx) && /Rechnung ·/.test(tx) && /Lieferschein ·/.test(tx) && /Quittung/.test(tx), 'Baum: ' + tx.slice(0, 300));
-    const nOpen = await ev(() => accDocs().filter((d) => !isTransferred(d)).length);
-    assert(new RegExp(nOpen + ' Beleg\\(e\\) noch nicht an DATEV').test(tx), 'Hinweis offene: ' + nOpen);
+    const nOpen = await ev(() => accDocs().filter((d) => !d.archived && hoIsOpen(d)).length);
+    assert(new RegExp(nOpen + ' Belege noch nicht übergeben').test(tx) && await p.$('[data-a=hoAll]') && !(await p.$('[data-a=accTransferAll]')) && !(await p.$('[data-a=accAdvAll]')), 'Hinweis offene: ' + nOpen);
     assert((await p.$$('.acc-row.acc-open')).length === nOpen, 'Hervorhebung');
     await p.evaluate(() => document.querySelectorAll('details.acc-y, details.acc-m').forEach((d) => { d.open = true; })); // unabhängig vom heutigen Monat
     await p.click('[data-a=accSelMonth][data-v="2026-11"]'); const sel = await ev(() => S.accSel.size); assert(sel >= 4, 'Monat auswählen: ' + sel);
     assert(/ausgewählt/.test(await text()), 'Auswahlleiste fehlt'); await p.click('[data-a=accSelClear]'); assert(await ev(() => S.accSel.size) === 0, 'Auswahl aufheben');
   });
-  await check('P1-13', 'Alle offenen auf einmal übertragen', async () => {
+  await check('P1-13', '„An Steuerbüro übergeben“: alle offenen auf einmal an DATEV', async () => {
     await ev(() => { window.__shareMode = 'ok'; });
-    await p.click('[data-a=accTransferAll]'); await p.waitForFunction(() => S.accM && S.accM.files);
+    await p.click('[data-a=hoAll]'); if (await p.$('#layer [data-a=hoSet]')) await p.click('#layer [data-a=hoSet][data-v=datev]'); await p.waitForFunction(() => S.accM && S.accM.files);
     const n = await ev(() => S.accM.ids.length); await p.click('[data-a=accShare]');
     await p.waitForFunction(() => accDocs().every((d) => isTransferred(d)));
-    assert(!(await p.$('[data-a=accTransferAll]')), 'Hinweis bleibt'); return n + ' Belege';
+    assert(!(await p.$('[data-a=hoAll]')), 'Hinweis bleibt'); return n + ' Belege';
   });
-  await check('P1-14', 'An Steuerberater: ZIP Jahr/Monat/Belegart + Übersicht, markiert', async () => {
+  await check('P1-14', 'Ziel ändern → ZIP: Jahr/Monat/Belegart + Übersicht, markiert', async () => {
     await ev(() => { window.__shareMode = 'none'; });
-    await p.click('[data-a=accAdvAll]'); await p.waitForFunction(() => S.accM && S.accM.mode === 'advisor' && S.accM.files);
+    await p.click('[data-a=hoChange]'); await p.click('#layer [data-a=hoSet][data-v=zip]'); await p.waitForFunction(() => accProfile().handover === 'zip' && !!document.querySelector('[data-a=hoAll]')); await p.click('[data-a=hoAll]'); await p.waitForFunction(() => S.accM && S.accM.mode === 'advisor' && S.accM.files);
     const m = await modal(); assert(/stb@kanzlei.example/.test(m) && /ZIP mit/.test(m), 'Steuerberater-Dialog: ' + m.slice(0, 160));
     await p.click('[data-a=accDl]'); await p.waitForFunction(() => __mock.saved.some((s) => /Belege_.*\.zip$/.test(s.filename)));
     const names = await ev(async () => Object.keys((await JSZip.loadAsync(window.__lastBlob)).files));

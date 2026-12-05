@@ -1,6 +1,14 @@
 # Entwicklungsstand eOffis Web-App
 
-**Aktueller Stand:** Stand 28.11.2026 (Design 3: ruhige Oberfläche ohne KI-Merkmale; davor 27.11.: Entscheidungen Archiv/Löschung, Geldwäsche 2027, MaBV, gesetzliche Hinweise, Kündigungsfristen) – Paket 1–3, Design 2026, Sicherheit (A), Probezeit (B), Server-Einrichtung per Knopfdruck, Betriebs-Akte: Inventar und Pflichten-Kalender (Branch `main`) – live unter https://dgnysr.github.io/eoffis/
+**Aktueller Stand:** Stand 05.12.2026 (Testphase, Preise, „An Steuerbüro übergeben“, geführte Einrichtung); davor 28.11.2026 (Design 3: ruhige Oberfläche ohne KI-Merkmale; davor 27.11.: Entscheidungen Archiv/Löschung, Geldwäsche 2027, MaBV, gesetzliche Hinweise, Kündigungsfristen) – Paket 1–3, Design 2026, Sicherheit (A), Probezeit (B), Server-Einrichtung per Knopfdruck, Betriebs-Akte: Inventar und Pflichten-Kalender (Branch `main`) – live unter https://dgnysr.github.io/eoffis/
+
+## 05.12.2026 – Vertriebsentscheidungen umgesetzt (Testphase, Preise, Steuerbüro, Einrichtung)
+- Startbildschirm „35 Tage kostenlos testen“: E-Mail-Feld + „Kostenlos testen“ (startet anonym, trägt die E-Mail sofort nach, Bestätigungslink nebenbei; vergebene Adresse → „Zu meinem Konto“/„Hier weiter testen“). Link „Lieber ohne E-Mail ausprobieren“ → Hinweisseite „Ohne E-Mail starten“/„Doch E-Mail eintragen“. „Anmelden“ führt zu den bisherigen Feldern (host.js).
+- Regel für ALLE (schema.sql, Dogan 05.12. 13:31): Tag 1–35 Test (Hinweis ab Tag 28 „Noch n Tage Test“), Tag 36–65 nur lesen + „Alles herunterladen“, Tag 66 Löschung – außer „eOffis weiter nutzen“ wurde angefragt. eoffis_plan: readonly_days 30, delete_warn_days 7, keine 12-Monats-Erinnerung mehr. Nachrichten: warn/end/delete_warn bzw. anon_warn/anon_end/anon_delwarn (Push + E-Mail, 6 Sprachen, nie „Abo“). Alte Testzugänge (delete_at = Testende) zeigen in der App weiter die alten Lösch-Hinweise, bis der Server läuft.
+- src/weiter.js (neu): Seite „eOffis weiter nutzen“ (Start/Komplett, netto + brutto, Einführungsangebot bis 31.03.2027 als EINE Konstante EO_PRICES, danach 19,90/39,90 €), Knopf „Unverbindlich anfragen“ (kein Bezahlen), gewähltes Paket in profile.plan_wish. Kein „Abo“ mehr in App, Server, Mails.
+- Geführte Einrichtung: Schritt 1 Betrieb → Schritt 2 Pflichten-Assistent mit vorgewählter Branche → Schritt 3 Startseite mit hervorgehobenem Scan-Knopf. Willkommen: neuer Vorteil „Nie wieder Dokumente in Ordnern durchwühlen“ und „Briefe auf Wunsch in Ihrer Sprache übersetzt“ unter der Sprachauswahl.
+- Buchhaltung: EIN Knopf „An Steuerbüro übergeben“ (ersetzt „Alle übertragen“/„An Steuerberater“), fragt beim ersten Mal DATEV/Lexware/sevDesk/ZIP/Anderes, merkt es sich, „Ziel ändern“.
+- Tests: neu paket13.js (30), site_auth 41, Datenbank 96, Server 58; Gesamtlauf 580 Prüfungen, alle grün nach Anpassung alter Prüfungen.
 
 ## 04.12.2026 – Beleg: „Übersetzen“ als Knopf mit Sprachliste (Wunsch Dogan)
 - Statt 7 Sprach-Knöpfen stehen nur noch „Einfach erklärt“ und „Übersetzen“ (mit Pfeil) nebeneinander. Ein Tipp auf „Übersetzen“ klappt die Sprachen auf, die Wahl übersetzt und schließt die Liste; die Übersetzung steht in einer Karte mit dem Sprachnamen.

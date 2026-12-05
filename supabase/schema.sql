@@ -169,16 +169,16 @@ create policy "eigene Freigabe-Dateien" on storage.objects for all to authentica
 --   delete from public.shares where expires_at < now() - interval '30 days' $$);
 
 -- ===== Sicherheit & Probezeit (Paket A/B, 08.11.2026) =====
--- Zeiträume an EINER Stelle: 28 Tage voller Umfang + 7 Tage Verlängerung (Nachricht „endet in 7 Tagen“),
--- danach 12 Monate Archiv (nur lesen + „Alles herunterladen“, Erinnerung alle 90 Tage mit Hinweis auf die
--- Aufbewahrungspflicht 8/10 Jahre), dann Löschung (letzte Warnung 30 Tage vorher; Entscheidung 27.11.2026, Art. 28/5 DSGVO).
+-- Zeiträume an EINER Stelle (Regel Dogan 05.12.2026, für alle Konten gleich – mit und ohne E-Mail):
+-- Tag 1–35 Test mit vollem Umfang (Hinweis ab Tag 28), Tag 36–65 nur lesen + „Alles herunterladen“, Tag 66 Löschung
+-- (letzte Warnung 7 Tage vorher; nie, solange eine Anfrage „eOffis weiter nutzen“ vorliegt). Art. 5/28 DSGVO.
 -- Auf ausdrücklichen Wunsch löscht der Kunde sofort selbst (Aktion account_delete). Speicher: 200 MB je Konto, 20 MB ohne E-Mail.
 create or replace function public.eoffis_plan() returns jsonb language sql immutable as $$
-  select jsonb_build_object('warn_days', 28, 'trial_days', 35, 'readonly_days', 365, 'delete_warn_days', 30, 'remind_days', 90,
+  select jsonb_build_object('warn_days', 28, 'trial_days', 35, 'readonly_days', 30, 'delete_warn_days', 7,
     'quota_bytes', 200 * 1024 * 1024, 'quota_anon_bytes', 20 * 1024 * 1024)
 $$;
 
--- Abo- und Probezeit-Status je Konto (Zeile fehlt = Probezeit ab Kontoerstellung)
+-- Freischaltung (status 'active') und Probezeit-Status je Konto (Zeile fehlt = Probezeit ab Kontoerstellung)
 create table if not exists public.subscriptions (
   owner uuid primary key references auth.users(id) on delete cascade,
   status text not null default 'trial' check (status in ('trial', 'active')),
@@ -225,8 +225,7 @@ begin
     'trial_start', st,
     'warn_at', st + make_interval(days => (pl->>'warn_days')::int),
     'trial_end', st + make_interval(days => (pl->>'trial_days')::int),
-    -- Testzugang ohne E-Mail (anonym): wird am Ende der Probezeit gelöscht (Entscheidung Dogan 04.12.2026), kein Archiv
-    'delete_at', st + make_interval(days => (pl->>'trial_days')::int + case when u.anon then 0 else (pl->>'readonly_days')::int end),
+    'delete_at', st + make_interval(days => (pl->>'trial_days')::int + (pl->>'readonly_days')::int),
     'used_bytes', coalesce(used, 0), 'quota_bytes', lim, 'abo_requested', s.abo_requested_at is not null);
 end $$;
 revoke all on function public.eoffis_account(uuid) from public, anon, authenticated;
@@ -236,7 +235,7 @@ create or replace function public.account_info() returns jsonb
 language sql stable security definer set search_path = public as $$ select public.eoffis_account(auth.uid()) $$;
 revoke all on function public.account_info() from public, anon;
 grant execute on function public.account_info() to authenticated;
--- „Jetzt Abo abschließen“ (bis das Bezahlsystem steht: Anfrage vormerken)
+-- „eOffis weiter nutzen“ – Anfrage (bis das Bezahlsystem steht: Anfrage vormerken, Betreiber schaltet frei)
 create or replace function public.abo_request() returns jsonb
 language sql security definer set search_path = public as $$
   insert into public.subscriptions (owner, abo_requested_at) values (auth.uid(), now())
@@ -309,36 +308,33 @@ drop function if exists public.eoffis_trial_due();
 create or replace function public.eoffis_trial_due() returns table (owner uuid, email text, anon boolean, stage text, delete_at timestamptz)
 language sql stable security definer set search_path = public, auth as $$
   with a as (
-    select u.id, u.email, coalesce(u.is_anonymous, false) as anon, s.notified_end, s.notified_remind, s.notified_warn, s.abo_requested_at,
+    select u.id, u.email, coalesce(u.is_anonymous, false) as anon, s.notified_end, s.notified_warn, s.abo_requested_at,
       public.eoffis_account(u.id) as acc, s.notified_delwarn
     from auth.users u left join public.subscriptions s on s.owner = u.id
     where coalesce(s.status, 'trial') <> 'active'
   ), b as (
     select a.*, (acc->>'delete_at')::timestamptz as del_at,
-      make_interval(days => (public.eoffis_plan()->>'delete_warn_days')::int) as dw,
-      make_interval(days => (public.eoffis_plan()->>'remind_days')::int) as rd
+      make_interval(days => (public.eoffis_plan()->>'delete_warn_days')::int) as dw
     from a
   ), c as (
     -- Eine Löschwarnung zählt nur, wenn sie im letzten Zeitfenster vor der Löschung verschickt wurde (alte Warnungen nach früheren Regeln nicht)
-    select b.*, (notified_delwarn is not null and notified_delwarn >= del_at - dw - interval '1 day') as warned from b
+    select b.*, (notified_delwarn is not null and notified_delwarn >= del_at - dw - interval '1 day') as warned,
+      (notified_end is not null and notified_end >= (acc->>'trial_end')::timestamptz - interval '1 day') as ended,
+      (notified_warn is not null and notified_warn >= (acc->>'warn_at')::timestamptz - interval '1 day') as warned_trial
+    from b
   )
-  -- Gelöscht wird nur, wenn die letzte Warnung wirklich mindestens 30 Tage vorher verschickt wurde (auch nach Ausfall des täglichen Laufs)
-  -- und nie, solange eine Abo-Anfrage vorliegt (Bezahlsystem fehlt noch: Betreiber schaltet frei).
+  -- Gelöscht wird nur nach einer Warnung, die mindestens 7 Tage vorher verschickt wurde (auch nach Ausfall des täglichen Laufs),
+  -- und nie, solange eine Anfrage „eOffis weiter nutzen“ vorliegt (Bezahlsystem fehlt noch: Betreiber schaltet frei).
+  -- Ohne E-Mail gehen dieselben Nachrichten nur als Push (Stufen anon_*); die App zeigt sie zusätzlich an.
   select id, email, anon, case
-      -- Testzugang ohne E-Mail (04.12.2026): Hinweis 7 Tage und 1 Tag vorher (Push, falls erlaubt; in der App immer), Löschung nach 35 Tagen
-      when anon and (acc->>'state') in ('readonly', 'expired') then 'delete'
-      when anon and (acc->>'state') = 'trial' and now() >= (acc->>'trial_end')::timestamptz - interval '1 day' and notified_delwarn is null then 'anon_last'
-      when anon and (acc->>'state') = 'trial' and now() >= (acc->>'warn_at')::timestamptz and notified_warn is null then 'anon_warn'
-      when anon then null
       when abo_requested_at is not null and (acc->>'state') in ('readonly', 'expired') then null
-      when (acc->>'state') = 'expired' and not warned then 'delete_warn'
+      when (acc->>'state') = 'expired' and not warned then case when anon then 'anon_delwarn' else 'delete_warn' end
       when (acc->>'state') = 'expired' and notified_delwarn <= now() - dw then 'delete'
       when (acc->>'state') = 'expired' then null
-      when (acc->>'state') = 'readonly' and now() >= del_at - dw and not warned then 'delete_warn'
+      when (acc->>'state') = 'readonly' and now() >= del_at - dw and not warned then case when anon then 'anon_delwarn' else 'delete_warn' end
       when (acc->>'state') = 'readonly' and now() >= del_at - dw then null
-      when (acc->>'state') = 'readonly' and notified_end is null then 'end'
-      when (acc->>'state') = 'readonly' and now() >= greatest(notified_end, coalesce(notified_remind, notified_end)) + rd then 'remind'
-      when (acc->>'state') = 'trial' and now() >= (acc->>'warn_at')::timestamptz and notified_warn is null then 'warn'
+      when (acc->>'state') = 'readonly' and not ended then case when anon then 'anon_end' else 'end' end
+      when (acc->>'state') = 'trial' and now() >= (acc->>'warn_at')::timestamptz and not warned_trial then case when anon then 'anon_warn' else 'warn' end
     end as stage, del_at
   from c
 $$;

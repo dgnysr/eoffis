@@ -141,75 +141,80 @@ do $$ begin insert into kv (path, data) values ('data/users/22222222-2222-2222-2
 exception when others then perform t_ok('Mit Abo wieder voller Umfang', false, sqlerrm); end $$;
 reset role;
 
--- Löschliste für den täglichen Lauf
+-- Löschliste für den täglichen Lauf (Regel 05.12.2026, für alle gleich: 35 Tage Test, Hinweis ab Tag 28, 30 Tage lesen, Warnung 7 Tage vor Löschung)
 insert into auth.users (id, is_anonymous, email, created_at) values
   ('44444444-4444-4444-4444-444444444444', false, 'd@test.de', now() - interval '28 days 1 hour'),
   ('55555555-5555-5555-5555-555555555555', true, null, now() - interval '36 days'),
-  ('66666666-6666-6666-6666-666666666666', false, 'f@test.de', now() - interval '371 days'),
-  ('77777777-7777-7777-7777-777777777777', false, 'g@test.de', now() - interval '401 days'),
+  ('66666666-6666-6666-6666-666666666666', false, 'f@test.de', now() - interval '59 days'),
+  ('77777777-7777-7777-7777-777777777777', false, 'g@test.de', now() - interval '70 days'),
   ('88888888-8888-8888-8888-888888888888', false, 'h@test.de', now() - interval '500 days'),
   ('99999999-9999-9999-9999-999999999999', false, 'i@test.de', now() - interval '27 days');
 insert into subscriptions (owner, status) values ('88888888-8888-8888-8888-888888888888', 'active');
 set role service_role;
 do $$ declare got text; begin
   select string_agg(left(owner::text, 1) || ':' || stage, ',' order by owner) into got from eoffis_trial_due() where stage is not null;
-  perform t_ok('Täglicher Lauf: richtige Nachrichten, ohne Warnung keine Löschung; Testzugang ohne E-Mail nach 35 Tagen gelöscht', got = '4:warn,5:delete,6:delete_warn,7:delete_warn', got);
+  perform t_ok('Täglicher Lauf: Tag 28 Hinweis, Tag 36 Testende (ohne E-Mail als Push), 7 Tage vor Löschung Warnung, ohne Warnung keine Löschung', got = '4:warn,5:anon_end,6:delete_warn,7:delete_warn', got);
   insert into subscriptions (owner, notified_delwarn) values ('77777777-7777-7777-7777-777777777777', now() - interval '3 days') on conflict (owner) do update set notified_delwarn = now() - interval '3 days';
   select string_agg(left(owner::text, 1) || ':' || stage, ',' order by owner) into got from eoffis_trial_due() where stage is not null;
-  perform t_ok('Löschung frühestens 30 Tage nach der Warnung', got = '4:warn,5:delete,6:delete_warn', got);
-  update subscriptions set notified_delwarn = now() - interval '31 days' where owner = '77777777-7777-7777-7777-777777777777';
+  perform t_ok('Löschung frühestens 7 Tage nach der Warnung', got = '4:warn,5:anon_end,6:delete_warn', got);
+  update subscriptions set notified_delwarn = now() - interval '8 days' where owner = '77777777-7777-7777-7777-777777777777';
   select string_agg(left(owner::text, 1) || ':' || stage, ',' order by owner) into got from eoffis_trial_due() where stage is not null;
-  perform t_ok('Täglicher Lauf: Löschung nach Warnung', got = '4:warn,5:delete,6:delete_warn,7:delete', got);
+  perform t_ok('Täglicher Lauf: Löschung nach Warnung', got = '4:warn,5:anon_end,6:delete_warn,7:delete', got);
   insert into subscriptions (owner, notified_warn) values ('44444444-4444-4444-4444-444444444444', now()) on conflict (owner) do update set notified_warn = now();
   insert into subscriptions (owner, notified_end) values ('55555555-5555-5555-5555-555555555555', now()) on conflict (owner) do update set notified_end = now();
   select string_agg(left(owner::text, 1) || ':' || stage, ',' order by owner) into got from eoffis_trial_due() where stage is not null;
-  perform t_ok('Jede Nachricht nur einmal', got = '5:delete,6:delete_warn,7:delete', got);
+  perform t_ok('Jede Nachricht nur einmal', got = '6:delete_warn,7:delete', got);
 end $$;
 reset role;
--- Testzugang ohne E-Mail (04.12.2026): Hinweis 7 Tage und 1 Tag vorher, dann Löschung nach 35 Tagen, kein Archiv
+-- Testzugang ohne E-Mail: dieselbe Regel (30 Tage lesen), Hinweise nur als Push
 insert into auth.users (id, is_anonymous, email, created_at) values
   ('d1111111-1111-1111-1111-111111111111', true, null, now() - interval '10 days'),
   ('d2222222-2222-2222-2222-222222222222', true, null, now() - interval '28 days 1 hour'),
-  ('d3333333-3333-3333-3333-333333333333', true, null, now() - interval '34 days 2 hours');
+  ('d3333333-3333-3333-3333-333333333333', true, null, now() - interval '34 days 2 hours'),
+  ('d4444444-4444-4444-4444-444444444444', true, null, now() - interval '60 days'),
+  ('d5555555-5555-5555-5555-555555555555', true, null, now() - interval '70 days');
+insert into subscriptions (owner, notified_warn, notified_end, notified_delwarn) values ('d5555555-5555-5555-5555-555555555555', now() - interval '42 days', now() - interval '35 days', now() - interval '8 days');
 set role service_role;
-do $$ declare a text; b text; c text; acc jsonb; begin
+do $$ declare a text; b text; c text; d text; e text; acc jsonb; begin
   select stage into a from eoffis_trial_due() where owner = 'd1111111-1111-1111-1111-111111111111';
   select stage into b from eoffis_trial_due() where owner = 'd2222222-2222-2222-2222-222222222222';
   select stage into c from eoffis_trial_due() where owner = 'd3333333-3333-3333-3333-333333333333';
-  perform t_ok('Testzugang: 7 Tage vorher Hinweis, 1 Tag vorher letzter Hinweis, sonst nichts', a is null and b = 'anon_warn' and c = 'anon_last', concat_ws(',', a, b, c));
+  select stage into d from eoffis_trial_due() where owner = 'd4444444-4444-4444-4444-444444444444';
+  select stage into e from eoffis_trial_due() where owner = 'd5555555-5555-5555-5555-555555555555';
+  perform t_ok('Testzugang: Tag 28 Hinweis, Tag 60 Löschwarnung, Löschung erst nach Warnung', a is null and b = 'anon_warn' and c = 'anon_warn' and d = 'anon_delwarn' and e = 'delete', concat_ws(',', a, b, c, d, e));
+  update subscriptions set notified_warn = now() where owner = 'd5555555-5555-5555-5555-555555555555';
   insert into subscriptions (owner, notified_warn) values ('d2222222-2222-2222-2222-222222222222', now());
-  insert into subscriptions (owner, notified_warn, notified_delwarn) values ('d3333333-3333-3333-3333-333333333333', now() - interval '6 days', now());
   select stage into b from eoffis_trial_due() where owner = 'd2222222-2222-2222-2222-222222222222';
-  select stage into c from eoffis_trial_due() where owner = 'd3333333-3333-3333-3333-333333333333';
-  perform t_ok('Testzugang: jeder Hinweis nur einmal', b is null and c is null, concat_ws(',', b, c));
+  perform t_ok('Testzugang: jeder Hinweis nur einmal', b is null, coalesce(b, 'null'));
   acc := eoffis_account('d3333333-3333-3333-3333-333333333333');
-  perform t_ok('Testzugang: Löschtag = Ende der Probezeit (kein Archiv)', acc->>'delete_at' = acc->>'trial_end', acc::text);
+  perform t_ok('Testzugang: 30 Tage lesen nach dem Test', (acc->>'delete_at')::timestamptz = (acc->>'trial_end')::timestamptz + interval '30 days', acc::text);
   acc := eoffis_account('44444444-4444-4444-4444-444444444444');
-  perform t_ok('Konto mit E-Mail: weiter 12 Monate Archiv', (acc->>'delete_at')::timestamptz > (acc->>'trial_end')::timestamptz + interval '360 days', acc::text);
+  perform t_ok('Konto mit E-Mail: ebenfalls 30 Tage lesen', (acc->>'delete_at')::timestamptz = (acc->>'trial_end')::timestamptz + interval '30 days', acc::text);
 end $$;
 reset role;
--- Archiv 12 Monate: Erinnerung alle 90 Tage; alte Löschwarnung (frühere Regel) zählt nicht
+-- Alte Regel (12 Monate Archiv): frühere Nachrichten zählen nicht, die neue Regel schickt ihre eigenen
 insert into auth.users (id, is_anonymous, email, created_at) values
-  ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', false, 'k@test.de', now() - interval '200 days'),
-  ('cccccccc-cccc-cccc-cccc-cccccccccccc', false, 'l@test.de', now() - interval '402 days');
-insert into subscriptions (owner, notified_end) values ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', now() - interval '91 days');
-insert into subscriptions (owner, notified_end, notified_delwarn) values ('cccccccc-cccc-cccc-cccc-cccccccccccc', now() - interval '360 days', now() - interval '300 days');
+  ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', false, 'k@test.de', now() - interval '40 days'),
+  ('b2bbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', false, 'k2@test.de', now() - interval '40 days'),
+  ('cccccccc-cccc-cccc-cccc-cccccccccccc', false, 'l@test.de', now() - interval '62 days');
+insert into subscriptions (owner, notified_end) values ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', now() - interval '4 days');
+insert into subscriptions (owner, notified_end) values ('b2bbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', now() - interval '400 days');
+insert into subscriptions (owner, notified_end, notified_delwarn) values ('cccccccc-cccc-cccc-cccc-cccccccccccc', now() - interval '27 days', now() - interval '300 days');
 set role service_role;
-do $$ declare b text; c text; begin
+do $$ declare b text; b2 text; c text; begin
   select stage into b from eoffis_trial_due() where owner = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+  select stage into b2 from eoffis_trial_due() where owner = 'b2bbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
   select stage into c from eoffis_trial_due() where owner = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
-  perform t_ok('Archiv: Erinnerung nach 90 Tagen', b = 'remind', coalesce(b, 'null'));
+  perform t_ok('Testende-Nachricht nur einmal', b is null, coalesce(b, 'null'));
+  perform t_ok('Alte Nachricht (frühere Regel) zählt nicht: Testende wird geschickt', b2 = 'end', coalesce(b2, 'null'));
   perform t_ok('Alte Löschwarnung zählt nicht: erst neue Warnung', c = 'delete_warn', coalesce(c, 'null'));
-  update subscriptions set notified_remind = now() - interval '10 days' where owner = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
-  select stage into b from eoffis_trial_due() where owner = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
-  perform t_ok('Archiv: Erinnerung nicht täglich', b is null, coalesce(b, 'null'));
-  perform t_ok('Archiv 12 Monate', (eoffis_plan()->>'readonly_days')::int = 365 and (eoffis_plan()->>'delete_warn_days')::int = 30, '');
+  perform t_ok('Regel: 35 Tage Test, 30 Tage lesen, Warnung 7 Tage vorher', (eoffis_plan()->>'trial_days')::int = 35 and (eoffis_plan()->>'warn_days')::int = 28 and (eoffis_plan()->>'readonly_days')::int = 30 and (eoffis_plan()->>'delete_warn_days')::int = 7, eoffis_plan()::text);
 end $$;
 reset role;
 insert into auth.users (id, is_anonymous, email, created_at) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', false, 'j@test.de', now() - interval '90 days');
 insert into subscriptions (owner, abo_requested_at, notified_delwarn) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', now() - interval '40 days', now() - interval '20 days');
 set role service_role;
-do $$ begin perform t_ok('Abo angefragt: Konto wird nicht gelöscht', not exists (select 1 from eoffis_trial_due() where owner = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' and stage is not null), ''); end $$;
+do $$ begin perform t_ok('„eOffis weiter nutzen“ angefragt: Konto wird nicht gelöscht', not exists (select 1 from eoffis_trial_due() where owner = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' and stage is not null), ''); end $$;
 reset role;
 -- Löschen eines Kontos räumt alles ab
 set role authenticated; set request.jwt.claim.sub = '77777777-7777-7777-7777-777777777777';

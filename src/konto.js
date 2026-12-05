@@ -1,11 +1,11 @@
-/* =================== Paket B (08.11.2026): Probezeit, Speicher, Konto sichern, Abo =================== */
-// Ablauf: Start ohne E-Mail → 4 Wochen voller Umfang (+ 7 Tage nach der Nachricht „endet in 7 Tagen“) → 12 Monate Archiv (nur lesen) → Löschung.
+/* =================== Paket B (08.11.2026): Probezeit, Speicher, Konto sichern, „eOffis weiter nutzen“ =================== */
+// Ablauf (05.12.2026, für alle gleich): 35 Tage Test (Hinweis ab Tag 28) → 30 Tage nur lesen + „Alles herunterladen“ → Löschung (außer Anfrage „eOffis weiter nutzen“).
 // Die Regeln selbst stehen in der Datenbank (supabase/schema.sql: eoffis_plan, eoffis_account); hier nur Anzeige und Hinweise.
 const KTO_TEXT = {
   de: {
     trialLeft: 'Kostenloser Test · noch {{n}} Tage', trialLeft1: 'Kostenloser Test · noch 1 Tag', secure: 'Konto sichern', anonDel: 'Ihr Testzugang wird in {{n}} Tagen gelöscht ({{date}}). Möchten Sie eOffis weiter nutzen? Dann sichern Sie jetzt Ihr Konto – alles bleibt erhalten.', anonDel1: 'Ihr Testzugang wird morgen gelöscht. Möchten Sie eOffis weiter nutzen? Sichern Sie heute Ihr Konto – alles bleibt erhalten.', anonDel0: 'Ihr Testzugang wird heute gelöscht. Sichern Sie jetzt Ihr Konto, damit alles erhalten bleibt.',
-    endsIn: 'Ihr Testzugang endet in {{n}} Tagen', endsIn1: 'Ihr Testzugang endet morgen', aboBtn: 'Abo abschließen',
-    roBanner: 'Testzeitraum abgelaufen – ansehen und herunterladen bis {{date}}.',
+    
+    
     quotaWarn: 'Speicher zu {{p}} % belegt ({{used}} von {{max}} MB)', quotaMore: 'Mehr Speicher',
     secureTitle: 'Unterlagen sichern', secureText: 'Mit Ihrer E-Mail-Adresse erinnern wir Sie an Fristen, Ihre Unterlagen bleiben gesichert und Sie können eOffis auch auf anderen Geräten nutzen. Alles, was Sie bisher gescannt haben, bleibt erhalten.',
     secureFrist: 'eOffis hat eine Frist erkannt. Sollen wir Sie per E-Mail daran erinnern?',
@@ -14,21 +14,21 @@ const KTO_TEXT = {
     linkSent: 'Fast geschafft: Wir haben einen Link an {{mail}} geschickt. Nach dem Bestätigen ist Ihr Konto gesichert.',
     emailBad: 'Bitte eine gültige E-Mail-Adresse eingeben.', emailTaken: 'Für diese E-Mail-Adresse gibt es schon ein Konto. Melden Sie sich dort an oder nehmen Sie eine andere Adresse.',
     later: 'Später', google: 'Mit Google sichern', apple: 'Mit Apple sichern',
-    aboTitle: 'eOffis Abo', aboText: 'Mit dem Abo nutzen Sie eOffis ohne Unterbrechung weiter – alle Unterlagen, Fristen und Einstellungen bleiben erhalten.',
-    aboF1: 'Post scannen, verstehen und ablegen (200 MB Speicher)', aboF2: 'KI-Auswertung von Briefen, Rechnungen und Fristen', aboF3: 'Erinnerungen per Push und E-Mail',
-    aboReq: 'Abo anfragen', aboSoon: 'Die Online-Bezahlung wird gerade eingerichtet. Tippen Sie auf „Abo anfragen“ – wir schalten Ihr Konto frei und melden uns.',
-    aboDone: 'Danke! Ihre Anfrage ist eingegangen. Wir melden uns in Kürze.', aboActive: 'Ihr Abo ist aktiv. Danke!', aboNeedMail: 'Damit wir Sie erreichen können, sichern Sie bitte zuerst Ihr Konto mit Ihrer E-Mail-Adresse.',
-    stTrial: 'Kostenlose Probezeit bis {{date}}', stRo: 'Nur lesen bis {{date}} – danach werden die Unterlagen gelöscht', stActive: 'Abo aktiv',
+    
+    
+    
+    
+    stTrial: 'Kostenlose Probezeit bis {{date}}', stRo: 'Nur lesen bis {{date}} – danach werden die Unterlagen gelöscht', 
     storage: 'Speicher: {{used}} von {{max}} MB', anonAccount: 'Testzugang ohne E-Mail', pending: 'Bestätigung ausstehend: {{mail}}',
-    roTitle: 'Nur noch lesen', roText: 'Ihr Testzeitraum ist abgelaufen. Ansehen und Herunterladen geht weiter bis {{date}}. Neues scannen und auswerten können Sie mit einem Abo.',
-    roAi: 'Ihr Testzeitraum ist abgelaufen. KI-Auswertungen gibt es wieder mit einem Abo.',
+    roTitle: 'Nur noch lesen', 
+    
     quotaTitle: 'Speicher voll', quotaText: 'Ihr Speicher ({{max}} MB) ist voll. Löschen Sie nicht mehr benötigte Unterlagen oder erweitern Sie Ihren Speicher.',
-    quotaAnon: 'Ohne E-Mail stehen 20 MB zur Verfügung. Mit Ihrer E-Mail-Adresse bekommen Sie 200 MB.', quotaFree: 'Platz freimachen', quotaSoon: 'Mehr Speicher gibt es bald als Erweiterung zum Abo. Fragen Sie uns gern über „Abo anfragen“.',
+    quotaAnon: 'Ohne E-Mail stehen 20 MB zur Verfügung. Mit Ihrer E-Mail-Adresse bekommen Sie 200 MB.', quotaFree: 'Platz freimachen', 
   },
   tr: {
     trialLeft: 'Ücretsiz deneme · {{n}} gün kaldı', trialLeft1: 'Ücretsiz deneme · 1 gün kaldı', secure: 'Hesabı güvenceye al', anonDel: 'Deneme erişimin {{n}} gün içinde silinecek ({{date}}). eOffis’i kullanmaya devam etmek ister misin? Hesabını şimdi güvenceye al – her şey korunur.', anonDel1: 'Deneme erişimin yarın silinecek. eOffis’i kullanmaya devam etmek ister misin? Hesabını bugün güvenceye al – her şey korunur.', anonDel0: 'Deneme erişimin bugün silinecek. Her şeyin korunması için hesabını şimdi güvenceye al.',
-    endsIn: 'Deneme süren {{n}} gün içinde bitiyor', endsIn1: 'Deneme süren yarın bitiyor', aboBtn: 'Abone ol',
-    roBanner: 'Deneme süresi bitti – {{date}} tarihine kadar görüntüleyip indirebilirsin.',
+    
+    
     quotaWarn: 'Depolama %{{p}} dolu ({{used}} / {{max}} MB)', quotaMore: 'Daha fazla alan',
     secureTitle: 'Belgelerini güvenceye al', secureText: 'E-posta adresinle sana süreleri hatırlatırız, belgelerin güvende kalır ve eOffis’i başka cihazlarda da kullanabilirsin. Şimdiye kadar taradığın her şey korunur.',
     secureFrist: 'eOffis bir süre tespit etti. Sana e-postayla hatırlatalım mı?',
@@ -37,21 +37,21 @@ const KTO_TEXT = {
     linkSent: 'Neredeyse tamam: {{mail}} adresine bir bağlantı gönderdik. Onayladıktan sonra hesabın güvende.',
     emailBad: 'Lütfen geçerli bir e-posta adresi gir.', emailTaken: 'Bu e-posta adresiyle zaten bir hesap var. Oradan giriş yap veya başka bir adres kullan.',
     later: 'Sonra', google: 'Google ile güvenceye al', apple: 'Apple ile güvenceye al',
-    aboTitle: 'eOffis aboneliği', aboText: 'Abonelikle eOffis’i kesintisiz kullanırsın – tüm belgeler, süreler ve ayarlar korunur.',
-    aboF1: 'Postayı tara, anla ve arşivle (200 MB alan)', aboF2: 'Mektup, fatura ve sürelerin yapay zekâ ile değerlendirilmesi', aboF3: 'Bildirim ve e-posta ile hatırlatmalar',
-    aboReq: 'Abonelik talep et', aboSoon: 'Çevrim içi ödeme şu anda kuruluyor. “Abonelik talep et”e dokun – hesabını açar ve sana döneriz.',
-    aboDone: 'Teşekkürler! Talebin alındı. Kısa süre içinde sana döneceğiz.', aboActive: 'Aboneliğin aktif. Teşekkürler!', aboNeedMail: 'Sana ulaşabilmemiz için önce hesabını e-posta adresinle güvenceye al.',
-    stTrial: 'Deneme {{date}} tarihine kadar', stRo: '{{date}} tarihine kadar yalnızca okuma – sonra belgeler silinir', stActive: 'Abonelik aktif',
+    
+    
+    
+    
+    stTrial: 'Deneme {{date}} tarihine kadar', stRo: '{{date}} tarihine kadar yalnızca okuma – sonra belgeler silinir', 
     storage: 'Depolama: {{used}} / {{max}} MB', anonAccount: 'E-postasız deneme hesabı', pending: 'Onay bekleniyor: {{mail}}',
-    roTitle: 'Yalnızca okuma', roText: 'Deneme süren bitti. {{date}} tarihine kadar görüntüleyip indirebilirsin. Yeni tarama ve değerlendirme için abonelik gerekir.',
-    roAi: 'Deneme süren bitti. Yapay zekâ değerlendirmeleri abonelikle tekrar kullanılabilir.',
+    roTitle: 'Yalnızca okuma', 
+    
     quotaTitle: 'Depolama dolu', quotaText: 'Depolama alanın ({{max}} MB) dolu. Gereksiz belgeleri sil veya alanını genişlet.',
-    quotaAnon: 'E-posta olmadan 20 MB kullanılabilir. E-posta adresinle 200 MB alırsın.', quotaFree: 'Yer aç', quotaSoon: 'Ek alan yakında aboneliğe ek olarak sunulacak. “Abonelik talep et” ile bize yazabilirsin.',
+    quotaAnon: 'E-posta olmadan 20 MB kullanılabilir. E-posta adresinle 200 MB alırsın.', quotaFree: 'Yer aç', 
   },
   pl: {
     trialLeft: 'Bezpłatny test · zostało {{n}} dni', trialLeft1: 'Bezpłatny test · został 1 dzień', secure: 'Zabezpiecz konto', anonDel: 'Dostęp testowy zostanie usunięty za {{n}} dni ({{date}}). Chcesz dalej korzystać z eOffis? Zabezpiecz teraz konto – wszystko zostanie zachowane.', anonDel1: 'Dostęp testowy zostanie jutro usunięty. Chcesz dalej korzystać z eOffis? Zabezpiecz dziś konto – wszystko zostanie zachowane.', anonDel0: 'Dostęp testowy zostanie dziś usunięty. Zabezpiecz teraz konto, aby wszystko zachować.',
-    endsIn: 'Twój dostęp testowy kończy się za {{n}} dni', endsIn1: 'Twój dostęp testowy kończy się jutro', aboBtn: 'Wykup abonament',
-    roBanner: 'Okres testowy minął – przeglądanie i pobieranie do {{date}}.',
+    
+    
     quotaWarn: 'Pamięć zajęta w {{p}} % ({{used}} z {{max}} MB)', quotaMore: 'Więcej miejsca',
     secureTitle: 'Zabezpiecz dokumenty', secureText: 'Dzięki adresowi e-mail przypomnimy Ci o terminach, Twoje dokumenty pozostaną bezpieczne i możesz używać eOffis także na innych urządzeniach. Wszystko, co już zeskanowałeś, zostaje.',
     secureFrist: 'eOffis rozpoznał termin. Przypomnieć Ci o nim e-mailem?',
@@ -60,21 +60,21 @@ const KTO_TEXT = {
     linkSent: 'Prawie gotowe: wysłaliśmy link na {{mail}}. Po potwierdzeniu Twoje konto jest zabezpieczone.',
     emailBad: 'Podaj prawidłowy adres e-mail.', emailTaken: 'Dla tego adresu istnieje już konto. Zaloguj się tam lub użyj innego adresu.',
     later: 'Później', google: 'Zabezpiecz przez Google', apple: 'Zabezpiecz przez Apple',
-    aboTitle: 'Abonament eOffis', aboText: 'Z abonamentem korzystasz z eOffis bez przerwy – wszystkie dokumenty, terminy i ustawienia zostają.',
-    aboF1: 'Skanowanie, rozumienie i archiwizacja poczty (200 MB)', aboF2: 'Analiza AI listów, faktur i terminów', aboF3: 'Przypomnienia push i e-mail',
-    aboReq: 'Poproś o abonament', aboSoon: 'Płatność online jest właśnie konfigurowana. Dotknij „Poproś o abonament” – odblokujemy konto i odezwiemy się.',
-    aboDone: 'Dziękujemy! Prośba dotarła. Wkrótce się odezwiemy.', aboActive: 'Twój abonament jest aktywny. Dziękujemy!', aboNeedMail: 'Abyśmy mogli się z Tobą skontaktować, najpierw zabezpiecz konto adresem e-mail.',
-    stTrial: 'Dostęp testowy do {{date}}', stRo: 'Tylko odczyt do {{date}} – potem dokumenty zostaną usunięte', stActive: 'Abonament aktywny',
+    
+    
+    
+    
+    stTrial: 'Dostęp testowy do {{date}}', stRo: 'Tylko odczyt do {{date}} – potem dokumenty zostaną usunięte', 
     storage: 'Pamięć: {{used}} z {{max}} MB', anonAccount: 'Dostęp testowy bez e-maila', pending: 'Oczekuje na potwierdzenie: {{mail}}',
-    roTitle: 'Tylko odczyt', roText: 'Okres testowy minął. Przeglądać i pobierać możesz do {{date}}. Nowe skany i analizy są dostępne z abonamentem.',
-    roAi: 'Okres testowy minął. Analizy AI są znów dostępne z abonamentem.',
+    roTitle: 'Tylko odczyt', 
+    
     quotaTitle: 'Pamięć pełna', quotaText: 'Twoja pamięć ({{max}} MB) jest pełna. Usuń niepotrzebne dokumenty lub rozszerz pamięć.',
-    quotaAnon: 'Bez e-maila dostępne jest 20 MB. Z adresem e-mail otrzymasz 200 MB.', quotaFree: 'Zwolnij miejsce', quotaSoon: 'Dodatkowa pamięć wkrótce jako rozszerzenie abonamentu. Napisz do nas przez „Poproś o abonament”.',
+    quotaAnon: 'Bez e-maila dostępne jest 20 MB. Z adresem e-mail otrzymasz 200 MB.', quotaFree: 'Zwolnij miejsce', 
   },
   ru: {
     trialLeft: 'Бесплатный тест · осталось {{n}} дн.', trialLeft1: 'Бесплатный тест · остался 1 день', secure: 'Сохранить аккаунт', anonDel: 'Тестовый доступ будет удалён через {{n}} дн. ({{date}}). Хотите и дальше пользоваться eOffis? Сохраните аккаунт сейчас – всё останется.', anonDel1: 'Тестовый доступ будет удалён завтра. Хотите и дальше пользоваться eOffis? Сохраните аккаунт сегодня – всё останется.', anonDel0: 'Тестовый доступ будет удалён сегодня. Сохраните аккаунт сейчас, чтобы всё осталось.',
-    endsIn: 'Пробный доступ закончится через {{n}} дн.', endsIn1: 'Пробный доступ закончится завтра', aboBtn: 'Оформить подписку',
-    roBanner: 'Пробный период истёк – просмотр и скачивание до {{date}}.',
+    
+    
     quotaWarn: 'Память занята на {{p}} % ({{used}} из {{max}} МБ)', quotaMore: 'Больше памяти',
     secureTitle: 'Сохраните документы', secureText: 'С вашим e-mail мы напомним о сроках, документы будут в безопасности, и eOffis можно использовать на других устройствах. Всё, что вы уже отсканировали, сохранится.',
     secureFrist: 'eOffis нашёл срок. Напомнить вам о нём по e-mail?',
@@ -83,21 +83,21 @@ const KTO_TEXT = {
     linkSent: 'Почти готово: мы отправили ссылку на {{mail}}. После подтверждения аккаунт сохранён.',
     emailBad: 'Введите корректный адрес e-mail.', emailTaken: 'Для этого адреса уже есть аккаунт. Войдите в него или укажите другой адрес.',
     later: 'Позже', google: 'Сохранить через Google', apple: 'Сохранить через Apple',
-    aboTitle: 'Подписка eOffis', aboText: 'С подпиской eOffis работает без перерыва – все документы, сроки и настройки сохраняются.',
-    aboF1: 'Сканирование, понимание и архив почты (200 МБ)', aboF2: 'ИИ-анализ писем, счетов и сроков', aboF3: 'Напоминания push и e-mail',
-    aboReq: 'Запросить подписку', aboSoon: 'Онлайн-оплата сейчас настраивается. Нажмите «Запросить подписку» – мы активируем аккаунт и свяжемся с вами.',
-    aboDone: 'Спасибо! Запрос получен. Мы скоро свяжемся с вами.', aboActive: 'Подписка активна. Спасибо!', aboNeedMail: 'Чтобы мы могли связаться с вами, сначала сохраните аккаунт с e-mail.',
-    stTrial: 'Пробный доступ до {{date}}', stRo: 'Только чтение до {{date}} – затем документы будут удалены', stActive: 'Подписка активна',
+    
+    
+    
+    
+    stTrial: 'Пробный доступ до {{date}}', stRo: 'Только чтение до {{date}} – затем документы будут удалены', 
     storage: 'Память: {{used}} из {{max}} МБ', anonAccount: 'Пробный доступ без e-mail', pending: 'Ожидает подтверждения: {{mail}}',
-    roTitle: 'Только чтение', roText: 'Пробный период истёк. Просматривать и скачивать можно до {{date}}. Новые сканы и анализ – с подпиской.',
-    roAi: 'Пробный период истёк. ИИ-анализ снова доступен с подпиской.',
+    roTitle: 'Только чтение', 
+    
     quotaTitle: 'Память заполнена', quotaText: 'Ваша память ({{max}} МБ) заполнена. Удалите ненужные документы или расширьте память.',
-    quotaAnon: 'Без e-mail доступно 20 МБ. С e-mail вы получите 200 МБ.', quotaFree: 'Освободить место', quotaSoon: 'Дополнительная память скоро появится как расширение подписки. Напишите нам через «Запросить подписку».',
+    quotaAnon: 'Без e-mail доступно 20 МБ. С e-mail вы получите 200 МБ.', quotaFree: 'Освободить место', 
   },
   ar: {
     trialLeft: 'تجربة مجانية · متبقٍ {{n}} يومًا', trialLeft1: 'تجربة مجانية · متبقٍ يوم واحد', secure: 'تأمين الحساب', anonDel: 'سيُحذف وصولك التجريبي خلال {{n}} أيام ({{date}}). هل تريد مواصلة استخدام eOffis؟ أمّن حسابك الآن – وسيُحفظ كل شيء.', anonDel1: 'سيُحذف وصولك التجريبي غدًا. هل تريد مواصلة استخدام eOffis؟ أمّن حسابك اليوم – وسيُحفظ كل شيء.', anonDel0: 'سيُحذف وصولك التجريبي اليوم. أمّن حسابك الآن ليُحفظ كل شيء.',
-    endsIn: 'تنتهي تجربتك خلال {{n}} أيام', endsIn1: 'تنتهي تجربتك غدًا', aboBtn: 'اشترك',
-    roBanner: 'انتهت الفترة التجريبية – العرض والتنزيل حتى {{date}}.',
+    
+    
     quotaWarn: 'التخزين ممتلئ بنسبة {{p}} % ({{used}} من {{max}} ميغابايت)', quotaMore: 'مساحة أكبر',
     secureTitle: 'تأمين مستنداتك', secureText: 'مع بريدك الإلكتروني نذكّرك بالمواعيد، وتبقى مستنداتك محفوظة ويمكنك استخدام eOffis على أجهزة أخرى. كل ما مسحته يبقى محفوظًا.',
     secureFrist: 'اكتشف eOffis موعدًا نهائيًا. هل نذكّرك به عبر البريد الإلكتروني؟',
@@ -106,21 +106,21 @@ const KTO_TEXT = {
     linkSent: 'اقتربنا: أرسلنا رابطًا إلى {{mail}}. بعد التأكيد يصبح حسابك مؤمَّنًا.',
     emailBad: 'يرجى إدخال بريد إلكتروني صالح.', emailTaken: 'يوجد حساب بهذا البريد بالفعل. سجّل الدخول إليه أو استخدم بريدًا آخر.',
     later: 'لاحقًا', google: 'التأمين عبر Google', apple: 'التأمين عبر Apple',
-    aboTitle: 'اشتراك eOffis', aboText: 'مع الاشتراك تواصل استخدام eOffis دون انقطاع – تبقى كل المستندات والمواعيد والإعدادات.',
-    aboF1: 'مسح البريد وفهمه وأرشفته (200 ميغابايت)', aboF2: 'تحليل الرسائل والفواتير والمواعيد بالذكاء الاصطناعي', aboF3: 'تذكيرات عبر الإشعارات والبريد',
-    aboReq: 'طلب اشتراك', aboSoon: 'يتم الآن إعداد الدفع عبر الإنترنت. اضغط «طلب اشتراك» – سنفعّل حسابك ونتواصل معك.',
-    aboDone: 'شكرًا! وصل طلبك. سنتواصل معك قريبًا.', aboActive: 'اشتراكك فعّال. شكرًا!', aboNeedMail: 'لكي نتمكن من التواصل معك، أمّن حسابك أولًا ببريدك الإلكتروني.',
-    stTrial: 'التجربة حتى {{date}}', stRo: 'قراءة فقط حتى {{date}} – بعدها تُحذف المستندات', stActive: 'الاشتراك فعّال',
+    
+    
+    
+    
+    stTrial: 'التجربة حتى {{date}}', stRo: 'قراءة فقط حتى {{date}} – بعدها تُحذف المستندات', 
     storage: 'التخزين: {{used}} من {{max}} ميغابايت', anonAccount: 'حساب تجريبي بدون بريد', pending: 'بانتظار التأكيد: {{mail}}',
-    roTitle: 'قراءة فقط', roText: 'انتهت فترتك التجريبية. يمكنك العرض والتنزيل حتى {{date}}. المسح والتحليل الجديد مع الاشتراك.',
-    roAi: 'انتهت فترتك التجريبية. التحليل بالذكاء الاصطناعي متاح مجددًا مع الاشتراك.',
+    roTitle: 'قراءة فقط', 
+    
     quotaTitle: 'التخزين ممتلئ', quotaText: 'مساحة التخزين ({{max}} ميغابايت) ممتلئة. احذف المستندات غير المطلوبة أو وسّع المساحة.',
-    quotaAnon: 'بدون بريد إلكتروني تتوفر 20 ميغابايت. مع بريدك تحصل على 200 ميغابايت.', quotaFree: 'إفراغ مساحة', quotaSoon: 'ستتوفر مساحة إضافية قريبًا كإضافة للاشتراك. راسلنا عبر «طلب اشتراك».',
+    quotaAnon: 'بدون بريد إلكتروني تتوفر 20 ميغابايت. مع بريدك تحصل على 200 ميغابايت.', quotaFree: 'إفراغ مساحة', 
   },
   ro: {
     trialLeft: 'Test gratuit · mai ai {{n}} zile', trialLeft1: 'Test gratuit · mai ai 1 zi', secure: 'Securizează contul', anonDel: 'Accesul de test va fi șters în {{n}} zile ({{date}}). Vrei să folosești în continuare eOffis? Securizează acum contul – totul rămâne păstrat.', anonDel1: 'Accesul de test va fi șters mâine. Vrei să folosești în continuare eOffis? Securizează astăzi contul – totul rămâne păstrat.', anonDel0: 'Accesul de test va fi șters astăzi. Securizează acum contul ca să păstrezi totul.',
-    endsIn: 'Accesul de test se încheie în {{n}} zile', endsIn1: 'Accesul de test se încheie mâine', aboBtn: 'Abonează-te',
-    roBanner: 'Perioada de test a expirat – vizualizare și descărcare până la {{date}}.',
+    
+    
     quotaWarn: 'Spațiu ocupat {{p}} % ({{used}} din {{max}} MB)', quotaMore: 'Mai mult spațiu',
     secureTitle: 'Securizează documentele', secureText: 'Cu adresa ta de e-mail îți amintim de termene, documentele rămân în siguranță și poți folosi eOffis și pe alte dispozitive. Tot ce ai scanat rămâne păstrat.',
     secureFrist: 'eOffis a găsit un termen. Să îți amintim prin e-mail?',
@@ -129,16 +129,16 @@ const KTO_TEXT = {
     linkSent: 'Aproape gata: am trimis un link la {{mail}}. După confirmare, contul tău este securizat.',
     emailBad: 'Introdu o adresă de e-mail validă.', emailTaken: 'Există deja un cont pentru această adresă. Autentifică-te acolo sau folosește altă adresă.',
     later: 'Mai târziu', google: 'Securizează cu Google', apple: 'Securizează cu Apple',
-    aboTitle: 'Abonament eOffis', aboText: 'Cu abonamentul folosești eOffis fără întrerupere – toate documentele, termenele și setările rămân.',
-    aboF1: 'Scanează, înțelege și arhivează corespondența (200 MB)', aboF2: 'Analiză AI pentru scrisori, facturi și termene', aboF3: 'Mementouri prin notificări și e-mail',
-    aboReq: 'Solicită abonament', aboSoon: 'Plata online este în curs de configurare. Atinge „Solicită abonament” – îți activăm contul și te contactăm.',
-    aboDone: 'Mulțumim! Cererea a ajuns. Te contactăm în curând.', aboActive: 'Abonamentul tău este activ. Mulțumim!', aboNeedMail: 'Ca să te putem contacta, securizează mai întâi contul cu adresa ta de e-mail.',
-    stTrial: 'Acces de test până la {{date}}', stRo: 'Doar citire până la {{date}} – apoi documentele sunt șterse', stActive: 'Abonament activ',
+    
+    
+    
+    
+    stTrial: 'Acces de test până la {{date}}', stRo: 'Doar citire până la {{date}} – apoi documentele sunt șterse', 
     storage: 'Spațiu: {{used}} din {{max}} MB', anonAccount: 'Acces de test fără e-mail', pending: 'Confirmare în așteptare: {{mail}}',
-    roTitle: 'Doar citire', roText: 'Perioada de test a expirat. Poți vizualiza și descărca până la {{date}}. Scanări și analize noi cu abonament.',
-    roAi: 'Perioada de test a expirat. Analizele AI sunt din nou disponibile cu abonament.',
+    roTitle: 'Doar citire', 
+    
     quotaTitle: 'Spațiu plin', quotaText: 'Spațiul tău ({{max}} MB) este plin. Șterge documentele de care nu mai ai nevoie sau extinde spațiul.',
-    quotaAnon: 'Fără e-mail ai 20 MB. Cu adresa de e-mail primești 200 MB.', quotaFree: 'Eliberează spațiu', quotaSoon: 'Spațiul suplimentar va fi disponibil în curând ca extensie la abonament. Scrie-ne prin „Solicită abonament”.',
+    quotaAnon: 'Fără e-mail ai 20 MB. Cu adresa de e-mail primești 200 MB.', quotaFree: 'Eliberează spațiu', 
   },
 };
 for (const l of Object.keys(KTO_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].kto = Object.assign({}, I18N[l].kto || {}, KTO_TEXT[l]); }
@@ -177,16 +177,22 @@ window.addEventListener('eoffis-account', async () => { await kontoRefresh(); kt
     let h = orig.apply(this, arguments);
     const A = S.acct; if (!A || !KH()) return h;
     const st = A.state;
-    if (ktoAnon() && (st === 'readonly' || st === 'expired' || (st === 'trial' && Date.now() >= new Date(A.warn_at).getTime()))) {
-      // Testzugang ohne E-Mail (04.12.2026): wird nach 35 Tagen gelöscht – ab 7 Tagen vorher auf jeder Seite Hinweis mit „Konto sichern“
+    // Regel 05.12.2026 (für alle gleich): Tag 1–35 Test, ab Tag 28 Hinweis; danach 30 Tage nur lesen + „Alles herunterladen“, dann Löschung.
+    // Ältere Regel (Testzugang ohne E-Mail am Testende gelöscht) erkennt die App an delete_at ≤ trial_end und warnt dann vor der Löschung.
+    const oldAnonRule = ktoAnon() && A.delete_at && A.trial_end && new Date(A.delete_at) <= new Date(A.trial_end);
+    const warn = st === 'trial' && Date.now() >= new Date(A.warn_at).getTime();
+    if (oldAnonRule && (st === 'readonly' || st === 'expired' || warn)) {
       const n = st === 'trial' ? ktoDays(A.trial_end) : 0;
       h = `<div class="banner warn kto-b kto-anon"><span>${esc(n <= 0 ? t('kto.anonDel0') : n === 1 ? t('kto.anonDel1') : t('kto.anonDel', { n, date: fmtDate(A.trial_end) }))}</span><button class="btn sm" data-a="ktoSecure">${esc(t('kto.secure'))}</button></div>` + h;
     } else if (st === 'readonly' || st === 'expired') {
-      h = `<div class="banner warn kto-b kto-ro"><span>${esc(t('kto.roBanner', { date: fmtDate(A.delete_at) }))}</span><button class="btn sm" data-go="abo">${esc(t('kto.aboBtn'))}</button></div>` + h;
-    } else if (st === 'trial' && (S.view === 'home' || S.view === 'more')) {
-      const n = ktoDays(A.trial_end), warn = Date.now() >= new Date(A.warn_at).getTime();
-      if (warn) h = `<div class="banner warn kto-b"><span>${esc(n <= 1 ? t('kto.endsIn1') : t('kto.endsIn', { n }))}</span><button class="btn sm" data-go="abo">${esc(t('kto.aboBtn'))}</button></div>` + h;
-      else if (ktoAnon()) h = `<div class="demo-line kto-line"><span>${ico('spark')}${esc(n <= 1 ? t('kto.trialLeft1') : t('kto.trialLeft', { n }))}</span><button data-a="ktoSecure">${esc(t('kto.secure'))}</button></div>` + h;
+      h = `<div class="banner warn kto-b kto-ro"><span>${esc(t('kto.roBanner', { date: fmtDate(A.delete_at) }))}</span><button class="btn sm" data-go="abo">${esc(t('kto.aboBtn'))}</button>${ktoAnon() ? `<button class="btn sm sec" data-a="ktoSecure">${esc(t('kto.secure'))}</button>` : ''}</div>` + h;
+    } else if (warn) {
+      // ab Tag 28 auf jeder Seite: ohne E-Mail „Konto sichern“, mit E-Mail „eOffis weiter nutzen“
+      const n = ktoDays(A.trial_end), msg = n <= 0 ? t('wn.soon0') : n === 1 ? t('wn.soon1') : t('wn.soon', { n, date: fmtDate(A.trial_end) });
+      h = `<div class="banner warn kto-b kto-soon"><span>${esc(msg + (ktoAnon() ? ' ' + t('wn.secureAdd') : ''))}</span>${ktoAnon() ? `<button class="btn sm" data-a="ktoSecure">${esc(t('kto.secure'))}</button>` : `<button class="btn sm" data-go="abo">${esc(t('kto.aboBtn'))}</button>`}</div>` + h;
+    } else if (st === 'trial' && ktoAnon() && (S.view === 'home' || S.view === 'more')) {
+      const n = ktoDays(A.trial_end);
+      h = `<div class="demo-line kto-line"><span>${ico('spark')}${esc(n <= 1 ? t('kto.trialLeft1') : t('kto.trialLeft', { n }))}</span><button data-a="ktoSecure">${esc(t('kto.secure'))}</button></div>` + h;
     }
     const p = ktoPct();
     if (p >= 80 && (S.view === 'home' || S.view === 'docs' || S.view === 'scan' || S.view === 'more')) {
@@ -222,20 +228,7 @@ function ktoMaybeAsk() {
   if (S.view === 'doc' && S.params && S.tasks.some((x) => x.document_id === S.params.id && x.due_date)) { S.ktoAsked = true; setTimeout(() => ktoSecure('frist'), 600); }
 }
 
-/* ---------- Abo-Seite ---------- */
-VIEWS.abo = {
-  title: () => t('kto.aboTitle'),
-  render() {
-    const A = S.acct || {};
-    const st = A.state === 'active' ? t('kto.stActive') : A.state === 'readonly' || A.state === 'expired' ? t('kto.stRo', { date: fmtDate(A.delete_at) }) : A.trial_end ? t('kto.stTrial', { date: fmtDate(A.trial_end) }) : '';
-    if (A.state === 'active') return `<div class="card"><p>${esc(t('kto.aboActive'))}</p></div>`;
-    return `<div class="card kto-abo"><p>${esc(t('kto.aboText'))}</p>
-      <ul class="kto-feat"><li>${ico('camera')}${esc(t('kto.aboF1'))}</li><li>${ico('spark')}${esc(t('kto.aboF2'))}</li><li>${ico('bell')}${esc(t('kto.aboF3'))}</li></ul>
-      ${st ? `<p class="small muted">${esc(st)}</p>` : ''}
-      ${A.abo_requested || S.ktoAboDone ? `<p class="banner" role="status">${esc(t('kto.aboDone'))}</p>` : `<p class="small">${esc(t('kto.aboSoon'))}</p><button class="btn" data-a="ktoAbo">${esc(t('kto.aboReq'))}</button>`}
-      ${ktoAnon() ? `<button class="btn sec" data-a="ktoSecure">${esc(t('kto.secure'))}</button>` : ''}</div>`;
-  },
-};
+/* ---------- Seite „eOffis weiter nutzen“: VIEWS.abo steht in weiter.js ---------- */
 
 /* ---------- Nur lesen / Speicher voll: verständlich erklären statt Fehlermeldung ---------- */
 function ktoBlocked(code) {
@@ -294,7 +287,7 @@ document.addEventListener('click', (e) => {
   };
 }
 
-/* ---------- Start: ?abo=1 aus Nachricht/E-Mail öffnet die Abo-Seite; danach im passenden Moment nach der E-Mail fragen ---------- */
+/* ---------- Start: ?abo=1 aus Nachricht/E-Mail öffnet „eOffis weiter nutzen“; danach im passenden Moment nach der E-Mail fragen ---------- */
 {
   const orig = render;
   let opened = false;
@@ -433,10 +426,6 @@ const KTO_DEL = {
     readme: 'eOffis – toate documentele, la {{date}}\r\n\r\nUnterlagen/  documentele ca PDF sau e-factură (XML), pe dosare și ani\r\nUebersicht.csv  lista tuturor documentelor\r\nDaten/eoffis_daten.json  toate datele\r\n\r\n{{ret}}\r\n\r\nNotă: nu reprezintă consultanță juridică.' },
 };
 for (const l of Object.keys(KTO_DEL)) { I18N[l] = I18N[l] || {}; I18N[l].kto = Object.assign({}, I18N[l].kto || {}, KTO_DEL[l]); }
-Object.assign(I18N.de.kto, {
-  roBanner: 'Testzeitraum abgelaufen – Ihre Unterlagen liegen im Archiv: ansehen und herunterladen bis {{date}}.',
-  roText: 'Ihr Testzeitraum ist abgelaufen. Ihre Unterlagen bleiben bis {{date}} im Archiv: ansehen und herunterladen, aber nicht ändern. Neues scannen und auswerten können Sie mit einem Abo.',
-});
 
 /** Alles als ZIP: Unterlagen/<Ordner>/<Jahr>/…, Uebersicht.csv, Daten/eoffis_daten.json, LIESMICH.txt */
 async function ktoExportAll() {

@@ -34,8 +34,12 @@
   // Start ohne E-Mail („Kostenlos testen“, 4 Wochen voller Umfang); E-Mail wird erst gefragt, wenn sie dem Kunden etwas bringt.
   const T = {
     title: 'Willkommen bei eOffis', sub: 'Ihr digitaler Büroassistent', email: 'E-Mail', pw: 'Passwort (mind. 8 Zeichen)',
-    trial: 'Kostenlos testen', trialHint: '4 Wochen voller Umfang · ohne Anmeldung · endet automatisch',
-    or: 'Bereits Kunde?', login: 'Anmelden', signup: 'Neues Konto registrieren', demo: 'Kostenlos testen',
+    trial: 'Kostenlos testen', startTitle: '35 Tage kostenlos testen', startSub: 'Briefe verstehen, Fristen im Blick, Belege ans Steuerbüro.',
+    startMail: 'Ihre E-Mail-Adresse', startHint: 'Wir schreiben Ihnen nur Erinnerungen an Ihre Fristen und an das Testende. Keine Werbung. Keine Zahlungsdaten.',
+    noMailLink: 'Lieber ohne E-Mail ausprobieren', noMailTitle: 'Kein Problem, Sie können eOffis auch ohne E-Mail ausprobieren.',
+    noMailNote: 'Bitte beachten Sie:\n• Ohne E-Mail können wir Sie nicht an Fristen und an das Testende erinnern.\n• Geht Ihr Handy verloren oder löschen Sie die Browserdaten, können wir Ihre Unterlagen nicht retten.\n• Ihre E-Mail können Sie jederzeit später unter „Konto sichern“ eintragen.',
+    noMailGo: 'Ohne E-Mail starten', noMailBack: 'Doch E-Mail eintragen',
+    or: 'Bereits Kunde?', login: 'Anmelden', signup: 'Neues Konto registrieren', demo: 'Kostenlos testen', toStart: 'Zurück zum kostenlosen Test',
     google: 'Mit Google fortfahren', apple: 'Mit Apple fortfahren',
     forgot: 'Passwort vergessen?', checkMail: 'Fast geschafft: Bitte bestätigen Sie Ihre E-Mail-Adresse über den Link in der Mail, dann hier anmelden.',
     resetSent: 'Wir haben Ihnen eine Mail geschickt. Bitte öffnen Sie den Link darin. Haben Sie mehrere Mails angefordert, gilt nur der Link aus der neuesten.',
@@ -52,7 +56,7 @@
     linkError: 'Der Link aus der E-Mail hat nicht funktioniert. Bitte fordern Sie eine neue Mail an.',
   };
   const linkNote = linkError ? (/otp_expired|access_denied/i.test(linkError) ? T.linkExpired : T.linkError) : '';
-  const showLogin = () => overlay('login', linkNote, !!linkNote);
+  const showLogin = () => overlay(linkNote ? 'login' : 'start', linkNote, !!linkNote);
   const OAUTH = (Array.isArray(CFG.oauth) ? CFG.oauth : []).filter((p) => p === 'google' || p === 'apple');
   const here = () => location.origin + location.pathname;
   /* Roboter-Prüfung (Cloudflare Turnstile) – nur aktiv, wenn turnstileSiteKey in config.js steht */
@@ -78,10 +82,21 @@
     const forgot = mode === 'forgot';
     el.innerHTML = `<div class="eoA-card" role="dialog" aria-labelledby="eoA-t">
       <div class="eoA-logo"><img src="icon.svg" alt="" width="56" height="56"><span>eOffis</span></div>
-      <h1 id="eoA-t">${esc(mode === 'reset' ? T.newPw : mode === 'setpw' ? T.setPw : forgot ? T.forgotTitle : T.title)}</h1>
-      ${pwMode ? (mode === 'setpw' ? `<p class="eoA-sub">${esc(T.setPwHint)}</p>` : '') : forgot ? (done ? '' : `<p class="eoA-sub">${esc(T.forgotHint)}</p>`) : `<p class="eoA-sub">${esc(T.sub)}</p>`}
+      <h1 id="eoA-t"${mode === 'nomail' ? ' class="eoA-h2"' : ''}>${esc(mode === 'reset' ? T.newPw : mode === 'setpw' ? T.setPw : forgot ? T.forgotTitle : mode === 'start' ? T.startTitle : mode === 'nomail' ? T.noMailTitle : T.title)}</h1>
+      ${pwMode ? (mode === 'setpw' ? `<p class="eoA-sub">${esc(T.setPwHint)}</p>` : '') : forgot ? (done ? '' : `<p class="eoA-sub">${esc(T.forgotHint)}</p>`) : mode === 'nomail' ? '' : `<p class="eoA-sub">${esc(mode === 'start' ? T.startSub : T.sub)}</p>`}
       ${note ? `<p class="eoA-note${isError ? ' err' : ''}" role="status">${esc(note)}</p>` : ''}
-      ${!sb ? '' : forgot ? (done ? `
+      ${!sb ? '' : mode === 'start' ? `
+        <label>${esc(T.startMail)}<input id="eoA-mail" type="email" autocomplete="email" inputmode="email" placeholder="name@beispiel.de" value="${esc(lastMail)}"></label>
+        <div id="eoA-cap" class="eoA-cap"></div>
+        <button class="eoA-btn" id="eoA-trial">${esc(T.trial)}</button>
+        <p class="eoA-hint">${esc(T.startHint)}</p>
+        <button class="eoA-link" id="eoA-noMail">${esc(T.noMailLink)}</button>
+        <p class="eoA-or">${esc(T.or)}</p>
+        <button class="eoA-btn sec" id="eoA-toLogin">${esc(T.login)}</button>` : mode === 'nomail' ? `
+        <p class="eoA-note eoA-list">${esc(T.noMailNote)}</p>
+        <div id="eoA-cap" class="eoA-cap"></div>
+        <button class="eoA-btn" id="eoA-demo">${esc(T.noMailGo)}</button>
+        <button class="eoA-btn sec" id="eoA-toStart">${esc(T.noMailBack)}</button>` : forgot ? (done ? `
         <button class="eoA-btn sec" id="eoA-back">${esc(T.back)}</button>` : `
         <label>${esc(T.email)}<input id="eoA-mail" type="email" autocomplete="username" inputmode="email" value="${esc(lastMail)}"></label>
         <div id="eoA-cap" class="eoA-cap"></div>
@@ -90,15 +105,14 @@
         <label>${esc(T.pw)}<input id="eoA-pw" type="password" autocomplete="new-password" minlength="8"></label>
         <button class="eoA-btn" id="eoA-save">${esc(T.savePw)}</button>
         ${mode === 'setpw' ? `<button class="eoA-link" id="eoA-skip">${esc(T.later)}</button>` : ''}` : `
-        <div class="eoA-demo top"><button class="eoA-btn" id="eoA-demo">${esc(T.trial)}</button><p>${esc(T.trialHint)}</p></div>
         <div id="eoA-cap" class="eoA-cap"></div>
         ${oauthBtns('eoA')}
-        <p class="eoA-or">${esc(T.or)}</p>
         <label>${esc(T.email)}<input id="eoA-mail" type="email" autocomplete="username" inputmode="email"></label>
         <label>${esc(T.pw)}<input id="eoA-pw" type="password" autocomplete="current-password"></label>
         <button class="eoA-btn sec" id="eoA-login">${esc(T.login)}</button>
         <button class="eoA-btn ghost" id="eoA-signup">${esc(T.signup)}</button>
-        <button class="eoA-link" id="eoA-forgot">${esc(T.forgot)}</button>`}
+        <button class="eoA-link" id="eoA-forgot">${esc(T.forgot)}</button>
+        <button class="eoA-link" id="eoA-toStart">${esc(T.toStart)}</button>`}
     </div>`;
     const $ = (id) => document.getElementById(id);
     captchaMount($('eoA-cap'));
@@ -129,12 +143,21 @@
       if (error) return overlay('forgot', /rate|after \d+ seconds|429/i.test(error.message + ' ' + (error.status || '')) ? T.errRate : /captcha/i.test(error.message) ? T.captcha : T.errSend, true);
       overlay('forgot', T.resetSent, false, true);
     });
-    if ($('eoA-demo')) $('eoA-demo').onclick = () => busy(async () => {
-      if (needCap()) return;
-      try { localStorage.removeItem('eoffis.space'); } catch { /* egal */ }
+    // Test starten (05.12.2026): sofort loslegen; mit E-Mail wird die Adresse gleich danach angehängt (Bestätigungslink kommt nebenbei)
+    const startTrial = (m, mail) => busy(async () => {
+      if (needCap(m)) return;
+      try { localStorage.removeItem('eoffis.space'); if (mail) localStorage.setItem('eoffis.startMail', mail); else localStorage.removeItem('eoffis.startMail'); } catch { /* egal */ }
       const { error } = await sb.auth.signInAnonymously({ options: capOpts() }); capReset();
-      if (error) overlay('login', /captcha/i.test(error.message) ? T.captcha : T.errDemo, true);
+      if (error) { try { localStorage.removeItem('eoffis.startMail'); } catch { /* egal */ } overlay(m, /captcha/i.test(error.message) ? T.captcha : T.errDemo, true); }
     });
+    if ($('eoA-demo')) $('eoA-demo').onclick = () => startTrial('nomail', '');
+    if ($('eoA-trial')) $('eoA-trial').onclick = () => {
+      const [mail] = val(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { overlay('start', T.errMail, true); setTimeout(() => { const i = $('eoA-mail'); if (i) i.focus(); }, 0); return; }
+      startTrial('start', mail);
+    };
+    if ($('eoA-noMail')) $('eoA-noMail').onclick = () => { val(); overlay('nomail'); };
+    if ($('eoA-toStart')) $('eoA-toStart').onclick = () => { overlay('start'); setTimeout(() => { const i = $('eoA-mail'); if (i) i.focus(); }, 0); };
+    if ($('eoA-toLogin')) $('eoA-toLogin').onclick = () => { val(); overlay('login'); setTimeout(() => { const i = $('eoA-mail'); if (i) i.focus(); }, 0); };
     for (const p of OAUTH) if ($('eoA-' + p)) $('eoA-' + p).onclick = () => busy(async () => {
       const { error } = await sb.auth.signInWithOAuth({ provider: p, options: { redirectTo: here() } });
       if (error) overlay('login', error.message, true);
@@ -145,6 +168,15 @@
       if (error) overlay(mode, /different from the old|same.*password/i.test(error.message) ? T.samePw : error.message, true); else { recovery = false; try { localStorage.removeItem('eoffis.setpw'); } catch { /* egal */ } hideOverlay(); }
     });
     if ($('eoA-skip')) $('eoA-skip').onclick = () => { try { localStorage.removeItem('eoffis.setpw'); } catch { /* egal */ } hideOverlay(); };
+  }
+  // E-Mail aus „Kostenlos testen“ an den neuen Testzugang hängen; Ergebnis merkt sich die App (Hinweis „Bestätigungslink“ bzw. „Adresse schon vergeben“)
+  async function attachStartMail(s) {
+    let mail = ''; try { mail = localStorage.getItem('eoffis.startMail') || ''; localStorage.removeItem('eoffis.startMail'); } catch { /* egal */ }
+    if (!mail || !s || !s.user || !s.user.is_anonymous) return;
+    let res = 'sent';
+    try { await account.linkEmail(mail); } catch (e) { res = e.code === 'email_taken' ? 'taken' : 'failed'; }
+    try { localStorage.setItem('eoffis.startMailRes', JSON.stringify({ mail, res })); } catch { /* egal */ }
+    window.dispatchEvent(new Event('eoffis-startmail'));
   }
   function hideOverlay() { const el = document.getElementById('eoAuth'); if (el) el.remove(); }
   // Nach dem Bestätigungslink (Konto gesichert): einmal anbieten, ein Passwort festzulegen
@@ -168,7 +200,7 @@
         recovery = true; if (s) { const first = !session; session = s; if (first) resolveReady(); }
         overlay('reset'); return;
       }
-      if (s && !session) { session = s; if (!recovery) { hideOverlay(); maybeAskPassword(s); } resolveReady(); }
+      if (s && !session) { session = s; if (!recovery) { hideOverlay(); maybeAskPassword(s); } resolveReady(); attachStartMail(s); }
       else if (s) { session = s; if (event === 'USER_UPDATED' || event === 'SIGNED_IN') { if (!recovery) maybeAskPassword(s); window.dispatchEvent(new Event('eoffis-account')); } }
       if (event === 'SIGNED_OUT') {
         // Neu laden ohne Anmelde-Reste in der Adresse (sonst Gefahr einer Endlosschleife)

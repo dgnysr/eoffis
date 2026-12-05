@@ -38,3 +38,7 @@
   #eoAuth .eoA-btn.oa.apple { background: #fff; color: #000; }
   #eoAuth .eoA-note { background: #0f2f29; color: #9fe8d6; }
 }
+/* Start „35 Tage kostenlos testen“ (05.12.2026) */
+#eoAuth .eoA-hint { margin: 0; color: #6b7280; font-size: .85rem; text-align: center; line-height: 1.4; }
+#eoAuth .eoA-list { white-space: pre-line; text-align: start; line-height: 1.45; }
+#eoAuth h1.eoA-h2 { font-size: 1.4rem; }

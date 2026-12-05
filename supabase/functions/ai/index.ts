@@ -165,7 +165,7 @@ Deno.serve(async (req) => {
 
   const { data: acc } = await admin.rpc('eoffis_account', { p_owner: u.user.id });
   if (acc && (acc.state === 'readonly' || acc.state === 'expired')) {
-    return json({ error: 'Ihre Probezeit ist abgelaufen. Mit einem Abo geht es weiter.', code: 'read_only' }, 403);
+    return json({ error: 'Ihr Test ist beendet. Neue Auswertungen gibt es wieder mit „eOffis weiter nutzen“.', code: 'read_only' }, 403);
   }
   const { data: quota, error: qErr } = await admin.rpc('ai_take', {
     p_owner: u.user.id,

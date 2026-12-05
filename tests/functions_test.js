@@ -181,19 +181,20 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
   r = await api({ action: 'lexware_key_delete' }, 't1'); ok(!world.tables.secrets.length, 'Lexware: Schlüssel löschen');
   // Täglicher Lauf
   world.tables.push_subs = [{ endpoint: 'https://push/u3', p256dh: 'k', auth: 'a', lang: 'de', space: 'main', owner: 'u3' }, { endpoint: 'https://push/u4', p256dh: 'k', auth: 'a', lang: 'tr', space: 'main', owner: 'u4' }];
-  world.due = [{ owner: 'u3', email: 'u3@test.de', anon: false, stage: 'warn' }, { owner: 'u4', email: null, anon: true, stage: 'end' },
-    { owner: 'u5', email: 'u5@test.de', anon: false, stage: 'delete_warn', delete_at: '2027-12-01T10:00:00Z' }, { owner: 'u6', email: 'u6@test.de', anon: false, stage: 'remind', delete_at: '2027-12-01T10:00:00Z' }, { owner: 'u7', email: 'u7@test.de', anon: false, stage: 'delete' }, { owner: 'u8', email: 'u8@test.de', anon: false, stage: null }];
+  world.due = [{ owner: 'u3', email: 'u3@test.de', anon: false, stage: 'warn' }, { owner: 'u4', email: null, anon: true, stage: 'anon_end', delete_at: '2027-02-08T10:00:00Z' },
+    { owner: 'u5', email: 'u5@test.de', anon: false, stage: 'delete_warn', delete_at: '2027-12-01T10:00:00Z' }, { owner: 'u6', email: 'u6@test.de', anon: true, stage: 'anon_delwarn', delete_at: '2027-12-01T10:00:00Z' }, { owner: 'u7', email: 'u7@test.de', anon: false, stage: 'delete' }, { owner: 'u8', email: 'u8@test.de', anon: false, stage: null }];
   r = await api({ action: 'daily' }, null); ok(r.status === 401, 'Täglicher Lauf: ohne Kennwort abgelehnt');
   r = await api({ action: 'daily' }, null, { 'x-cron-secret': 'falsch' }); ok(r.status === 401, 'Täglicher Lauf: falsches Kennwort abgelehnt');
   r = await api({ action: 'daily' }, null, { 'x-cron-secret': 'cron-geheim' }); j = await r.json();
-  ok(j.trial && j.trial.warn === 1 && j.trial.end === 1 && j.trial.delete_warn === 1 && j.trial.remind === 1 && j.trial.deleted === 1, 'Täglicher Lauf: Nachrichten und Löschung ' + JSON.stringify(j.trial));
+  ok(j.trial && j.trial.warn === 1 && j.trial.anon_end === 1 && j.trial.delete_warn === 1 && j.trial.anon_delwarn === 1 && j.trial.deleted === 1 && !('remind' in j.trial), 'Täglicher Lauf: Nachrichten und Löschung ' + JSON.stringify(j.trial));
   const m5 = world.mails.find((m) => m.to[0].email === 'u5@test.de'), m6 = world.mails.find((m) => m.to[0].email === 'u6@test.de');
-  ok(m5 && /in 30 Tagen gelöscht/.test(m5.subject) && /01\.12\.2027/.test(m5.textContent) && /Aufbewahrungspflicht/.test(m5.textContent) && /Alles herunterladen/.test(m5.htmlContent) && /\?export=1/.test(m5.htmlContent), 'Letzte Warnung 30 Tage vorher: Datum, Aufbewahrungspflicht, „Alles herunterladen“');
-  ok(m6 && /im Archiv/.test(m6.subject) && /Bis 01\.12\.2027/.test(m6.textContent), 'Archiv-Erinnerung mit Löschdatum');
-  ok(world.tables.subscriptions.find((s) => s.owner === 'u6').notified_remind, 'Archiv-Erinnerung vermerkt');
-  ok(world.mails.length === 3 && world.mails.some((m) => m.to[0].email === 'u3@test.de' && /endet in 7 Tagen/.test(m.subject) && /\?abo=1/.test(m.htmlContent)), 'E-Mail „endet in 7 Tagen“ mit Abo-Link');
+  ok(m5 && /in 7 Tagen gelöscht/.test(m5.subject) && /01\.12\.2027/.test(m5.textContent) && /Aufbewahrungspflicht/.test(m5.textContent) && /Alles herunterladen/.test(m5.htmlContent) && /\?export=1/.test(m5.htmlContent), 'Letzte Warnung 7 Tage vorher: Datum, Aufbewahrungspflicht, „Alles herunterladen“');
+  ok(m6 && /in 7 Tagen gelöscht/.test(m6.subject) && /01\.12\.2027/.test(m6.textContent) && /Konto sichern/.test(m6.textContent) && !/Alles herunterladen<\/a>/.test(m6.htmlContent), 'Testzugang mit E-Mail-Eintrag: letzte Warnung mit „Konto sichern“');
+  ok(world.tables.subscriptions.find((s) => s.owner === 'u6').notified_delwarn, 'Letzte Warnung vermerkt');
+  ok(!world.mails.some((m) => /Abo/.test(m.subject + m.textContent + m.htmlContent)), 'Kein Wort „Abo“ in den Mails');
+  ok(world.mails.length === 3 && world.mails.some((m) => m.to[0].email === 'u3@test.de' && /Noch 7 Tage Test/.test(m.subject) && /eOffis weiter nutzen/.test(m.htmlContent) && /\?abo=1/.test(m.htmlContent)), 'E-Mail „Noch 7 Tage Test“ mit Link „eOffis weiter nutzen“');
   ok(!world.mails.some((m) => m.to[0].email === 'u8@test.de'), 'Keine E-Mail ohne fälligen Schritt');
-  ok(world.pushes.some(([e, pl]) => e === 'https://push/u4' && /Deneme süreniz sona erdi/.test(pl.title) && pl.url === './?abo=1'), 'Push ohne E-Mail, in der Sprache des Kunden (Türkisch)');
+  ok(world.pushes.some(([e, pl]) => e === 'https://push/u4' && /Denemeniz bitti/.test(pl.title) && pl.url === './'), 'Push ohne E-Mail, in der Sprache des Kunden (Türkisch)');
   ok(world.deleted.includes('u7') && world.removed.includes('u7/x.bin') && world.removed.includes('u7/y.bin'), 'Löschung: Konto und Freigabe-Dateien');
   const sub3 = world.tables.subscriptions.find((s) => s.owner === 'u3'); ok(sub3 && sub3.notified_warn, 'Nachricht als „verschickt“ vermerkt (kein zweites Mal)');
   ok(j.push && typeof j.push.sent === 'number', 'Morgen-Erinnerung läuft im selben Aufruf');

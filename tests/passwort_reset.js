@@ -72,7 +72,7 @@ async function open(b, url, opts = {}) {
   // 4. „Passwort vergessen?“ → eigene Seite nur mit E-Mail-Feld (Wunsch Dogan 30.11.2026)
   const { loadApp } = require('./siteharness');
   ({ page: p } = await newPage(b, new KvStore(), { uid: '5' })); p.setDefaultTimeout(10000);
-  await loadApp(p, null, { stayOnLogin: true });
+  await loadApp(p, null, { stayOnLogin: true }); await p.click('#eoA-toLogin');
   await p.fill('#eoA-mail', 'kunde@example.com'); await p.click('#eoA-forgot');
   await p.waitForSelector('#eoA-send');
   ok(/Passwort zurücksetzen/.test(await p.textContent('#eoA-t')) && !(await p.$('#eoA-pw')) && !(await p.$('#eoA-demo')) && !(await p.$('#eoA-login')) && !(await p.$('.eoA-btn.oa')),
@@ -91,7 +91,7 @@ async function open(b, url, opts = {}) {
   ok(await p.isVisible('#eoA-pw') && await p.inputValue('#eoA-mail') === 'kunde@example.com', 'Zurück zur Anmeldung: Anmeldefelder wieder da, E-Mail bleibt');
   await p.click('#eoA-forgot'); await p.click('#eoA-back'); ok(await p.isVisible('#eoA-login'), '„Zurück zur Anmeldung“ auch ohne Senden');
   await p.context().close();
-  ({ page: p } = await newPage(b, new KvStore(), { uid: '6', captcha: true })); await loadApp(p, null, { stayOnLogin: true });
+  ({ page: p } = await newPage(b, new KvStore(), { uid: '6', captcha: true })); await loadApp(p, null, { stayOnLogin: true }); await p.click('#eoA-toLogin');
   await p.click('#eoA-forgot'); await p.fill('#eoA-mail', 'kunde@example.com'); await p.click('#eoA-send'); await p.waitForSelector('.eoA-note.err');
   ok(/kein Roboter/.test(await p.textContent('.eoA-note.err')) && await p.isVisible('#eoA-send') && await p.evaluate(() => !window.__resets), 'Roboter-Prüfung aktiv: ohne Bestätigung keine Mail, Seite bleibt');
   await p.context().close();

@@ -33,6 +33,7 @@ run Paket10 node paket10.js
 run Teilen node share_sw.js
 run Paket11 node paket11.js
 run Paket12 node paket12.js
+run Paket13 node paket13.js
 run Suche node suche.js
 run Postfach node postfach.js
 run Sicherung node backup_test.js

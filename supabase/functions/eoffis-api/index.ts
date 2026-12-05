@@ -158,56 +158,57 @@ async function pushDaily(admin: ReturnType<typeof createClient>) {
 }
 
 /* ---------- Probezeit: Nachrichten (Push + E-Mail) und Löschung ---------- */
-type BaseStage = 'warn' | 'end' | 'remind' | 'delete_warn';
-type Stage = BaseStage | 'anon_warn' | 'anon_last';
-// Nach der Probezeit: 12 Monate Archiv (nur lesen), Erinnerung alle 90 Tage, letzte Warnung 30 Tage vor der Löschung.
-// Jede Nachricht nach der Probezeit nennt die gesetzliche Aufbewahrungspflicht (8/10 Jahre) und „Alles herunterladen“. {{date}} = Löschtag.
+type BaseStage = 'warn' | 'end' | 'delete_warn';
+type AnonStage = 'anon_warn' | 'anon_end' | 'anon_delwarn';
+type Stage = BaseStage | AnonStage;
+// Regel 05.12.2026 (für alle gleich): 35 Tage Test (Hinweis an Tag 28), danach 30 Tage nur lesen + „Alles herunterladen“,
+// letzte Warnung 7 Tage vor der Löschung. Nie „Abo“ – der Knopf heißt „eOffis weiter nutzen“. {{date}} = Löschtag.
 const TRIAL_BASE: Record<string, Record<BaseStage, [string, string]> & { cta: string; dl: string }> = {
-  de: { warn: ['Ihr Testzugang endet in 7 Tagen', 'Möchten Sie eOffis weiter nutzen? Schließen Sie jetzt ein Abo ab – Ihre Unterlagen bleiben vollständig erhalten.'],
-    end: ['Ihr Testzugang ist abgelaufen', 'Ihre Unterlagen bleiben 12 Monate im Archiv: ansehen und herunterladen, aber nicht ändern. Bitte beachten Sie die gesetzliche Aufbewahrungspflicht (meist 8 bzw. 10 Jahre) und laden Sie alles herunter. Mit einem Abo geht es sofort weiter.'],
-    remind: ['Ihre Unterlagen liegen im Archiv', 'Bis {{date}} können Sie Ihre Unterlagen noch ansehen und herunterladen. Denken Sie an die gesetzliche Aufbewahrungspflicht (meist 8 bzw. 10 Jahre): Laden Sie jetzt alles herunter oder schließen Sie ein Abo ab.'],
-    delete_warn: ['Ihre Unterlagen werden in 30 Tagen gelöscht', 'Am {{date}} werden Ihre Unterlagen endgültig gelöscht. Wegen der gesetzlichen Aufbewahrungspflicht (meist 8 bzw. 10 Jahre): Laden Sie jetzt alles herunter oder schließen Sie ein Abo ab.'],
-    cta: 'Jetzt Abo abschließen', dl: 'Alles herunterladen' },
-  tr: { warn: ['Deneme süreniz 7 gün içinde bitiyor', 'eOffis’i kullanmaya devam etmek ister misiniz? Şimdi abone olun – belgeleriniz eksiksiz korunur.'],
-    end: ['Deneme süreniz sona erdi', 'Belgeleriniz 12 ay arşivde kalır: görüntüleyebilir ve indirebilirsiniz, ancak değiştiremezsiniz. Yasal saklama yükümlülüğüne (genellikle 8 veya 10 yıl) dikkat edin ve her şeyi indirin. Abonelikle hemen devam edersiniz.'],
-    remind: ['Belgeleriniz arşivde', '{{date}} tarihine kadar belgelerinizi görüntüleyip indirebilirsiniz. Yasal saklama yükümlülüğünü (genellikle 8 veya 10 yıl) unutmayın: Şimdi her şeyi indirin veya abone olun.'],
-    delete_warn: ['Belgeleriniz 30 gün içinde silinecek', 'Belgeleriniz {{date}} tarihinde kalıcı olarak silinecek. Yasal saklama yükümlülüğü (genellikle 8 veya 10 yıl) nedeniyle: Şimdi her şeyi indirin veya abone olun.'],
-    cta: 'Şimdi abone ol', dl: 'Her şeyi indir' },
-  pl: { warn: ['Okres testowy kończy się za 7 dni', 'Chcesz dalej korzystać z eOffis? Wykup teraz abonament – Twoje dokumenty pozostaną w całości.'],
-    end: ['Okres testowy dobiegł końca', 'Twoje dokumenty pozostają 12 miesięcy w archiwum: możesz je przeglądać i pobierać, ale nie zmieniać. Pamiętaj o ustawowym obowiązku przechowywania (zwykle 8 lub 10 lat) i pobierz wszystko. Z abonamentem działasz dalej od razu.'],
-    remind: ['Twoje dokumenty są w archiwum', 'Do {{date}} możesz jeszcze przeglądać i pobierać dokumenty. Pamiętaj o ustawowym obowiązku przechowywania (zwykle 8 lub 10 lat): pobierz teraz wszystko lub wykup abonament.'],
-    delete_warn: ['Twoje dokumenty zostaną usunięte za 30 dni', 'Dnia {{date}} Twoje dokumenty zostaną trwale usunięte. Ze względu na ustawowy obowiązek przechowywania (zwykle 8 lub 10 lat): pobierz teraz wszystko lub wykup abonament.'],
-    cta: 'Wykup abonament', dl: 'Pobierz wszystko' },
-  ru: { warn: ['Пробный период закончится через 7 дней', 'Хотите и дальше пользоваться eOffis? Оформите подписку сейчас – все документы сохранятся.'],
-    end: ['Пробный период закончился', 'Ваши документы 12 месяцев хранятся в архиве: их можно просматривать и скачивать, но не изменять. Помните о законной обязанности хранения (обычно 8 или 10 лет) и скачайте всё. С подпиской работа продолжится сразу.'],
-    remind: ['Ваши документы в архиве', 'До {{date}} вы можете просматривать и скачивать документы. Помните о законной обязанности хранения (обычно 8 или 10 лет): скачайте всё сейчас или оформите подписку.'],
-    delete_warn: ['Ваши документы будут удалены через 30 дней', '{{date}} ваши документы будут окончательно удалены. Из-за законной обязанности хранения (обычно 8 или 10 лет): скачайте всё сейчас или оформите подписку.'],
-    cta: 'Оформить подписку', dl: 'Скачать всё' },
-  ar: { warn: ['تنتهي فترتك التجريبية خلال 7 أيام', 'هل تريد مواصلة استخدام eOffis؟ اشترك الآن – تبقى مستنداتك محفوظة بالكامل.'],
-    end: ['انتهت فترتك التجريبية', 'تبقى مستنداتك 12 شهرًا في الأرشيف: يمكنك عرضها وتنزيلها دون تعديلها. انتبه إلى واجب الحفظ القانوني (عادةً 8 أو 10 سنوات) ونزّل كل شيء. مع الاشتراك تتابع فورًا.'],
-    remind: ['مستنداتك في الأرشيف', 'حتى {{date}} يمكنك عرض مستنداتك وتنزيلها. تذكّر واجب الحفظ القانوني (عادةً 8 أو 10 سنوات): نزّل كل شيء الآن أو اشترك.'],
-    delete_warn: ['سيتم حذف مستنداتك خلال 30 يومًا', 'في {{date}} ستُحذف مستنداتك نهائيًا. بسبب واجب الحفظ القانوني (عادةً 8 أو 10 سنوات): نزّل كل شيء الآن أو اشترك.'],
-    cta: 'اشترك الآن', dl: 'تنزيل الكل' },
-  ro: { warn: ['Perioada de test se încheie în 7 zile', 'Doriți să folosiți în continuare eOffis? Abonați-vă acum – documentele dumneavoastră rămân complet păstrate.'],
-    end: ['Perioada de test a expirat', 'Documentele rămân 12 luni în arhivă: le puteți vedea și descărca, dar nu le puteți modifica. Țineți cont de obligația legală de păstrare (de obicei 8 sau 10 ani) și descărcați tot. Cu un abonament continuați imediat.'],
-    remind: ['Documentele dumneavoastră sunt în arhivă', 'Până la {{date}} puteți vedea și descărca documentele. Gândiți-vă la obligația legală de păstrare (de obicei 8 sau 10 ani): descărcați acum tot sau abonați-vă.'],
-    delete_warn: ['Documentele vor fi șterse în 30 de zile', 'La {{date}} documentele vor fi șterse definitiv. Din cauza obligației legale de păstrare (de obicei 8 sau 10 ani): descărcați acum tot sau abonați-vă.'],
-    cta: 'Abonați-vă acum', dl: 'Descărcați tot' },
+  de: { warn: ['Noch 7 Tage Test', 'Ihr kostenloser Test endet in 7 Tagen. Möchten Sie eOffis weiter nutzen? Ihre Unterlagen, Fristen und Einstellungen bleiben vollständig erhalten.'],
+    end: ['Ihr Test ist beendet', 'Bis {{date}} können Sie alles ansehen und herunterladen, danach werden Ihre Unterlagen gelöscht. Bitte beachten Sie die gesetzliche Aufbewahrungspflicht (meist 8 bzw. 10 Jahre). Mit „eOffis weiter nutzen“ geht es sofort weiter.'],
+    delete_warn: ['Ihre Unterlagen werden in 7 Tagen gelöscht', 'Am {{date}} werden Ihre Unterlagen endgültig gelöscht. Wegen der gesetzlichen Aufbewahrungspflicht (meist 8 bzw. 10 Jahre): Laden Sie jetzt alles herunter oder nutzen Sie eOffis weiter.'],
+    cta: 'eOffis weiter nutzen', dl: 'Alles herunterladen' },
+  tr: { warn: ['Denemenin bitmesine 7 gün', 'Ücretsiz denemeniz 7 gün içinde bitiyor. eOffis’i kullanmaya devam etmek ister misiniz? Belgeleriniz, süreleriniz ve ayarlarınız eksiksiz korunur.'],
+    end: ['Denemeniz bitti', '{{date}} tarihine kadar her şeyi görüntüleyip indirebilirsiniz, sonra belgeleriniz silinir. Yasal saklama yükümlülüğüne (genellikle 8 veya 10 yıl) dikkat edin. „eOffis’i kullanmaya devam et“ ile hemen devam edersiniz.'],
+    delete_warn: ['Belgeleriniz 7 gün içinde silinecek', 'Belgeleriniz {{date}} tarihinde kalıcı olarak silinecek. Yasal saklama yükümlülüğü (genellikle 8 veya 10 yıl) nedeniyle: Şimdi her şeyi indirin veya eOffis’i kullanmaya devam edin.'],
+    cta: 'eOffis’i kullanmaya devam et', dl: 'Her şeyi indir' },
+  pl: { warn: ['Jeszcze 7 dni testu', 'Bezpłatny test kończy się za 7 dni. Czy chcą Państwo dalej korzystać z eOffis? Dokumenty, terminy i ustawienia zostaną w całości zachowane.'],
+    end: ['Test zakończony', 'Do {{date}} można wszystko przeglądać i pobrać, potem dokumenty zostaną usunięte. Proszę pamiętać o ustawowym obowiązku przechowywania (zwykle 8 lub 10 lat). Z „Korzystaj dalej z eOffis” działa od razu dalej.'],
+    delete_warn: ['Dokumenty zostaną usunięte za 7 dni', 'Dnia {{date}} dokumenty zostaną trwale usunięte. Ze względu na ustawowy obowiązek przechowywania (zwykle 8 lub 10 lat): proszę teraz wszystko pobrać lub dalej korzystać z eOffis.'],
+    cta: 'Korzystaj dalej z eOffis', dl: 'Pobierz wszystko' },
+  ru: { warn: ['Ещё 7 дней теста', 'Ваш бесплатный тест закончится через 7 дней. Хотите и дальше пользоваться eOffis? Документы, сроки и настройки полностью сохранятся.'],
+    end: ['Ваш тест закончился', 'До {{date}} всё можно просматривать и скачать, затем документы будут удалены. Помните о законной обязанности хранения (обычно 8 или 10 лет). С «Продолжить с eOffis» работа продолжится сразу.'],
+    delete_warn: ['Документы будут удалены через 7 дней', '{{date}} ваши документы будут окончательно удалены. Из-за законной обязанности хранения (обычно 8 или 10 лет): скачайте всё сейчас или продолжайте пользоваться eOffis.'],
+    cta: 'Продолжить с eOffis', dl: 'Скачать всё' },
+  ar: { warn: ['متبقٍ 7 أيام من التجربة', 'تنتهي تجربتك المجانية خلال 7 أيام. هل تريد مواصلة استخدام eOffis؟ تبقى مستنداتك ومواعيدك وإعداداتك محفوظة بالكامل.'],
+    end: ['انتهت تجربتك', 'حتى {{date}} يمكنك عرض كل شيء وتنزيله، ثم تُحذف مستنداتك. انتبه إلى واجب الحفظ القانوني (عادةً 8 أو 10 سنوات). مع «مواصلة استخدام eOffis» تتابع فورًا.'],
+    delete_warn: ['ستُحذف مستنداتك خلال 7 أيام', 'في {{date}} ستُحذف مستنداتك نهائيًا. بسبب واجب الحفظ القانوني (عادةً 8 أو 10 سنوات): نزّل كل شيء الآن أو واصل استخدام eOffis.'],
+    cta: 'مواصلة استخدام eOffis', dl: 'تنزيل الكل' },
+  ro: { warn: ['Încă 7 zile de test', 'Testul gratuit se încheie în 7 zile. Doriți să folosiți eOffis în continuare? Documentele, termenele și setările rămân complet păstrate.'],
+    end: ['Testul s-a încheiat', 'Până la {{date}} puteți vedea și descărca totul, apoi documentele vor fi șterse. Țineți cont de obligația legală de păstrare (de obicei 8 sau 10 ani). Cu „Folosiți eOffis în continuare” mergeți imediat mai departe.'],
+    delete_warn: ['Documentele vor fi șterse în 7 zile', 'La {{date}} documentele vor fi șterse definitiv. Din cauza obligației legale de păstrare (de obicei 8 sau 10 ani): descărcați acum tot sau folosiți eOffis în continuare.'],
+    cta: 'Folosiți eOffis în continuare', dl: 'Descărcați tot' },
 };
-// Testzugang ohne E-Mail (04.12.2026): Hinweis 7 Tage und 1 Tag vor der Löschung, nur als Push (keine E-Mail-Adresse); in der App zusätzlich ein Hinweis mit „Konto sichern“.
-const ANON_TEXT: Record<string, Record<'anon_warn' | 'anon_last', [string, string]>> = {
-  de: { anon_warn: ['Ihr Testzugang wird in 7 Tagen gelöscht', 'Möchten Sie eOffis weiter nutzen? Tippen Sie in der App auf „Konto sichern“ – dann bleibt alles erhalten.'],
-    anon_last: ['Ihr Testzugang wird morgen gelöscht', 'Möchten Sie eOffis weiter nutzen? Tippen Sie heute in der App auf „Konto sichern“ – sonst werden Ihre Testdaten morgen gelöscht.'] },
-  tr: { anon_warn: ['Deneme erişiminiz 7 gün içinde silinecek', 'eOffis’i kullanmaya devam etmek ister misiniz? Uygulamada „Hesabı güvenceye al“ seçeneğine dokunun – her şey korunur.'],
-    anon_last: ['Deneme erişiminiz yarın silinecek', 'eOffis’i kullanmaya devam etmek ister misiniz? Bugün uygulamada „Hesabı güvenceye al“ seçeneğine dokunun – aksi halde test verileriniz yarın silinir.'] },
-  pl: { anon_warn: ['Dostęp testowy zostanie usunięty za 7 dni', 'Chcesz dalej korzystać z eOffis? Stuknij w aplikacji „Zabezpiecz konto” – wszystko zostanie zachowane.'],
-    anon_last: ['Dostęp testowy zostanie jutro usunięty', 'Chcesz dalej korzystać z eOffis? Stuknij dziś w aplikacji „Zabezpiecz konto” – inaczej dane testowe zostaną jutro usunięte.'] },
-  ru: { anon_warn: ['Тестовый доступ будет удалён через 7 дней', 'Хотите и дальше пользоваться eOffis? Нажмите в приложении «Сохранить аккаунт» – всё сохранится.'],
-    anon_last: ['Тестовый доступ будет удалён завтра', 'Хотите и дальше пользоваться eOffis? Нажмите сегодня в приложении «Сохранить аккаунт» – иначе тестовые данные завтра будут удалены.'] },
-  ar: { anon_warn: ['سيُحذف وصولك التجريبي خلال 7 أيام', 'هل تريد مواصلة استخدام eOffis؟ اضغط في التطبيق على «تأمين الحساب» – وسيُحفظ كل شيء.'],
-    anon_last: ['سيُحذف وصولك التجريبي غدًا', 'هل تريد مواصلة استخدام eOffis؟ اضغط اليوم في التطبيق على «تأمين الحساب» – وإلا ستُحذف بياناتك التجريبية غدًا.'] },
-  ro: { anon_warn: ['Accesul de test va fi șters în 7 zile', 'Doriți să folosiți în continuare eOffis? Atingeți în aplicație „Securizează contul” – totul rămâne păstrat.'],
-    anon_last: ['Accesul de test va fi șters mâine', 'Doriți să folosiți în continuare eOffis? Atingeți astăzi în aplicație „Securizează contul” – altfel datele de test vor fi șterse mâine.'] },
+// Testzugang ohne E-Mail: dieselben Zeitpunkte, nur als Push (keine E-Mail-Adresse); in der App zusätzlich Hinweis mit „Konto sichern“.
+const ANON_TEXT: Record<string, Record<AnonStage, [string, string]>> = {
+  de: { anon_warn: ['Noch 7 Tage Test', 'Tippen Sie in der App auf „Konto sichern“, damit nichts verloren geht.'],
+    anon_end: ['Ihr Test ist beendet', 'Bis {{date}} können Sie alles ansehen und herunterladen. Mit „Konto sichern“ und „eOffis weiter nutzen“ bleibt alles erhalten.'],
+    anon_delwarn: ['Ihre Testdaten werden in 7 Tagen gelöscht', 'Am {{date}} wird alles gelöscht. Laden Sie es vorher herunter oder tippen Sie auf „Konto sichern“.'] },
+  tr: { anon_warn: ['Denemenin bitmesine 7 gün', 'Hiçbir şey kaybolmasın diye uygulamada „Hesabı güvenceye al“a dokunun.'],
+    anon_end: ['Denemeniz bitti', '{{date}} tarihine kadar her şeyi görüntüleyip indirebilirsiniz. „Hesabı güvenceye al“ ve „eOffis’i kullanmaya devam et“ ile her şey korunur.'],
+    anon_delwarn: ['Deneme verileriniz 7 gün içinde silinecek', '{{date}} tarihinde her şey silinecek. Önce indirin veya „Hesabı güvenceye al“a dokunun.'] },
+  pl: { anon_warn: ['Jeszcze 7 dni testu', 'Proszę dotknąć w aplikacji „Zabezpiecz konto”, aby nic nie przepadło.'],
+    anon_end: ['Test zakończony', 'Do {{date}} można wszystko przeglądać i pobrać. Z „Zabezpiecz konto” i „Korzystaj dalej z eOffis” wszystko zostanie.'],
+    anon_delwarn: ['Dane testowe zostaną usunięte za 7 dni', 'Dnia {{date}} wszystko zostanie usunięte. Proszę wcześniej pobrać dane lub dotknąć „Zabezpiecz konto”.'] },
+  ru: { anon_warn: ['Ещё 7 дней теста', 'Нажмите в приложении «Сохранить аккаунт», чтобы ничего не потерять.'],
+    anon_end: ['Ваш тест закончился', 'До {{date}} всё можно просматривать и скачать. С «Сохранить аккаунт» и «Продолжить с eOffis» всё сохранится.'],
+    anon_delwarn: ['Тестовые данные будут удалены через 7 дней', '{{date}} всё будет удалено. Скачайте заранее или нажмите «Сохранить аккаунт».'] },
+  ar: { anon_warn: ['متبقٍ 7 أيام من التجربة', 'اضغط في التطبيق على «تأمين الحساب» حتى لا يضيع شيء.'],
+    anon_end: ['انتهت تجربتك', 'حتى {{date}} يمكنك عرض كل شيء وتنزيله. مع «تأمين الحساب» و«مواصلة استخدام eOffis» يبقى كل شيء.'],
+    anon_delwarn: ['ستُحذف بيانات تجربتك خلال 7 أيام', 'في {{date}} سيُحذف كل شيء. نزّله قبل ذلك أو اضغط «تأمين الحساب».'] },
+  ro: { anon_warn: ['Încă 7 zile de test', 'Atingeți în aplicație „Securizează contul” ca să nu se piardă nimic.'],
+    anon_end: ['Testul s-a încheiat', 'Până la {{date}} puteți vedea și descărca totul. Cu „Securizează contul” și „Folosiți eOffis în continuare” totul rămâne.'],
+    anon_delwarn: ['Datele de test vor fi șterse în 7 zile', 'La {{date}} totul va fi șters. Descărcați înainte sau atingeți „Securizează contul”.'] },
 };
 const TRIAL_TEXT = Object.fromEntries(Object.keys(TRIAL_BASE).map((l) => [l, { ...TRIAL_BASE[l], ...(ANON_TEXT[l] || ANON_TEXT.de) }])) as Record<string, Record<Stage, [string, string]> & { cta: string; dl: string }>;
 const LOCALE: Record<string, string> = { de: 'de-DE', tr: 'tr-TR', pl: 'pl-PL', ru: 'ru-RU', ar: 'ar', ro: 'ro-RO' };
@@ -244,19 +245,19 @@ async function trialDaily(admin: ReturnType<typeof createClient>) {
   const { data: due, error } = await admin.rpc('eoffis_trial_due');
   if (error) throw error;
   const rows = ((due || []) as { owner: string; email: string | null; anon: boolean; stage: string | null; delete_at: string | null }[]).filter((r) => r.stage);
-  const stats = { warn: 0, end: 0, remind: 0, delete_warn: 0, deleted: 0, mails: 0, pushes: 0 };
+  const stats = { warn: 0, end: 0, delete_warn: 0, anon_warn: 0, anon_end: 0, anon_delwarn: 0, deleted: 0, mails: 0, pushes: 0 };
   await pool(rows, 10, async (r) => {
     if (r.stage === 'delete') { if (await deleteAccount(admin, r.owner)) stats.deleted++; return; }
     if (!(r.stage in TRIAL_TEXT.de)) return;
     const stage = r.stage as Stage, lang = await userLang(admin, r.owner), T = TRIAL_TEXT[lang];
     const date = r.delete_at ? new Date(r.delete_at).toLocaleDateString(LOCALE[lang] || 'de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' }) : '';
-    const anonStage = stage === 'anon_warn' || stage === 'anon_last';
-    const title = T[stage][0], body = T[stage][1].replace('{{date}}', date), url = SITE() + (anonStage ? '' : '?abo=1');
+    const anonStage = stage.startsWith('anon_');
+    const title = T[stage][0], body = T[stage][1].replace('{{date}}', date), url = SITE() + '?abo=1';
     const dl = stage === 'warn' || anonStage ? undefined : T.dl, dlUrl = stage === 'warn' || anonStage ? undefined : SITE() + '?export=1';
     const { data: subs } = await admin.from('push_subs').select('endpoint,p256dh,auth,lang,space,owner').eq('owner', r.owner);
     if (vapid()) for (const s of (subs || []) as Sub[]) { if (await sendTo(admin, s, { title, body, lang, tag: 'eoffis-abo', url: anonStage ? './' : './?abo=1' })) stats.pushes++; }
     if (r.email) { try { if (await sendMail(r.email, title, body, T.cta, url, dl, dlUrl)) stats.mails++; } catch { /* nächster Versuch nicht nötig */ } }
-    const col = { warn: 'notified_warn', end: 'notified_end', remind: 'notified_remind', delete_warn: 'notified_delwarn', anon_warn: 'notified_warn', anon_last: 'notified_delwarn' }[stage];
+    const col = { warn: 'notified_warn', end: 'notified_end', delete_warn: 'notified_delwarn', anon_warn: 'notified_warn', anon_end: 'notified_end', anon_delwarn: 'notified_delwarn' }[stage];
     await admin.from('subscriptions').upsert({ owner: r.owner, [col]: new Date().toISOString(), updated_at: new Date().toISOString() }, { onConflict: 'owner' });
     stats[stage]++;
   });
