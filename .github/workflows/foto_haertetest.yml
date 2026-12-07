@@ -1,0 +1,54 @@
+# Foto-Härtetest (07.12.2026): absichtlich schlechte Handyfotos durch den echten Scan-Ablauf der App schicken und die
+# KI-Ergebnisse (Betrag, Frist, Absender) mit den richtigen Werten vergleichen. Nur von Hand starten – kostet KI-Aufrufe
+# (ca. 0,05 $ je Bild; 60 Bilder ≈ 3 $). Ergebnis als Hinweise am Lauf und als Download „foto-ergebnis“.
+name: Foto-Härtetest
+on:
+  workflow_dispatch:
+    inputs:
+      nur:
+        description: 'Nur diese Schreiben/Fehlerarten (z. B. "rechnung,dunkel" oder leer = alle 60)'
+        default: ''
+      max_calls:
+        description: 'Höchstzahl KI-Aufrufe (Kostenbremse)'
+        default: '65'
+permissions: {}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Testbilder erzeugen
+        env:
+          NUR: ${{ inputs.nur }}
+        run: |
+          pip install --quiet pillow numpy
+          mkdir -p /tmp/hf
+          curl -sSfL -o /tmp/hf/Caveat.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/caveat/Caveat%5Bwght%5D.ttf" || echo "Handschrift-Schrift nicht geladen – Druckschrift"
+          python3 scripts/foto_bilder.py /tmp/fotos | tail -3
+      - name: Browser bereitstellen
+        run: |
+          npm i --no-save --silent playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Fotos durch die App an die KI
+        env:
+          BEDROCK_API_KEY: ${{ secrets.BEDROCK_API_KEY }}
+          BEDROCK_MODEL_ID: ${{ vars.BEDROCK_MODEL_ID }}
+          MAX_CALLS: ${{ inputs.max_calls }}
+        run: |
+          node scripts/foto_haertetest.js /tmp/fotos /tmp/foto_ergebnis 2>&1 | tee out.txt
+          code=${PIPESTATUS[0]}
+          enc() { sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}'; }
+          echo "::notice title=Ergebnis::$(grep -E '^Foto-Härtetest' out.txt | enc)"
+          echo "::notice title=Einzelne Bilder::$(grep -E '^(RICHTIG|LÜCKE|FALSCH|KEIN|ZEIT)' out.txt | cut -c1-200 | head -70 | enc)"
+          grep -E '^GEFÄHRLICH' out.txt | head -9 | while IFS= read -r l; do echo "::warning::$(echo "${l:0:600}" | enc)"; done
+          cp out.txt /tmp/foto_ergebnis/
+          exit $code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: foto-ergebnis
+          path: /tmp/foto_ergebnis
+          retention-days: 14
