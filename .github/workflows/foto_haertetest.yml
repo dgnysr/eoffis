@@ -30,7 +30,7 @@ jobs:
           python3 scripts/foto_bilder.py /tmp/fotos | tail -3
       - name: Browser bereitstellen
         run: |
-          npm i --no-save --silent playwright@1.49.1
+          npm i --no-save --silent playwright@1.63.0
           npx playwright install --with-deps chromium
       - name: Fotos durch die App an die KI
         env:
