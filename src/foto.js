@@ -5,7 +5,7 @@
       auf der Scan-Seite mit „Neu aufnehmen“ (Weitermachen bleibt möglich).
    2) fotoEnhance(canvas) gleicht vor dem Senden an die KI Schatten und Dunkelheit aus (Papier wird gleichmäßig hell, Schrift bleibt dunkel).
       Gespeichert bleibt immer das unveränderte Foto; nur die Kopie für die KI wird aufbereitet. */
-const FOTO = { maxSide: 1000, dark: 120, glareHot: 250, glarePaper: 238, small: 700, blur: 0.40 };
+const FOTO = { maxSide: 1000, dark: 120, glareHot: 252, glareGap: 30, small: 700, blur: 0.40 };
 function fotoGray(canvas, maxSide) {
   const s = Math.min(1, maxSide / Math.max(canvas.width, canvas.height, 1));
   const w = Math.max(1, Math.round(canvas.width * s)), h = Math.max(1, Math.round(canvas.height * s));
@@ -62,7 +62,8 @@ function fotoQuality(canvas) {
     const m = fotoMetrics(canvas);
     if (m.minSide < FOTO.small) return 'small';
     if (m.paper < FOTO.dark) return 'dark';
-    if (m.hot >= FOTO.glareHot && m.paper < FOTO.glarePaper && m.hotCells >= 2) return 'glare';
+    // Spiegelung: ein überstrahlter Fleck (weiß, ohne Schrift), deutlich heller als das übrige Papier
+    if (m.hot >= FOTO.glareHot && m.hot - m.med >= FOTO.glareGap && m.hotCells >= 2) return 'glare';
     if (m.contrast > 40 && m.sharp < FOTO.blur) return 'blur';
     return null;
   } catch (e) { console.warn(e); return null; }
