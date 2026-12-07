@@ -51,6 +51,9 @@ try {
   await page.goto(SITE + '?e2e=' + Date.now());
   await page.waitForFunction(() => typeof S !== 'undefined' && S.loaded, null, { timeout: 60000 });
   if (await page.evaluate(() => S.view === 'setup')) { await page.fill('#s_name', 'KI-Test Betrieb'); await page.click('[data-a=setupSave]'); }
+  // seit 05.12.2026 führt die Einrichtung weiter zum Pflichten-Assistenten (Schritt 2) – für den KI-Test direkt zur Startseite
+  await page.waitForFunction(() => S.profile && S.view !== 'setup', null, { timeout: 30000 });
+  await page.evaluate(() => { if (S.view !== 'home') go('home'); });
   await page.waitForFunction(() => S.view === 'home', null, { timeout: 30000 });
   ok('Echte App geladen', true);
   const ev = (fn, a) => page.evaluate(fn, a);
