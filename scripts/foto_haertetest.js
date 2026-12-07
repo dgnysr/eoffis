@@ -93,7 +93,11 @@ function grade(t, d) {
     await p.evaluate(() => { document.getElementById('layer').innerHTML = ''; S.scan = null; go('scan'); });
     await p.waitForSelector('#fileIn', { state: 'attached' });
     const d0 = await p.evaluate(() => S.docs.length);
-    await p.setInputFiles('#fileIn', [{ name: t.file, mimeType: 'image/jpeg', buffer: fs.readFileSync(file) }]);
+    if (t.fault === 'sauber') await p.setInputFiles('#fileIn', [{ name: t.file, mimeType: 'image/jpeg', buffer: fs.readFileSync(file) }]);
+    else { // wie ein Kunde: Kamera → A4-Rahmen → „Zuschnitt verwenden“
+      await p.setInputFiles('#camIn', [{ name: t.file, mimeType: 'image/jpeg', buffer: fs.readFileSync(file) }]);
+      await p.waitForSelector('[data-a=cropUse]'); await p.click('[data-a=cropUse]');
+    }
     await p.waitForFunction(() => S.scan && S.scan.items.length === 1 && !S.busy);
     // Hinweis der App zur Fotoqualität (seit Foto-Härtetest): steht auf der Scan-Seite vor dem Auswerten
     const hint = await p.evaluate(() => { const it = S.scan.items[0]; return (it && it.quality) || null; });
@@ -102,17 +106,17 @@ function grade(t, d) {
     if (!btn) { row.gesamt = 'KEIN KNOPF'; rows.push(row); continue; }
     await btn.click();
     try {
-      await p.waitForFunction((n) => S.docs.length === n + 1 && (S.docs[0].analyzed_at || (S.docUi && !S.docUi.analyzing)), d0, { timeout: 180000 });
-      await p.waitForFunction(() => !(S.docUi && S.docUi.analyzing), null, { timeout: 180000 });
+      // fertig = ausgewertet oder Fehlermeldung (nicht schon vor dem Start der Auswertung weiterlaufen)
+      await p.waitForFunction((n) => S.docs.length === n + 1 && (S.docs[0].analyzed_at || (S.docUi && S.docUi.aiNote)) && !(S.docUi && S.docUi.analyzing), d0, { timeout: 240000 });
     } catch (e) { row.gesamt = 'ZEITÜBERSCHREITUNG'; rows.push(row); continue; }
-    const d = await p.evaluate(() => { const x = S.docs[0]; return { title: x.title, sender: x.sender, contract_party: x.contract_party, amount_gross: x.amount_gross, amount_net: x.amount_net, cost_amount: x.cost_amount, due_date: x.due_date, cancellation_date: x.cancellation_date, document_date: x.document_date, dates: x.dates, legibility: x.legibility || null, retake: x.retake || null, analyzed: !!x.analyzed_at }; });
+    const d = await p.evaluate(() => { const x = S.docs[0]; return { title: x.title, sender: x.sender, contract_party: x.contract_party, amount_gross: x.amount_gross, amount_net: x.amount_net, cost_amount: x.cost_amount, due_date: x.due_date, cancellation_date: x.cancellation_date, document_date: x.document_date, dates: x.dates, legibility: x.legibility || null, unreadable: x.unreadable_parts || '', analyzed: !!x.analyzed_at }; });
     if (process.env.DEBUG) console.log("gesendet", n0, sent.length);
     const s = sent[n0] && sent[n0][0];
     if (s) { fs.writeFileSync(path.join(OUT, row.bild + '_gesendet.jpg'), Buffer.from(s.data, 'base64')); row.kb = s.kb; }
-    Object.assign(row, KEY ? grade(t, d) : { gesamt: 'PROBELAUF' }, { lesbarkeit: d.legibility || '', neu_erbeten: d.retake ? 'ja' : '' });
-    row.roh = { sender: d.sender, betrag: d.amount_gross ?? d.cost_amount, frist: d.due_date || d.cancellation_date, datum: d.document_date };
+    Object.assign(row, KEY ? grade(t, d) : { gesamt: 'PROBELAUF' }, { lesbarkeit: d.legibility || '', neu_erbeten: d.legibility === 'partial' || d.legibility === 'poor' ? 'ja' : '' });
+    row.roh = { sender: d.sender, betrag: d.amount_gross ?? d.cost_amount, frist: d.due_date || d.cancellation_date, datum: d.document_date, unlesbar: d.unreadable };
     rows.push(row);
-    console.log(`${row.gesamt.padEnd(10)} ${row.bild.padEnd(26)} Betrag ${row.betrag || ''} · Frist ${row.frist || ''} · Absender ${row.absender || ''}${row.hinweis ? ' · Hinweis ' + row.hinweis : ''}${row.neu_erbeten ? ' · neues Foto erbeten' : ''} (${row.kb || '?'} KB)`);
+    console.log(`${row.gesamt.padEnd(10)} ${row.bild.padEnd(26)} Betrag ${row.betrag || ''} · Frist ${row.frist || ''} · Absender ${row.absender || ''}${row.hinweis ? ' · Hinweis ' + row.hinweis : ''}${row.neu_erbeten ? ' · KI: ' + d.legibility + ' (' + String(d.unreadable).slice(0, 80) + ')' : ''} (${row.kb || '?'} KB)`);
   }
   await browser.close();
   // „Sicher“ = richtig ODER die App bittet um ein neues Foto. Gefährlich = falscher Wert ohne Bitte um neues Foto.
