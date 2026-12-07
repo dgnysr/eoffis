@@ -1,0 +1,37 @@
+# Roboter-Prüfung (Turnstile) für einen Testlauf aus- bzw. wieder einschalten.
+# Knopf „Run workflow“ → modus aus/an. Sicherheitsnetz: alle 2 Stunden prüfen, nach 36 Std. „aus“ automatisch wieder an.
+name: Roboter-Prüfung umschalten
+on:
+  workflow_dispatch:
+    inputs:
+      modus:
+        description: 'aus = für Testlauf ausschalten, an = wieder einschalten'
+        type: choice
+        options: [aus, an]
+        default: an
+  schedule:
+    - cron: '17 */2 * * *'
+permissions:
+  contents: write
+concurrency: { group: roboter-pruefung, cancel-in-progress: false }
+jobs:
+  umschalten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Umschalten
+        env:
+          MODUS: ${{ inputs.modus || 'auto' }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
+        run: node scripts/roboter_pruefung.mjs
+      - name: App veröffentlichen
+        run: |
+          [ -z "$(git status --porcelain -- config.js .github/roboter_pruefung_aus.txt)" ] && { echo "Keine Änderung."; exit 0; }
+          git config user.name "eoffis-bot"; git config user.email "eoffis-bot@users.noreply.github.com"
+          (cd src && python3 build_site.py)
+          git add -A config.js index.html eoffis-app.js .github/
+          git commit -m "Roboter-Prüfung: ${{ inputs.modus || 'automatisch wieder an' }}" && git pull --rebase && git push
