@@ -16,13 +16,14 @@ const SYSTEM = 'Du bist der Büroassistent von eOffis für kleine Betriebe in De
 const SYSTEM_TEXT = 'Du bist der Büroassistent von eOffis für kleine Betriebe in Deutschland. Antworte sachlich, klar und ohne Markdown-Formatierung. Deutsche Texte für die Nutzer sprechen sie immer mit „Sie“ an.';
 let calls = 0, tokIn = 0, tokOut = 0, others = 0;
 
-function parseJson(text) {
-  const t = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/, '').trim();
-  try { return JSON.parse(t); } catch { /* weiter */ }
-  const a = t.search(/[[{]/), b = Math.max(t.lastIndexOf('}'), t.lastIndexOf(']'));
-  if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch { /* weiter */ } }
-  throw new Error('kein JSON');
-}
+// JSON genau wie der Server „ai“ lesen (inkl. Reparatur typischer Modellfehler): Code direkt aus supabase/functions/ai/index.ts
+const parseJson = (() => {
+  const ts = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'functions', 'ai', 'index.ts'), 'utf8');
+  const src = ts.slice(ts.indexOf('function parseJson('), ts.indexOf('Deno.serve('))
+    .replace(/\((\w+): string\)/g, '($1)').replace(/\): (unknown|string \| null|string) \{/g, ') {')
+    .replace(/ as Error\)/g, ')').replace(/console\.error\(/g, '(() => {})(');
+  return new Function(`${src}; return parseJson;`)();
+})();
 async function bedrock(prompt, images, wantJson) {
   if (++calls > MAX_CALLS) throw new Error('Obergrenze KI-Aufrufe erreicht');
   const content = images.map((i) => ({ type: 'image', source: { type: 'base64', media_type: i.type === 'image/png' ? 'image/png' : 'image/jpeg', data: i.data } }));
@@ -35,7 +36,9 @@ async function bedrock(prompt, images, wantJson) {
     if (res.ok) {
       const data = await res.json();
       tokIn += (data.usage && data.usage.input_tokens) || 0; tokOut += (data.usage && data.usage.output_tokens) || 0;
-      return data.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
+      const txt = data.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
+      fs.writeFileSync(path.join(OUT, `antwort_${String(calls).padStart(3, '0')}${data.stop_reason === 'max_tokens' ? '_ABGESCHNITTEN' : ''}.txt`), txt);
+      return txt;
     }
     const txt = await res.text();
     if (![408, 429, 500, 502, 503, 504, 529].includes(res.status)) throw new Error(`Bedrock ${res.status}: ${txt.slice(0, 200)}`);
