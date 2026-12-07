@@ -36,6 +36,7 @@ run Paket12 node paket12.js
 run Paket13 node paket13.js
 run Suche node suche.js
 run Postfach node postfach.js
+run Fotos node foto.js
 run Sicherung node backup_test.js
 run Parallel bash parallel_db.sh
 run Extremtest node extrem_app.js ${EXTREM:-normal}

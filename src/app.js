@@ -498,7 +498,8 @@ function aiError(e) {
 }
 async function pagesAsBlobs(docId) {
   const pages = (await store.where('pages', 'docId', docId)).sort((a, b) => a.idx - b.idx);
-  return pages.filter((p) => p.dataUrl).map((p) => dataUrlToBlob(p.dataUrl));
+  // Fotos: Schatten/Dunkelheit ausgleichen, nur in der Kopie für die KI (gespeichert bleibt das Original)
+  return Promise.all(pages.filter((p) => p.dataUrl).map((p) => (p.photo && typeof fotoForAi === 'function' ? fotoForAi(p.dataUrl) : dataUrlToBlob(p.dataUrl))));
 }
 async function aiInputFor(doc) {
   if (doc.file_kind === 'xml') {
@@ -934,8 +935,10 @@ function loadImage(file) {
 async function addPageFromCanvas(canvas, name, size, extra) {
   const pg = canvasToPage(canvas);
   const id = uid(), blank = isBlankCanvas(canvas) && !(extra && extra.text && extra.text.trim());
+  // Foto-Härtetest 07.12.2026: Fotos (Kamera/Galerie/Bilddatei) ohne KI auf Lesbarkeit prüfen (src/foto.js)
+  const quality = extra && extra.photo && !blank && typeof fotoQuality === 'function' ? fotoQuality(canvas) : null;
   await store.put('pages', Object.assign({ id, docId: 'draft', idx: 0, dataUrl: pg.dataUrl, w: pg.w, h: pg.h }, extra || {}, blank ? { blank: true } : {}));
-  S.scan.items.push({ id, kind: 'page', name, size: size || pg.dataUrl.length * 0.75, thumb: thumbOf(canvas), blank });
+  S.scan.items.push(Object.assign({ id, kind: 'page', name, size: size || pg.dataUrl.length * 0.75, thumb: thumbOf(canvas), blank }, quality ? { quality } : {}));
 }
 /** Leere Seite erkennen (ganz weißes oder einfarbiges Bild, z. B. leere PDF-Seite): Helligkeit überall fast gleich.
     Bewusst streng, damit ein echtes Foto mit wenig Text nie als leer gilt. Spart einen unnötigen KI-Aufruf. */
@@ -1056,7 +1059,7 @@ async function importFiles(files) {
           c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * sc)); c.height = Math.max(1, Math.round(img.naturalHeight * sc));
           c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
         } catch (e) { console.error(e); toast(`${f.name}: ${t('scan.unsupported')}`); c = null; }
-        if (c) await addPageFromCanvas(c, f.name, f.size);
+        if (c) await addPageFromCanvas(c, f.name, f.size, { photo: true });
       } else toast(`${f.name}: ${t('scan.unsupported')}`);
     }
     await persistDraft();
@@ -1201,7 +1204,7 @@ async function useCrop(full) {
     c.getContext('2d').drawImage(cr.img, cr.x, cr.y, fw, fh, 0, 0, c.width, c.height);
   }
   S.crop = null; S.busy = t('scan.processing'); render();
-  await guard(async () => { await addPageFromCanvas(c, `${t('web.camera')} ${S.scan.items.length + 1}`, cr.file.size); await persistDraft(); });
+  await guard(async () => { await addPageFromCanvas(c, `${t('web.camera')} ${S.scan.items.length + 1}`, cr.file.size, { photo: true }); await persistDraft(); });
   S.busy = null; render();
 }
 async function finishScan(mode) {
@@ -1402,7 +1405,9 @@ async function analyzeDoc(id) {
     const inp = await aiInputFor(d);
     const prompt = `Du bist der Dokumentassistent von eOffis für kleine Betriebe in Deutschland. Heute ist ${todayISO()}. ${companyLine()}
 ${inp.text}
-Lies das Dokument genau. Erfinde nichts: Unbekanntes ist null. Beträge als Zahl mit Punkt als Dezimaltrennzeichen. "currency" als ISO-Code (EUR, CHF, USD …). Dokumente in jeder Sprache lesen; ist der Text unlesbar, leer oder kein Dokument, "title" "Unlesbares Dokument" und sonst null/leere Listen. Datumsangaben als YYYY-MM-DD.
+Lies das Dokument genau. Erfinde nichts: Unbekanntes ist null. Bei Fotos: Ziffern, Beträge und Daten, die du nicht sicher erkennst (unscharf, verdeckt, abgeschnitten, Spiegelung, zu dunkel), NIE raten – dann null und in "unreadable_parts" nennen.
+"legibility": "good", wenn alle wichtigen Angaben sicher lesbar sind; "partial", wenn wichtige Angaben (Betrag, Datum oder Frist, Absender, Rechnungs-/Aktenzeichen) ganz oder teilweise nicht sicher lesbar sind oder ein Teil des Blatts fehlt; "poor", wenn der Großteil nicht lesbar ist. "unreadable_parts": ein kurzer Satz auf ${LANG_NAMES[lang]}, was nicht sicher lesbar ist und warum (z. B. „Der Gesamtbetrag ist durch eine Spiegelung verdeckt.“), sonst "".
+Beträge als Zahl mit Punkt als Dezimaltrennzeichen. "currency" als ISO-Code (EUR, CHF, USD …). Dokumente in jeder Sprache lesen; ist der Text unlesbar, leer oder kein Dokument, "title" "Unlesbares Dokument" und sonst null/leere Listen. Datumsangaben als YYYY-MM-DD.
 Schreibe "explanation" (2–5 Sätze, ohne Fachjargon) und "next_steps" (1–5 konkrete Schritte) auf ${LANG_NAMES[lang]}. Auf Deutsch den Leser immer mit „Sie“ ansprechen. Namen, Anschriften und Nummern bleiben in Originalschreibweise; Anschriften mehrzeilig mit \\n.
 "payment_required" ist true, wenn der Empfänger zahlen soll – auch ohne ausdrücklich genannte Zahlungsfrist (z. B. Rechnung, Mahnung, Beitragsbescheid).
 "suggested_action": Schlage vor, ob der Betrieb schriftlich reagieren sollte. "type" ist "reply" (Antwort), "statement" (Stellungnahme/Widerspruch), "cancellation" (Kündigung – nur bei Verträgen, wenn eine Kündigung naheliegt) oder "none". "question" ist eine kurze Ja/Nein-Frage auf ${LANG_NAMES[lang]}, z. B. „Soll ich die Kündigung für Sie schreiben?“.
@@ -1421,7 +1426,7 @@ Vorauszahlungsbescheid des Finanzamts oder der Gemeinde (Einkommensteuer, Gewerb
 Buchhaltung: "acc_type" ist "rechnung" (Eingangsrechnung an den Betrieb), "quittung" (Quittung, Kassenbon, Tank-/Bewirtungsbeleg), "lieferschein", "kontoauszug", "gutschrift" oder "none" (kein Buchhaltungsbeleg, z. B. Behördenschreiben, Vertrag, Mahnung ohne neue Rechnung). "document_number": Nummer dieses Belegs (Rechnungs-, Lieferschein-, Quittungsnummer) oder null. "reference_numbers": im Beleg genannte andere Nummern, mit denen er zu anderen Belegen gehört (Lieferschein-, Auftrags-, Bestell-, Rechnungsnummern), sonst leere Liste.
 ${INV_PROMPT}
 Antworte nur mit einem JSON-Objekt dieser Form:
-{"title":string,"assets":[{"name":string,"category":string,"manufacturer":string|null,"model":string|null,"serial_number":string|null,"quantity":number,"unit_price_net":number|null,"unit_price_gross":number|null,"warranty_months":number|null,"electrical":boolean}],"prepayments":[{"tax":string,"due_date":string,"amount":number}],"acc_type":string,"document_number":string|null,"reference_numbers":[string],"doc_type":string,"sender":string|null,"sender_address":string|null,"recipient":string|null,"recipient_address":string|null,"invoice_number":string|null,"amount_gross":number|null,"amount_net":number|null,"vat_amount":number|null,"currency":string|null,"payment_required":boolean,"payment_due_date":string|null,"iban":string|null,"bic":string|null,"payment_reference":string|null,"is_contract":boolean,"is_incoming_invoice":boolean,"folder":string,"explanation":string,"next_steps":[string],"dates":[{"kind":string,"date":string|null,"description":string}],"document_date":string|null,"suggested_action":{"type":string,"question":string},"action_needed":boolean,"suggested_task":string,"response_recipient":string|null,"response_address":string|null,"response_reference":string|null,"response_subject":string|null,"recipient_email":string|null,"requested_documents":[{"name":string,"keywords":[string]}],"contract_end":string|null,"cancellation_date":string|null,"contract_number":string|null,"contract_terms":string|null,"contract_party":string|null,"contract_start":string|null,"notice_period":string|null,"auto_renew":boolean|null,"cost_amount":number|null,"cost_interval":string|null,"coverage":string|null,"discount_date":string|null,"discount_percent":number|null,"discount_terms":string|null,"invoice_checks":[{"label":string,"status":string,"detail":string}],"legal_hints":[{"hint":string,"law":string|null}],"renewal_months":number|null,"ocr_text":string}`;
+{"title":string,"legibility":string,"unreadable_parts":string,"assets":[{"name":string,"category":string,"manufacturer":string|null,"model":string|null,"serial_number":string|null,"quantity":number,"unit_price_net":number|null,"unit_price_gross":number|null,"warranty_months":number|null,"electrical":boolean}],"prepayments":[{"tax":string,"due_date":string,"amount":number}],"acc_type":string,"document_number":string|null,"reference_numbers":[string],"doc_type":string,"sender":string|null,"sender_address":string|null,"recipient":string|null,"recipient_address":string|null,"invoice_number":string|null,"amount_gross":number|null,"amount_net":number|null,"vat_amount":number|null,"currency":string|null,"payment_required":boolean,"payment_due_date":string|null,"iban":string|null,"bic":string|null,"payment_reference":string|null,"is_contract":boolean,"is_incoming_invoice":boolean,"folder":string,"explanation":string,"next_steps":[string],"dates":[{"kind":string,"date":string|null,"description":string}],"document_date":string|null,"suggested_action":{"type":string,"question":string},"action_needed":boolean,"suggested_task":string,"response_recipient":string|null,"response_address":string|null,"response_reference":string|null,"response_subject":string|null,"recipient_email":string|null,"requested_documents":[{"name":string,"keywords":[string]}],"contract_end":string|null,"cancellation_date":string|null,"contract_number":string|null,"contract_terms":string|null,"contract_party":string|null,"contract_start":string|null,"notice_period":string|null,"auto_renew":boolean|null,"cost_amount":number|null,"cost_interval":string|null,"coverage":string|null,"discount_date":string|null,"discount_percent":number|null,"discount_terms":string|null,"invoice_checks":[{"label":string,"status":string,"detail":string}],"legal_hints":[{"hint":string,"law":string|null}],"renewal_months":number|null,"ocr_text":string}`;
     const r = await aiJson(prompt, inp.images);
     if (!r || typeof r !== 'object') throw { code: 'invalid_json' };
     const docDate = (r.document_date && parseDate(r.document_date)) || todayISO();
@@ -1465,6 +1470,8 @@ Antworte nur mit einem JSON-Objekt dieser Form:
       legal_hints: Array.isArray(r.legal_hints) ? r.legal_hints.filter((x) => x && (x.hint || typeof x === 'string') && !/prompt|injection|jailbreak/i.test(String(x.hint || x))).slice(0, 5).map((x) => ({ hint: String(x.hint || x).slice(0, 400), law: x.law ? String(x.law).slice(0, 80) : null })) : [],
       renewal_months: Number.isInteger(num(r.renewal_months)) && num(r.renewal_months) >= 1 && num(r.renewal_months) <= 120 ? num(r.renewal_months) : null,
       ocr_text: String(r.ocr_text || '').slice(0, 15000), assets_found: Array.isArray(r.assets) ? r.assets.slice(0, 30) : [],
+      legibility: ['good', 'partial', 'poor'].includes(r.legibility) ? r.legibility : null,
+      unreadable_parts: r.legibility === 'partial' || r.legibility === 'poor' ? String(r.unreadable_parts || '').slice(0, 300) : '',
       analyzed_at: nowIso(),
     }, 'KI-Analyse');
     let calIds = [];
