@@ -40,6 +40,11 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   const toScan = async () => { await ev(() => { document.getElementById('layer').innerHTML = ''; S.scan = null; S.crop = null; go('scan'); }); await p.waitForSelector('#fileIn', { state: 'attached' }); };
   const camera = async (buf, sel = '#camIn') => { await p.setInputFiles(sel, [{ name: 'foto.jpg', mimeType: 'image/jpeg', buffer: buf }]); await p.waitForSelector('[data-a=cropUse]'); await p.click('[data-a=cropUse]'); await p.waitForFunction(() => !S.busy && !S.crop); };
 
+  await check('FO-00', 'Foto-Tipp direkt unter „Foto aufnehmen“', async () => {
+    await toScan();
+    const tx = (await p.textContent('#fotoTip')) || ''; assert(/ganzes Blatt im Bild/.test(tx), tx);
+    assert(await ev(() => { const a = document.querySelector('label.btn.big'), b = document.getElementById('fotoTip'); return !!(a && b && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)); }), 'Tipp nicht unter dem Knopf');
+  });
   await check('FO-01', 'Dunkles Kamerafoto → Hinweis mit „Neu aufnehmen“, Auswerten bleibt möglich', async () => {
     await toScan(); await camera(dark);
     const q = await ev(() => S.scan.items[0].quality); assert(q === 'dark', 'Qualität: ' + q);
