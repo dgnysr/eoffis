@@ -43,7 +43,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     assert((await find('R-4711')) === 're' && (await find('4711')) === 're', 'Rechnungsnummer');
   });
   await check('Extremfälle: leer, nur Zeichen, 500 Zeichen, Arabisch, Emoji, Schadcode – kein Fehler, sinnvolles Ergebnis', async () => {
-    assert((await find('')).split(',').length === 5 && (await find('"„“!?.,;')).split(',').length === 5, 'leer/nur Zeichen sollte alles zeigen');
+    assert((await find('')).split(',').length === 5 && (await find('"„“!?.,;')) === '', 'leer → alles; nur Satzzeichen → nichts gefunden (Blindtest 07.12.)');
     assert((await find('فاتورة')) === 'ar', 'Arabisch');
     await find('Haus'.repeat(125)); await find('😀🏠'); await find('<img src=x onerror=window.__xss=1>');
     assert(!(await p.evaluate(() => window.__xss)), 'XSS');

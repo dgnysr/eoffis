@@ -96,9 +96,15 @@ const ok = (c, m) => console.log((c ? 'PASS ' : 'FAIL ') + m);
   ({ page: p } = await newPage(b, new KvStore(), { uid: '3', noAnon: true })); await loadApp(p, null, { stayOnLogin: true });
   await p.click('#eoA-noMail'); await p.click('#eoA-demo'); await p.waitForSelector('.eoA-note.err'); ok(/konnte nicht gestartet werden/.test(await p.textContent('.eoA-note')), 'Test nicht freigeschaltet → Hinweis');
   await p.context().close();
-  ({ page: p } = await newPage(b, new KvStore(), { uid: '3b', captcha: true, oauth: ['apple', 'google'] })); await loadApp(p, null, { stayOnLogin: true });
-  await p.click('#eoA-noMail'); await p.click('#eoA-demo'); await p.waitForSelector('.eoA-note.err');
-  ok(/kein Roboter/.test(await p.textContent('.eoA-note')) && await p.evaluate(() => !window.__anonOpts), 'Roboter-Prüfung aktiv: ohne Bestätigung kein Start');
+  // Blindtest EO-BT-01/03: Cloudflare-Prüfung lädt nicht (Werbeblocker, Firmennetz) → klare Anleitung, nie „Verbindung prüfen“
+  ({ page: p } = await newPage(b, new KvStore(), { uid: '3b', captcha: true, oauth: ['apple', 'google'] }));
+  await p.route(/challenges\.cloudflare\.com/, (r) => r.abort()); await loadApp(p, null, { stayOnLogin: true });
+  await p.click('#eoA-noMail'); await p.waitForTimeout(300); await p.click('#eoA-demo'); await p.waitForSelector('.eoA-note.err:not([hidden])');
+  let capTx = await p.evaluate(() => [...document.querySelectorAll('#eoAuth .eoA-note')].filter((x) => !x.hidden).map((x) => x.textContent).join(' | '));
+  ok(/Sicherheitsprüfung hat in diesem Browser nicht geklappt/.test(capTx) && /anderen Browser, z\. B\. Chrome, Firefox oder Safari/.test(capTx) && capTx.split('Sicherheitsprüfung').length === 2 && await p.evaluate(() => !window.__anonOpts), 'Roboter-Prüfung scheitert: klare Anleitung (einmal), kein Start: ' + capTx);
+  await p.waitForTimeout(13000);
+  const behind = await p.evaluate(() => document.getElementById('main').textContent);
+  ok(!/Daten werden geladen|Verbindung prüfen/.test(behind), 'EO-BT-02: hinter der Startseite kein „Daten werden geladen …“/„Verbindung prüfen“ (auch nach 13 s)');
   await p.click('#eoA-toStart'); await p.click('#eoA-toLogin');
   ok(await p.evaluate(() => [...document.querySelectorAll('.eoA-btn.oa')].map((x) => x.textContent.trim()).join('|')) === 'Mit Apple fortfahren|G Mit Google fortfahren', 'Apple/Google-Knöpfe, wenn eingerichtet');
   await p.click('#eoA-google'); ok(await p.evaluate(() => window.__oauth === 'google'), 'Mit Google fortfahren → Google-Anmeldung');

@@ -147,6 +147,12 @@ const KH = () => (window.EOFFIS_HOST && window.EOFFIS_HOST.account ? window.EOFF
 const ktoMb = (b) => Math.max(0, Math.round((Number(b) || 0) / 1048576));
 const ktoDays = (iso) => Math.max(0, Math.ceil((new Date(iso) - Date.now()) / 86400000));
 const ktoState = () => (S.acct && S.acct.state) || 'unknown';
+// Zustand in einer Zeile (Einstellungen, „Ihr Konto“) – Test mit verbleibenden Tagen, nach Anfrage: alles nutzbar
+const ktoStLine = (A) => (!A || !A.state ? '' : A.state === 'active' ? t('kto.stActive') : A.state === 'requested' ? t('lu.stReq')
+  : A.state === 'readonly' || A.state === 'expired' ? t('kto.stRo', { date: fmtDate(A.delete_at) })
+  : A.trial_end ? (ktoDays(A.trial_end) === 1 ? t('lu.stTrial1', { date: fmtDate(A.trial_end) }) : t('lu.stTrialN', { n: ktoDays(A.trial_end), date: fmtDate(A.trial_end) })) : '');
+// Speicher mit einer Nachkommastelle, damit kleine Mengen nicht als „0 MB“ erscheinen
+const ktoMbStr = (b) => { const m = (Number(b) || 0) / 1048576; return m >= 10 ? String(Math.round(m)) : m.toLocaleString('de-DE', { maximumFractionDigits: 1 }); };
 const ktoRO = () => ktoState() === 'readonly' || ktoState() === 'expired';
 const ktoAnon = () => !!(KH() && KH().isDemo());
 const ktoPct = () => (S.acct && S.acct.quota_bytes ? Math.min(100, Math.round((S.acct.used_bytes / S.acct.quota_bytes) * 100)) : 0);
@@ -154,7 +160,12 @@ const ktoLS = (k, v) => { try { if (v === undefined) return localStorage.getItem
 
 async function kontoRefresh() {
   const H = KH(); if (!H) return;
-  try { const a = await H.account.info(); if (a) S.acct = a; } catch (e) { console.warn(e); }
+  try {
+    const a = await H.account.info();
+    // Blindtest EO-BT-13 (Dogan 07.12.): nach „Unverbindlich anfragen“ sofort alles nutzbar – nie Lesemodus- oder Lösch-Hinweise
+    if (a && a.abo_requested && a.state !== 'active') a.state = 'requested';
+    if (a) S.acct = a;
+  } catch (e) { console.warn(e); }
 }
 let KTO_TIMER = null;
 // Nur den Stand merken – nie im Hintergrund neu zeichnen (sonst gehen halb ausgefüllte Formulare verloren); die Hinweise erscheinen beim nächsten Seitenwechsel
@@ -274,8 +285,8 @@ document.addEventListener('click', (e) => {
     const H = KH(), A = S.acct; if (!H) return h;
     const lines = [];
     if (A) {
-      lines.push(A.state === 'active' ? t('kto.stActive') : ktoRO() ? t('kto.stRo', { date: fmtDate(A.delete_at) }) : t('kto.stTrial', { date: fmtDate(A.trial_end) }));
-      lines.push(t('kto.storage', { used: ktoMb(A.used_bytes), max: ktoMb(A.quota_bytes) }));
+      lines.push(ktoStLine(A));
+      lines.push(t('kto.storage', { used: ktoMbStr(A.used_bytes), max: ktoMb(A.quota_bytes) }));
     }
     const pend = H.pendingEmail && H.pendingEmail();
     if (pend) lines.push(t('kto.pending', { mail: pend }));
@@ -356,18 +367,19 @@ const KTO_USER_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidde
 function ktoAccount() {
   const H = KH(); if (!H) return;
   const A = S.acct || {}, anon = ktoAnon(), pend = H.pendingEmail && H.pendingEmail();
-  const st = A.state === 'active' ? t('kto.stActive') : A.state === 'readonly' || A.state === 'expired' ? t('kto.stRo', { date: fmtDate(A.delete_at) }) : A.trial_end ? t('kto.stTrial', { date: fmtDate(A.trial_end) }) : '';
+  const st = ktoStLine(A);
   showModal(`<h2>${esc(t('kto.accTitle'))}</h2>
     <p>${esc(anon ? t('kto.accAnon') : t('kto.accMail', { mail: H.email() || '' }))}</p>
     ${!anon ? `<p class="small">${esc(t('kto.accSafe'))}</p>` : ''}
     ${pend ? `<p class="small">${esc(t('kto.pending', { mail: pend }))}</p>` : ''}
     ${st ? `<p class="small muted">${esc(st)}</p>` : ''}
+    ${A.quota_bytes ? `<p class="small muted">${esc(t('kto.storage', { used: ktoMbStr(A.used_bytes), max: ktoMb(A.quota_bytes) }))}</p>` : ''}
     ${anon ? `<button class="btn" data-a="ktoSecure">${esc(t('kto.secure'))}</button>` : ''}
     <button class="btn sec" data-a="logout">${esc(anon ? t('kto.accLogin') : t('web.logout'))}</button>`);
 }
 // Abmelden aus einem ungesicherten Testzugang: erst warnen (sonst sind die Unterlagen weg)
 document.addEventListener('click', (e) => {
-  const a = e.target.closest('[data-a="logout"]');
+  const a = e.target.closest('[data-a="logout"],[data-a="leaveDemo"]');
   if (!a || !KH() || !ktoAnon() || a.dataset.sure) return;
   e.stopImmediatePropagation(); e.preventDefault();
   showModal(`<h2>${esc(t('web.logout'))}</h2><p>${esc(t('kto.accWarn'))}</p>

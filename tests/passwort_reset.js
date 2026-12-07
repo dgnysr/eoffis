@@ -93,7 +93,7 @@ async function open(b, url, opts = {}) {
   await p.context().close();
   ({ page: p } = await newPage(b, new KvStore(), { uid: '6', captcha: true })); await loadApp(p, null, { stayOnLogin: true }); await p.click('#eoA-toLogin');
   await p.click('#eoA-forgot'); await p.fill('#eoA-mail', 'kunde@example.com'); await p.click('#eoA-send'); await p.waitForSelector('.eoA-note.err');
-  ok(/kein Roboter/.test(await p.textContent('.eoA-note.err')) && await p.isVisible('#eoA-send') && await p.evaluate(() => !window.__resets), 'Roboter-Prüfung aktiv: ohne Bestätigung keine Mail, Seite bleibt');
+  ok(/kein Roboter|Sicherheitsprüfung hat in diesem Browser nicht geklappt/.test(await p.evaluate(() => [...document.querySelectorAll('#eoAuth .eoA-note.err')].filter((x) => !x.hidden).map((x) => x.textContent).join(' '))) && await p.isVisible('#eoA-send') && await p.evaluate(() => !window.__resets), 'Roboter-Prüfung aktiv: ohne Bestätigung keine Mail, Seite bleibt');
   await p.context().close();
   await b.close();
 })();

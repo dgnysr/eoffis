@@ -132,7 +132,10 @@ do $$ begin update kv set data = '{"x":1}' where path like '%/t29'; perform t_ok
 exception when others then perform t_ok('Nur lesen: Ändern gesperrt', sqlerrm = 'eoffis_read_only', sqlerrm); end $$;
 do $$ begin perform t_ok('Nur lesen: Lesen erlaubt', (select count(*) from kv) >= 1, ''); end $$;
 do $$ declare n int; begin delete from kv where path like '%/docs/t29'; get diagnostics n = row_count; perform t_ok('Nur lesen: Löschen erlaubt', n = 1, n::text); end $$;
-do $$ declare a jsonb := abo_request(); begin perform t_ok('Abo-Anfrage wird vorgemerkt', (a->>'abo_requested')::boolean and a->>'state' = 'readonly', a::text); end $$;
+do $$ declare a jsonb := abo_request(); begin perform t_ok('Anfrage wird vorgemerkt, sofort voller Umfang (EO-BT-13)', (a->>'abo_requested')::boolean and a->>'state' = 'requested', a::text); end $$;
+do $$ begin insert into kv (path, data) values ('data/users/22222222-2222-2222-2222-222222222222/main/docs/req', '{}');
+  perform t_ok('Nach Anfrage: Speichern wieder erlaubt (EO-BT-13)', true, '');
+exception when others then perform t_ok('Nach Anfrage: Speichern wieder erlaubt (EO-BT-13)', false, sqlerrm); end $$;
 reset role;
 insert into subscriptions (owner, status) values ('22222222-2222-2222-2222-222222222222', 'active') on conflict (owner) do update set status = 'active';
 set role authenticated; set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
@@ -213,7 +216,11 @@ end $$;
 reset role;
 insert into auth.users (id, is_anonymous, email, created_at) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', false, 'j@test.de', now() - interval '90 days');
 insert into subscriptions (owner, abo_requested_at, notified_delwarn) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', now() - interval '40 days', now() - interval '20 days');
+insert into auth.users (id, is_anonymous, email, created_at) values ('a2aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', true, null, now() - interval '400 days');
+insert into subscriptions (owner, abo_requested_at) values ('a2aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', now() - interval '1 day');
 set role service_role;
+do $$ begin perform t_ok('Angefragt (auch ohne E-Mail, 400 Tage alt): nie gelöscht, keine Nachricht', not exists (select 1 from eoffis_trial_due() where owner = 'a2aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' and stage is not null), ''); end $$;
+do $$ begin perform t_ok('Angefragt: Zustand requested', eoffis_account('a2aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')->>'state' = 'requested', eoffis_account('a2aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')->>'state'); end $$;
 do $$ begin perform t_ok('„eOffis weiter nutzen“ angefragt: Konto wird nicht gelöscht', not exists (select 1 from eoffis_trial_due() where owner = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' and stage is not null), ''); end $$;
 reset role;
 -- Löschen eines Kontos räumt alles ab

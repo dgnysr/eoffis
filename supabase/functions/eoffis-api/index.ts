@@ -247,7 +247,13 @@ async function trialDaily(admin: ReturnType<typeof createClient>) {
   const rows = ((due || []) as { owner: string; email: string | null; anon: boolean; stage: string | null; delete_at: string | null }[]).filter((r) => r.stage);
   const stats = { warn: 0, end: 0, delete_warn: 0, anon_warn: 0, anon_end: 0, anon_delwarn: 0, deleted: 0, mails: 0, pushes: 0 };
   await pool(rows, 10, async (r) => {
-    if (r.stage === 'delete') { if (await deleteAccount(admin, r.owner)) stats.deleted++; return; }
+    if (r.stage === 'delete') {
+      // Zweite Sicherung (EO-BT-13): direkt vor dem Löschen nochmals prüfen – freigeschaltete oder angefragte Konten nie löschen
+      const { data: sub } = await admin.from('subscriptions').select('status, abo_requested_at').eq('owner', r.owner).maybeSingle();
+      if (sub && (sub.status === 'active' || sub.abo_requested_at)) return;
+      if (await deleteAccount(admin, r.owner)) stats.deleted++;
+      return;
+    }
     if (!(r.stage in TRIAL_TEXT.de)) return;
     const stage = r.stage as Stage, lang = await userLang(admin, r.owner), T = TRIAL_TEXT[lang];
     const date = r.delete_at ? new Date(r.delete_at).toLocaleDateString(LOCALE[lang] || 'de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' }) : '';

@@ -35,7 +35,7 @@ class KvStore {
   acct(uid, anon) {
     const used = this.account.used != null ? this.account.used : [...this.rows.values()].filter((r) => r.owner === uid).reduce((n, r) => n + r.path.length + Buffer.byteLength(JSON.stringify(r.data)), 0);
     const day = 86400000, start = Date.now() - (this.account.day || 1) * day;
-    return { state: this.account.state || 'trial', anon: !!anon, has_email: !anon, trial_start: new Date(start).toISOString(),
+    return { state: this.account.state === 'active' ? 'active' : this.account.abo_requested ? 'requested' : this.account.state || 'trial', anon: !!anon, has_email: !anon, trial_start: new Date(start).toISOString(),
       warn_at: new Date(start + 28 * day).toISOString(), trial_end: new Date(start + 35 * day).toISOString(), delete_at: new Date(start + 65 * day).toISOString(),
       used_bytes: used, quota_bytes: this.account.quota || (anon ? 20 : 200) * 1048576, abo_requested: !!this.account.abo_requested };
   }
@@ -68,7 +68,7 @@ class KvStore {
     if (a.kind === 'upsert') {
       const r = a.row; if (!this.mine(uid, r.path)) return { error: { message: 'new row violates row-level security policy for table "kv"' } };
       if (Buffer.byteLength(JSON.stringify(r.data)) > 262144) return { error: { message: 'new row for relation "kv" violates check constraint "kv_size"' } };
-      const st = this.account.state; if (st === 'readonly' || st === 'expired') return { error: { message: 'eoffis_read_only', code: 'P0001' } };
+      const st = this.account.state; if ((st === 'readonly' || st === 'expired') && !this.account.abo_requested) return { error: { message: 'eoffis_read_only', code: 'P0001' } };
       const A = this.acct(uid, a.anon), old = this.rows.get(r.path), delta = r.path.length + Buffer.byteLength(JSON.stringify(r.data)) - (old ? old.path.length + Buffer.byteLength(JSON.stringify(old.data)) : 0);
       if (delta > 0 && A.used_bytes + delta > A.quota_bytes) return { error: { message: 'eoffis_quota', code: 'P0001' } };
       if (!this.rows.has(r.path) && this.rows.size >= (this.cap || 1e9)) return { error: { message: 'quota' } };
@@ -218,4 +218,11 @@ async function loadApp(page, _html, opts = {}) {
 }
 // FakeDB-Ersatz mit gleicher Erzeugung (functional.js ruft new FakeDB(latenz))
 class SiteDB extends KvStore { constructor() { super(); this.docs = { has: (p) => this.rows.has(p), get: (p) => (this.rows.get(p) || {}).data, get size() { return 0; } }; } }
-module.exports = { FakeDB: SiteDB, KvStore, newPage, loadApp, chromium, DOC_CAP };
+/** Testbild mit Inhalt (seit Blindtest 07.12.2026 erkennt die App ganz leere Bilder und fragt dann nicht die KI) – i macht es unterscheidbar */
+async function testPng(page, i = 0) {
+  const b64 = await page.evaluate((n) => { const c = document.createElement('canvas'); c.width = 400 + n; c.height = 560 + n; const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#222'; g.font = 'bold 28px Arial'; g.fillText('Rechnung ' + n, 4, 30); g.fillRect(4, 40 + n % 50, 200, 6);
+    return c.toDataURL('image/png').split(',')[1]; }, i);
+  return Buffer.from(b64, 'base64');
+}
+module.exports = { FakeDB: SiteDB, KvStore, newPage, loadApp, chromium, DOC_CAP, testPng };

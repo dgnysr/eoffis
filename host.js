@@ -50,6 +50,7 @@
     pwSaved: 'Passwort gespeichert.', notConfigured: 'Die Verbindung zur Datenbank konnte nicht geladen werden. Bitte prüfen Sie Ihre Internetverbindung und laden Sie die Seite neu.',
     errLogin: 'Anmeldung fehlgeschlagen. E-Mail oder Passwort prüfen.', errShort: 'Bitte E-Mail und ein Passwort mit mindestens 8 Zeichen eingeben.',
     errDemo: 'Der Test konnte nicht gestartet werden. Bitte später erneut versuchen.', captcha: 'Bitte kurz bestätigen, dass Sie kein Roboter sind.',
+    capFail: 'Die Sicherheitsprüfung hat in diesem Browser nicht geklappt. Bitte laden Sie die Seite neu. Hilft das nicht, öffnen Sie eOffis in einem anderen Browser, z. B. Chrome, Firefox oder Safari, und schalten Sie Werbeblocker für eOffis aus.',
     wait: 'Bitte warten …',
     linkExpired: 'Der Link aus der E-Mail ist abgelaufen oder wurde schon benutzt. Bitte geben Sie Ihre E-Mail-Adresse ein, tippen Sie auf „Passwort vergessen?“ und öffnen Sie nur den Link aus der neuesten Mail.',
     samePw: 'Bitte wählen Sie ein anderes Passwort als das bisherige.',
@@ -60,13 +61,16 @@
   const OAUTH = (Array.isArray(CFG.oauth) ? CFG.oauth : []).filter((p) => p === 'google' || p === 'apple');
   const here = () => location.origin + location.pathname;
   /* Roboter-Prüfung (Cloudflare Turnstile) – nur aktiv, wenn turnstileSiteKey in config.js steht */
-  let capToken = '', capWidget = null, capLoading = null;
+  // capFailed: Prüfung ist gescheitert (Fehler von Cloudflare, Skript blockiert) – dann eine klare Anleitung statt „Verbindung prüfen“ (Blindtest EO-BT-01/03)
+  let capToken = '', capWidget = null, capLoading = null, capFailed = false;
+  const capFailShow = () => { capFailed = true; const n = document.getElementById('eoA-capErr'); if (n && ![...document.querySelectorAll('#eoAuth .eoA-note')].some((x) => x !== n && x.textContent === T.capFail)) { n.textContent = T.capFail; n.hidden = false; } };
   function captchaMount(box) {
     if (!CFG.turnstileSiteKey || !box) return;
-    const draw = () => { if (!window.turnstile) return; capToken = ''; capWidget = window.turnstile.render(box, { sitekey: CFG.turnstileSiteKey, language: 'de', callback: (tk) => { capToken = tk; }, 'expired-callback': () => { capToken = ''; }, 'error-callback': () => { capToken = ''; } }); };
+    const draw = () => { if (!window.turnstile) return; capToken = ''; capWidget = window.turnstile.render(box, { sitekey: CFG.turnstileSiteKey, language: 'de', callback: (tk) => { capToken = tk; }, 'expired-callback': () => { capToken = ''; }, 'error-callback': () => { capToken = ''; capFailShow(); }, 'unsupported-callback': () => { capToken = ''; capFailShow(); } }); };
     if (window.turnstile) return draw();
-    if (!capLoading) capLoading = new Promise((res) => { const sc = document.createElement('script'); sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; sc.async = true; sc.onload = res; sc.onerror = res; document.head.appendChild(sc); });
+    if (!capLoading) capLoading = new Promise((res) => { const sc = document.createElement('script'); sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; sc.async = true; sc.onload = res; sc.onerror = () => { capFailShow(); res(); }; document.head.appendChild(sc); });
     capLoading.then(draw);
+    if (capFailed) setTimeout(capFailShow, 0);
   }
   const capOpts = () => (CFG.turnstileSiteKey ? { captchaToken: capToken } : {});
   const capReset = () => { capToken = ''; try { if (window.turnstile && capWidget !== null) window.turnstile.reset(capWidget); } catch { /* egal */ } };
@@ -87,25 +91,25 @@
       ${note ? `<p class="eoA-note${isError ? ' err' : ''}" role="status">${esc(note)}</p>` : ''}
       ${!sb ? '' : mode === 'start' ? `
         <label>${esc(T.startMail)}<input id="eoA-mail" type="email" autocomplete="email" inputmode="email" placeholder="name@beispiel.de" value="${esc(lastMail)}"></label>
-        <div id="eoA-cap" class="eoA-cap"></div>
+        <div id="eoA-cap" class="eoA-cap"></div><p class="eoA-note err" id="eoA-capErr" role="alert" hidden></p>
         <button class="eoA-btn" id="eoA-trial">${esc(T.trial)}</button>
         <p class="eoA-hint">${esc(T.startHint)}</p>
         <button class="eoA-link" id="eoA-noMail">${esc(T.noMailLink)}</button>
         <p class="eoA-or">${esc(T.or)}</p>
         <button class="eoA-btn sec" id="eoA-toLogin">${esc(T.login)}</button>` : mode === 'nomail' ? `
         <p class="eoA-note eoA-list">${esc(T.noMailNote)}</p>
-        <div id="eoA-cap" class="eoA-cap"></div>
+        <div id="eoA-cap" class="eoA-cap"></div><p class="eoA-note err" id="eoA-capErr" role="alert" hidden></p>
         <button class="eoA-btn" id="eoA-demo">${esc(T.noMailGo)}</button>
         <button class="eoA-btn sec" id="eoA-toStart">${esc(T.noMailBack)}</button>` : forgot ? (done ? `
         <button class="eoA-btn sec" id="eoA-back">${esc(T.back)}</button>` : `
         <label>${esc(T.email)}<input id="eoA-mail" type="email" autocomplete="username" inputmode="email" value="${esc(lastMail)}"></label>
-        <div id="eoA-cap" class="eoA-cap"></div>
+        <div id="eoA-cap" class="eoA-cap"></div><p class="eoA-note err" id="eoA-capErr" role="alert" hidden></p>
         <button class="eoA-btn" id="eoA-send">${esc(T.sendLink)}</button>
         <button class="eoA-link" id="eoA-back">${esc(T.back)}</button>`) : pwMode ? `
         <label>${esc(T.pw)}<input id="eoA-pw" type="password" autocomplete="new-password" minlength="8"></label>
         <button class="eoA-btn" id="eoA-save">${esc(T.savePw)}</button>
         ${mode === 'setpw' ? `<button class="eoA-link" id="eoA-skip">${esc(T.later)}</button>` : ''}` : `
-        <div id="eoA-cap" class="eoA-cap"></div>
+        <div id="eoA-cap" class="eoA-cap"></div><p class="eoA-note err" id="eoA-capErr" role="alert" hidden></p>
         ${oauthBtns('eoA')}
         <label>${esc(T.email)}<input id="eoA-mail" type="email" autocomplete="username" inputmode="email"></label>
         <label>${esc(T.pw)}<input id="eoA-pw" type="password" autocomplete="current-password"></label>
@@ -119,7 +123,7 @@
     const val = () => { const m = ($('eoA-mail') || {}).value?.trim() || ''; if ($('eoA-mail')) lastMail = m; return [m, ($('eoA-pw') || {}).value || '']; };
     if ($('eoA-mail') && !$('eoA-mail').value && lastMail) $('eoA-mail').value = lastMail;
     const busy = async (fn) => { el.querySelectorAll('button').forEach((b) => (b.disabled = true)); try { await fn(); } finally { el.querySelectorAll('button').forEach((b) => (b.disabled = false)); } };
-    const needCap = (m) => { if (!capMissing()) return false; overlay(m || 'login', T.captcha, true); return true; };
+    const needCap = (m) => { if (!capMissing()) return false; overlay(m || 'login', capFailed ? '' : T.captcha, !capFailed); return true; };
     if ($('eoA-login')) $('eoA-login').onclick = () => busy(async () => {
       const [email, password] = val(); if (!email || password.length < 8) return overlay('login', T.errShort, true);
       if (needCap()) return;
@@ -140,7 +144,7 @@
       const [email] = val(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return overlay('forgot', T.errMail, true);
       if (needCap('forgot')) return;
       const { error } = await sb.auth.resetPasswordForEmail(email, Object.assign({ redirectTo: here() }, capOpts())); capReset();
-      if (error) return overlay('forgot', /rate|after \d+ seconds|429/i.test(error.message + ' ' + (error.status || '')) ? T.errRate : /captcha/i.test(error.message) ? T.captcha : T.errSend, true);
+      if (error) return overlay('forgot', /rate|after \d+ seconds|429/i.test(error.message + ' ' + (error.status || '')) ? T.errRate : /captcha/i.test(error.message) ? T.capFail : T.errSend, true);
       overlay('forgot', T.resetSent, false, true);
     });
     // Test starten (05.12.2026): sofort loslegen; mit E-Mail wird die Adresse gleich danach angehängt (Bestätigungslink kommt nebenbei)
@@ -148,7 +152,7 @@
       if (needCap(m)) return;
       try { localStorage.removeItem('eoffis.space'); if (mail) localStorage.setItem('eoffis.startMail', mail); else localStorage.removeItem('eoffis.startMail'); } catch { /* egal */ }
       const { error } = await sb.auth.signInAnonymously({ options: capOpts() }); capReset();
-      if (error) { try { localStorage.removeItem('eoffis.startMail'); } catch { /* egal */ } overlay(m, /captcha/i.test(error.message) ? T.captcha : T.errDemo, true); }
+      if (error) { try { localStorage.removeItem('eoffis.startMail'); } catch { /* egal */ } overlay(m, /captcha/i.test(error.message) ? T.capFail : T.errDemo, true); }
     });
     if ($('eoA-demo')) $('eoA-demo').onclick = () => startTrial('nomail', '');
     if ($('eoA-trial')) $('eoA-trial').onclick = () => {

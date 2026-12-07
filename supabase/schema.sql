@@ -215,7 +215,10 @@ begin
   if not found then return null; end if;
   select * into s from public.subscriptions where owner = p_owner;
   st := coalesce(s.trial_start, u.created_at);
+  -- Blindtest 07.12.2026 (EO-BT-13, Dogan): Nach „Unverbindlich anfragen“ sofort wieder voller Umfang, kein Lesemodus, keine Löschung,
+  -- bis der Betreiber freischaltet (Zustand 'requested').
   state := case when s.status = 'active' then 'active'
+    when s.abo_requested_at is not null then 'requested'
     when now() < st + make_interval(days => (pl->>'trial_days')::int) then 'trial'
     when now() < st + make_interval(days => (pl->>'trial_days')::int + (pl->>'readonly_days')::int) then 'readonly'
     else 'expired' end;
@@ -311,7 +314,7 @@ language sql stable security definer set search_path = public, auth as $$
     select u.id, u.email, coalesce(u.is_anonymous, false) as anon, s.notified_end, s.notified_warn, s.abo_requested_at,
       public.eoffis_account(u.id) as acc, s.notified_delwarn
     from auth.users u left join public.subscriptions s on s.owner = u.id
-    where coalesce(s.status, 'trial') <> 'active'
+    where coalesce(s.status, 'trial') <> 'active' and s.abo_requested_at is null
   ), b as (
     select a.*, (acc->>'delete_at')::timestamptz as del_at,
       make_interval(days => (public.eoffis_plan()->>'delete_warn_days')::int) as dw
@@ -327,7 +330,7 @@ language sql stable security definer set search_path = public, auth as $$
   -- und nie, solange eine Anfrage „eOffis weiter nutzen“ vorliegt (Bezahlsystem fehlt noch: Betreiber schaltet frei).
   -- Ohne E-Mail gehen dieselben Nachrichten nur als Push (Stufen anon_*); die App zeigt sie zusätzlich an.
   select id, email, anon, case
-      when abo_requested_at is not null and (acc->>'state') in ('readonly', 'expired') then null
+      when abo_requested_at is not null or (acc->>'state') not in ('trial', 'readonly', 'expired') then null
       when (acc->>'state') = 'expired' and not warned then case when anon then 'anon_delwarn' else 'delete_warn' end
       when (acc->>'state') = 'expired' and notified_delwarn <= now() - dw then 'delete'
       when (acc->>'state') = 'expired' then null

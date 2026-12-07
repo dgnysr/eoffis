@@ -1,6 +1,6 @@
 // Paket 1 (08.11.2026): Buchhaltungsbelege erkennen, ablegen, an Buchhaltungsprogramm übertragen, an Steuerberater senden,
 // Lieferschein ↔ Rechnung, PC-Ordner, monatliche Erinnerung, entfernte Funktionen. Läuft gegen die echte Web-App (index.html + host.js).
-const { FakeDB, newPage, loadApp, chromium } = require('./siteharness');
+const { FakeDB, newPage, loadApp, chromium, testPng } = require('./siteharness');
 const results = []; let LAST = ''; let PAGE = null;
 async function check(id, name, fn) {
   const t0 = Date.now();
@@ -65,7 +65,7 @@ const LETTER = {
   // PC-Ordner-Speicher im Test im Arbeitsspeicher (echte Ordner-Handles lassen sich nicht nachbauen und speichern)
   const fakeIdb = async () => { await ev(() => { window.__idb = window.__idb || {}; window.idbGet = async (k) => window.__idb[k] || null; window.idbSet = async (k, v) => { window.__idb[k] = v; }; }); };
   await fakeIdb();
-  const png = await p.screenshot();
+  const png = await testPng(p);
   const scan = async (mode, analysis) => {
     cfg.analysis = analysis;
     await p.click('.tab[data-go=scan]'); await p.waitForSelector('#fileIn', { state: 'attached' });
@@ -136,7 +136,7 @@ const LETTER = {
     await p.click('[data-a=accTransfer]'); await p.waitForFunction(() => S.accM && S.accM.files);
     assert(await p.$('[data-a=accShare]'), 'Teilen-Knopf fehlt');
     await p.click('[data-a=accShare]'); assert(!((await doc(inv2)).transfers || []).length, 'Abbruch wurde als übertragen gezählt');
-    await ev(() => { window.__shareMode = 'ok'; });
+    await ev(() => { window.__shareMode = 'ok'; }); await p.waitForTimeout(650); // Mensch: erneutes Tippen frühestens nach dem geschlossenen Teilen-Fenster (Doppelklick-Schutz 0,6 s)
     await p.click('[data-a=accShare]'); await p.waitForFunction((i) => (getDoc(i).transfers || []).length === 1, inv2);
     const shared = await ev(() => window.__shared); assert(shared.length === 2 && /SW-2026-78/.test(shared[1][0]), 'geteilte Dateien: ' + JSON.stringify(shared));
     const d = await doc(inv2); assert(d.folder === 'buchhaltung' && d.filed_at, 'Übertragen legt nicht automatisch ab');

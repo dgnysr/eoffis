@@ -31,7 +31,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     });
     await check('Tipp darauf: Erklärung, „Konto sichern“ und Anmelden mit bestehendem Konto', async () => {
       await p.click('#top .accbtn'); const m = await modal();
-      assert(/ohne Konto/.test(m) && /Probezeit bis/.test(m), m.slice(0, 160));
+      assert(/ohne Konto/.test(m) && /Kostenloser Test · noch \d+ Tage? \(bis \d\d\.\d\d\.\d{4}\)/.test(m) && /Speicher: [\d,]+ von \d+ MB/.test(m), m.slice(0, 260));
       assert(await p.$('#layer [data-a=ktoSecure]') && /schon ein Konto/.test(m), 'Knöpfe fehlen');
     });
     await check('„Konto sichern“ öffnet die E-Mail-Eingabe', async () => {

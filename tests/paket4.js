@@ -1,6 +1,6 @@
 // Paket A/B (08.11.2026): Testzugang ohne E-Mail, Konto sichern im passenden Moment, Probezeit, nur lesen, Speicherlimit, Abo-Seite.
 // Die Datenbankregeln selbst prüft tests/db_test.sh; hier: was der Kunde sieht und dass nichts „hängen“ bleibt.
-const { FakeDB, newPage, loadApp, chromium } = require('./siteharness');
+const { FakeDB, newPage, loadApp, chromium, testPng } = require('./siteharness');
 const results = []; let LAST = ''; let PAGE = null;
 async function check(id, name, fn) {
   const t0 = Date.now();
@@ -33,7 +33,7 @@ const OHNE_FRIST = Object.assign({}, BRIEF, { title: 'Info-Schreiben', dates: []
   const text = async () => (await p.textContent('#main')).replace(/\s+/g, ' ');
   const modal = async () => ((await p.textContent('#layer')) || '').replace(/\s+/g, ' ');
   const closeLayer = () => ev(() => { document.getElementById('layer').innerHTML = ''; });
-  const png = await p.screenshot();
+  const png = await testPng(p);
   const scan = async (mode, analysis, expectFail) => {
     cfg.analysis = analysis;
     await p.click('.tab[data-go=scan]'); await p.waitForSelector('#fileIn', { state: 'attached' });
@@ -115,8 +115,9 @@ const OHNE_FRIST = Object.assign({}, BRIEF, { title: 'Info-Schreiben', dates: []
     assert(await ev(() => S.view !== 'scan'), 'Scan trotzdem geöffnet'); await closeLayer();
     await p.click('.tab[data-go=docs]'); assert(await ev(() => S.docs.length >= 3) && /zu prüfen.*4/.test(await text()), 'Unterlagen nicht sichtbar: ' + (await text()).slice(0, 300));
     await ev(() => go('doc', { id: S.docs[0].id })); assert(await ev(() => S.view === 'doc') && /Scan \d\d\.|Stadt Leverkusen/.test(await text()), 'Beleg lässt sich nicht öffnen: ' + (await text()).slice(0, 300));
-    await p.click('.tab[data-go=tasks]'); await p.click('[data-go=task][data-id=new]'); await p.fill('#t_title', 'Neu'); await p.fill('#t_due', '01.03.2030'); await p.click('[data-a=taskSave]');
-    await p.waitForFunction(() => /Nur noch lesen/.test(document.getElementById('layer').textContent)); await closeLayer();
+    // Blindtest 07.12.: im Lesemodus öffnet sich „Neue Frist“ gar nicht erst – sofort die Erklärung
+    await p.click('.tab[data-go=tasks]'); await p.click('[data-go=task][data-id=new]');
+    await p.waitForFunction(() => /Nur noch lesen/.test(document.getElementById('layer').textContent)); assert(await ev(() => S.view !== 'task'), 'Formular trotz „nur lesen“ geöffnet'); await closeLayer();
     assert(await ev(() => !S.tasks.some((x) => x.title === 'Neu')), 'Frist trotz „nur lesen“ gespeichert');
     const n = await ev(() => window.__mock.saved.length); await ev(() => saveFile('test.ics', buildIcs()));
     assert(await ev((k) => window.__mock.saved.length === k + 1, n), 'Herunterladen gesperrt');
@@ -140,7 +141,7 @@ const OHNE_FRIST = Object.assign({}, BRIEF, { title: 'Info-Schreiben', dates: []
     await scan('ai', BRIEF); await p.waitForTimeout(900); assert(!(await modal()), 'E-Mail-Frage trotz Konto');
     db2.account.day = 33; await ev(() => kontoRefresh()); await home();
     assert(/Noch 2 Tage Test/.test(await text()), 'Hinweis 2 Tage fehlt');
-    await p.click('.kto-b [data-go=abo]'); await p.click('[data-a=ktoAbo]'); await p.waitForFunction(() => /Danke/.test(document.getElementById('main').textContent));
+    await p.click('.kto-b [data-go=abo]'); await p.click('[data-a=wnPick][data-v=start]'); await p.click('[data-a=ktoAbo]'); await p.waitForFunction(() => /Danke/.test(document.getElementById('main').textContent));
     assert(db2.aboRequests === 1, 'Anfrage nicht gespeichert');
     await p.click('[data-a=back]'); await p.click('[data-go=abo]').catch(() => {}); await ev(() => go('abo'));
     assert(/Danke/.test(await text()) && !(await p.$('[data-a=ktoAbo]')), 'Anfrage doppelt möglich');

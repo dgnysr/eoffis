@@ -254,7 +254,9 @@ VIEWS.abo = {
   render() {
     const A = S.acct || {};
     if (A.state === 'active') return `<div class="card"><p>${esc(t('wn.active'))}</p></div>`;
-    const pick = (S.profile && S.profile.plan_wish) || S.wnPick || 'komplett', intro = wnIntro();
+    // Blindtest 07.12.: nichts vorauswählen – „gewählt“ erst nach eigenem Tippen bzw. nach der Anfrage
+    const asked0 = A.abo_requested || S.ktoAboDone;
+    const pick = S.wnPick || (asked0 && S.profile && S.profile.plan_wish) || '', intro = wnIntro();
     const li = (x) => (Array.isArray(x) ? `<li><b>${esc(t('wn.' + x[0]))}</b><br><span class="muted">${esc(t('wn.' + x[1]))}</span></li>` : `<li>${esc(x)}</li>`);
     const tier = (k, name, claim, short, full) => {
       const P = EO_PRICES[k], price = intro ? P.intro : P.reg, sel = pick === k;
@@ -282,7 +284,9 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => { const a = e.target.closest && e.target.closest('[data-a="wnPick"]'); if (a && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); S.wnPick = a.dataset.v; render(); } });
 // Gewähltes Paket mit der Anfrage merken (Bezahlsystem fehlt noch: Betreiber schaltet frei)
 document.addEventListener('click', (e) => {
-  if (!e.target.closest('[data-a="ktoAbo"]') || !S.profile || !S.wnPick || S.profile.plan_wish === S.wnPick) return;
+  if (!e.target.closest('[data-a="ktoAbo"]')) return;
+  if (!S.wnPick && !ktoAnon()) { e.stopImmediatePropagation(); e.preventDefault(); toast(t('lu.pickFirst')); const f = $('.wn-tier'); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); } return; }
+  if (!S.profile || S.profile.plan_wish === S.wnPick) return;
   S.profile = Object.assign({}, S.profile, { plan_wish: S.wnPick }); store.setProfile(S.profile).catch((x) => console.warn(x));
 }, true);
 

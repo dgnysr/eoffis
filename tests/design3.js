@@ -41,7 +41,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
       const due = await ev(() => [...document.querySelectorAll('.d3due')].map((e) => e.className + '|' + e.textContent));
       const want = ['r|seit 30 Tagen überfällig', 'r|seit gestern überfällig', 'r|heute', 'r|morgen', 'r|noch 3 Tage', 'o|noch 4 Tage', 'o|noch 14 Tage'];
       for (const w of want) { const [c, txt] = w.split('|'); assert(due.some((d) => d.includes(c) && d.endsWith(txt)), v + ' fehlt ' + w + ': ' + JSON.stringify(due)); }
-      assert(!due.some((d) => /15|400/.test(d)), v + ': spätere Fristen sollen ohne Farbe sein ' + JSON.stringify(due));
+      assert(!due.some((d) => /^d3due [ro]\|noch (15|400) Tage/.test(d)) && (v !== 'home' || due.some((d) => d === 'd3due|noch 15 Tage')), v + ': spätere Fristen ohne Farbe, aber mit „noch X Tage“ (Blindtest) ' + JSON.stringify(due));
       assert(await noHScroll(), v + ' scrollt seitlich');
     }
     const blocks = await ev(() => [...document.querySelectorAll('.d3date b')].map((e) => e.textContent));

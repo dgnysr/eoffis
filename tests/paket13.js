@@ -76,7 +76,7 @@ async function check(name, fn) {
   });
 
   await check('Lesemodus', async () => {
-    db.account = Object.assign({}, db.account, { state: 'readonly' });
+    db.account = Object.assign({}, db.account, { state: 'readonly', abo_requested: false }); // ohne Anfrage (mit Anfrage gilt seit 07.12.: alles nutzbar)
     await ev(() => kontoRefresh()); await ev(() => go('home')); await settle();
     const b = await ev(() => { const x = document.querySelector('.kto-ro'); return x ? x.innerText : ''; });
     ok(/Ihr Test ist beendet/.test(b) && /eOffis weiter nutzen/.test(b) && /Alles herunterladen/.test(b) && !/Abo/.test(b), 'Lesemodus: Hinweis mit „eOffis weiter nutzen“ und „Alles herunterladen“ ' + b);

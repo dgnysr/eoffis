@@ -281,9 +281,12 @@ VIEWS.asset = {
 };
 async function baAssetSave() {
   const old = S.assets.find((x) => x.id === S.params.id) || S.assetDraft;
-  const name = val('as_name').trim(); if (!name) { $('#as_name').focus(); return toast(t('ba.aNameMiss')); }
+  const name = val('as_name').trim(); if (!name) return fieldErr('as_name', t('ba.aNameMiss'));
   const dates = {};
   for (const [k, f] of [['purchase_date', 'as_date'], ['warranty_until', 'as_warr']]) { const v = val(f).trim(); if (v && !parseDate(v)) { $('#' + f).focus(); return toast(t('common.invalidDate')); } dates[k] = v ? parseDate(v) : null; }
+  // Blindtest EO-BT-10: unsinnige Beträge/Anzahl nicht still umdeuten, sondern verständlich ablehnen
+  for (const f of ['as_price', 'as_priceg']) { const v = val(f).trim(); if (v && baNum(v) === null) return fieldErr(f, t('lu.amountBad')); }
+  { const q = val('as_qty').trim(); if (q && !/^\d{1,4}$/.test(q) || q && Number(q) < 1) return fieldErr('as_qty', t('lu.qtyBad')); }
   const rec = Object.assign({}, old, dates, { name, category: val('as_cat'), status: val('as_st'), manufacturer: baStr(val('as_maker'), 80), model: baStr(val('as_model'), 80),
     serial_number: baStr(val('as_serial'), 80), quantity: Math.max(1, Math.min(9999, Math.round(Number(val('as_qty')) || 1))), unit_price_net: baNum(val('as_price')),
     unit_price_gross: baNum(val('as_priceg')), supplier: baStr(val('as_sup'), 120), location: val('as_loc').trim().slice(0, 120), electrical: $('#as_el').checked, notes: val('as_notes').slice(0, 2000) });

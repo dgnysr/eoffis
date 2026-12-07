@@ -2,7 +2,7 @@
 // Sammel-Upload (auch bei KI-Ausfall), bereits gescannte Belege und E-Rechnungen, Bearbeiten, CSV, Texte.
 const fs = require('fs');
 const path = require('path');
-const { FakeDB, newPage, loadApp, chromium } = require('./siteharness');
+const { FakeDB, newPage, loadApp, chromium, testPng } = require('./siteharness');
 const results = []; let LAST = ''; let PAGE = null;
 async function check(id, name, fn) {
   const t0 = Date.now();
@@ -34,8 +34,8 @@ const BRIEF = Object.assign({}, base, { title: 'Info', doc_type: 'Schreiben', ac
   for (const k of ['click', 'fill', 'waitForFunction', 'waitForSelector', 'setInputFiles']) { const o = p[k].bind(p); p[k] = async (a, ...r) => { LAST = k + ' ' + String(a).slice(0, 90); const out = await o(a, ...r); if (k === 'click') await settle(); return out; }; }
   const ev = (fn, arg) => p.evaluate(fn, arg);
   const text = async () => (await p.textContent('#main')).replace(/\s+/g, ' ');
-  const png = await p.screenshot();
-  const shot = (i) => p.screenshot({ clip: { x: 0, y: 0, width: 60 + i, height: 60 + i } });
+  const png = await testPng(p);
+  const shot = (i) => testPng(p, i + 1);
   const png2 = await shot(1);
   const scan = async (analysis, buf = png) => {
     cfg.analysis = analysis;
