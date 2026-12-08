@@ -5,7 +5,8 @@ on:
     inputs:
       email:
         description: 'Empfänger-Adresse'
-        required: true
+        required: false
+        default: ''
       tage:
         description: 'Zeitraum in Tagen'
         default: '2'
@@ -22,14 +23,19 @@ jobs:
           TAGE: ${{ inputs.tage }}
         run: |
           [ -n "$BREVO_API_KEY" ] || { echo "::error::BREVO_API_KEY fehlt"; exit 1; }
-          enc=$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["EMAIL"]))')
-          code=$(curl -sS -o ev.json -w '%{http_code}' -H "api-key: $BREVO_API_KEY" -H 'accept: application/json' \
-            "https://api.brevo.com/v3/smtp/statistics/events?limit=100&days=${TAGE}&email=${enc}&sort=desc")
+          H=(-H "api-key: $BREVO_API_KEY" -H 'accept: application/json')
+          echo "== Absender"; curl -sS "${H[@]}" https://api.brevo.com/v3/senders | python3 -c 'import json,sys;[print(x.get("email"),"| aktiv:",x.get("active")) for x in json.load(sys.stdin).get("senders",[])]'
+          echo "== Domains"; curl -sS "${H[@]}" https://api.brevo.com/v3/senders/domains | python3 -c 'import json,sys;[print(x.get("domain_name"),"| authentifiziert:",x.get("authenticated"),"| verifiziert:",x.get("verified")) for x in json.load(sys.stdin).get("domains",[])]'
+          q="limit=100&days=${TAGE}&sort=desc"; [ -n "$EMAIL" ] && q="$q&email=$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["EMAIL"]))')"
+          echo "== Ereignisse"
+          code=$(curl -sS -o ev.json -w '%{http_code}' "${H[@]}" "https://api.brevo.com/v3/smtp/statistics/events?$q")
           echo "HTTP $code"
           python3 - <<'PY'
           import json
           d=json.load(open('ev.json'))
           ev=d.get('events',[]) if isinstance(d,dict) else []
           if not ev: print('Keine Ereignisse gefunden.', str(d)[:300])
-          for e in ev: print(e.get('date'), '|', e.get('event'), '|', e.get('subject'), '|', e.get('reason',''), '|', e.get('from',''))
+          import collections
+          print(collections.Counter(e.get('event') for e in ev))
+          for e in ev[:40]: print(e.get('date'), '|', e.get('event'), '|', (e.get('email') or '').split('@')[-1], '|', e.get('subject'), '|', (e.get('reason') or '')[:90], '|', e.get('from',''))
           PY
