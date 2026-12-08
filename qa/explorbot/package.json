@@ -1,0 +1,10 @@
+{
+  "name": "eoffis-explorbot",
+  "private": true,
+  "type": "module",
+  "description": "Fremder KI-Test (Explorbot) gegen die Live-App – läuft nur im Workflow „Explorbot-Test“",
+  "dependencies": {
+    "explorbot": "0.7.1",
+    "@ai-sdk/amazon-bedrock": "^5.0.155"
+  }
+}

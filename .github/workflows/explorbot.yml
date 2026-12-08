@@ -1,0 +1,101 @@
+# Fremder KI-Test mit Explorbot (Open Source, testomat.io) gegen die Live-App – nur mit frischen Testzugängen ohne E-Mail.
+# KI nur über Amazon Bedrock EU (Stockholm, Claude Haiku 4.5) mit BEDROCK_API_KEY. Kosten grob 1–2 $ je 30 Minuten.
+# Roboter-Prüfung wird NUR während des Laufs ausgeschaltet und danach immer wieder eingeschaltet (auch bei Abbruch).
+# Ergebnis: Zusammenfassung im Lauf + Artefakt „explorbot-bericht“ (Berichte + Videos, 7 Tage).
+name: Explorbot-Test
+on:
+  workflow_dispatch:
+    inputs:
+      geraet:
+        description: 'Gerät'
+        type: choice
+        options: [iphone, android, pc]
+        default: iphone
+      minuten:
+        description: 'Höchstdauer der Erkundung in Minuten (Kostendeckel)'
+        default: '30'
+      tests:
+        description: 'Höchstzahl Testfälle'
+        default: '10'
+      start:
+        description: 'Startpfad (z. B. /eoffis/ oder /eoffis/?go=text)'
+        default: '/eoffis/'
+permissions:
+  contents: write
+concurrency: { group: roboter-pruefung, cancel-in-progress: false }
+jobs:
+  erkunden:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      BEDROCK_API_KEY: ${{ secrets.BEDROCK_API_KEY }}
+      GERAET: ${{ inputs.geraet }}
+      EXPLORBOT_NO_BANNER: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Explorbot installieren
+        working-directory: qa/explorbot
+        run: |
+          npm ci --no-audit --no-fund --loglevel=error
+          if [ "$GERAET" = iphone ]; then npx playwright install --with-deps webkit; else npx playwright install --with-deps chromium; fi
+      - name: KI-Zugang prüfen (Bedrock EU)
+        run: |
+          [ -n "$BEDROCK_API_KEY" ] || { echo "::error::BEDROCK_API_KEY fehlt"; exit 1; }
+          code=$(curl -sS -o out.json -w '%{http_code}' -X POST \
+            "https://bedrock-runtime.eu-north-1.amazonaws.com/model/eu.anthropic.claude-haiku-4-5-20251001-v1:0/invoke" \
+            -H "authorization: Bearer $BEDROCK_API_KEY" -H 'content-type: application/json' \
+            -d '{"anthropic_version":"bedrock-2023-05-31","max_tokens":8,"messages":[{"role":"user","content":"OK?"}]}')
+          echo "Haiku 4.5 EU: HTTP $code"; [ "$code" = 200 ] || { head -c 300 out.json; exit 1; }
+      - name: Roboter-Prüfung für den Lauf ausschalten
+        env:
+          MODUS: aus
+          MAX_STUNDEN: '3'
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          node scripts/roboter_pruefung.mjs
+          echo "AUSGESCHALTET=1" >> "$GITHUB_ENV"
+          git config user.name "eoffis-bot"; git config user.email "eoffis-bot@users.noreply.github.com"
+          (cd src && python3 build_site.py)
+          git add -A config.js index.html eoffis-app.js .github/
+          git commit -q -m "Roboter-Prüfung: aus (Explorbot-Test)" && git pull -q --rebase && git push -q
+          for i in $(seq 1 40); do
+            curl -s "https://dgnysr.github.io/eoffis/config.js?t=$(date +%s)" | grep -q "turnstileSiteKey: ''" && { echo "Live: Roboter-Prüfung aus"; exit 0; }
+            sleep 15
+          done
+          echo "::error::Veröffentlichung dauert zu lange"; exit 1
+      - name: Explorbot erkundet die App
+        working-directory: qa/explorbot
+        timeout-minutes: 55
+        run: |
+          npx explorbot explore "${{ inputs.start }}" --max-tests "${{ inputs.tests }}" --max-duration "${{ inputs.minuten }}" 2>&1 | tail -400
+      - name: Roboter-Prüfung wieder einschalten
+        if: always() && env.AUSGESCHALTET == '1'
+        env:
+          MODUS: an
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
+        run: |
+          git fetch -q origin main && git reset -q --hard origin/main
+          node scripts/roboter_pruefung.mjs
+          git config user.name "eoffis-bot"; git config user.email "eoffis-bot@users.noreply.github.com"
+          (cd src && python3 build_site.py)
+          git add -A config.js index.html eoffis-app.js .github/
+          git commit -q -m "Roboter-Prüfung: wieder an (nach Explorbot-Test)" && git pull -q --rebase && git push -q || echo "nichts zu veröffentlichen"
+      - name: Bericht zusammenfassen
+        if: always()
+        working-directory: qa/explorbot
+        run: |
+          f=$(ls -t output/reports/*.md 2>/dev/null | head -1)
+          if [ -n "$f" ]; then cat "$f" >> "$GITHUB_STEP_SUMMARY"; else echo "Kein Bericht erzeugt." >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: explorbot-bericht
+          retention-days: 7
+          path: |
+            qa/explorbot/output/reports
+            qa/explorbot/output/screencasts
+            qa/explorbot/output/tests
+          if-no-files-found: ignore
