@@ -38,8 +38,11 @@ jobs:
           [ "$code" = 200 ] || { echo "::error::Brevo antwortet nicht normal (HTTP $code): $(head -c 200 ev.json)"; exit 1; }
           python3 - <<'PY'
           import json, collections, sys
-          ev = json.load(open('ev.json')).get('events', []) or []
-          print('Ereignisse 24 Std.:', dict(collections.Counter(e.get('event') for e in ev)))
+          from datetime import datetime, timedelta, timezone
+          # nur Ereignisse seit dem letzten Lauf (6 Std. + Puffer); Ausfall 07./08.12.2026 ist behoben und zählt nicht mehr
+          grenze = max(datetime.now(timezone.utc) - timedelta(hours=6, minutes=40), datetime(2026, 12, 8, 21, 30, tzinfo=timezone.utc))
+          ev = [e for e in (json.load(open('ev.json')).get('events', []) or []) if datetime.fromisoformat(e['date']) >= grenze]
+          print('Ereignisse seit', grenze.isoformat(timespec='minutes'), ':', dict(collections.Counter(e.get('event') for e in ev)))
           test = lambda e: (e.get('email') or '').lower().endswith(('@example.com', '@qatech.email'))
           schlimm = ('not valid', 'authenticate', 'sender', 'suspend', 'blocked by brevo', 'account')
           rot = [e for e in ev if e.get('event') == 'error' or any(w in (e.get('reason') or '').lower() for w in schlimm)]
@@ -49,7 +52,7 @@ jobs:
           for e in echt[:10]:
               print(f"::warning::{e.get('date')} {e.get('event')} an …@{(e.get('email') or '').split('@')[-1]}: {(e.get('reason') or '')[:200]}")
           if rot:
-              print(f'::error title=Brevo lehnt Mails ab::{len(rot)} abgelehnte Mail(s) in 24 Std. – sofort Brevo-Domainseite und DNS prüfen.')
+              print(f'::error title=Brevo lehnt Mails ab::{len(rot)} abgelehnte Mail(s) seit dem letzten Lauf – sofort Brevo-Domainseite und DNS prüfen.')
               sys.exit(1)
           print('OK: Brevo nimmt eOffis-Mails an.')
           PY
