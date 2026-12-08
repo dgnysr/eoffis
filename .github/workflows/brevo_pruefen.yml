@@ -1,0 +1,35 @@
+# Zeigt, was Brevo mit Mails an eine bestimmte Adresse gemacht hat (zugestellt, abgewiesen, gesperrt …). Ändert nichts.
+name: Brevo-Zustellung prüfen
+on:
+  workflow_dispatch:
+    inputs:
+      email:
+        description: 'Empfänger-Adresse'
+        required: true
+      tage:
+        description: 'Zeitraum in Tagen'
+        default: '2'
+permissions: {}
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ereignisse abrufen
+        env:
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          EMAIL: ${{ inputs.email }}
+          TAGE: ${{ inputs.tage }}
+        run: |
+          [ -n "$BREVO_API_KEY" ] || { echo "::error::BREVO_API_KEY fehlt"; exit 1; }
+          enc=$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["EMAIL"]))')
+          code=$(curl -sS -o ev.json -w '%{http_code}' -H "api-key: $BREVO_API_KEY" -H 'accept: application/json' \
+            "https://api.brevo.com/v3/smtp/statistics/events?limit=100&days=${TAGE}&email=${enc}&sort=desc")
+          echo "HTTP $code"
+          python3 - <<'PY'
+          import json
+          d=json.load(open('ev.json'))
+          ev=d.get('events',[]) if isinstance(d,dict) else []
+          if not ev: print('Keine Ereignisse gefunden.', str(d)[:300])
+          for e in ev: print(e.get('date'), '|', e.get('event'), '|', e.get('subject'), '|', e.get('reason',''), '|', e.get('from',''))
+          PY
