@@ -1,0 +1,55 @@
+# Mail-Wache: prüft alle 6 Stunden (ungerade Minute), ob Brevo eOffis-Mails annimmt und ob die Mail-Einträge im DNS stimmen.
+# Rot (→ Fehlermail von GitHub an Dogan) wenn: Brevo in den letzten 24 Std. Mails mit Fehler abgelehnt hat (z. B. „sender … is not valid“),
+# der DMARC-, DKIM- oder brevo-code-Eintrag von eoffis.de fehlt/falsch ist, oder Brevo nicht erreichbar ist.
+# Abpraller an Testadressen (example.com) sind normal und KEIN Fehler. Ändert nichts.
+# Anlass: 07./08.12.2026 hat Brevo ~1,5 Tage lang alle Mails abgelehnt, ohne dass es jemand bemerkt hat (DMARC war CNAME statt TXT).
+name: Mail-Wache (Brevo)
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/brevo_wache.yml']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  wache:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: DNS prüfen
+        run: |
+          NS=$(dig +short NS eoffis.de @8.8.8.8 | head -1); [ -n "$NS" ] || NS=8.8.8.8
+          fehler=0
+          dm=$(dig +short TXT _dmarc.eoffis.de @$NS | tr -d '"'); cn=$(dig +short CNAME _dmarc.eoffis.de @$NS)
+          echo "DMARC: $dm $cn"
+          case "$dm" in v=DMARC1*) ;; *) echo "::error::DMARC-Eintrag _dmarc.eoffis.de fehlt oder ist kein TXT (gefunden: '$dm' / CNAME '$cn'). Brevo lehnt dann Mails ab."; fehler=1;; esac
+          [ -z "$cn" ] || { echo "::error::_dmarc.eoffis.de ist ein CNAME ($cn) – muss TXT sein."; fehler=1; }
+          dig +short TXT eoffis.de @$NS | grep -q 'brevo-code' || { echo "::error::brevo-code-TXT-Eintrag bei eoffis.de fehlt."; fehler=1; }
+          for k in brevo1 brevo2; do v=$(dig +short CNAME $k._domainkey.eoffis.de @$NS); echo "DKIM $k: $v"; [ -n "$v" ] || { echo "::error::DKIM-Eintrag $k._domainkey.eoffis.de fehlt."; fehler=1; }; done
+          exit $fehler
+      - name: Brevo-Ereignisse prüfen
+        if: always()
+        env:
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+        run: |
+          [ -n "$BREVO_API_KEY" ] || { echo "::error::BREVO_API_KEY fehlt"; exit 1; }
+          code=$(curl -sS -o ev.json -w '%{http_code}' -H "api-key: $BREVO_API_KEY" -H 'accept: application/json' "https://api.brevo.com/v3/smtp/statistics/events?limit=500&days=1&sort=desc")
+          [ "$code" = 200 ] || { echo "::error::Brevo antwortet nicht normal (HTTP $code): $(head -c 200 ev.json)"; exit 1; }
+          python3 - <<'PY'
+          import json, collections, sys
+          ev = json.load(open('ev.json')).get('events', []) or []
+          print('Ereignisse 24 Std.:', dict(collections.Counter(e.get('event') for e in ev)))
+          test = lambda e: (e.get('email') or '').lower().endswith(('@example.com', '@qatech.email'))
+          schlimm = ('not valid', 'authenticate', 'sender', 'suspend', 'blocked by brevo', 'account')
+          rot = [e for e in ev if e.get('event') == 'error' or any(w in (e.get('reason') or '').lower() for w in schlimm)]
+          for e in rot[:10]:
+              print(f"::error::{e.get('date')} {e.get('event')} an …@{(e.get('email') or '').split('@')[-1]}: {(e.get('reason') or '')[:200]}")
+          echt = [e for e in ev if e.get('event') in ('hardBounces', 'blocked', 'invalid') and not test(e) and e not in rot]
+          for e in echt[:10]:
+              print(f"::warning::{e.get('date')} {e.get('event')} an …@{(e.get('email') or '').split('@')[-1]}: {(e.get('reason') or '')[:200]}")
+          if rot:
+              print(f'::error title=Brevo lehnt Mails ab::{len(rot)} abgelehnte Mail(s) in 24 Std. – sofort Brevo-Domainseite und DNS prüfen.')
+              sys.exit(1)
+          print('OK: Brevo nimmt eOffis-Mails an.')
+          PY
