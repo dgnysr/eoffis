@@ -10,12 +10,26 @@ on:
       tage:
         description: 'Zeitraum in Tagen'
         default: '2'
+      testmail:
+        description: 'Vorher eine „Passwort vergessen“-Mail an diese Adresse auslösen (nur Testkonten!)'
+        default: ''
 permissions: {}
 jobs:
   pruefen:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v4
+        if: inputs.testmail != ''
+      - name: Testmail auslösen
+        if: inputs.testmail != ''
+        env:
+          TESTMAIL: ${{ inputs.testmail }}
+        run: |
+          case "$TESTMAIL" in eoffis-qa-*@example.com) ;; *) echo "::error::Nur eoffis-qa-*@example.com erlaubt"; exit 1;; esac
+          URL=$(grep -o "supabaseUrl: '[^']*'" config.js | cut -d"'" -f2); KEY=$(grep -o "supabaseAnonKey: '[^']*'" config.js | cut -d"'" -f2)
+          curl -sS -o r.json -w 'recover HTTP %{http_code}\n' -X POST "$URL/auth/v1/recover" -H "apikey: $KEY" -H 'content-type: application/json' -d "{\"email\":\"$TESTMAIL\"}"; head -c 200 r.json; echo
+          sleep 45
       - name: Ereignisse abrufen
         env:
           BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
