@@ -6,6 +6,8 @@
 // und „Verify JWT“ AUSschalten – die Funktion prüft die Anmeldung selbst (auth.getUser), das funktioniert auch mit den neuen API-Schlüsseln.
 // Sicherheit (08.11.2026): KI-Zähler nur über den Service-Schlüssel; Anfragen auf den Bedarf von eOffis begrenzt;
 // nach der Probezeit (nur lesen) keine KI-Auswertungen mehr.
+// Kostenbremse (08.12.2026): vor jeder Auswertung Tages-/Monatsdeckel prüfen (AI_DAY_CAP_USD Standard 20, AI_MONTH_CAP_USD Standard 50 – Dogan 08.12.: zusätzlich zu den vorher verbrauchten ~17 $),
+// danach geschätzte Kosten aus den Token-Angaben buchen (AI_PRICE_IN_PER_M / AI_PRICE_OUT_PER_M, Standard 3,30 / 16,50 USD je Mio. Token).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const MODEL = Deno.env.get('ANTHROPIC_MODEL') ?? 'claude-sonnet-5-5';
@@ -29,10 +31,15 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const RETRY = new Set([408, 429, 500, 502, 503, 504, 529]);
 
 type Img = { type: string; data: string };
+type Cost = { usd: number };
+const PRICE_IN = Number(Deno.env.get('AI_PRICE_IN_PER_M') ?? 3.3) / 1e6;
+const PRICE_OUT = Number(Deno.env.get('AI_PRICE_OUT_PER_M') ?? 16.5) / 1e6;
+const DAY_CAP = Number(Deno.env.get('AI_DAY_CAP_USD') ?? 20);
+const MONTH_CAP = Number(Deno.env.get('AI_MONTH_CAP_USD') ?? 50);
 
 const ANTHROPIC_KEY = Deno.env.get('ANTHROPIC_API_KEY');
 
-async function callClaude(prompt: string, images: Img[], wantJson: boolean, maxTokens: number, useBedrock = !!BEDROCK_KEY): Promise<string> {
+async function callClaude(prompt: string, images: Img[], wantJson: boolean, maxTokens: number, useBedrock = !!BEDROCK_KEY, cost: Cost = { usd: 0 }): Promise<string> {
   const content: Record<string, unknown>[] = images.map((i) => ({
     type: 'image', source: { type: 'base64', media_type: i.type === 'image/png' ? 'image/png' : 'image/jpeg', data: i.data },
   }));
@@ -64,6 +71,9 @@ async function callClaude(prompt: string, images: Img[], wantJson: boolean, maxT
     clearTimeout(timer);
     if (res.ok) {
       const data = await res.json();
+      const u = data.usage || {};
+      cost.usd += (Number(u.input_tokens) || 0) * PRICE_IN + (Number(u.cache_creation_input_tokens) || 0) * PRICE_IN * 1.25
+        + (Number(u.cache_read_input_tokens) || 0) * PRICE_IN * 0.1 + (Number(u.output_tokens) || 0) * PRICE_OUT;
       if (data.stop_reason === 'max_tokens') console.error(`KI-Antwort abgeschnitten (${useBedrock ? 'Bedrock' : 'Anthropic'}, max_tokens ${maxTokens})`);
       return (data.content as { type: string; text?: string }[]).filter((b) => b.type === 'text').map((b) => b.text).join('');
     }
@@ -167,6 +177,15 @@ Deno.serve(async (req) => {
   if (acc && (acc.state === 'readonly' || acc.state === 'expired')) {
     return json({ error: 'Ihr Test ist beendet. Neue Auswertungen gibt es wieder mit „eOffis weiter nutzen“.', code: 'read_only' }, 403);
   }
+  // Kostenbremse: schützt vor unerwartet hohen KI-Kosten (z. B. Testläufe, Missbrauch). Ist die Prüfung selbst nicht möglich, läuft die KI weiter (AWS-Limit als letzte Sicherung).
+  try {
+    const { data: bud, error: bErr } = await admin.rpc('ai_budget', { p_day_cap: DAY_CAP, p_month_cap: MONTH_CAP });
+    if (bErr) console.error('Kostenbremse nicht prüfbar:', bErr.message);
+    else if (bud && bud.ok === false) {
+      console.error(`Kostenbremse aktiv: heute ${bud.day} USD (Deckel ${DAY_CAP}), Monat ${bud.month} USD (Deckel ${MONTH_CAP})`);
+      return json({ error: 'Die KI-Auswertung ist gerade vorübergehend pausiert. Bitte versuchen Sie es später noch einmal. Ihre Unterlagen sind sicher gespeichert.', code: 'busy' }, 503);
+    }
+  } catch (e) { console.error('Kostenbremse nicht prüfbar:', (e as Error).message); }
   const { data: quota, error: qErr } = await admin.rpc('ai_take', {
     p_owner: u.user.id,
     p_limit: Number(Deno.env.get('AI_DAILY_LIMIT') ?? 150),
@@ -179,12 +198,14 @@ Deno.serve(async (req) => {
       : { error: `Tageslimit für KI-Auswertungen erreicht (${quota?.limit}). Morgen geht es weiter.`, code: 'rate_limited' }, 429);
   }
 
+  const cost: Cost = { usd: 0 };
+  const book = async () => { if (cost.usd > 0) { try { await admin.rpc('ai_spend_add', { p_usd: Math.round(cost.usd * 10000) / 10000 }); } catch { /* egal */ } } };
   try {
     let provider = BEDROCK_KEY ? 'bedrock' : 'anthropic';
     let out: { value?: unknown; text?: string };
     let fallbackReason: string | undefined;
     try {
-      const text = await callClaude(body.prompt, images, wantJson, maxTokens);
+      const text = await callClaude(body.prompt, images, wantJson, maxTokens, !!BEDROCK_KEY, cost);
       out = wantJson ? { value: parseJson(text) } : { text };
     } catch (e) {
       // Ausfallsicherung: Scheitert Bedrock (Fehler, Auslastung, kein JSON), wird der Auftrag EINMAL erneut über Bedrock (EU) gestellt.
@@ -194,11 +215,13 @@ Deno.serve(async (req) => {
       if (!BEDROCK_KEY) throw e;
       const us = Deno.env.get('AI_US_FALLBACK') === '1' && !!ANTHROPIC_KEY;
       provider = us ? 'anthropic-fallback' : 'bedrock-retry'; fallbackReason = String((e as Error).message || '').slice(0, 300);
-      const text = await callClaude(body.prompt, images, wantJson, maxTokens, !us);
+      const text = await callClaude(body.prompt, images, wantJson, maxTokens, !us, cost);
       out = wantJson ? { value: parseJson(text) } : { text };
     }
+    await book();
     return json({ ...out, provider, ...(fallbackReason ? { fallback_reason: fallbackReason } : {}) });
   } catch (e) {
+    await book();
     try { await admin.rpc('ai_give_back', { p_owner: u.user.id }); } catch { /* egal */ }
     const code = (e as { code?: string }).code;
     return json({ error: (e as Error).message, code: code ?? 'unavailable' }, code === 'busy' ? 503 : 502);

@@ -103,6 +103,33 @@ revoke all on function public.ai_give_back(uuid) from public, anon, authenticate
 grant execute on function public.ai_take(uuid, int, int) to service_role;
 grant execute on function public.ai_give_back(uuid) to service_role;
 
+-- Kostenbremse für die KI (08.12.2026): geschätzte KI-Kosten je Tag (USD), nur der Server schreibt.
+-- Die Funktion „ai“ prüft vor jeder Auswertung Tages- und Monatsdeckel (AI_DAY_CAP_USD, AI_MONTH_CAP_USD) und bucht danach die Kosten aus den Token-Angaben.
+create table if not exists public.ai_spend (
+  day date primary key default current_date,
+  usd numeric(12,4) not null default 0,
+  calls integer not null default 0
+);
+alter table public.ai_spend enable row level security;
+revoke all on public.ai_spend from public, anon, authenticated;
+create or replace function public.ai_budget(p_day_cap numeric, p_month_cap numeric) returns jsonb
+language sql security definer set search_path = public as $$
+  select jsonb_build_object(
+    'day', coalesce((select usd from public.ai_spend where day = current_date), 0),
+    'month', coalesce((select sum(usd) from public.ai_spend where day >= date_trunc('month', current_date)::date), 0),
+    'ok', coalesce((select usd from public.ai_spend where day = current_date), 0) < p_day_cap
+      and coalesce((select sum(usd) from public.ai_spend where day >= date_trunc('month', current_date)::date), 0) < p_month_cap);
+$$;
+create or replace function public.ai_spend_add(p_usd numeric) returns void
+language sql security definer set search_path = public as $$
+  insert into public.ai_spend (day, usd, calls) values (current_date, greatest(p_usd, 0), 1)
+  on conflict (day) do update set usd = public.ai_spend.usd + greatest(p_usd, 0), calls = public.ai_spend.calls + 1;
+$$;
+revoke all on function public.ai_budget(numeric, numeric) from public, anon, authenticated;
+revoke all on function public.ai_spend_add(numeric) from public, anon, authenticated;
+grant execute on function public.ai_budget(numeric, numeric) to service_role;
+grant execute on function public.ai_spend_add(numeric) to service_role;
+
 -- Rechte ausdrücklich vergeben (funktioniert auch, wenn „Neue Tabellen automatisch anzeigen“ beim Projekt ausgeschaltet ist)
 grant usage on schema public to authenticated;
 grant execute on function public.kv_mine(text) to authenticated;

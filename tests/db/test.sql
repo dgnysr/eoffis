@@ -78,6 +78,24 @@ do $$ declare r jsonb; i int; okc int := 0; begin
 end $$;
 reset role;
 
+-- ===== KI-Kostenbremse =====
+set role authenticated; set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+do $$ begin perform ai_spend_add(1000); perform t_ok('Nutzer bucht KI-Kosten', false, 'kein Fehler');
+exception when others then perform t_ok('Nutzer bucht KI-Kosten (gesperrt)', sqlerrm ~ 'permission denied', sqlerrm); end $$;
+do $$ begin perform t_ok('Nutzer liest KI-Kosten nicht', (select count(*) from ai_spend) = 0, ''); exception when others then perform t_ok('Nutzer liest KI-Kosten nicht', sqlerrm ~ 'permission denied', sqlerrm); end $$;
+set role service_role; reset request.jwt.claim.sub;
+do $$ declare r jsonb; begin
+  r := ai_budget(25, 60); perform t_ok('Kostenbremse: anfangs frei', (r->>'ok')::boolean and (r->>'day')::numeric = 0, r::text);
+  perform ai_spend_add(10); perform ai_spend_add(14.5);
+  r := ai_budget(25, 60); perform t_ok('Kostenbremse: unter Tagesdeckel frei', (r->>'ok')::boolean and (r->>'day')::numeric = 24.5, r::text);
+  perform ai_spend_add(1); r := ai_budget(25, 60); perform t_ok('Kostenbremse: Tagesdeckel erreicht → gesperrt', not (r->>'ok')::boolean, r::text);
+  insert into ai_spend (day, usd) values (date_trunc('month', current_date)::date - 1, 500) on conflict (day) do update set usd = 500;
+  r := ai_budget(100, 60); perform t_ok('Kostenbremse: Vormonat zählt nicht', (r->>'ok')::boolean and (r->>'month')::numeric = 25.5, r::text);
+  perform ai_spend_add(-5); r := ai_budget(100, 60); perform t_ok('Kostenbremse: negative Buchung wirkt nicht', (r->>'month')::numeric = 25.5, r::text);
+  r := ai_budget(100, 25); perform t_ok('Kostenbremse: Monatsdeckel erreicht → gesperrt', not (r->>'ok')::boolean, r::text);
+end $$;
+reset role;
+
 -- ===== Speicherlimit (ohne E-Mail 20 MB) =====
 set role authenticated; set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
 do $$ declare i int; n int := 0; err text; begin

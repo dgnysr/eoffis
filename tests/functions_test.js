@@ -145,6 +145,17 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
         world.fetch = async (u) => { world.urls.push(u); return new Response(JSON.stringify({ content: [{ type: 'text', text: bad }] }), { status: 200 }); };
         r = await ai({ prompt: 'x', json: true }, 't1'); const jq = await r.json();
         ok(r.status === 200 && jq.provider === 'bedrock' && jq.value?.explanation === 'Sie haben eine „Zahlungserinnerung“. Bitte zahlen Sie.' && jq.value.next_steps[0] === 'Prüfen Sie „§ 286 BGB Abs. 3“. Danach zahlen.' && jq.value.next_steps[1] === 'Sagen Sie "Danke" zum Anbieter' && jq.value.n === 1, 'KI-JSON mit „Wort" (gerades Schlusszeichen) und "Wort" im Text wird repariert – direkt über Bedrock', JSON.stringify(jq)); }
+      { world.spent = []; world.budget = { ok: true, day: 0, month: 0 };
+        world.rpc.ai_budget = (a) => { world.budgetArgs = a; return { data: world.budget, error: null }; };
+        world.rpc.ai_spend_add = (a) => { world.spent.push(a.p_usd); return { data: null, error: null }; };
+        world.fetch = async (u) => { world.urls.push(u); return new Response(JSON.stringify({ content: [{ type: 'text', text: 'ok' }], usage: { input_tokens: 10000, output_tokens: 2000 } }), { status: 200 }); };
+        r = await ai({ prompt: 'x' }, 't1');
+        ok(r.status === 200 && world.spent.length === 1 && Math.abs(world.spent[0] - (10000 * 3.3 + 2000 * 16.5) / 1e6) < 1e-6 && world.budgetArgs.p_day_cap === 20 && world.budgetArgs.p_month_cap === 50, 'Kostenbremse: Kosten aus Token gebucht (Deckel 20 $/Tag, 50 $/Monat)', JSON.stringify([world.spent, world.budgetArgs]));
+        world.budget = { ok: false, day: 25.1, month: 40 }; const n2 = world.urls.length; r = await ai({ prompt: 'x' }, 't1'); const jb = await r.json();
+        ok(r.status === 503 && jb.code === 'busy' && /vorübergehend pausiert/.test(jb.error) && world.urls.length === n2, 'Kostenbremse: Deckel erreicht → freundliche Meldung, kein KI-Aufruf', JSON.stringify(jb));
+        world.rpc.ai_budget = () => { throw new Error('fehlt'); }; r = await ai({ prompt: 'x' }, 't1');
+        ok(r.status === 200, 'Kostenbremse nicht prüfbar → KI läuft weiter (AWS-Limit als Sicherung)');
+        delete world.rpc.ai_budget; delete world.rpc.ai_spend_add; }
       world.fetch = f0; }
     ai = load('ai/index.ts', world, Object.assign({}, ENV, { BEDROCK_API_KEY: 'br-test' }));
     const n0 = world.urls.length; r = await ai({ prompt: 'x' }, 't1');

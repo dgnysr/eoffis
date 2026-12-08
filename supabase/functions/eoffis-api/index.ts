@@ -384,6 +384,8 @@ async function daily() {
   // Brevo schaltet API-Schlüssel nach 90 Tagen ohne Nutzung ab: täglich einmal kurz lesen (zugleich Funktionsprüfung)
   const bk = Deno.env.get('BREVO_API_KEY');
   if (bk) { try { const r = await fetch('https://api.brevo.com/v3/smtp/statistics/aggregatedReport?days=1', { headers: { 'api-key': bk, accept: 'application/json' } }); out.mailKey = r.ok ? 'ok' : r.status; } catch (e) { out.mailKey = (e as Error).message; } }
+  // KI-Kosten (Kostenbremse) täglich ins Log, damit der Monatsverbrauch ohne AWS-Konsole sichtbar ist
+  try { const { data: b } = await admin.rpc('ai_budget', { p_day_cap: 1e9, p_month_cap: 1e9 }); if (b) { out.aiSpend = { day: b.day, month: b.month }; console.log(`KI-Kosten: gestern/heute ${b.day} USD, Monat ${b.month} USD`); } } catch { /* egal */ }
   // Wartet ein neueres KI-Modell auf Freischaltung bei AWS (Standard Sonnet 5.5 EU)? Täglich ein Mini-Testaufruf, Ergebnis im Funktions-Log.
   const brKey = Deno.env.get('BEDROCK_API_KEY'), nextModel = Deno.env.get('BEDROCK_NEXT_MODEL') ?? 'eu.anthropic.claude-sonnet-5-5';
   if (brKey && nextModel && nextModel !== Deno.env.get('BEDROCK_MODEL_ID')) {

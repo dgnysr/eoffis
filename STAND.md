@@ -83,6 +83,10 @@ Backend: Supabase-Projekt `lqohxlxemawzrtdqjnci` (`supabase/schema.sql`), KI-Fun
 Server: GitHub → Actions → „Server einrichten“ → *Run workflow* (ersetzt die Handarbeit aus `README.md`; offen bleibt nur Apple).
 
 ## Änderungsverlauf
+### 08.12.2026 – KI-Kostenbremse
+- Dogan hob das AWS-Ausgabenlimit auf 710 $ (AWS-Mindestwert wegen Prognose). Damit das nie erreicht wird, eigene Bremse: Tabelle `ai_spend` (nur Server), RPCs `ai_budget` / `ai_spend_add`. Die Funktion „ai“ prüft vor jeder Auswertung Tagesdeckel `AI_DAY_CAP_USD` (Standard 20) und Monatsdeckel `AI_MONTH_CAP_USD` (Standard 50, gezählt ab 08.12., also zusätzlich zu ~17 $ vorher) und bucht danach die Kosten aus den Token (3,30 / 16,50 USD je Mio. Ein-/Ausgabe-Token, leicht über AWS-Preis). Deckel erreicht → „vorübergehend pausiert“ (503 busy), kein KI-Aufruf. Prüfung nicht möglich → KI läuft weiter (AWS-Limit als letzte Sicherung).
+- Täglicher Lauf protokolliert „KI-Kosten: … Monat … USD“.
+- Tests: db_test +8, functions_test +3. Gesamtlauf 742/0.
 ### 04.12.2026 – Ursache der Bedrock-JSON-Fehler gefunden und behoben
 - Fehlerform im Log (03.12., 3×): Sonnet 4.6 schreibt deutsche Anführungszeichen als „Wort" (gerades Schlusszeichen) bzw. "Wort" mitten im Text → ungültiges JSON → Ausweich über Anthropic.
 - `repairJson`: gerades " nach offenem „ wird zu “; ein " im Text (nicht gefolgt von , } ] :) wird maskiert. System-Anweisung zusätzlich: im JSON nur „…“ verwenden.
