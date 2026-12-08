@@ -24,6 +24,11 @@ jobs:
         run: |
           [ -n "$BREVO_API_KEY" ] || { echo "::error::BREVO_API_KEY fehlt"; exit 1; }
           H=(-H "api-key: $BREVO_API_KEY" -H 'accept: application/json')
+          echo "== DNS eoffis.de"; NS=$(dig +short NS eoffis.de @8.8.8.8 | head -1); echo "NS $NS"
+          for r in "TXT eoffis.de" "CNAME brevo1._domainkey.eoffis.de" "CNAME brevo2._domainkey.eoffis.de" "TXT _dmarc.eoffis.de" "MX eoffis.de"; do set -- $r; echo "-- $1 $2: $(dig +short $1 $2 @$NS | tr '\n' ' ')"; done
+          echo "== Konto"; curl -sS "${H[@]}" https://api.brevo.com/v3/account | python3 -c 'import json,sys;d=json.load(sys.stdin);print({k:d.get(k) for k in ("companyName","plan","relay","message","code")})'
+          echo "== Absender roh"; curl -sS "${H[@]}" https://api.brevo.com/v3/senders | head -c 600; echo
+          echo "== Domains roh"; curl -sS "${H[@]}" https://api.brevo.com/v3/senders/domains | head -c 800; echo
           echo "== Absender"; curl -sS "${H[@]}" https://api.brevo.com/v3/senders | python3 -c 'import json,sys;[print(x.get("email"),"| aktiv:",x.get("active")) for x in json.load(sys.stdin).get("senders",[])]'
           echo "== Domains"; curl -sS "${H[@]}" https://api.brevo.com/v3/senders/domains | python3 -c 'import json,sys;[print(x.get("domain_name"),"| authentifiziert:",x.get("authenticated"),"| verifiziert:",x.get("verified")) for x in json.load(sys.stdin).get("domains",[])]'
           q="limit=100&days=${TAGE}&sort=desc"; [ -n "$EMAIL" ] && q="$q&email=$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["EMAIL"]))')"
