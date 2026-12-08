@@ -153,7 +153,7 @@ const BRIEF = Object.assign({}, base, { title: 'Info', doc_type: 'Schreiben', ac
     await p.waitForFunction(() => S.bulk && S.bulk.done, null, { timeout: 30000 });
     await ev(() => { document.getElementById('layer').innerHTML = ''; });
     assert((await ev(() => S.docs.filter((d) => d.bulk && !d.analyzed_at).length)) === 3, 'nicht abgelegt');
-    assert(/3 Beleg\(e\) noch nicht ausgewertet/.test(await text()) && calls === 0, await text());
+    assert(/3 Belege noch nicht ausgewertet/.test(await text()) && calls === 0, await text());
     db.aiAnonLimit = false; await p.waitForTimeout(500); await ev(() => { document.getElementById('layer').innerHTML = ''; }); await p.click('[data-a=baBulkMore]');
     await p.waitForFunction(() => S.bulk && S.bulk.done && !S.bulk.running, null, { timeout: 30000 });
     assert((await ev(() => S.docs.filter((d) => d.bulk && !d.analyzed_at).length)) === 0 && (await assets()).filter((a) => /Waage/.test(a.name)).length === 3, JSON.stringify(await assets()));
@@ -162,7 +162,7 @@ const BRIEF = Object.assign({}, base, { title: 'Info', doc_type: 'Schreiben', ac
     cfg.aiHook = null;
     const ids = await ev(async () => { const out = []; for (const [i, n] of ['Drucker HP', 'Werkbank'].entries()) { const rec = { id: 'alt' + i, title: 'Alt ' + i, acc_type: 'rechnung', sender: 'Altlieferant', document_date: '2025-05-0' + (i + 1), ocr_text: 'Rechnung ' + n + ' 1 Stück 450,00 EUR', analyzed_at: '2025-05-10T10:00:00Z', status: 'done', folder: 'buchhaltung', page_count: 1, created_at: '2025-05-10T10:00:00Z', version: 0 }; const s = await saveVersioned('docs', rec); upsertLocal('docs', s); out.push(s.id); } return out; });
     let prompts = 0; cfg.aiHook = (prompt) => { if (!/Anschaffungen für die Inventarliste/.test(prompt)) return undefined; prompts++; return { docs: [{ id: 'alt0', assets: [{ name: 'Drucker HP', category: 'it', quantity: 1, unit_price_net: 450, electrical: true }] }, { id: 'alt1', assets: [{ name: 'Werkbank', category: 'einrichtung', quantity: 1, unit_price_net: 450 }] }] }; };
-    await ev(() => go('inv')); assert(/2 Beleg\(e\) noch nicht auf Anschaffungen geprüft/.test(await text()), await text());
+    await ev(() => go('inv')); assert(/2 Belege noch nicht auf Anschaffungen geprüft/.test(await text()), await text());
     await p.click('[data-a=baExisting]'); await p.waitForFunction(() => !S.invBusy);
     assert(prompts === 1 && /Geprüft: 2 Gegenstände neu im Inventar/.test(await text()), prompts + ' ' + (await text()).slice(0, 200));
     assert(await ev((x) => x.every((id) => getDoc(id).inv_checked), ids) && !(await p.$('[data-a=baExisting]')), 'nicht als geprüft markiert');

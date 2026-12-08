@@ -62,12 +62,16 @@ const JPG = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(__dirname, 'be
   });
   await check('Löschen: ohne Häkchen und Bestätigungswort passiert nichts', async () => {
     await p.click('#layer [data-a=ktoDel]'); await p.waitForSelector('#kto_word');
-    await p.click('#layer [data-a=ktoDelGo]'); await p.fill('#kto_word', 'LÖSCHEN'); await p.click('#layer [data-a=ktoDelGo]');
-    await p.uncheck('#kto_ack').catch(() => {}); await p.fill('#kto_word', 'falsch'); await p.check('#kto_ack'); await p.click('#layer [data-a=ktoDelGo]');
+    // Herztest EO-CL-31: Knopf ausgegraut, bis Häkchen UND Wort stimmen
+    const dis = () => p.evaluate(() => document.querySelector('#layer [data-a=ktoDelGo]').disabled);
+    assert(await dis(), 'Knopf von Anfang an aktiv');
+    await p.fill('#kto_word', 'LÖSCHEN'); assert(await dis(), 'nur Wort, ohne Häkchen: Knopf aktiv');
+    await p.fill('#kto_word', 'falsch'); await p.check('#kto_ack'); assert(await dis(), 'Häkchen + falsches Wort: Knopf aktiv');
+    await p.evaluate(() => document.querySelector('#layer [data-a=ktoDelGo]').click());
     await p.waitForTimeout(300); assert(!deletes.length, 'zu früh gelöscht');
   });
   await check('Löschen nach Bestätigung: Server-Auftrag, danach abgemeldet', async () => {
-    await p.fill('#kto_word', 'löschen'); await p.click('#layer [data-a=ktoDelGo]');
+    await p.fill('#kto_word', 'löschen'); assert(!(await p.evaluate(() => document.querySelector('#layer [data-a=ktoDelGo]').disabled)), 'Knopf bleibt grau trotz richtiger Eingabe'); await p.click('#layer [data-a=ktoDelGo]');
     await p.waitForSelector('#eoA-trial', { timeout: 15000 });
     assert(deletes.length === 1 && deletes[0].confirm === 'LÖSCHEN' && deletes[0].retention_ack === true, JSON.stringify(deletes));
   });

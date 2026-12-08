@@ -95,7 +95,7 @@ const SBMOCK = `(() => {
   const store = (s) => { try { s ? localStorage.setItem(KEY, JSON.stringify(s)) : localStorage.removeItem(KEY); } catch {} };
   const emit = (ev, s) => subs.forEach((f) => setTimeout(() => f(ev, s), 0));
   const cfg = window.__sbcfg || {};
-  const mk = (email, anon) => ({ access_token: 'tok-' + Math.random().toString(36).slice(2), user: { id: cfg.uid, email: anon ? null : email, is_anonymous: !!anon } });
+  const mk = (email, anon) => ({ access_token: 'tok-' + Math.random().toString(36).slice(2), refresh_token: 'rt-' + Math.random().toString(36).slice(2), user: { id: cfg.uid, email: anon ? null : email, is_anonymous: !!anon } });
   const auth = {
     getSession: async () => ({ data: { session: load() }, error: null }),
     onAuthStateChange: (f) => { subs.push(f); return { data: { subscription: { unsubscribe() {} } } }; },
@@ -106,6 +106,8 @@ const SBMOCK = `(() => {
     updateUser: async (attrs) => { window.__updateUser = attrs; if (attrs && attrs.email) { if (attrs.email === 'vergeben@example.com') return { data: {}, error: { message: 'A user with this email address has already been registered' } }; const s = load(); if (s) { s.user.new_email = attrs.email; store(s); emit('USER_UPDATED', s); } } return { data: {}, error: null }; },
     linkIdentity: async (o) => { window.__linked = o.provider; return { data: {}, error: null }; },
     signInWithOAuth: async (o) => { window.__oauth = o.provider; return { data: {}, error: null }; },
+    // wie supabase-js: Sitzung aus gemerktem Refresh-Token wiederherstellen (window.__rtDead = Token ungültig)
+    refreshSession: async (o) => { if (window.__rtDead || !o || !o.refresh_token) return { data: {}, error: { message: 'Invalid Refresh Token' } }; const s = mk(null, true); store(s); emit('SIGNED_IN', s); return { data: { session: s }, error: null }; },
     signOut: async () => { store(null); emit('SIGNED_OUT', null); return { error: null }; },
   };
   const call = (a) => { const s = load(); return window.__sb(s ? s.user.id : null, Object.assign({ anon: !!(s && s.user.is_anonymous) }, a)); };

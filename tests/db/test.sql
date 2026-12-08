@@ -330,4 +330,21 @@ set role authenticated; set request.jwt.claim.sub = '22222222-2222-2222-2222-222
 do $$ begin perform count(*) from operators; perform t_ok('Betreiberliste für Nutzer unsichtbar', false, 'lesbar');
 exception when others then perform t_ok('Betreiberliste für Nutzer unsichtbar', sqlerrm ~ 'permission denied', sqlerrm); end $$;
 reset role;
+-- Herztest EO-CL-29: Freigabe-Code mit Fehlversuch-Sperre (nur Server darf prüfen)
+insert into public.shares (id, path, expires_at, code_hash) values ('cccccccccccccccccccccccccccccccc', '11111111-1111-1111-1111-111111111111/c.bin', now() + interval '7 days', repeat('f', 64));
+set role authenticated; set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+do $$ begin perform share_attempt('cccccccccccccccccccccccccccccccc', repeat('f', 64)); perform t_ok('Nutzer ruft Code-Prüfung selbst auf', false, 'kein Fehler');
+exception when others then perform t_ok('Nutzer ruft Code-Prüfung selbst auf', sqlerrm ~ 'permission denied', sqlerrm); end $$;
+reset role;
+do $$ declare r text; begin
+  perform t_ok('Code richtig → ok', share_attempt('cccccccccccccccccccccccccccccccc', repeat('f', 64)) = 'ok');
+  r := share_attempt('cccccccccccccccccccccccccccccccc', repeat('0', 64)); perform t_ok('1. falscher Code → noch 4', r = 'wrong:4', r);
+  r := share_attempt('cccccccccccccccccccccccccccccccc', null); perform t_ok('ohne Code → zählt als Fehlversuch', r = 'wrong:3', r);
+  perform share_attempt('cccccccccccccccccccccccccccccccc', repeat('0', 64)); perform share_attempt('cccccccccccccccccccccccccccccccc', repeat('0', 64));
+  r := share_attempt('cccccccccccccccccccccccccccccccc', repeat('0', 64)); perform t_ok('5. falscher Code → gesperrt', r = 'locked', r);
+  r := share_attempt('cccccccccccccccccccccccccccccccc', repeat('f', 64)); perform t_ok('gesperrt bleibt gesperrt (auch richtiger Code)', r = 'locked', r);
+  perform t_ok('Sperrzeit vermerkt', (select locked_at is not null and fails = 5 from shares where id = 'cccccccccccccccccccccccccccccccc'));
+  perform t_ok('Alte Freigabe ohne Code-Prüfwert → ok (wie bisher)', share_attempt('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', null) in ('ok', 'revoked'));
+  perform t_ok('Unbekannte Freigabe → revoked', share_attempt('dddddddddddddddddddddddddddddddd', null) = 'revoked');
+end $$;
 select (case when ok then 'PASS ' else 'FAIL ' end) || name || case when ok then '' else ' – ' || coalesce(info, '') end from public.t_results order by n;

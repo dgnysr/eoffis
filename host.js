@@ -55,7 +55,14 @@
     linkExpired: 'Der Link aus der E-Mail ist abgelaufen oder wurde schon benutzt. Bitte geben Sie Ihre E-Mail-Adresse ein, tippen Sie auf „Passwort vergessen?“ und öffnen Sie nur den Link aus der neuesten Mail.',
     samePw: 'Bitte wählen Sie ein anderes Passwort als das bisherige.',
     linkError: 'Der Link aus der E-Mail hat nicht funktioniert. Bitte fordern Sie eine neue Mail an.',
+    keepNote: 'Auf diesem Gerät gibt es noch Ihren Testzugang.', keepGo: 'Testzugang fortsetzen',
+    keepFail: 'Der Testzugang konnte nicht fortgesetzt werden. Er wurde abgemeldet oder ist abgelaufen. Sie können einen neuen Test starten oder sich mit Ihrer E-Mail-Adresse anmelden.',
   };
+  // Herztest (Nebenbefund): Testzugang ohne E-Mail nach Abmeldung durch Ablauf/anderen Tab wieder aufnehmen können
+  const KEEP = 'eoffis.anonKeep';
+  const keepGet = () => { try { const k = JSON.parse(localStorage.getItem(KEEP) || 'null'); return k && k.rt ? k : null; } catch { return null; } };
+  const keepSet = (s) => { try { if (s && s.user && s.user.is_anonymous && s.refresh_token) localStorage.setItem(KEEP, JSON.stringify({ rt: s.refresh_token, at: Date.now() })); else if (s && s.user) localStorage.removeItem(KEEP); } catch { /* egal */ } };
+  const keepDrop = () => { try { localStorage.removeItem(KEEP); } catch { /* egal */ } };
   const linkNote = linkError ? (/otp_expired|access_denied/i.test(linkError) ? T.linkExpired : T.linkError) : '';
   const showLogin = () => overlay(linkNote ? 'login' : 'start', linkNote, !!linkNote);
   const OAUTH = (Array.isArray(CFG.oauth) ? CFG.oauth : []).filter((p) => p === 'google' || p === 'apple');
@@ -90,6 +97,7 @@
       ${pwMode ? (mode === 'setpw' ? `<p class="eoA-sub">${esc(T.setPwHint)}</p>` : '') : forgot ? (done ? '' : `<p class="eoA-sub">${esc(T.forgotHint)}</p>`) : mode === 'nomail' ? '' : `<p class="eoA-sub">${esc(mode === 'start' ? T.startSub : T.sub)}</p>`}
       ${note ? `<p class="eoA-note${isError ? ' err' : ''}" role="status">${esc(note)}</p>` : ''}
       ${!sb ? '' : mode === 'start' ? `
+        ${keepGet() ? `<p class="eoA-note" role="status">${esc(T.keepNote)}</p><button class="eoA-btn" id="eoA-keep">${esc(T.keepGo)}</button><p class="eoA-or"></p>` : ''}
         <label>${esc(T.startMail)}<input id="eoA-mail" type="email" autocomplete="email" inputmode="email" placeholder="name@beispiel.de" value="${esc(lastMail)}"></label>
         <div id="eoA-cap" class="eoA-cap"></div><p class="eoA-note err" id="eoA-capErr" role="alert" hidden></p>
         <button class="eoA-btn" id="eoA-trial">${esc(T.trial)}</button>
@@ -154,6 +162,11 @@
       const { error } = await sb.auth.signInAnonymously({ options: capOpts() }); capReset();
       if (error) { try { localStorage.removeItem('eoffis.startMail'); } catch { /* egal */ } overlay(m, /captcha/i.test(error.message) ? T.capFail : T.errDemo, true); }
     });
+    if ($('eoA-keep')) $('eoA-keep').onclick = () => busy(async () => {
+      const k = keepGet(); if (!k) return overlay('start');
+      const { error } = await sb.auth.refreshSession({ refresh_token: k.rt });
+      if (error) { keepDrop(); overlay('start', T.keepFail, true); }
+    });
     if ($('eoA-demo')) $('eoA-demo').onclick = () => startTrial('nomail', '');
     if ($('eoA-trial')) $('eoA-trial').onclick = () => {
       const [mail] = val(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { overlay('start', T.errMail, true); setTimeout(() => { const i = $('eoA-mail'); if (i) i.focus(); }, 0); return; }
@@ -199,6 +212,7 @@
   }
   else {
     sb.auth.onAuthStateChange((event, s) => {
+      if (s) keepSet(s);
       if (event === 'PASSWORD_RECOVERY') {
         // Link „Passwort zurücksetzen“: angemeldet, aber zuerst das neue Passwort festlegen
         recovery = true; if (s) { const first = !session; session = s; if (first) resolveReady(); }
@@ -372,19 +386,30 @@
   };
 
   /* ---------- Freigabe-Links (nur verschlüsselte Daten gehen an den Server; Bucket „shares“, Tabelle „shares“) ---------- */
+  // Prüfwert: SHA-256 über Link-Kennung und Code (Großbuchstaben, ohne Bindestrich) – gleich in freigabe.js
+  async function shareCheck(id, code) {
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('eoffis-share:' + id + ':' + String(code).toUpperCase().replace(/[^A-Z0-9]/g, '')));
+    return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+  }
   const share = sb && CFG.shares ? {
-    async create({ blob, filename, size, count, expires, days }) {
+    async create({ blob, filename, size, count, expires, days, code }) {
       const { data: s } = await sb.auth.getSession(); const uidv = s.session && s.session.user.id;
       if (!uidv) throw err('auth', 'Bitte anmelden');
       const id = crypto.randomUUID().replace(/-/g, '');
       const path = uidv + '/' + id + '.bin';
       const up = await sb.storage.from('shares').upload(path, blob, { contentType: 'application/octet-stream', upsert: false });
       if (up.error) throw up.error;
-      const { error } = await sb.from('shares').insert({ id, owner: uidv, path, filename, size, count, days, expires_at: expires + 'T23:59:59+01:00' });
+      // Prüfwert des Codes (Herztest EO-CL-29): der Server zählt damit Fehlversuche und sperrt nach 5. Entschlüsseln kann er nicht (Schlüssel steht nur im Link).
+      const row = { id, owner: uidv, path, filename, size, count, days, expires_at: expires + 'T23:59:59+01:00' };
+      if (code) row.code_hash = await shareCheck(id, code);
+      let { error } = await sb.from('shares').insert(row);
+      if (error && row.code_hash && /code_hash/.test(error.message || '')) ({ error } = await sb.from('shares').insert(Object.assign({}, row, { code_hash: undefined })));
       if (error) { await sb.storage.from('shares').remove([path]); throw error; }
       return { id };
     },
-    async list() { const { data, error } = await sb.from('shares').select('id,filename,count,expires_at,revoked_at,created_at').order('created_at', { ascending: false }).limit(50); if (error) throw error; return data || []; },
+    async list() { let { data, error } = await sb.from('shares').select('id,filename,count,expires_at,revoked_at,created_at,locked_at').order('created_at', { ascending: false }).limit(50);
+      if (error && /locked_at/.test(error.message || '')) ({ data, error } = await sb.from('shares').select('id,filename,count,expires_at,revoked_at,created_at').order('created_at', { ascending: false }).limit(50));
+      if (error) throw error; return data || []; },
     async revoke(id) {
       const { data } = await sb.from('shares').select('path').eq('id', id).maybeSingle();
       const { error } = await sb.from('shares').update({ revoked_at: new Date().toISOString() }).eq('id', id); if (error) throw error;
@@ -437,7 +462,7 @@
   window.EOFFIS_HOST = {
     fn, push, share, account, duties, inbox,
     siteUrl: location.origin + location.pathname,
-    logout: async () => { try { localStorage.removeItem('eoffis.space'); } catch { /* egal */ } await sb.auth.signOut(); },
+    logout: async () => { try { localStorage.removeItem('eoffis.space'); } catch { /* egal */ } keepDrop(); await sb.auth.signOut(); },
     email: () => (session && session.user && session.user.email) || null,
     isDemo: () => !!(session && session.user && session.user.is_anonymous),
     pendingEmail: () => (session && session.user && session.user.new_email) || null,

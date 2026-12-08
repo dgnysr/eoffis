@@ -143,7 +143,7 @@ const addM = (s, n) => { const [y, m, d] = s.split('-').map(Number); const f = n
     db.templates.find((x) => x.id === 'juwelier.risiko').version = 2; db.templates.find((x) => x.id === 'juwelier.risiko').title = { de: 'Risikoanalyse (neu)' };
     db.templates.push(Object.assign({}, db.templates[0], { id: 'juwelier.neu', industry: 'juwelier', title: { de: 'Neue Pflicht' }, conditions: {} }));
     await ev(() => { S.dutChecked = false; go('duties'); }); await p.waitForFunction(() => S.dutNew === 1); await settle();
-    const tx = await text(); assert(/1 neue Punkte/.test(tx) && /Risikoanalyse \(neu\)/.test(tx) && /aktualisiert/.test(tx), tx.slice(0, 300));
+    const tx = await text(); assert(/1 neuer Punkt in Ihrer/.test(tx) && /Risikoanalyse \(neu\)/.test(tx) && /aktualisiert/.test(tx), tx.slice(0, 300));
     await tap('[data-a=baDwReview]'); await p.waitForFunction(() => S.dw && S.dw.step === 'list');
     assert(await ev(() => S.dw.chosen.has('juwelier.neu') && !S.dw.chosen.has('alle.gbu') && S.dw.chosen.has('alle.steuer')), 'Auswahl übernimmt nicht die bisherigen Entscheidungen');
     await tap('[data-a=baDwNo]'); await ev(() => { const c = document.getElementById('dw_ack'); c.checked = true; c.dispatchEvent(new Event('change')); }); await tap('#dw_make');

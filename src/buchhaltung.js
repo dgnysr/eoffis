@@ -343,11 +343,11 @@ function typeChips(d) {
 }
 function fileCard(d) {
   const type = accTypeOf(d), P = accProfile(), lt = lastTransfer(d);
-  const actions = (filed) => `${lt ? '' : `<button class="btn" data-a="accTransfer">${ico('box')}${esc(t('acc.fileTransfer'))}${P.program ? ` · ${esc(progName(P))}` : ''}</button>`}
+  const actions = (filed) => `${lt || (d.advisor_sent_at && typeof hoTarget === 'function' && hoTarget() === 'zip') ? '' : `<button class="btn" data-a="accTransfer">${ico('box')}${esc(t('acc.fileTransfer'))}${P.program ? ` · ${esc(progName(P))}` : ''}</button>`}
       ${filed ? '' : `<button class="btn ${lt ? '' : 'sec'}" data-a="accFile">${ico('folder')}${esc(t('acc.fileToFolder'))}</button>`}
       ${filed && pcSupported() && !d.pc_saved_at ? `<button class="btn ghost" data-a="accPc">${ico('folder')}${esc(t('acc.pcSave'))}</button>` : ''}`;
   if (d.filed_at && d.folder === 'buchhaltung' && type) {
-    return `<div class="card acc-card ${lt ? '' : 'acc-open'}"><p class="small"><b>✓ ${esc(t('acc.filedIn', { path: accPathText(d) }))}</b></p>
+    return `<div class="card acc-card ${lt || d.advisor_sent_at ? '' : 'acc-open'}"><p class="small"><b>✓ ${esc(t('acc.filedIn', { path: accPathText(d) }))}</b></p>
       ${lt ? `<p class="small">✓ ${esc(t('acc.transferredTo', { to: progName(P, lt.to), date: fmtDate(lt.at) }))}</p>` : ''}
       ${d.advisor_sent_at ? `<p class="small muted">✓ ${esc(t('acc.advisorSent'))} · ${esc(fmtDate(d.advisor_sent_at))}</p>` : ''}
       ${d.pc_saved_at ? `<p class="small muted">✓ ${esc(t('acc.pcSaved'))}</p>` : ''}
@@ -521,7 +521,7 @@ async function accPrepare() {
   M.preparing = true;
   try {
     const docs = M.ids.map(getDoc).filter(Boolean);
-    if (M.mode === 'advisor' && docs.length > 1) M.files = [await advisorZip(docs)];
+    if (M.mode === 'advisor') M.files = [await advisorZip(docs)]; // „ZIP-Datei an Ihr Steuerbüro“: immer ZIP mit Übersicht, auch bei 1 Beleg (Herztest EO-CL-22)
     else { M.files = []; for (const d of docs) M.files.push(await docFile(d)); }
   } catch (e) { console.error(e); M.err = t('web.saveFailed', { msg: errText(e) }); }
   M.preparing = false;
@@ -672,13 +672,16 @@ VIEWS.acc = {
     const tree = {};
     for (const d of docs) { const iso = accDateOf(d), y = iso.slice(0, 4), m = iso.slice(0, 7); ((tree[y] = tree[y] || {})[m] = tree[y][m] || []).push(d); }
     const years = Object.keys(tree).sort().reverse();
+    // Herztest EO-CL-21: ein eindeutiger Stand je Beleg – übertragen (Programm) bzw. übergeben (ZIP) mit Datum, sonst „nicht übertragen“
+    const hoDone = (d) => (typeof hoIsOpen === 'function' ? !hoIsOpen(d) : isTransferred(d));
+    const stTxt = (d, lt) => (lt ? '✓ ' + t('acc.transferredTo', { to: progName(P, lt.to), date: fmtDate(lt.at) }) : d.advisor_sent_at ? '✓ ' + t('hz.handedOver', { date: fmtDate(d.advisor_sent_at) }) : '● ' + t('acc.notTransferred'));
     const row = (d) => { const lt = lastTransfer(d);
-      return `<div class="cell acc-row ${lt ? '' : 'acc-open'}" style="padding-inline-start:8px"><input type="checkbox" data-a="accSel" data-v="${d.id}" ${sel.has(d.id) ? 'checked' : ''} aria-label="${esc(d.title)}" style="width:22px;height:22px;accent-color:var(--accent);flex:none">
+      return `<div class="cell acc-row ${hoDone(d) ? '' : 'acc-open'}" style="padding-inline-start:8px"><input type="checkbox" data-a="accSel" data-v="${d.id}" ${sel.has(d.id) ? 'checked' : ''} aria-label="${esc(d.title)}" style="width:22px;height:22px;accent-color:var(--accent);flex:none">
         <button class="cx" data-go="doc" data-id="${d.id}" style="border:0;background:none;text-align:start;cursor:pointer;padding:0"><span class="ct">${esc(d.title)}</span>
-        <span class="cs" style="display:block">${esc([fmtDate(accDateOf(d)), lt ? '✓ ' + progName(P, lt.to) : '● ' + t('acc.notTransferred'), d.advisor_sent_at ? '✓ ' + t('acc.selAdvisor') : '', (d.linked_ids || []).length ? '🔗' : ''].filter(Boolean).join(' · '))}</span></button>
+        <span class="cs" style="display:block">${esc([fmtDate(accDateOf(d)), stTxt(d, lt), (d.linked_ids || []).length ? '🔗' : ''].filter(Boolean).join(' · '))}</span></button>
         <span class="cr">${d.amount_gross != null ? esc(money(d.amount_gross, d.currency)) : ''}</span></div>`; };
     const body = years.map((y, yi) => `<details class="acc-y" ${yi === 0 ? 'open' : ''}><summary class="sec-h" style="cursor:pointer">${esc(y)} · ${tree[y] ? Object.values(tree[y]).reduce((s, l) => s + l.length, 0) : 0}</summary>
-      ${Object.keys(tree[y]).sort().reverse().map((m, mi) => { const list = tree[y][m]; const nOpen = list.filter((d) => !isTransferred(d)).length;
+      ${Object.keys(tree[y]).sort().reverse().map((m, mi) => { const list = tree[y][m]; const nOpen = list.filter((d) => !hoDone(d)).length;
         return `<details class="card acc-m" ${yi === 0 && mi === 0 ? 'open' : ''}><summary style="cursor:pointer;font-weight:700" class="row between"><span>${esc(monthLabel(m + '-15', lang))} ${esc(y)}</span><span class="small ${nOpen ? '' : 'muted'}" style="${nOpen ? 'color:var(--warn)' : ''}">${nOpen ? '● ' + nOpen : '✓'} / ${list.length}</span></summary>
           <button class="btn sm ghost" data-a="accSelMonth" data-v="${m}">${esc(t('acc.selMonth'))}</button>
           ${ACC_TYPES.map((ty) => { const l2 = list.filter((d) => (accTypeOf(d) || 'rechnung') === ty).sort((a, b) => accDateOf(b).localeCompare(accDateOf(a)));
@@ -731,9 +734,9 @@ document.addEventListener('click', async (e) => {
     case 'accXl': return guard(async () => { await saveAccProfile({ xl: v === '1' }); M.step = await accNextStep(M); accModal(); });
     case 'accUseMail': M.forceMail = true; M.step = await accNextStep(M); return accModal();
     case 'accForceShare': M.forceShare = true; M.err = null; M.step = await accNextStep(M); return accModal();
-    case 'accKeySave': { const k = val('acc_key').trim(); if (k.length < 10) { $('#acc_key').focus(); return toast(t('acc.lexKey')); }
+    case 'accKeySave': { const k = val('acc_key').trim(); if (k.length < 10) return fieldErr('acc_key', t('hz.keyShort'));
       return guard(async () => { try { await accKeySave(k); } catch (e) { M.err = e.code === 'bad_key' ? t('acc.apiKeyBad') : e.code === 'not_configured' ? t('acc.apiMissing') : t('acc.apiFail', { msg: errText(e) }); return accModal(); } M.err = null; M.step = await accNextStep(M); accModal(); }); }
-    case 'accAddrSave': { const addr = val('acc_addr').trim(); if (!validMail(addr)) { toast(t('acc.addrBad')); $('#acc_addr').focus(); return; }
+    case 'accAddrSave': { const addr = val('acc_addr').trim(); if (!validMail(addr)) return fieldErr('acc_addr', t('acc.addrBad'));
       return guard(async () => {
         if (M.mode === 'advisor') { S.profile = Object.assign({}, S.profile, { tax_advisor_email: addr }); await store.setProfile(S.profile); }
         else await saveAccProfile(Object.assign({ email: addr }, accProfile().program === 'other' ? { name: val('acc_name').trim() } : {}));
@@ -756,7 +759,7 @@ document.addEventListener('click', async (e) => {
     case 'accSetXl': return guard(async () => { await saveAccProfile({ xl: v === '1' }); render(); });
     case 'accSettingsSave': return guard(async () => {
       const P = accProfile(), patch = {};
-      if ($('#acc_s_addr')) { const addr = val('acc_s_addr').trim(); if (addr && !validMail(addr)) return toast(t('acc.addrBad')); patch.email = addr; }
+      if ($('#acc_s_addr')) { const addr = val('acc_s_addr').trim(); if (addr && !validMail(addr)) return fieldErr('acc_s_addr', t('acc.addrBad')); patch.email = addr; }
       if ($('#acc_s_name')) patch.name = val('acc_s_name').trim();
       await saveAccProfile(patch);
       const k = $('#acc_s_key') ? val('acc_s_key').trim() : '';

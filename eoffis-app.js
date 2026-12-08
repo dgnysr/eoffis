@@ -148,7 +148,7 @@ function normCur(c) {
   const k = String(c ?? '').trim().toUpperCase(); if (!k) return null;
   const v = CUR_ALIAS[k] || k;
   if (!/^[A-Z]{3}$/.test(v)) return null;
-  try { new Intl.NumberFormat('de-DE', { style: 'currency', currency: v }); return v; } catch { return null; }
+  try { if (Intl.supportedValuesOf && !Intl.supportedValuesOf('currency').includes(v)) return null; new Intl.NumberFormat('de-DE', { style: 'currency', currency: v }); return v; } catch { return null; }
 }
 const money = (n, cur = 'EUR') => {
   if (n === null || n === undefined || n === '' || isNaN(n)) return '–';
@@ -171,12 +171,58 @@ function parseMoney(s) {
   const n = Number(c);
   return isFinite(n) ? (neg ? -n : n) : null;
 }
+/** Strenge Prüfung für Betragseingaben durch Menschen (Herztest EO-CL-11/12/20): nichts wird still umgedeutet.
+ *  Ergebnis { ok: true, v: Zahl|null, cur: ISO-Code|null } oder { ok: false, err: 'date'|'bad'|'neg'|'big'|'cur' }.
+ *  Erlaubt: 119 · 119,00 · 119.5 · 1.299,00 · 1,299.00 · 1 299,00 · 12,– · „5 TL“, „$ 5“, „EUR 5“. Abgelehnt: Datum, 1e309, abc, 1,2,3 … */
+function parseAmountInput(raw, o = {}) {
+  let s = String(raw ?? '').replace(/[\u00a0\u202f\u2009]/g, ' ').replace(/[\u2212\u2013\u2014]/g, '-').trim();
+  if (!s) return { ok: true, v: null, cur: null };
+  if (/^\d{1,2}\s*[./]\s*\d{1,2}\s*[./]\s*\d{2,4}$/.test(s) || /^\d{4}-\d{1,2}-\d{1,2}$/.test(s) || /^\d{1,2}-\d{1,2}-\d{2,4}$/.test(s)) return { ok: false, err: 'date' };
+  s = s.replace(/\b(s?fr)\.\s*/i, '$1 ');
+  const words = s.match(/[^\d\s.,'+\-()]+/g) || [];
+  let cur = null;
+  if (words.length) {
+    const cs = words.map((x) => normCur(x) || normCur(x + '.'));
+    cur = cs[0];
+    if (!cur || cs.some((c) => c !== cur)) return { ok: false, err: words.length === 1 && /\d/.test(s) && /^[a-z]{2,4}$/i.test(words[0]) && !/^\d*e\d/i.test(s.replace(/\s/g, '')) ? 'cur' : 'bad' };
+  }
+  let n = s.replace(/[^\d\s.,'+\-()]+/g, ' ').trim();
+  let neg = false;
+  if (/^\(.*\)$/.test(n)) { neg = true; n = n.slice(1, -1).trim(); }
+  if (/^[-+]/.test(n)) { neg = n[0] === '-'; n = n.slice(1).trim(); }
+  n = n.replace(/([.,])\s*-+$/, '$1');
+  if (/-$/.test(n)) { neg = true; n = n.slice(0, -1).trim(); }
+  n = n.replace(/(\d)[ '](?=\d{3}(\D|$))/g, '$1');
+  if (/[^\d.,]/.test(n) || !/\d/.test(n)) return { ok: false, err: 'bad' };
+  n = n.replace(/[.,]$/, '');
+  let v;
+  if (/^\d+$/.test(n)) v = Number(n);
+  else if (/^\d*[.,]\d{1,2}$/.test(n)) v = Number(n.replace(',', '.'));
+  else if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(n)) v = Number(n.replace(/\./g, '').replace(',', '.'));
+  else if (/^\d{1,3}(,\d{3})+\.\d{1,2}$/.test(n) || /^\d{1,3}(,\d{3}){2,}$/.test(n)) v = Number(n.replace(/,/g, ''));
+  else return { ok: false, err: 'bad' };
+  if (!isFinite(v)) return { ok: false, err: 'bad' };
+  if (neg && v) { if (!o.neg) return { ok: false, err: 'neg' }; v = -v; }
+  if (Math.abs(v) > (o.max || 999999999.99)) return { ok: false, err: 'big' };
+  return { ok: true, v: Math.round(v * 100) / 100, cur };
+}
+/** Meldung zu parseAmountInput (6 Sprachen) */
+const amtMsg = (r) => t('hz.amt_' + r.err);
+/** Ganze Zahl in Grenzen (Anzahl, Monate, Tage, Mitarbeiter) – leer = null, sonst Zahl oder false */
+function parseIntInput(raw, min, max) {
+  const s = String(raw ?? '').trim(); if (!s) return null;
+  if (!/^\d{1,7}$/.test(s)) return false;
+  const n = Number(s); return n >= min && n <= max ? n : false;
+}
 /** CSV-Zelle: Text, der in Excel als Formel liefe (=, +, @, - ohne Zahl), mit ' entschärfen */
 const csvSafe = (v) => { const x = String(v ?? ''); return /^[=+@\t\r]/.test(x) || /^-(?![\d,.]+$)/.test(x) ? "'" + x : x; };
+/** Betrag fürs Eingabefeld: deutsche Schreibweise, fremde Währung sichtbar (sonst ginge sie beim Speichern verloren) */
+const amtStr = (n, cur) => (n === null || n === undefined || n === '' ? '' : (Number.isFinite(Number(n)) ? Number(n).toFixed(2).replace('.', ',') : String(n)) + (normCur(cur) && normCur(cur) !== 'EUR' ? ' ' + normCur(cur) : ''));
 const numStr = (n) => (n === null || n === undefined ? '' : String(n).replace('.', ','));
 const fmtIban = (s) => String(s || '').replace(/\s+/g, '').replace(/(.{4})/g, '$1 ').trim();
 function safeName(s) {
-  return String(s || 'Dokument').normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^\w.\- ]+/g, '').trim().replace(/\s+/g, '_').slice(0, 80) || 'Dokument';
+  // Umlaute lesbar umschreiben (Bürobedarf → Buerobedarf, nicht „Burobedarf“) – Herztest EO-CL-22
+  return String(s || 'Dokument').replace(/Ä/g, 'Ae').replace(/Ö/g, 'Oe').replace(/Ü/g, 'Ue').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^\w.\- ]+/g, '').trim().replace(/\s+/g, '_').slice(0, 80) || 'Dokument';
 }
 async function sha256(text) {
   try {
@@ -656,7 +702,7 @@ VIEWS.setup = {
       <div class="chips">${LANGS.map((l) => chip(t('lang.' + l), lang === l, `data-a="setupLang" data-v="${l}"`)).join('')}</div>
       ${field('s_name', t('auth.companyName'), '', 'autocomplete="organization"')}
       <div class="f" style="font-weight:700;color:var(--muted);font-size:.86rem">${esc(t('settings.industry'))}</div>
-      <div class="chips" id="s_ind">${INDUSTRIES.map((i, n) => chip(t('settings.ind_' + i), S.setupInd === i, `data-a="pickInd" data-v="${i}"`)).join('')}</div>
+      <div class="chips" id="s_ind">${INDUSTRIES.map((i, n) => chip(t('settings.ind_' + i), (S.setupInd || 'sonstiges') === i, `data-a="pickInd" data-v="${i}"`)).join('')}</div>
       ${blSelect('s_bl', '')}
       ${field('s_mail', t('settings.advisorEmail'), '', 'type="email" autocomplete="off"')}
       ${typeof pfHost === 'function' && pfHost() && store.space !== 'demo' ? `<div class="f" style="font-weight:700;color:var(--muted);font-size:.86rem">${esc(t('pf.setupQ'))}</div>
@@ -723,6 +769,17 @@ const CHECK_FIRMA = [
   ['vertrag', /gesellschaftsvertrag|satzung|gesellschafterliste/],
   ['haftpflicht', /betriebshaftpflicht|haftpflichtversicherung/],
 ];
+/** Herztest EO-CL-26: zählt ein Dokument als vorhandene Firmenunterlage? Nur wenn es die Unterlage SELBST ist –
+ *  nie ein Schreiben, das sie anfordert, und nie eine fremde Rechnung (deren Steuernummer gehört dem Rechnungssteller). */
+const CK_FOLDERS = { haftpflicht: ['firma', 'versicherungen'], stnr: ['firma', 'finanzamt'], ustid: ['firma', 'finanzamt'] };
+function ckHit(k, re, d) {
+  if (!d || d.example) return false;
+  if (Array.isArray(d.requested_documents) && d.requested_documents.length) return false;
+  if (d.folder === 'buchhaltung' || d.is_incoming_invoice || (d.acc_type && d.acc_type !== 'none') || d.invoice_number) return false;
+  const head = [d.title, d.doc_type].filter(Boolean).join(' ').toLowerCase();
+  if (re.test(head)) return true;
+  return (CK_FOLDERS[k] || ['firma']).includes(d.folder) && re.test(docText(d));
+}
 const docText = (d) => [d.title, d.sender, d.invoice_number, d.doc_type, d.explanation, d.ocr_text, d.contract_number].filter(Boolean).join(' ').toLowerCase();
 /* ---------- Tolerante Suche (Wunsch Dogan 30.11.2026): Anführungs-/Satzzeichen egal, Groß/klein, ä=ae, ß=ss, Akzente,
    Wörter in beliebiger Reihenfolge, kleine Tippfehler (1 Fehler ab 4 Buchstaben, 2 ab 8) ---------- */
@@ -769,7 +826,7 @@ function docSearch(q, docs) {
     const k = tk.length >= 8 ? 2 : 1;
     for (const w of vocab) {
       if (out.length > 12) break;
-      if (w.includes(tk)) continue;
+      if (w.includes(tk) || w.length < 4) continue; // kurze Wörter (Bar, Uhr) nicht unscharf treffen
       if (editWithin(tk, w, k) || (w.length > tk.length && editWithin(tk, w.slice(0, tk.length), k))) out.push(w);
     }
     return out;
@@ -852,7 +909,7 @@ VIEWS.docs = {
     const review = live.filter((d) => d.status === 'saved').length;
     const cnt = (f) => live.filter((d) => d.folder === f).length;
     const contracts = live.filter((d) => d.is_contract || d.contract_end || d.cancellation_date).length;
-    const firmaMiss = CHECK_FIRMA.filter(([, re]) => !S.docs.some((d) => re.test(docText(d)))).length;
+    const firmaMiss = CHECK_FIRMA.filter(([k, re]) => !S.docs.some((d) => ckHit(k, re, d))).length;
     return `${search}
       ${review ? `<div class="group">${cell({ icon: 'doc', ic: 'o', title: t('web.uiInbox'), sub: t('web.uiInboxH'), right: String(review), attrs: 'data-a="openList" data-v="review"' })}</div>` : ''}
       ${group(FOLDERS.map((f) => { const accOpenN = f === 'buchhaltung' ? live.filter((d) => d.folder === f && !isTransferred(d)).length : 0;
@@ -880,7 +937,7 @@ VIEWS.doclist = {
       return !q || m(d);
     });
     const firma = F.folder === 'firma' ? `<div class="card"><h2>${esc(t('web.uiChecklist'))}</h2><p class="muted small">${esc(t('web.uiChecklistH'))}</p>
-      <div class="group">${CHECK_FIRMA.map(([k, re]) => { const hit = S.docs.find((d) => re.test(docText(d)));
+      <div class="group">${CHECK_FIRMA.filter(([k]) => !(k === 'vdoc' && typeof firmaExtraHtml === 'function')).map(([k, re]) => { const hit = S.docs.find((d) => ckHit(k, re, d));
         return hit ? cell({ icon: 'check', ic: 'g', title: t('web.uiCk_' + k), sub: hit.title, attrs: `data-go="doc" data-id="${hit.id}"` })
           : cell({ icon: 'camera', ic: 'o', title: t('web.uiCk_' + k), sub: t('web.uiMissing'), attrs: 'data-go="scan"' }); }).join('')}</div></div>${typeof firmaExtraHtml === 'function' ? firmaExtraHtml() : ''}` : '';
     return `${firma}<input class="in" id="dq" type="search" value="${esc(F.q)}" placeholder="${esc(t('common.search') + ': ' + t('docs.searchPh'))}" autocomplete="off" aria-label="${esc(t('common.search'))}">
@@ -930,6 +987,25 @@ function canvasToPage(canvas) {
   return { dataUrl: c.toDataURL('image/jpeg', 0.45), w: c.width, h: c.height };
 }
 const isImageFile = (f) => (f.type || '').startsWith('image/') || /\.(jpe?g|png|heic|heif|webp|gif)$/i.test(f.name || '');
+/** Dateityp am Inhalt erkennen, nicht an der Endung (Herztest EO-CL-15/28): SVG, GIF, BMP, umbenannte Dateien → nicht unterstützt */
+async function sniffKind(f) {
+  let b;
+  try { b = new Uint8Array(await f.slice(0, 1024).arrayBuffer()); } catch { return 'other'; }
+  if (!b.length) return 'empty';
+  const s = String.fromCharCode(...b.slice(0, 1024));
+  if (s.slice(0, 1024).includes('%PDF-')) return 'pdf';
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'jpg';
+  if (s.startsWith('\x89PNG')) return 'png';
+  if (s.startsWith('RIFF') && s.slice(8, 12) === 'WEBP') return 'webp';
+  if (s.slice(4, 8) === 'ftyp' && /heic|heix|hevc|hevx|heim|heis|mif1|msf1/.test(s.slice(8, 40))) return 'heic';
+  if (s.startsWith('GIF8')) return 'gif';
+  let head = '';
+  try { head = new TextDecoder().decode(b).replace(/^\uFEFF/, '').trimStart(); } catch { return 'other'; }
+  if (head.startsWith('<')) return /<svg[\s>:]/i.test(head) || /<!DOCTYPE\s+svg/i.test(head) ? 'svg' : 'xml';
+  return 'other';
+}
+const IMG_KINDS = ['jpg', 'png', 'webp', 'heic'];
+const typeBad = (f) => toast(t('hz.typeBad', { name: f.name || '' }));
 function loadImage(file) {
   return new Promise((res, rej) => { const u = URL.createObjectURL(file); const img = new Image(); img.onload = () => res(img); img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('image')); }; img.src = u; });
 }
@@ -1022,12 +1098,16 @@ async function importFiles(files) {
   S.busy = t('scan.processing'); render();
   try {
     for (const f of files) {
-      const n = f.name.toLowerCase();
-      if (n.endsWith('.xml') || f.type.includes('xml')) {
+      const kind = await sniffKind(f);
+      if (kind === 'empty') { toast(t('hz.fileEmpty', { name: f.name || '' })); continue; }
+      if (kind === 'xml') {
         const text = await f.text(); const id = uid();
+        // Nur echte E-Rechnungen (XRechnung/ZUGFeRD) – wie im Leser „E-Rechnung lesen“
+        let ok = false; try { ok = !!parseEInvoice(text); } catch { ok = false; }
+        if (!ok) { toast(`${f.name}: ${t('web.erechNone')}`); continue; }
         await store.put('pages', { id, docId: 'draft', idx: 0, xml: text.slice(0, 200000) });
         S.scan.items.push({ id, kind: 'xml', name: f.name, size: f.size });
-      } else if (n.endsWith('.pdf') || f.type === 'application/pdf') {
+      } else if (kind === 'pdf') {
         S.busy = t('web.pdfRender'); render();
         try {
           if (!window.pdfjsLib) throw new Error('pdf.js');
@@ -1036,7 +1116,11 @@ async function importFiles(files) {
           const per = f.size / pdf.numPages;
           const zx = await zugferdXml(pdf);
           const firstIdx = S.scan.items.length;
-          for (let i = 1; i <= pdf.numPages && S.scan.items.length < MAX_PAGES + 1; i++) {
+          // Herztest EO-CL-16: nie mehr als 50 Seiten je Dokument – Rest abschneiden und deutlich sagen
+          const room = MAX_PAGES - S.scan.items.length;
+          if (room <= 0) { toast(t('scan.limitPages')); continue; }
+          if (pdf.numPages > room) toast(t('hz.pdfCut', { n: room, total: pdf.numPages, name: f.name }));
+          for (let i = 1; i <= pdf.numPages && S.scan.items.length < MAX_PAGES; i++) {
             const page = await pdf.getPage(i);
             const vp0 = page.getViewport({ scale: 1 });
             const vp = page.getViewport({ scale: Math.min(1.6, 3000 / Math.max(vp0.width, vp0.height, 1)) }); // Großformate (Pläne) nicht über die Canvas-Grenze der Handys
@@ -1048,8 +1132,8 @@ async function importFiles(files) {
             const pg = await store.one('pages', S.scan.items[firstIdx].id);
             if (pg) { pg.zugferd = zx.slice(0, 200000); await store.put('pages', pg); S.scan.items[firstIdx].name += ' · E-Rechnung'; }
           }
-        } catch (e) { console.error(e); toast(t('web.pdfFail')); }
-      } else if (isImageFile(f)) {
+        } catch (e) { console.warn(e && e.name ? e.name : e); toast(`${f.name}: ${t('web.pdfFail')}`); } // kaputte PDF: erwartbar, kein Konsolenfehler (D1.1)
+      } else if (IMG_KINDS.includes(kind)) {
         // Einzeln absichern: ein kaputtes/leeres/nicht lesbares Bild (z. B. HEIC außerhalb von Safari) bricht die übrigen nicht ab.
         // Sehr große Fotos (48 MP) direkt verkleinert zeichnen – iPhones zeichnen sonst eine leere Seite.
         let c = null;
@@ -1059,9 +1143,9 @@ async function importFiles(files) {
           const sc = Math.min(1, 3000 / Math.max(img.naturalWidth, img.naturalHeight, 1));
           c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * sc)); c.height = Math.max(1, Math.round(img.naturalHeight * sc));
           c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        } catch (e) { console.error(e); toast(`${f.name}: ${t('scan.unsupported')}`); c = null; }
+        } catch (e) { console.warn(e && e.message ? e.message : e); typeBad(f); c = null; }
         if (c) await addPageFromCanvas(c, f.name, f.size, { photo: true });
-      } else toast(`${f.name}: ${t('scan.unsupported')}`);
+      } else typeBad(f);
     }
     await persistDraft();
   } catch (e) { await guard(() => { throw e; }); }
@@ -1130,7 +1214,7 @@ VIEWS.scan = {
     const onPhotos = async (input) => {
       const fs = [...input.files]; input.value = '';
       if (!fs.length) return;
-      if (fs.length === 1 && isImageFile(fs[0])) { try { const img = await loadImage(fs[0]); S.crop = initCrop(img, fs[0]); render(); } catch { toast(t('web.imageFail')); } }
+      if (fs.length === 1 && IMG_KINDS.includes(await sniffKind(fs[0]))) { try { const img = await loadImage(fs[0]); S.crop = initCrop(img, fs[0]); render(); } catch { toast(t('web.imageFail')); } }
       else importFiles(fs);
     };
     if (cam) cam.onchange = () => onPhotos(cam);
@@ -1150,7 +1234,7 @@ VIEWS.scan = {
         .map((f, k) => (f.name && f.name !== 'image.png' ? f : new File([f], `Eingefuegt_${k + 1}.${(f.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`, { type: f.type })));
       ev.preventDefault(); pin.value = '';
       if (!fs.length) return toast(t('web.pasteNone'));
-      if (fs.length === 1 && isImageFile(fs[0])) { loadImage(fs[0]).then((img) => { S.crop = initCrop(img, fs[0]); render(); }).catch(() => toast(t('web.imageFail'))); }
+      if (fs.length === 1 && isImageFile(fs[0])) { sniffKind(fs[0]).then((k) => (IMG_KINDS.includes(k) ? loadImage(fs[0]) : Promise.reject(new Error('type')))).then((img) => { S.crop = initCrop(img, fs[0]); render(); }).catch(() => toast(t('web.imageFail'))); }
       else importFiles(fs);
     };
     if (S.crop) cropAfter();
@@ -1344,7 +1428,7 @@ function docStep2(d) {
       <dt>${esc(t('doc.reference'))}</dt><dd>${esc(d.payment_reference || d.invoice_number || '–')}</dd>
       <dt>${esc(t('doc.dueDate'))}</dt><dd class="num">${esc(fmtDate(d.due_date))}</dd></dl>
       ${d.iban ? `<button class="btn sm ghost" data-a="copyPay">${esc(t('web.copyText'))}</button>` : ''}
-      ${!d.paid && girocode(d) ? (S.docUi && S.docUi.qr ? `<div class="girocode" id="giro"><div class="qrbox" role="img" aria-label="${esc(t('doc.qrTitle'))}">${qrSvg(girocode(d))}</div><p class="muted small">${esc(t('doc.qrHint'))}</p></div>` : `<button class="btn sm sec" data-a="showQr">${esc(t('doc.qrTitle'))}</button>`) : ''}
+      ${!d.paid && girocode(d) ? (S.docUi && S.docUi.qr ? `<div class="girocode" id="giro"><div class="qrbox" role="img" aria-label="${esc(t('doc.qrTitle'))}">${qrSvg(girocode(d))}</div><p class="muted small">${esc(t('doc.qrHint'))}</p></div>` : `<button class="btn sm sec" data-a="showQr">${esc(t('doc.qrTitle'))}</button>`) : !d.paid && d.iban && normCur(d.currency) && normCur(d.currency) !== 'EUR' ? `<p class="small muted">${esc(t('hz.qrCur'))}</p>` : ''}
       <label class="check"><input type="checkbox" data-a="docFlag" data-k="paid" ${d.paid ? 'checked' : ''}>${esc(t('doc.paid'))}</label></div>` : ''}`;
 }
 function docStep3(d) {
@@ -1379,8 +1463,8 @@ function docStep4(d, st) {
       ${field('f_recipient', t('doc.recipient'), d.recipient || '', L)}
       ${area('f_recipient_address', t('doc.recipientAddress'), d.recipient_address || '', L)}
       ${field('f_invoice_number', t('doc.invoiceNo'), d.invoice_number || '', L)}
-      <div class="grid2">${field('f_amount_net', t('doc.net'), numStr(d.amount_net), L + ' inputmode="decimal"')}${field('f_vat_amount', t('doc.vat'), numStr(d.vat_amount), L + ' inputmode="decimal"')}</div>
-      ${field('f_amount_gross', t('doc.gross'), numStr(d.amount_gross), L + ' inputmode="decimal"')}
+      <div class="grid2">${field('f_amount_net', t('doc.net'), amtStr(d.amount_net, d.currency), L + ' inputmode="decimal"')}${field('f_vat_amount', t('doc.vat'), amtStr(d.vat_amount, d.currency), L + ' inputmode="decimal"')}</div>
+      ${field('f_amount_gross', t('doc.gross'), amtStr(d.amount_gross, d.currency), L + ' inputmode="decimal"')}
       ${field('f_due', t('doc.dueDate'), d.due_date ? fmtDate(d.due_date) : '', L + ` placeholder="${esc(t('common.dateHint'))}"`)}
       ${field('f_iban', t('doc.iban'), fmtIban(d.iban), L + ' style="font-family:var(--f-mono)" autocapitalize="characters"')}
       ${field('f_bic', t('doc.bic'), d.bic || '', L + ' autocapitalize="characters"')}
@@ -1502,12 +1586,24 @@ async function translateDoc(l) {
 async function docSave() {
   const d = getDoc(S.params.id); if (!d) return;
   let due = null;
-  if (val('f_due').trim()) { due = parseDate(val('f_due')); if (!due) return toast(t('common.invalidDate')); }
+  if (val('f_due').trim()) { due = parseDate(val('f_due')); if (!due) return fieldErr('f_due', t('common.invalidDate')); }
   const patch = { due_date: due };
   for (const k of DOC_TEXT) patch[k] = val('f_' + k).trim() || null;
   if (patch.iban) patch.iban = patch.iban.replace(/\s+/g, '').toUpperCase();
   if (!patch.title) patch.title = d.title;
-  for (const k of DOC_MONEY) patch[k] = parseMoney(val('f_' + k));
+  // Herztest EO-CL-11/12: strenge Betragsprüfung, Währung wird erkannt und mitgespeichert, sehr große Beträge einmal bestätigen
+  let cur = null;
+  for (const k of DOC_MONEY) {
+    const r = parseAmountInput(val('f_' + k), { neg: true });
+    if (!r.ok) return fieldErr('f_' + k, amtMsg(r));
+    if (r.cur && cur && r.cur !== cur) return fieldErr('f_' + k, t('hz.amt_mix'));
+    if (r.cur) cur = r.cur;
+    patch[k] = r.v;
+  }
+  if (cur) patch.currency = cur;
+  const big = DOC_MONEY.find((k) => patch[k] !== null && Math.abs(patch[k]) >= 1000000 && patch[k] !== d[k]);
+  if (big && S.hzBigOk !== big + ':' + patch[big]) { S.hzBigOk = big + ':' + patch[big]; return fieldErr('f_' + big, t('hz.amt_confirm', { amt: money(patch[big], cur || d.currency) })); }
+  S.hzBigOk = null;
   await guard(async () => { await persistDoc(d, patch, t('doc.fields')); toast(t('web.toastSaved')); render(); });
 }
 async function docDownload() {
@@ -1982,10 +2078,16 @@ VIEWS.tax = {
       <p class="muted small">${esc(t('tax.stateNote'))} ${esc(t('home.legalNote'))}</p>`;
   },
 };
-function readRule() {
+function readRule(strict) {
   const R = S.taxRule;
-  R.title = val('r_title'); R.first = Math.min(12, Math.max(1, parseInt(val('r_first'), 10) || 1)); R.day = Math.min(31, Math.max(1, parseInt(val('r_day'), 10) || 10));
-  R.offset = Math.min(12, Math.max(0, parseInt(val('r_offset'), 10) || 0)); R.weekend = !!($('#r_weekend') && $('#r_weekend').checked); R.holidays = val('r_hol');
+  R.title = val('r_title'); R.weekend = !!($('#r_weekend') && $('#r_weekend').checked); R.holidays = val('r_hol');
+  // Herztest: falsche Zahlen nicht still verbiegen, sondern am Feld sagen, was erlaubt ist
+  for (const [id, k, min, max, def] of [['r_first', 'first', 1, 12, 1], ['r_day', 'day', 1, 31, 10], ['r_offset', 'offset', 0, 12, 0]]) {
+    const n = parseIntInput(val(id), min, max);
+    if (n === false) { if (strict) { fieldErr(id, t('hz.int', { min, max })); return false; } continue; }
+    R[k] = n === null ? def : n;
+  }
+  return true;
 }
 /** Eigene Steuerregel: ab erstem Monat im Intervall, Tag X, Versatz in Monaten, Wochenende/Feiertage (bundesweit + eigene) → nächster Werktag */
 function ruleDates(R, from, months) {
@@ -2255,16 +2357,17 @@ async function exportZip() {
   try {
     const zip = new JSZip();
     const tab = S.exTab || 'prebook';
-    const docs = S.docs.filter((d) => S.exSel.has(d.id) && d.page_count && (tab === 'prebook' ? d.tax_flag !== 'deadline' : d.tax_flag === 'deadline')).sort((a, b) => a.folder.localeCompare(b.folder) || (a.created_at || '').localeCompare(b.created_at || ''));
+    const docs = S.docs.filter((d) => S.exSel.has(d.id) && d.page_count && (tab === 'prebook' ? d.tax_flag !== 'deadline' : d.tax_flag === 'deadline')).sort((a, b) => String(a.document_date || a.created_at || '').localeCompare(String(b.document_date || b.created_at || '')));
     const cell = (v) => `"${csvSafe(v).replace(/"/g, '""')}"`;
     const rows = [['Nr', 'Ordner', 'Datei', 'Titel', 'Art', 'Absender', 'Rechnungsnr', 'Netto', 'USt', 'Brutto', 'Währung', 'Fällig', 'Bezahlt', 'Markierung', 'Erfasst', 'SHA-256'].map(cell).join(';')];
     const nf = (n) => (n == null ? '' : Number(n).toFixed(2).replace('.', ','));
     for (const [i, d] of docs.entries()) {
       const pages = (await store.where('pages', 'docId', d.id)).sort((a, b) => a.idx - b.idx);
-      const folder = safeName(t('docs.folder_' + d.folder));
+      // Herztest EO-CL-22: Ordner Jahr / Monat / Belegart (Buchhaltung) bzw. Ablageordner – deutsche Namen für das Steuerbüro
+      const folder = (typeof accDirs === 'function' ? accDirs(d).slice(0, 2).join('/') + '/' : '') + (d.folder === 'buchhaltung' && typeof ACC_DIR !== 'undefined' ? ACC_DIR[accTypeOf(d) || 'rechnung'] : safeName((I18N.de.docs || {})['folder_' + d.folder] || d.folder || 'Sonstiges'));
       const name = `${String(i + 1).padStart(3, '0')}_${safeName(d.title)}.${d.file_kind === 'xml' ? 'xml' : 'pdf'}`;
       zip.file(`${folder}/${name}`, d.file_kind === 'xml' ? (pages[0] && pages[0].xml) || '' : pagesToPdf(pages));
-      rows.push([i + 1, t('docs.folder_' + d.folder), `${folder}/${name}`, d.title, d.doc_type, d.sender, d.invoice_number, nf(d.amount_net), nf(d.vat_amount), nf(d.amount_gross), normCur(d.currency) || 'EUR', fmtDate(d.due_date), d.paid ? 'ja' : 'nein', t('doc.flag_' + d.tax_flag), fmtDate(d.created_at), d.sha256].map(cell).join(';'));
+      rows.push([i + 1, (I18N.de.docs || {})['folder_' + d.folder] || d.folder, `${folder}/${name}`, d.title, d.doc_type, d.sender, d.invoice_number, nf(d.amount_net), nf(d.vat_amount), nf(d.amount_gross), normCur(d.currency) || 'EUR', fmtDate(d.due_date), d.paid ? 'ja' : 'nein', t('doc.flag_' + d.tax_flag), fmtDate(d.created_at), d.sha256].map(cell).join(';'));
     }
     zip.file('Uebersicht.csv', '﻿' + rows.join('\r\n'));
     const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
@@ -2280,8 +2383,8 @@ let HUB = () => [
     ['box', 'web.hubExport', 'web.hubExportH', 'data-go="export"'],
   ].concat(S.invoices.some((i) => i.status === 'final') ? [['archive', 'acc.oldInvoices', 'acc.oldInvoicesH', 'data-go="invoices"']] : [])],
   ['web.hubRecords', [
-    ['folder', 'web.hubReview', 'web.hubReviewH', 'data-a="hubDocs" data-v="open"'],
-    ['archive', 'web.hubArchive', 'web.hubArchiveH', 'data-a="hubDocs" data-v="archived"'],
+    ['folder', 'web.hubReview', 'web.hubReviewH', 'data-a="openList" data-v="review"'],
+    ['archive', 'web.hubArchive', 'web.hubArchiveH', 'data-a="openList" data-v="archived"'],
     ['pen', 'web.hubContracts', 'web.hubContractsH', 'data-go="contracts"'],
     ['xml', 'web.hubErech', 'web.hubErechH', 'data-go="erech"'],
   ]],
@@ -2424,7 +2527,7 @@ document.addEventListener('click', async (e) => {
     case 'pickOi': S.setupOi = v === 'mail' ? 'mail' : 'upload'; document.querySelectorAll('[data-a="pickOi"]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === S.setupOi)); return;
     case 'pickInd': S.setupInd = v; document.querySelectorAll('[data-a="pickInd"]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v)); return;
     case 'setupSave': {
-      const name = val('s_name').trim(); if (!name) { $('#s_name').focus(); return toast(t('auth.companyName')); }
+      const name = val('s_name').trim(); if (!name) return fieldErr('s_name', t('hz.nameMiss'));
       return guard(async () => {
         const p = { company_name: name, industry: S.setupInd || 'sonstiges', language: lang, tax_advisor_email: val('s_mail').trim() || null, bundesland: BUNDESLAENDER.includes(val('s_bl')) ? val('s_bl') : null, address: '', tax_number: '', vat_id: '', iban: '', invoice_prefix: 'RE-', next_invoice_no: 1, dauerfrist: false, created_at: nowIso() };
         // G4 (04.12.2026): Rechnungen aus Online-Konten – nur Wege ohne Passwort; „per E-Mail“ zeigt danach die eigene eOffis-Adresse mit Anleitung
@@ -2458,7 +2561,7 @@ document.addEventListener('click', async (e) => {
     case 'translate': return translateDoc(v);
     case 'trMenu': { const u = S.docUi || (S.docUi = {}); u.trOpen = !u.trOpen; return render(); }
     case 'takeDate': return guard(async () => { await takeDate(d, d.dates[i]); render(); });
-    case 'setReminder': { const dt = parseDate(val('remDate')); if (!dt) return toast(t('common.invalidDate')); return guard(async () => { await takeDate(d, { kind: d.payment_required ? 'payment' : 'reply', date: dt, description: t('doc.setReminder') }); render(); }); }
+    case 'setReminder': { const dt = parseDate(val('remDate')); if (!dt) return fieldErr('remDate', t('common.invalidDate')); return guard(async () => { await takeDate(d, { kind: d.payment_required ? 'payment' : 'reply', date: dt, description: t('doc.setReminder') }); render(); }); }
     case 'docFlag': return guard(async () => { await persistDoc(d, { [a.dataset.k]: a.checked }); render(); });
     case 'docFolderSet': return guard(async () => { await persistDoc(d, { folder: v }); render(); });
     case 'docTax': return guard(async () => { await persistDoc(d, { tax_flag: v }); render(); });
@@ -2483,8 +2586,8 @@ document.addEventListener('click', async (e) => {
     case 'taxSel': a.checked ? S.taxSel.add(v) : S.taxSel.delete(v); return render();
     case 'taxCreate': return taxCreate();
     case 'ruleInt': readRule(); S.taxRule.interval = v; S.taxRule.preview = null; return render();
-    case 'rulePreview': readRule(); if (!S.taxRule.title.trim()) { $('#r_title').focus(); return; } S.taxRule.preview = ruleDates(S.taxRule, todayISO(), 12); return render();
-    case 'ruleCreate': return guard(async () => { readRule(); const R = S.taxRule; const key = 'custom:' + safeName(R.title).slice(0, 40); const have = new Set(S.tasks.filter((x) => x.template_key === key).map((x) => x.due_date)); let n = 0; for (const d of ruleDates(R, todayISO(), 12)) { if (have.has(d)) continue; const rec = { id: uid(), title: R.title.trim(), kind: 'tax', due_date: d, status: 'open', priority: 'high', notes: '', template_key: key, created_at: nowIso(), version: 1 }; await store.put('tasks', rec); S.tasks.push(rec); n++; } S.taxRule = null; toast(t('tax.created', { count: n })); go('tasks'); });
+    case 'rulePreview': if (!readRule(true)) return; if (!S.taxRule.title.trim()) return fieldErr('r_title', t('hz.ruleName')); S.taxRule.preview = ruleDates(S.taxRule, todayISO(), 12); return render();
+    case 'ruleCreate': return guard(async () => { if (!readRule(true)) return; const R = S.taxRule; const key = 'custom:' + safeName(R.title).slice(0, 40); const have = new Set(S.tasks.filter((x) => x.template_key === key).map((x) => x.due_date)); let n = 0; for (const d of ruleDates(R, todayISO(), 12)) { if (have.has(d)) continue; const rec = { id: uid(), title: R.title.trim(), kind: 'tax', due_date: d, status: 'open', priority: 'high', notes: '', template_key: key, created_at: nowIso(), version: 1 }; await store.put('tasks', rec); S.tasks.push(rec); n++; } S.taxRule = null; toast(t('tax.created', { count: n })); go('tasks'); });
     case 'invPdf': { const inv = S.invoices.find((x) => x.id === S.params.id); return saveFile(`${inv.number}.pdf`, invoicePdf(inv.snapshot)); }
     case 'invXr': { const inv = S.invoices.find((x) => x.id === S.params.id); return saveFile(`${inv.number}_XRechnung.xml`, invoiceXml(inv.snapshot, 'xrechnung')); }
     case 'invZf': return guard(async () => { const inv = S.invoices.find((x) => x.id === S.params.id); await saveFile(`${inv.number}_ZUGFeRD.pdf`, await zugferdPdf(inv.snapshot)); });
@@ -2518,7 +2621,7 @@ document.addEventListener('click', async (e) => {
         company_name: val('st_name').trim(), industry: S.setInd || (S.profile && S.profile.industry) || 'sonstiges',
         street: val('st_street').trim(), zip: val('st_zip').trim(), city: val('st_city').trim(), email: val('st_email').trim(), contact: val('st_contact').trim(), phone: val('st_phone').trim(),
         address: [val('st_name').trim(), val('st_street').trim(), [val('st_zip').trim(), val('st_city').trim()].filter(Boolean).join(' ')].filter(Boolean).join('\n'),
-        tax_number: val('st_tax').trim(), vat_id: val('st_vat').trim(), tax_advisor_email: val('st_mail').trim() || null,
+        tax_number: val('st_tax').trim(), vat_id: val('st_vat').trim().toUpperCase().replace(/\s+/g, ''), tax_advisor_email: val('st_mail').trim() || null,
         bundesland: BUNDESLAENDER.includes(val('st_bl')) ? val('st_bl') : null,
       });
       if (p.vat_id && !vatIdValid(p.vat_id)) toast(t('settings.vatId') + ' ✗');
@@ -2873,11 +2976,11 @@ function typeChips(d) {
 }
 function fileCard(d) {
   const type = accTypeOf(d), P = accProfile(), lt = lastTransfer(d);
-  const actions = (filed) => `${lt ? '' : `<button class="btn" data-a="accTransfer">${ico('box')}${esc(t('acc.fileTransfer'))}${P.program ? ` · ${esc(progName(P))}` : ''}</button>`}
+  const actions = (filed) => `${lt || (d.advisor_sent_at && typeof hoTarget === 'function' && hoTarget() === 'zip') ? '' : `<button class="btn" data-a="accTransfer">${ico('box')}${esc(t('acc.fileTransfer'))}${P.program ? ` · ${esc(progName(P))}` : ''}</button>`}
       ${filed ? '' : `<button class="btn ${lt ? '' : 'sec'}" data-a="accFile">${ico('folder')}${esc(t('acc.fileToFolder'))}</button>`}
       ${filed && pcSupported() && !d.pc_saved_at ? `<button class="btn ghost" data-a="accPc">${ico('folder')}${esc(t('acc.pcSave'))}</button>` : ''}`;
   if (d.filed_at && d.folder === 'buchhaltung' && type) {
-    return `<div class="card acc-card ${lt ? '' : 'acc-open'}"><p class="small"><b>✓ ${esc(t('acc.filedIn', { path: accPathText(d) }))}</b></p>
+    return `<div class="card acc-card ${lt || d.advisor_sent_at ? '' : 'acc-open'}"><p class="small"><b>✓ ${esc(t('acc.filedIn', { path: accPathText(d) }))}</b></p>
       ${lt ? `<p class="small">✓ ${esc(t('acc.transferredTo', { to: progName(P, lt.to), date: fmtDate(lt.at) }))}</p>` : ''}
       ${d.advisor_sent_at ? `<p class="small muted">✓ ${esc(t('acc.advisorSent'))} · ${esc(fmtDate(d.advisor_sent_at))}</p>` : ''}
       ${d.pc_saved_at ? `<p class="small muted">✓ ${esc(t('acc.pcSaved'))}</p>` : ''}
@@ -3051,7 +3154,7 @@ async function accPrepare() {
   M.preparing = true;
   try {
     const docs = M.ids.map(getDoc).filter(Boolean);
-    if (M.mode === 'advisor' && docs.length > 1) M.files = [await advisorZip(docs)];
+    if (M.mode === 'advisor') M.files = [await advisorZip(docs)]; // „ZIP-Datei an Ihr Steuerbüro“: immer ZIP mit Übersicht, auch bei 1 Beleg (Herztest EO-CL-22)
     else { M.files = []; for (const d of docs) M.files.push(await docFile(d)); }
   } catch (e) { console.error(e); M.err = t('web.saveFailed', { msg: errText(e) }); }
   M.preparing = false;
@@ -3202,13 +3305,16 @@ VIEWS.acc = {
     const tree = {};
     for (const d of docs) { const iso = accDateOf(d), y = iso.slice(0, 4), m = iso.slice(0, 7); ((tree[y] = tree[y] || {})[m] = tree[y][m] || []).push(d); }
     const years = Object.keys(tree).sort().reverse();
+    // Herztest EO-CL-21: ein eindeutiger Stand je Beleg – übertragen (Programm) bzw. übergeben (ZIP) mit Datum, sonst „nicht übertragen“
+    const hoDone = (d) => (typeof hoIsOpen === 'function' ? !hoIsOpen(d) : isTransferred(d));
+    const stTxt = (d, lt) => (lt ? '✓ ' + t('acc.transferredTo', { to: progName(P, lt.to), date: fmtDate(lt.at) }) : d.advisor_sent_at ? '✓ ' + t('hz.handedOver', { date: fmtDate(d.advisor_sent_at) }) : '● ' + t('acc.notTransferred'));
     const row = (d) => { const lt = lastTransfer(d);
-      return `<div class="cell acc-row ${lt ? '' : 'acc-open'}" style="padding-inline-start:8px"><input type="checkbox" data-a="accSel" data-v="${d.id}" ${sel.has(d.id) ? 'checked' : ''} aria-label="${esc(d.title)}" style="width:22px;height:22px;accent-color:var(--accent);flex:none">
+      return `<div class="cell acc-row ${hoDone(d) ? '' : 'acc-open'}" style="padding-inline-start:8px"><input type="checkbox" data-a="accSel" data-v="${d.id}" ${sel.has(d.id) ? 'checked' : ''} aria-label="${esc(d.title)}" style="width:22px;height:22px;accent-color:var(--accent);flex:none">
         <button class="cx" data-go="doc" data-id="${d.id}" style="border:0;background:none;text-align:start;cursor:pointer;padding:0"><span class="ct">${esc(d.title)}</span>
-        <span class="cs" style="display:block">${esc([fmtDate(accDateOf(d)), lt ? '✓ ' + progName(P, lt.to) : '● ' + t('acc.notTransferred'), d.advisor_sent_at ? '✓ ' + t('acc.selAdvisor') : '', (d.linked_ids || []).length ? '🔗' : ''].filter(Boolean).join(' · '))}</span></button>
+        <span class="cs" style="display:block">${esc([fmtDate(accDateOf(d)), stTxt(d, lt), (d.linked_ids || []).length ? '🔗' : ''].filter(Boolean).join(' · '))}</span></button>
         <span class="cr">${d.amount_gross != null ? esc(money(d.amount_gross, d.currency)) : ''}</span></div>`; };
     const body = years.map((y, yi) => `<details class="acc-y" ${yi === 0 ? 'open' : ''}><summary class="sec-h" style="cursor:pointer">${esc(y)} · ${tree[y] ? Object.values(tree[y]).reduce((s, l) => s + l.length, 0) : 0}</summary>
-      ${Object.keys(tree[y]).sort().reverse().map((m, mi) => { const list = tree[y][m]; const nOpen = list.filter((d) => !isTransferred(d)).length;
+      ${Object.keys(tree[y]).sort().reverse().map((m, mi) => { const list = tree[y][m]; const nOpen = list.filter((d) => !hoDone(d)).length;
         return `<details class="card acc-m" ${yi === 0 && mi === 0 ? 'open' : ''}><summary style="cursor:pointer;font-weight:700" class="row between"><span>${esc(monthLabel(m + '-15', lang))} ${esc(y)}</span><span class="small ${nOpen ? '' : 'muted'}" style="${nOpen ? 'color:var(--warn)' : ''}">${nOpen ? '● ' + nOpen : '✓'} / ${list.length}</span></summary>
           <button class="btn sm ghost" data-a="accSelMonth" data-v="${m}">${esc(t('acc.selMonth'))}</button>
           ${ACC_TYPES.map((ty) => { const l2 = list.filter((d) => (accTypeOf(d) || 'rechnung') === ty).sort((a, b) => accDateOf(b).localeCompare(accDateOf(a)));
@@ -3261,9 +3367,9 @@ document.addEventListener('click', async (e) => {
     case 'accXl': return guard(async () => { await saveAccProfile({ xl: v === '1' }); M.step = await accNextStep(M); accModal(); });
     case 'accUseMail': M.forceMail = true; M.step = await accNextStep(M); return accModal();
     case 'accForceShare': M.forceShare = true; M.err = null; M.step = await accNextStep(M); return accModal();
-    case 'accKeySave': { const k = val('acc_key').trim(); if (k.length < 10) { $('#acc_key').focus(); return toast(t('acc.lexKey')); }
+    case 'accKeySave': { const k = val('acc_key').trim(); if (k.length < 10) return fieldErr('acc_key', t('hz.keyShort'));
       return guard(async () => { try { await accKeySave(k); } catch (e) { M.err = e.code === 'bad_key' ? t('acc.apiKeyBad') : e.code === 'not_configured' ? t('acc.apiMissing') : t('acc.apiFail', { msg: errText(e) }); return accModal(); } M.err = null; M.step = await accNextStep(M); accModal(); }); }
-    case 'accAddrSave': { const addr = val('acc_addr').trim(); if (!validMail(addr)) { toast(t('acc.addrBad')); $('#acc_addr').focus(); return; }
+    case 'accAddrSave': { const addr = val('acc_addr').trim(); if (!validMail(addr)) return fieldErr('acc_addr', t('acc.addrBad'));
       return guard(async () => {
         if (M.mode === 'advisor') { S.profile = Object.assign({}, S.profile, { tax_advisor_email: addr }); await store.setProfile(S.profile); }
         else await saveAccProfile(Object.assign({ email: addr }, accProfile().program === 'other' ? { name: val('acc_name').trim() } : {}));
@@ -3286,7 +3392,7 @@ document.addEventListener('click', async (e) => {
     case 'accSetXl': return guard(async () => { await saveAccProfile({ xl: v === '1' }); render(); });
     case 'accSettingsSave': return guard(async () => {
       const P = accProfile(), patch = {};
-      if ($('#acc_s_addr')) { const addr = val('acc_s_addr').trim(); if (addr && !validMail(addr)) return toast(t('acc.addrBad')); patch.email = addr; }
+      if ($('#acc_s_addr')) { const addr = val('acc_s_addr').trim(); if (addr && !validMail(addr)) return fieldErr('acc_s_addr', t('acc.addrBad')); patch.email = addr; }
       if ($('#acc_s_name')) patch.name = val('acc_s_name').trim();
       await saveAccProfile(patch);
       const k = $('#acc_s_key') ? val('acc_s_key').trim() : '';
@@ -3442,7 +3548,7 @@ function todayItems() {
     items.push({ key: 'r' + doc.id, d, sortKey: due ? `${due.date}T23:58` : '9999-12-30', icon: 'pen', ic: d !== null && d < 0 ? 'r' : 'o',
       title: t('heu.replyOpen', { who: doc.sender || doc.title }), sub: doc.title + (due ? ' · ' + fmtDate(due.date) : ''), right: d !== null ? dueLabel(d) : '', attrs: `data-go="doc" data-id="${doc.id}"` });
   }
-  const miss = CHECK_FIRMA.filter(([, re]) => !S.docs.some((x) => re.test(docText(x)))).length;
+  const miss = CHECK_FIRMA.filter(([k, re]) => !S.docs.some((x) => ckHit(k, re, x))).length;
   if (miss && S.docs.length) items.push({ key: 'firma', d: null, sortKey: '9999-12-31', icon: 'gear', ic: 'g', title: t('heu.firmaMissing', { count: miss }), sub: t('web.uiChecklist'), right: '', attrs: 'data-a="openList" data-v="f:firma"' });
   return items.sort((a, b) => a.sortKey.localeCompare(b.sortKey));
 }
@@ -3553,9 +3659,9 @@ async function voiceParse() {
 async function voiceSave() {
   const V = S.voice, P = V.parsed;
   P.title = val('v_title').trim(); const dt = parseDate(val('v_date').trim()); const tm = val('v_time').trim().replace('.', ':');
-  if (!P.title) { $('#v_title').focus(); return toast(t('tasks.name')); }
-  if (!dt) { $('#v_date').focus(); return toast(t('common.invalidDate')); }
-  if (tm && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(tm)) { $('#v_time').focus(); return toast(t('heu.fTime')); }
+  if (!P.title) return fieldErr('v_title', t('hz.ruleName'));
+  if (!dt) return fieldErr('v_date', t('common.invalidDate'));
+  if (tm && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(tm)) return fieldErr('v_time', t('hz.timeBad'));
   const rec = { id: uid(), title: P.title, kind: P.kind || 'other', due_date: dt, due_time: tm ? tm.padStart(5, '0') : null, status: 'open', priority: 'normal', notes: V.text || '', source: 'voice', created_at: nowIso(), version: 0 };
   const saved = await saveVersioned('tasks', rec); S.tasks.push(saved);
   V.saved = saved.id; voiceModal(); render();
@@ -3901,8 +4007,8 @@ function vdSections(A, kind) {
     `Bank: ${vdVal(A, 'bank')}.`,
   ]];
   const S3 = ['3. Technische Systemdokumentation', [
-    'eOffis (Web-App im Browser, auch als Startbildschirm-App). Daten im eOffis-Konto auf Servern in der EU (Supabase); Zugriff nur nach Anmeldung, Datenbank mit Zeilensicherheit je Konto.',
-    'Belegauswertung mit KI (Claude, Anthropic) nur zum Vorschlagen von Angaben; alle Angaben werden vom Betrieb geprüft.',
+    'eOffis (Web-App im Browser, auch als Startbildschirm-App). Daten im eOffis-Konto auf Servern in Frankfurt am Main (EU); Zugriff nur nach Anmeldung, Datenbank mit Zeilensicherheit je Konto.',
+    'Belegauswertung mit KI (Amazon Web Services, Rechenzentren in der EU) nur zum Vorschlagen von Angaben; alle Angaben werden vom Betrieb geprüft.',
     kind === 'full' ? `Eingesetzte Geräte: ${vdVal(A, 'hw')}.` : '',
     `Datensicherung: ${vdVal(A, 'backup')}.`,
     `Zugriffsberechtigte: ${vdVal(A, 'access')}.`,
@@ -3976,7 +4082,7 @@ VIEWS.contract = {
       ${field('ct_notice', t('unt.ctrNotice'), d.notice_period || '', `placeholder="${esc(t('unt.ctrNoticeH'))}"`)}
       <label class="check"><input type="checkbox" id="ct_renew" ${d.auto_renew ? 'checked' : ''}>${esc(t('unt.ctrRenew'))}</label>
       ${field('ct_renewm', t('unt.ctrRenewM'), d.renewal_months ? String(d.renewal_months) : '', 'inputmode="numeric" placeholder="12"')}
-      <div class="grid2">${field('ct_cost', t('unt.ctrCost') + ' (€)', numStr(d.cost_amount), 'inputmode="decimal"')}<label class="f" for="ct_iv">${esc(t('unt.ctrInterval'))}<select class="in" id="ct_iv">${IV.map((k) => `<option value="${k}" ${(d.cost_interval || 'monthly') === k ? 'selected' : ''}>${esc(t('unt.iv_' + k))}</option>`).join('')}</select></label></div>
+      <div class="grid2">${field('ct_cost', t('unt.ctrCost') + ' (€)', amtStr(d.cost_amount), 'inputmode="decimal"')}<label class="f" for="ct_iv">${esc(t('unt.ctrInterval'))}<select class="in" id="ct_iv">${IV.map((k) => `<option value="${k}" ${(d.cost_interval || 'monthly') === k ? 'selected' : ''}>${esc(t('unt.iv_' + k))}</option>`).join('')}</select></label></div>
       ${area('ct_cov', t('unt.ctrCoverage'), d.coverage || '', 'style="min-height:60px"')}
       <button class="btn" data-a="ctrSave">${esc(t('common.save'))}</button></div>
       <button class="btn sec" data-a="ctrCancel">${ico('pen')}${esc(t('unt.ctrCancel'))}</button>
@@ -3985,9 +4091,12 @@ VIEWS.contract = {
 };
 async function ctrSave() {
   const d = getDoc(S.params.id);
-  const dates = {}; for (const [k, f] of [['contract_start', 'ct_start'], ['contract_end', 'ct_end'], ['cancellation_date', 'ct_cancel']]) { const v = val(f).trim(); if (v && !parseDate(v)) { $('#' + f).focus(); return toast(t('common.invalidDate')); } dates[k] = v ? parseDate(v) : null; }
+  const dates = {}; for (const [k, f] of [['contract_start', 'ct_start'], ['contract_end', 'ct_end'], ['cancellation_date', 'ct_cancel']]) { const v = val(f).trim(); if (v && !parseDate(v)) return fieldErr(f, t('common.invalidDate')); dates[k] = v ? parseDate(v) : null; }
+  // Herztest-Muster: Zahlen nie still verwerfen
+  const rm = parseIntInput(val('ct_renewm'), 1, 120); if (rm === false) return fieldErr('ct_renewm', t('hz.int', { min: 1, max: 120 }));
+  const cost = parseAmountInput(val('ct_cost')); if (!cost.ok) return fieldErr('ct_cost', amtMsg(cost)); if (cost.cur && cost.cur !== 'EUR') return fieldErr('ct_cost', t('hz.amt_eur'));
   const patch = Object.assign(dates, { contract_party: val('ct_party').trim() || null, contract_number: val('ct_no').trim() || null, notice_period: val('ct_notice').trim() || null,
-    auto_renew: $('#ct_renew').checked, renewal_months: (() => { const n = parseInt(val('ct_renewm'), 10); return n >= 1 && n <= 120 ? n : null; })(), cancel_missed: dates.cancellation_date && dates.cancellation_date === d.cancellation_date ? d.cancel_missed || null : null, cost_amount: parseMoney(val('ct_cost')), cost_interval: val('ct_iv'), coverage: val('ct_cov').trim() || null, is_contract: true });
+    auto_renew: $('#ct_renew').checked, renewal_months: rm, cancel_missed: dates.cancellation_date && dates.cancellation_date === d.cancellation_date ? d.cancel_missed || null : null, cost_amount: cost.v, cost_interval: val('ct_iv'), coverage: val('ct_cov').trim() || null, is_contract: true });
   const saved = await persistDoc(d, patch, t('unt.ctrEdit'));
   // Kündigungsfrist als Frist pflegen (eine offene je Vertrag)
   const open = S.tasks.find((x) => x.document_id === d.id && x.kind === 'cancellation' && x.status !== 'done');
@@ -4048,7 +4157,7 @@ async function pkMake() {
 }
 
 /* =================== 20. Freigabe-Link für den Steuerberater (verschlüsselt, mit Code, befristet) =================== */
-// Ablauf: ZIP im Browser bauen → mit AES-GCM verschlüsseln (Schlüssel aus Zufallswert im Link + 6-stelligem Code, PBKDF2)
+// Ablauf: ZIP im Browser bauen → mit AES-GCM verschlüsseln (Schlüssel aus Zufallswert im Link + 8-stelligem Code, PBKDF2; Server sperrt nach 5 falschen Codes)
 // → nur der verschlüsselte Inhalt geht an den Server (Supabase Storage). Ohne Link UND Code kann niemand – auch nicht der Server – die Belege lesen.
 const SHARE_PAGE = (window.EOFFIS_HOST ? window.EOFFIS_HOST.siteUrl.replace(/index\.html$/, '') : '') + 'freigabe.html';
 const b64url = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -4056,20 +4165,29 @@ async function shareKey(secretB64u, code, salt) {
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(secretB64u + ':' + code), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 200000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
+function shareCodeNew() {
+  const abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // 31 Zeichen
+  let c = '';
+  while (c.length < 8) { const b = crypto.getRandomValues(new Uint8Array(16)); for (const x of b) if (x < 248 && c.length < 8) c += abc[x % 31]; }
+  return c;
+}
+const shareCodeShow = (c) => (/^[A-Z0-9]{8}$/.test(c) ? c.slice(0, 4) + '-' + c.slice(4) : c);
 async function shareCreate(ids, days, mode) {
   const H = window.EOFFIS_HOST;
   if (!H || !H.share) throw Object.assign(new Error(t('unt.shMissing')), { code: 'not_configured' });
   const docs = ids.map(getDoc).filter(Boolean);
-  const file = mode === 'nf' ? await nfZip(docs) : docs.length > 1 ? await advisorZip(docs) : await docFile(docs[0]);
+  const file = mode === 'nf' ? await nfZip(docs) : await advisorZip(docs);
   const secret = b64url(crypto.getRandomValues(new Uint8Array(24)));
-  const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
+  // Herztest EO-CL-29: 8 Zeichen aus 32 gut lesbaren Zeichen (ohne 0/O, 1/I/L) ≈ 1 Billion Möglichkeiten; der Code steckt im Schlüssel,
+  // zusätzlich prüft der Server einen Prüfwert und sperrt den Link nach 5 falschen Codes.
+  const code = shareCodeNew();
   const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
   const key = await shareKey(secret, code, salt);
   const plain = new Uint8Array(await file.arrayBuffer());
   const enc = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain));
   const blob = new Blob([new Uint8Array([1]), salt, iv, enc], { type: 'application/octet-stream' }); // Format: Version | Salz | IV | Inhalt
   const expires = addDays(todayISO(), days);
-  const rec = await H.share.create({ blob, filename: file.name, size: file.size, count: docs.length, expires, days });
+  const rec = await H.share.create({ blob, filename: file.name, size: file.size, count: docs.length, expires, days, code });
   const link = `${SHARE_PAGE}#${rec.id}.${secret}`;
   if (mode !== 'nf') for (const d of docs) await persistDoc(getDoc(d.id), { advisor_sent_at: d.advisor_sent_at || nowIso() }, t('unt.shTitle'));
   return { id: rec.id, link, code, expires, count: docs.length, filename: file.name };
@@ -4084,7 +4202,7 @@ function shModal() {
     ${R ? `<p class="small"><b>${esc(t('unt.shLink'))}</b> · ${esc(t('unt.shUntil', { date: fmtDate(R.expires) }))} · ${esc(t('unt.shFiles', { count: R.count }))}</p>
       <p class="mono small" style="overflow-wrap:anywhere;background:var(--paper);padding:8px;border-radius:8px;user-select:all">${esc(R.link)}</p>
       <div class="grid2"><button class="btn sm sec" data-a="shCopyLink">${esc(t('unt.shCopyLink'))}</button>${navigator.share ? `<button class="btn sm" data-a="shShare">${esc(t('unt.shShare'))}</button>` : `<a class="btn sm" href="mailto:${nf ? '' : esc((S.profile && S.profile.tax_advisor_email) || '')}?subject=${encodeURIComponent((nf ? t('nf.title') : 'Belege') + ' ' + ((S.profile && S.profile.company_name) || ''))}&body=${encodeURIComponent(msg)}">${esc(t('acc.openMail'))}</a>`}</div>
-      <p class="small"><b>${esc(t('unt.shCode'))}</b></p><p class="mono" style="font-size:1.6rem;letter-spacing:.2em;text-align:center">${esc(R.code)}</p>
+      <p class="small"><b>${esc(t('unt.shCode'))}</b></p><p class="mono" style="font-size:1.6rem;letter-spacing:.2em;text-align:center">${esc(shareCodeShow(R.code))}</p>
       <button class="btn sm ghost" data-a="shCopyCode">${esc(t('unt.shCopyCode'))}</button>`
     : M.busy ? busyCard(t('unt.shBusy')) : `<p class="small" style="font-weight:700">${esc(t('unt.shDays'))}</p>${seg([['7', t('unt.shDays7')], ['30', t('unt.shDays30')]], String(M.days), 'shDays')}
       <p class="small">${esc(t('unt.shFiles', { count: M.ids.length }))}</p><button class="btn" data-a="shMake">${esc(t('unt.shMake'))}</button>`}
@@ -4097,7 +4215,7 @@ async function shareListHtml() {
   try { rows = await H.share.list(); } catch { return ''; }
   const live = rows.filter((r) => !r.revoked_at);
   return `<div class="sec-h">${esc(t('unt.shList'))}</div>${live.length ? `<div class="group">${live.map((r) => { const exp = r.expires_at && r.expires_at.slice(0, 10) < todayISO();
-    return `<div class="cell noicon" style="cursor:default"><span class="cx"><span class="ct">${esc(r.filename || '')}</span><span class="cs" style="display:block">${esc(exp ? t('unt.shExpired') : t('unt.shUntil', { date: fmtDate(r.expires_at) }))} · ${esc(t('unt.shFiles', { count: r.count || 1 }))}</span></span><button class="btn sm ghost" data-a="shRevoke" data-v="${esc(r.id)}">${esc(t('unt.shRevoke'))}</button></div>`; }).join('')}</div>` : `<p class="small muted">${esc(t('unt.shNone'))}</p>`}`;
+    return `<div class="cell noicon" style="cursor:default"><span class="cx"><span class="ct">${esc(r.filename || '')}</span><span class="cs" style="display:block">${esc(r.locked_at ? t('hz.shLocked') : exp ? t('unt.shExpired') : t('unt.shUntil', { date: fmtDate(r.expires_at) }))} · ${esc(t('unt.shFiles', { count: r.count || 1 }))}</span></span><button class="btn sm ghost" data-a="shRevoke" data-v="${esc(r.id)}">${esc(t('unt.shRevoke'))}</button></div>`; }).join('')}</div>` : `<p class="small muted">${esc(t('unt.shNone'))}</p>`}`;
 }
 
 /* ---------- Einstiege: Firma-Ordner, Verträge, Ablage, Mehr, Buchhaltung ---------- */
@@ -4120,7 +4238,7 @@ document.addEventListener('click', async (e) => {
     case 'vdMake': vdRead(); return guard(vdMake);
     case 'ctrSave': return guard(ctrSave);
     case 'ctrCancel': { const d = getDoc(v || S.params.id); S.replyUi = { docId: d.id, step: 'questions', kind: 'cancellation', questions: null, answers: {} }; go('reply', { id: d.id }); return replyStart(); }
-    case 'pkOpen': S.pk = { sel: new Set(CHECK_FIRMA.map(([, re]) => firmaDocs().find((d) => re.test(docText(d)))).filter(Boolean).map((d) => d.id)), who: '' }; if (!S.pk.sel.size) firmaDocs().forEach((d) => S.pk.sel.add(d.id)); return pkModal();
+    case 'pkOpen': S.pk = { sel: new Set(CHECK_FIRMA.map(([k, re]) => firmaDocs().find((d) => ckHit(k, re, d))).filter(Boolean).map((d) => d.id)), who: '' }; if (!S.pk.sel.size) firmaDocs().forEach((d) => S.pk.sel.add(d.id)); return pkModal();
     case 'pkSel': a.checked ? S.pk.sel.add(v) : S.pk.sel.delete(v); return;
     case 'pkMake': return pkMake();
     case 'pkShare': try { await navigator.share({ files: [S.pk.file], title: S.pk.file.name }); } catch (err) { if (!err || err.name !== 'AbortError') toast(errText(err)); } return;
@@ -4135,7 +4253,7 @@ document.addEventListener('click', async (e) => {
       M.busy = false; return shModal();
     }
     case 'shCopyLink': return copy(S.sh.result.link);
-    case 'shCopyCode': return copy(S.sh.result.code);
+    case 'shCopyCode': return copy(shareCodeShow(S.sh.result.code));
     case 'shShare': { const R = S.sh.result; try { await navigator.share({ title: 'Belege', text: t(S.sh.mode === 'nf' ? 'nf.shMsg' : 'unt.shMsg', { company: (S.profile && S.profile.company_name) || '', date: fmtDate(R.expires), link: R.link }) }); } catch (err) { if (!err || err.name !== 'AbortError') toast(errText(err)); } return; }
     case 'shClose': S.sh = null; return shModal();
     case 'shRevoke': return guard(async () => { await window.EOFFIS_HOST.share.revoke(v); toast(t('unt.shRevoked')); render(); });
@@ -4515,12 +4633,12 @@ function ktoSecure(reason) {
   if (reason) ktoLS('eoffis.askMail', String(Date.now()));
   const why = reason === 'frist' ? t('kto.secureFrist') : reason === 'ai' ? t('kto.secureAi') : reason === 'quota' ? t('kto.quotaAnon') : reason === 'abo' ? t('kto.aboNeedMail') : '';
   const prov = H.account.providers || [];
-  const sent = S.ktoSent;
+  const sent = S.hzOther ? null : S.ktoSent || (H.pendingEmail && H.pendingEmail()) || null; // Herztest EO-CL-18: auch nach Neuladen zeigen, dass die Bestätigung unterwegs ist
   $('#layer').innerHTML = `<div class="modal" role="dialog" aria-modal="true" id="modalBg"><div class="card kto-sheet">
     <h2>${esc(t('kto.secureTitle'))}</h2>
     ${why ? `<p class="banner">${esc(why)}</p>` : ''}
     <p class="small">${esc(t('kto.secureText'))}</p>
-    ${sent ? `<p class="banner" role="status">${esc(t('kto.linkSent', { mail: sent }))}</p>` : `
+    ${sent ? `<p class="banner" role="status">${esc(t('kto.linkSent', { mail: sent }))}</p><button class="btn sm ghost" data-a="hzOtherMail">${esc(t('hz.otherMail'))}</button>` : `
       <label class="f" for="kto_mail">${esc(t('kto.emailLabel'))}<input class="in" id="kto_mail" type="email" inputmode="email" autocomplete="email"></label>
       <p class="small kto-err" id="kto_err" role="alert"></p>
       <button class="btn" data-a="ktoSend">${esc(t('kto.sendLink'))}</button>
@@ -4623,14 +4741,20 @@ document.addEventListener('click', async (e) => {
       const mail = val('kto_mail').trim(), err = $('#kto_err');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { err.textContent = t('kto.emailBad'); $('#kto_mail').focus(); return; }
       a.disabled = true;
-      try { await H.account.linkEmail(mail); S.ktoSent = mail; ktoSecure(); }
+      try {
+        await H.account.linkEmail(mail); S.ktoSent = mail; S.hzOther = false;
+        // Wollte der Testzugang „eOffis weiter nutzen“ anfragen: Anfrage jetzt gleich mit absenden (Herztest EO-CL-18)
+        if (S.hzAboWant) { S.hzAboWant = false; try { const r = await H.account.aboRequest(); if (r) S.acct = r; S.ktoAboDone = true; } catch (x2) { console.warn(x2); } $('#layer').innerHTML = ''; render(); toast(t('hz.reqPending', { mail })); return; }
+        ktoSecure();
+      }
       catch (x) { err.textContent = x.code === 'email_taken' ? t('kto.emailTaken') : t('web.saveFailed', { msg: errText(x) }); a.disabled = false; }
       return;
     }
     case 'ktoOAuth': return guard(() => H.account.linkOAuth(a.dataset.v));
     case 'ktoAbo': {
-      if (ktoAnon()) return ktoSecure('abo');
-      return guard(async () => { const r = await H.account.aboRequest(); if (r) S.acct = r; S.ktoAboDone = true; render(); });
+      // Testzugang: Anfrage braucht eine E-Mail-Adresse (für die Antwort). Ist sie schon eingetragen (Bestätigung unterwegs), geht die Anfrage sofort durch.
+      if (ktoAnon() && !(S.ktoSent || (H.pendingEmail && H.pendingEmail()))) { S.hzAboWant = true; return ktoSecure('abo'); }
+      return guard(async () => { const r = await H.account.aboRequest(); if (r) S.acct = r; S.ktoAboDone = true; render(); if (ktoAnon()) toast(t('hz.reqPending', { mail: S.ktoSent || H.pendingEmail() })); });
     }
   }
 });
@@ -4671,7 +4795,8 @@ function ktoAccount() {
     ${st ? `<p class="small muted">${esc(st)}</p>` : ''}
     ${A.quota_bytes ? `<p class="small muted">${esc(t('kto.storage', { used: ktoMbStr(A.used_bytes), max: ktoMb(A.quota_bytes) }))}</p>` : ''}
     ${anon ? `<button class="btn" data-a="ktoSecure">${esc(t('kto.secure'))}</button>` : ''}
-    <button class="btn sec" data-a="logout">${esc(anon ? t('kto.accLogin') : t('web.logout'))}</button>`);
+    ${anon ? `<button class="btn sec" data-a="logout">${esc(t('web.demoLeave'))}</button>
+    <p class="small" style="margin-top:10px"><a href="#" data-a="logout">${esc(t('kto.accLogin'))}</a></p>` : `<button class="btn sec" data-a="logout">${esc(t('web.logout'))}</button>`}`);
 }
 // Abmelden aus einem ungesicherten Testzugang: erst warnen (sonst sind die Unterlagen weg)
 document.addEventListener('click', (e) => {
@@ -4750,7 +4875,7 @@ async function ktoExportAll() {
       if (d.page_count || d.file_kind === 'xml') {
         const pages = (await store.where('pages', 'docId', d.id)).sort((a, b) => a.idx - b.idx);
         if (pages.length) {
-          const year = (String(d.doc_date || d.invoice_date || d.created_at || '').match(/^\d{4}/) || ['ohne_Jahr'])[0];
+          const year = (String(d.document_date || d.created_at || '').match(/^\d{4}/) || ['ohne_Jahr'])[0];
           const folder = safeName(t('docs.folder_' + d.folder) || d.folder || 'Sonstiges') || 'Sonstiges';
           file = `Unterlagen/${folder}/${year}/${String(i + 1).padStart(4, '0')}_${safeName(d.title || 'Dokument') || 'Dokument'}.${d.file_kind === 'xml' ? 'xml' : 'pdf'}`;
           while (used.has(file)) file = file.replace(/(\.\w+)$/, '_2$1');
@@ -4760,7 +4885,7 @@ async function ktoExportAll() {
           catch (e) { console.warn(e); file = 'FEHLER: ' + file; }
         }
       }
-      rows.push([i + 1, t('docs.folder_' + d.folder), file, d.title, d.doc_type, d.sender, d.invoice_number, nf(d.amount_net), nf(d.vat_amount), nf(d.amount_gross), normCur(d.currency) || '', fmtDate(d.due_date), d.paid ? 'ja' : 'nein', fmtDate(d.created_at), d.archived ? 'ja' : 'nein', d.sha256].map(cell).join(';'));
+      rows.push([i + 1, t('docs.folder_' + d.folder), file, d.title, d.doc_type, d.sender, d.invoice_number, nf(d.amount_net), nf(d.vat_amount), nf(d.amount_gross), (d.amount_gross != null || d.amount_net != null ? normCur(d.currency) || 'EUR' : ''), fmtDate(d.due_date), d.paid ? 'ja' : 'nein', fmtDate(d.created_at), d.archived ? 'ja' : 'nein', d.sha256].map(cell).join(';'));
     }
     zip.file('Uebersicht.csv', '﻿' + rows.join('\r\n'));
     zip.file('Daten/eoffis_daten.json', JSON.stringify(data, null, 1));
@@ -4783,9 +4908,19 @@ function ktoDelDialog() {
     <label class="small" for="kto_word">${esc(t('kto.delType', { w: t('kto.delWord') }))}</label>
     <input id="kto_word" autocomplete="off" autocapitalize="characters">
     <p class="small" id="kto_derr" role="alert"></p>
-    <button class="btn" data-a="ktoDelGo" style="background:#c62828">${esc(t('kto.delGo'))}</button>
+    <button class="btn" data-a="ktoDelGo" style="background:#c62828" disabled aria-disabled="true">${esc(t('kto.delGo'))}</button>
     <button class="btn sec" data-a="ktoClose">${esc(t('kto.cancel'))}</button>`);
 }
+// EO-CL-31: „Endgültig löschen“ erst aktiv, wenn Häkchen gesetzt UND Wort richtig
+function ktoDelOk() {
+  const w = (val('kto_word') || '').trim().toLocaleUpperCase();
+  return !!($('#kto_ack') && $('#kto_ack').checked) && (w === t('kto.delWord').toLocaleUpperCase() || w === 'LÖSCHEN');
+}
+['input', 'change'].forEach((ev) => document.addEventListener(ev, (e) => {
+  if (!e.target || !['kto_ack', 'kto_word'].includes(e.target.id)) return;
+  const b = document.querySelector('[data-a="ktoDelGo"]'); if (!b) return;
+  const ok = ktoDelOk(); b.disabled = !ok; b.setAttribute('aria-disabled', String(!ok));
+}));
 async function ktoDelGo(btn) {
   const H = KH(), err = $('#kto_derr');
   const ack = $('#kto_ack') && $('#kto_ack').checked, word = (val('kto_word') || '').trim().toLocaleUpperCase();
@@ -5116,8 +5251,8 @@ VIEWS.asset = {
       <div class="grid2">${sel('as_cat', t('ba.aCat'), A_CATS, a.category || 'sonstiges', 'ba.cat_')}${sel('as_st', t('ba.aStatus'), A_STATUS, a.status || 'aktiv', 'ba.st_')}</div>
       <div class="grid2">${field('as_maker', t('ba.aMaker'), a.manufacturer || '')}${field('as_model', t('ba.aModel'), a.model || '')}</div>
       ${field('as_serial', t('ba.aSerial'), a.serial_number || '', 'autocapitalize="characters"')}
-      <div class="grid2">${field('as_qty', t('ba.aQty'), String(a.quantity || 1), 'inputmode="numeric"')}${field('as_price', t('ba.aPrice'), numStr(a.unit_price_net), 'inputmode="decimal"')}</div>
-      ${field('as_priceg', t('ba.aPriceG'), numStr(a.unit_price_gross), 'inputmode="decimal"')}
+      <div class="grid2">${field('as_qty', t('ba.aQty'), String(a.quantity || 1), 'inputmode="numeric"')}${field('as_price', t('ba.aPrice'), amtStr(a.unit_price_net), 'inputmode="decimal"')}</div>
+      ${field('as_priceg', t('ba.aPriceG'), amtStr(a.unit_price_gross), 'inputmode="decimal"')}
       <div class="grid2">${field('as_date', t('ba.aDate'), dt('purchase_date'), ph)}${field('as_warr', t('ba.aWarranty'), dt('warranty_until'), ph)}</div>
       ${field('as_sup', t('ba.aSupplier'), a.supplier || '')}${field('as_loc', t('ba.aLoc'), a.location || '')}
       <label class="check"><input type="checkbox" id="as_el" ${a.electrical ? 'checked' : ''}>${esc(t('ba.aElec'))}</label>
@@ -5131,13 +5266,18 @@ async function baAssetSave() {
   const old = S.assets.find((x) => x.id === S.params.id) || S.assetDraft;
   const name = val('as_name').trim(); if (!name) return fieldErr('as_name', t('ba.aNameMiss'));
   const dates = {};
-  for (const [k, f] of [['purchase_date', 'as_date'], ['warranty_until', 'as_warr']]) { const v = val(f).trim(); if (v && !parseDate(v)) { $('#' + f).focus(); return toast(t('common.invalidDate')); } dates[k] = v ? parseDate(v) : null; }
+  for (const [k, f] of [['purchase_date', 'as_date'], ['warranty_until', 'as_warr']]) { const v = val(f).trim(); if (v && !parseDate(v)) return fieldErr(f, t('common.invalidDate')); dates[k] = v ? parseDate(v) : null; }
   // Blindtest EO-BT-10: unsinnige Beträge/Anzahl nicht still umdeuten, sondern verständlich ablehnen
-  for (const f of ['as_price', 'as_priceg']) { const v = val(f).trim(); if (v && baNum(v) === null) return fieldErr(f, t('lu.amountBad')); }
+  // Herztest EO-CL-20: dieselbe strenge Betragsprüfung wie am Beleg (Datum, Buchstaben, Minus, fremde Währung → Hinweis)
+  const px = {};
+  for (const f of ['as_price', 'as_priceg']) { const r = parseAmountInput(val(f), { max: 99999999.99 }); if (!r.ok) return fieldErr(f, amtMsg(r)); if (r.cur && r.cur !== 'EUR') return fieldErr(f, t('hz.amt_eur')); px[f] = r.v; }
+  { const big = ['as_price', 'as_priceg'].find((f) => px[f] >= 1000000 && px[f] !== (old && old[f === 'as_price' ? 'unit_price_net' : 'unit_price_gross']));
+    if (big && S.hzBigOk !== big + ':' + px[big]) { S.hzBigOk = big + ':' + px[big]; return fieldErr(big, t('hz.amt_confirm', { amt: money(px[big]) })); } }
+  S.hzBigOk = null;
   { const q = val('as_qty').trim(); if (q && !/^\d{1,4}$/.test(q) || q && Number(q) < 1) return fieldErr('as_qty', t('lu.qtyBad')); }
   const rec = Object.assign({}, old, dates, { name, category: val('as_cat'), status: val('as_st'), manufacturer: baStr(val('as_maker'), 80), model: baStr(val('as_model'), 80),
-    serial_number: baStr(val('as_serial'), 80), quantity: Math.max(1, Math.min(9999, Math.round(Number(val('as_qty')) || 1))), unit_price_net: baNum(val('as_price')),
-    unit_price_gross: baNum(val('as_priceg')), supplier: baStr(val('as_sup'), 120), location: val('as_loc').trim().slice(0, 120), electrical: $('#as_el').checked, notes: val('as_notes').slice(0, 2000) });
+    serial_number: baStr(val('as_serial'), 80), quantity: Math.max(1, Math.min(9999, Math.round(Number(val('as_qty')) || 1))), unit_price_net: px.as_price,
+    unit_price_gross: px.as_priceg, supplier: baStr(val('as_sup'), 120), location: val('as_loc').trim().slice(0, 120), electrical: $('#as_el').checked, notes: val('as_notes').slice(0, 2000) });
   if (!rec.id) Object.assign(rec, { id: uid(), doc_ids: [], source: 'manual', created_at: nowIso(), version: 0 });
   const saved = await saveVersioned('assets', rec, old && old.id ? '' : 'manuell');
   upsertLocal('assets', saved); S.assetDraft = null; toast(t('ba.aSaved'));
@@ -5604,7 +5744,7 @@ async function dwStart(direct) {
 }
 function dwRead() {
   const W = S.dw; if (!W || W.step !== 'ind') return;
-  const e = document.getElementById('dw_emp'); if (e) W.facts.employees = Math.max(0, Math.min(100000, Math.round(Number(String(e.value).replace(',', '.')) || 0)));
+  const e = document.getElementById('dw_emp'); if (e) { const n = parseIntInput(e.value, 0, 9999); if (n !== false) W.facts.employees = n || 0; }
   document.querySelectorAll('[data-a="baDwFact"]').forEach((c) => { W.facts[c.dataset.v] = c.checked; });
 }
 function dwFacts() {
@@ -5629,7 +5769,7 @@ function dutCustomForm(prefix) {
 /** Eigener Punkt aus dem Formular; null bei Fehler (Hinweis wurde gezeigt) */
 function dutCustomRead(prefix) {
   const title = val(prefix + 'title').trim(); if (!title) { $('#' + prefix + 'title').focus(); toast(t('dut.cMiss')); return null; }
-  const due = val(prefix + 'due').trim(); if (due && !parseDate(due)) { $('#' + prefix + 'due').focus(); toast(t('common.invalidDate')); return null; }
+  const due = val(prefix + 'due').trim(); if (due && !parseDate(due)) { fieldErr(prefix + 'due', t('common.invalidDate')); return null; }
   const rk = DUT_RECUR.find(([k]) => k === val(prefix + 'recur')) || DUT_RECUR[4];
   const d = { id: uid(), template_id: null, custom: true, title: title.slice(0, 160), description: '', category: 'eigene', recur: rk[1], every_months: rk[0] === 'every24' ? 24 : null,
     due_rule: { days: 30 }, proof: val(prefix + 'proof').trim().slice(0, 160) || null, priority: 2, active: true, proofs: [], created_at: nowIso(), version: 0 };
@@ -5646,13 +5786,14 @@ VIEWS.dutwiz = {
     if (W.step === 'ind') {
       const q = baNorm(W.q), chain = indChain(W.sel);
       // Branchensuche tolerant wie die Ablage (Tippfehler, Umlaute, Satzzeichen)
-      const io = (S.baInd || []).filter((i) => i.key !== 'alle').map((i) => ({ i, title: [indName(i.key), baTx(i.names), ...(i.aliases || [])].join(' ') }));
-      const im = q ? docSearch(W.q, io) : null;
+      // Herztest EO-CL-04: Schreibvarianten (Frisör, Juwelir …) + nur Zeichen/Emoji → „nichts gefunden“ statt alle
+      const io = (S.baInd || []).filter((i) => i.key !== 'alle').map((i) => ({ i, title: [indName(i.key), baTx(i.names), ...(i.aliases || []), HZ_IND_ALIAS[i.key] || ''].join(' ') }));
+      const raw = String(W.q || '').trim(), im = raw ? docSearch(raw, io) : null;
       const inds = io.filter((o) => !im || im(o)).map((o) => o.i);
       return `${W.err ? `<div class="banner warn">${esc(W.err)}</div>` : ''}<div class="card"><h2>${esc(t('dut.indT'))}</h2><p class="small muted">${esc(t('dut.indH'))}</p>
         <input class="in" id="dw_q" type="search" value="${esc(W.q)}" placeholder="${esc(t('dut.search'))}" aria-label="${esc(t('dut.search'))}">
-        <div class="chips" style="margin-top:10px">${inds.map((i) => chip(indName(i.key), W.sel.includes(i.key), `data-a="baDwInd" data-v="${esc(i.key)}"`)).join('')}</div>${q && !inds.length ? `<p class="small muted">${esc(t('docs.noHits', { q: String(W.q).trim().slice(0, 60) }))}</p>` : ''}
-        <details style="margin-top:10px"><summary class="small">${esc(t('dut.missing'))}</summary>${field('dw_new', t('dut.missingH'), '')}<button class="btn sm sec" data-a="baDwSuggest">${esc(t('dut.send'))}</button></details></div>
+        <div class="chips" style="margin-top:10px">${inds.map((i) => chip(indName(i.key), W.sel.includes(i.key), `data-a="baDwInd" data-v="${esc(i.key)}"`)).join('')}</div>${raw && !inds.length ? `<p class="small muted" role="status">${esc(t('hz.indNone', { q: raw.slice(0, 60) }))}</p>` : ''}
+        <details style="margin-top:10px"><summary class="small">${esc(t('dut.missing'))}</summary>${field('dw_new', t('dut.missingH'), '')}<button class="btn sm sec" data-a="baDwSuggest" aria-label="${esc(t('dut.send'))}">${esc(t('dut.send'))}</button></details></div>
         <div class="card"><h2>${esc(t('dut.factsT'))}</h2>${field('dw_emp', t('dut.emp'), String(W.facts.employees || 0), 'inputmode="numeric"')}
         ${DUT_FACTS.filter(([, inds]) => !inds || inds.some((i) => chain.includes(i))).map(([k]) => `<label class="check"><input type="checkbox" data-a="baDwFact" data-v="${k}" ${W.facts[k] ? 'checked' : ''}>${esc(t('dut.f_' + k))}</label>`).join('')}</div>
         <button class="btn" data-a="baDwNext">${esc(t('dut.next'))} ›</button>${dutFoot()}`;
@@ -5816,16 +5957,16 @@ document.addEventListener('click', async (e) => {
     case 'baDutHide': return guard(async () => { S.profile = Object.assign({}, S.profile, { dut_hint_closed: true }); await store.setProfile(S.profile); render(); });
     case 'baDwInd': dwRead(); W.sel = W.sel.includes(v) ? W.sel.filter((k) => k !== v) : W.sel.concat([v]); return render();
     case 'baDwFact': W.facts[v] = a.checked; return;
-    case 'baDwSuggest': { const name = val('dw_new').trim(); if (name.length < 2) { $('#dw_new').focus(); return; }
+    case 'baDwSuggest': { const name = val('dw_new').trim(); if (name.length < 2) return fieldErr('dw_new', t('hz.indSugMiss'));
       return guard(async () => { await DH().suggest(name, (S.profile && S.profile.company_name) || null); toast(t('dut.sent')); const el = $('#dw_new'); if (el) el.value = ''; }); }
-    case 'baDwNext': dwRead(); return dwLoadList();
+    case 'baDwNext': { const n = parseIntInput(val('dw_emp'), 0, 9999); if (n === false) return fieldErr('dw_emp', t('hz.empBad')); dwRead(); return dwLoadList(); }
     case 'baDwSel': a.checked ? W.chosen.add(v) : W.chosen.delete(v); return;
     case 'baDwYes': W.adding = true; render(); setTimeout(() => { const el = $('#dwc_title'); if (el) el.focus(); }, 30); return;
     case 'baDwAdd': { const x = dutCustomRead('dwc_'); if (!x) return; W.extra.push(x); toast(t('dut.cAdded', { title: x.title })); return render(); }
     case 'baDwNo': { if (W.adding && val('dwc_title').trim()) { const x = dutCustomRead('dwc_'); if (!x) return; W.extra.push(x); } W.step = 'ack'; render(); window.scrollTo(0, 0); return; }
     case 'baDwMake': if (!$('#dw_ack') || !$('#dw_ack').checked) return; return guard(dutCommit);
     case 'baDuAdd': { const x = dutCustomRead('dc_'); if (!x) return; return guard(async () => { await dutySave(x, {}); await dutySync(); toast(t('dut.cAdded', { title: x.title })); back(); }); }
-    case 'baDuDate': { if (!d) return; const v2 = val('du_date').trim(); const iso = v2 ? parseDate(v2) : null; if (v2 && !iso) return toast(t('common.invalidDate'));
+    case 'baDuDate': { if (!d) return; const v2 = val('du_date').trim(); const iso = v2 ? parseDate(v2) : null; if (v2 && !iso) return fieldErr('du_date', t('common.invalidDate'));
       return guard(async () => { const s = await dutySave(d, { next_due: iso }); for (const k of S.tasks.filter((x) => x.duty_id === d.id && x.status !== 'done')) { if (iso) await dutTaskPut(Object.assign({}, k, { due_date: iso })); else await dutTaskDel(k); } await dutySync(); void s; toast(t('dut.dDateOk')); render(); }); }
     case 'baDuDone': if (!d) return; return guard(async () => { await dutMarkDone(d, null); await dutySync(); await dutDoneToast(d); render(); });
     case 'baDuScan': if (!d) return; S.scan = null; S.crop = null; S.baProof = { duty: d.id, at: Date.now() }; return go('scan');
@@ -6205,7 +6346,8 @@ function d3DateBlock(iso) {
 // Der Server (eoffis-api, Brevo „Inbound parsing“) legt Anhänge im privaten Speicher ab; hier werden sie mit einem Tipp wie
 // „Datei importieren“ übernommen (dann KI-Auswertung wie beim Scan) und danach auf dem Server gelöscht. eOffis sendet selbst nichts.
 const PF = { list: null, addr: '', busy: false, loaded: false };
-const pfHost = () => (window.EOFFIS_HOST && window.EOFFIS_HOST.inbox) || null;
+// Herztest EO-CL-01/09: nur mit E-Mail-Konto (im Testzugang ohne E-Mail gibt es keine Adresse – weder im Menü, in der Einrichtung noch über ?go=postfach)
+const pfHost = () => { const H = window.EOFFIS_HOST; return H && H.inbox && !(H.isDemo && H.isDemo()) ? H.inbox : null; };
 /** Mail-Text lesbar machen (03.12.2026): Brevo liefert HTML-Mails teils als maskiertes HTML („&lt;html&gt;…“) → Klartext, Links bleiben sichtbar.
  *  Linear (Zerlegen an Tags, keine verschachtelten Suchmuster), damit auch riesige oder kaputte Mails nicht hängen. */
 const MAIL_ENT = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'", nbsp: ' ' };
@@ -6251,7 +6393,7 @@ async function pfRefresh() {
 VIEWS.postfach = {
   title: () => t('pf.title'),
   render() {
-    if (store.space === 'demo') return `<p class="muted">${esc(t('pf.demo'))}</p>`;
+    if (store.space === 'demo' || !pfHost()) return `<div class="card"><p>${esc(t('pf.demo'))}</p>${window.EOFFIS_HOST && window.EOFFIS_HOST.isDemo() ? `<button class="btn" data-a="ktoSecure">${esc(t('kto.secure'))}</button>` : ''}</div>`;
     const L = PF.list || [];
     const prov = ['gmail', 'outlook', 'ionos', 'webde', 'iphone'];
     const fromSetup = S.params && S.params.setup;
@@ -6622,7 +6764,7 @@ document.addEventListener('keydown', (e) => { const a = e.target.closest && e.ta
 // Gewähltes Paket mit der Anfrage merken (Bezahlsystem fehlt noch: Betreiber schaltet frei)
 document.addEventListener('click', (e) => {
   if (!e.target.closest('[data-a="ktoAbo"]')) return;
-  if (!S.wnPick && !ktoAnon()) { e.stopImmediatePropagation(); e.preventDefault(); toast(t('lu.pickFirst')); const f = $('.wn-tier'); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); } return; }
+  if (!S.wnPick) { e.stopImmediatePropagation(); e.preventDefault(); toast(t('lu.pickFirst')); const f = $('.wn-tier'); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); } return; }
   if (!S.profile || S.profile.plan_wish === S.wnPick) return;
   S.profile = Object.assign({}, S.profile, { plan_wish: S.wnPick }); store.setProfile(S.profile).catch((x) => console.warn(x));
 }, true);
@@ -7023,7 +7165,8 @@ for (const l of Object.keys(FOTO_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].foto 
     const inp = $('#fotoReIn');
     if (inp) inp.onchange = async () => {
       const f = inp.files && inp.files[0]; const i = Number(inp.dataset.i); inp.value = '';
-      if (!f || !isImageFile(f)) return;
+      if (!f) return;
+      if (!IMG_KINDS.includes(await sniffKind(f))) return typeBad(f);
       const [x] = S.scan.items.splice(i, 1);
       await guard(async () => { if (x) await store.del('pages', x.id); await persistDraft(); });
       S.fotoInsertAt = i;
@@ -7085,5 +7228,445 @@ document.addEventListener('click', async (e) => {
     S.scan = null; S.crop = null; go('scan'); S.fotoRetake = d.id; render();
   }
 });
+
+/* ===== Herz-und-Nieren-Test 07./08.12.2026: alle 31 Funde (EO-CL-01 … 31) + gleiche Muster an anderen Stellen =====
+   Dogan: „alle Funde beheben, auch die kleinen – keine Lücke für den fremden Tester“. Texte immer in 6 Sprachen. */
+const HZ_TEXT = {
+  de: {
+    amt_date: 'Das sieht aus wie ein Datum. Bitte geben Sie einen Betrag ein, z. B. 119,00.',
+    amt_bad: 'Bitte einen gültigen Betrag eingeben, z. B. 1.299,00.',
+    amt_neg: 'Bitte einen Betrag ohne Minus eingeben.',
+    amt_big: 'Dieser Betrag ist zu groß. Bitte prüfen Sie die Eingabe.',
+    amt_cur: 'Diese Währung kennt eOffis nicht. Bitte z. B. EUR, USD oder TRY verwenden.',
+    amt_mix: 'Bitte in allen Betragsfeldern dieselbe Währung verwenden.',
+    amt_eur: 'Bitte den Betrag in Euro eingeben.',
+    amt_confirm: 'Stimmt der Betrag {{amt}}? Er ist ungewöhnlich hoch. Zum Bestätigen noch einmal „Speichern“ tippen.',
+    qrCur: 'Der Überweisungs-QR-Code geht nur bei Beträgen in Euro. Bitte die Überweisung in der Banking-App selbst eingeben.',
+    int: 'Bitte eine ganze Zahl von {{min}} bis {{max}} eingeben.',
+    empBad: 'Bitte die Zahl der Mitarbeiter als ganze Zahl eingeben (0 bis 9999).',
+    indNone: 'Keine Branche gefunden für „{{q}}“. Bitte anders schreiben oder unten „Meine Branche fehlt“ öffnen.',
+    indSugMiss: 'Bitte den Namen Ihrer Branche eingeben.',
+    dwRestored: 'Ihr angefangener Pflichten-Kalender wurde wiederhergestellt.',
+    stateOk: 'Feiertage in {{bl}} sind berücksichtigt (Einstellungen → Bundesland).',
+    stateNone: 'Landesfeiertage sind noch nicht berücksichtigt – bitte unter Mehr → Einstellungen Ihr Bundesland wählen.',
+    taxIntroBl: 'Wählen Sie die Termine, die für Ihren Betrieb gelten. eOffis legt sie für die nächsten 12 Monate an – Wochenenden und Feiertage (bundesweit und in {{bl}}) sind berücksichtigt.',
+    pushDeniedPc: 'Benachrichtigungen sind blockiert. Bitte in den Einstellungen des Browsers erlauben (Schloss-Symbol links neben der Adresse → Benachrichtigungen).',
+    nameMiss: 'Bitte geben Sie den Namen des Betriebs ein.', ruleName: 'Bitte geben Sie einen Namen ein.', timeBad: 'Bitte die Uhrzeit als HH:MM eingeben, z. B. 09:30.', keyShort: 'Der Schlüssel ist zu kurz. Bitte den ganzen Schlüssel einfügen.',
+    mailBad: 'Bitte prüfen Sie die E-Mail-Adresse (Beispiel: name@firma.de).', zipBad: 'Die Postleitzahl hat 5 Ziffern.', phoneBad: 'Bitte nur Ziffern, Leerzeichen und + ( ) / - eingeben (mindestens 5 Ziffern).', vatBad: 'Die USt-IdNr. sieht nicht gültig aus (Beispiel: DE123456789).', taxBad: 'Die Steuernummer hat 10 bis 13 Ziffern (Beispiel: 12/345/67890).',
+    typeBad: '„{{name}}“: Dateityp nicht unterstützt. Möglich sind Fotos (JPG, PNG, HEIC), PDF und E-Rechnungen (XML).',
+    fileEmpty: '„{{name}}“ ist leer und wurde nicht übernommen.',
+    pdfCut: 'Höchstens 50 Seiten pro Dokument: Von „{{name}}“ wurden die ersten {{n}} von {{total}} Seiten übernommen.',
+    otherMail: 'An eine andere Adresse senden',
+    reqPending: 'Anfrage eingegangen – Sie können eOffis weiter voll nutzen. Bitte bestätigen Sie noch Ihre E-Mail-Adresse über den Link in der Mail an {{mail}}.',
+    shLocked: 'Gesperrt – 5 falsche Codes eingegeben',
+  },
+  tr: {
+    amt_date: 'Bu bir tarihe benziyor. Lütfen bir tutar girin, ör. 119,00.',
+    amt_bad: 'Lütfen geçerli bir tutar girin, ör. 1.299,00.',
+    amt_neg: 'Lütfen eksi işareti olmadan bir tutar girin.',
+    amt_big: 'Bu tutar çok büyük. Lütfen girişi kontrol edin.',
+    amt_cur: 'eOffis bu para birimini tanımıyor. Lütfen ör. EUR, USD veya TRY kullanın.',
+    amt_mix: 'Lütfen tüm tutar alanlarında aynı para birimini kullanın.',
+    amt_eur: 'Lütfen tutarı euro olarak girin.',
+    amt_confirm: '{{amt}} tutarı doğru mu? Alışılmadık derecede yüksek. Onaylamak için „Kaydet“e bir kez daha dokunun.',
+    qrCur: 'Havale QR kodu yalnızca euro tutarlarında çalışır. Lütfen havaleyi bankacılık uygulamasına kendiniz girin.',
+    int: 'Lütfen {{min}} ile {{max}} arasında bir tam sayı girin.',
+    empBad: 'Lütfen çalışan sayısını tam sayı olarak girin (0 ile 9999 arası).',
+    indNone: '„{{q}}“ için sektör bulunamadı. Lütfen farklı yazın veya aşağıda „Sektörüm yok“u açın.',
+    indSugMiss: 'Lütfen sektörünüzün adını girin.',
+    dwRestored: 'Başladığınız yükümlülük takvimi geri yüklendi.',
+    stateOk: '{{bl}} eyaletinin tatilleri dikkate alınmıştır (Ayarlar → Eyalet).',
+    stateNone: 'Eyalet tatilleri henüz dikkate alınmadı – lütfen Daha fazla → Ayarlar’dan eyaletinizi seçin.',
+    taxIntroBl: 'İşletmeniz için geçerli tarihleri seçin. eOffis bunları önümüzdeki 12 ay için ekler – hafta sonları ve resmî tatiller (ülke genelinde ve {{bl}}) dikkate alınır.',
+    pushDeniedPc: 'Bildirimler engellenmiş. Lütfen tarayıcı ayarlarından izin verin (adresin solundaki kilit simgesi → Bildirimler).',
+    nameMiss: 'Lütfen işletmenin adını girin.', ruleName: 'Lütfen bir ad girin.', timeBad: 'Lütfen saati SS:DD olarak girin, ör. 09:30.', keyShort: 'Anahtar çok kısa. Lütfen anahtarın tamamını yapıştırın.',
+    mailBad: 'Lütfen e-posta adresini kontrol edin (örnek: ad@firma.de).', zipBad: 'Posta kodu 5 rakamdan oluşur.', phoneBad: 'Lütfen yalnızca rakam, boşluk ve + ( ) / - girin (en az 5 rakam).', vatBad: 'KDV kimlik numarası geçerli görünmüyor (örnek: DE123456789).', taxBad: 'Vergi numarası 10 ile 13 rakam arasındadır (örnek: 12/345/67890).',
+    typeBad: '„{{name}}“: Dosya türü desteklenmiyor. Fotoğraf (JPG, PNG, HEIC), PDF ve e-fatura (XML) yüklenebilir.',
+    fileEmpty: '„{{name}}“ boş, alınmadı.',
+    pdfCut: 'Belge başına en fazla 50 sayfa: „{{name}}“ dosyasının {{total}} sayfasından ilk {{n}} sayfa alındı.',
+    otherMail: 'Başka bir adrese gönder',
+    reqPending: 'Talebiniz alındı – eOffis’i tam olarak kullanmaya devam edebilirsiniz. Lütfen {{mail}} adresine gönderilen e-postadaki bağlantıyla adresinizi onaylayın.',
+    shLocked: 'Kilitlendi – 5 kez yanlış kod girildi',
+  },
+  pl: {
+    amt_date: 'To wygląda jak data. Proszę podać kwotę, np. 119,00.',
+    amt_bad: 'Proszę podać prawidłową kwotę, np. 1.299,00.',
+    amt_neg: 'Proszę podać kwotę bez minusa.',
+    amt_big: 'Ta kwota jest za duża. Proszę sprawdzić wpis.',
+    amt_cur: 'eOffis nie zna tej waluty. Proszę użyć np. EUR, USD lub TRY.',
+    amt_mix: 'Proszę używać tej samej waluty we wszystkich polach kwot.',
+    amt_eur: 'Proszę podać kwotę w euro.',
+    amt_confirm: 'Czy kwota {{amt}} jest prawidłowa? Jest wyjątkowo wysoka. Aby potwierdzić, proszę jeszcze raz dotknąć „Zapisz“.',
+    qrCur: 'Kod QR do przelewu działa tylko dla kwot w euro. Proszę wpisać przelew samodzielnie w aplikacji bankowej.',
+    int: 'Proszę podać liczbę całkowitą od {{min}} do {{max}}.',
+    empBad: 'Proszę podać liczbę pracowników jako liczbę całkowitą (0 do 9999).',
+    indNone: 'Nie znaleziono branży dla „{{q}}“. Proszę napisać inaczej lub otworzyć poniżej „Brak mojej branży“.',
+    indSugMiss: 'Proszę podać nazwę swojej branży.',
+    dwRestored: 'Rozpoczęty kalendarz obowiązków został przywrócony.',
+    stateOk: 'Święta w {{bl}} są uwzględnione (Ustawienia → Kraj związkowy).',
+    stateNone: 'Święta krajów związkowych nie są jeszcze uwzględnione – proszę wybrać swój kraj związkowy w Więcej → Ustawienia.',
+    taxIntroBl: 'Proszę wybrać terminy dotyczące firmy. eOffis utworzy je na najbliższe 12 miesięcy – weekendy i święta (ogólnokrajowe i w {{bl}}) są uwzględnione.',
+    pushDeniedPc: 'Powiadomienia są zablokowane. Proszę zezwolić w ustawieniach przeglądarki (ikona kłódki obok adresu → Powiadomienia).',
+    nameMiss: 'Proszę podać nazwę firmy.', ruleName: 'Proszę podać nazwę.', timeBad: 'Proszę podać godzinę w formacie GG:MM, np. 09:30.', keyShort: 'Klucz jest za krótki. Proszę wkleić cały klucz.',
+    mailBad: 'Proszę sprawdzić adres e-mail (przykład: imie@firma.de).', zipBad: 'Kod pocztowy ma 5 cyfr.', phoneBad: 'Proszę wpisać tylko cyfry, spacje i + ( ) / - (co najmniej 5 cyfr).', vatBad: 'Numer VAT UE wygląda na nieprawidłowy (przykład: DE123456789).', taxBad: 'Numer podatkowy ma od 10 do 13 cyfr (przykład: 12/345/67890).',
+    typeBad: '„{{name}}“: nieobsługiwany typ pliku. Możliwe są zdjęcia (JPG, PNG, HEIC), PDF i e-faktury (XML).',
+    fileEmpty: '„{{name}}“ jest pusty i nie został przyjęty.',
+    pdfCut: 'Maksymalnie 50 stron na dokument: z „{{name}}“ przyjęto pierwsze {{n}} z {{total}} stron.',
+    otherMail: 'Wyślij na inny adres',
+    reqPending: 'Zapytanie dotarło – można dalej w pełni korzystać z eOffis. Proszę jeszcze potwierdzić adres e-mail linkiem w wiadomości wysłanej na {{mail}}.',
+    shLocked: 'Zablokowany – 5 razy podano błędny kod',
+  },
+  ru: {
+    amt_date: 'Это похоже на дату. Пожалуйста, введите сумму, напр. 119,00.',
+    amt_bad: 'Пожалуйста, введите правильную сумму, напр. 1.299,00.',
+    amt_neg: 'Пожалуйста, введите сумму без минуса.',
+    amt_big: 'Эта сумма слишком большая. Пожалуйста, проверьте ввод.',
+    amt_cur: 'eOffis не знает эту валюту. Пожалуйста, используйте, напр., EUR, USD или TRY.',
+    amt_mix: 'Пожалуйста, используйте одну и ту же валюту во всех полях суммы.',
+    amt_eur: 'Пожалуйста, введите сумму в евро.',
+    amt_confirm: 'Сумма {{amt}} верна? Она необычно высокая. Для подтверждения ещё раз нажмите «Сохранить».',
+    qrCur: 'QR-код для перевода работает только для сумм в евро. Пожалуйста, введите перевод в банковском приложении вручную.',
+    int: 'Пожалуйста, введите целое число от {{min}} до {{max}}.',
+    empBad: 'Пожалуйста, введите число сотрудников целым числом (от 0 до 9999).',
+    indNone: 'Для «{{q}}» отрасль не найдена. Пожалуйста, напишите иначе или откройте ниже «Моей отрасли нет».',
+    indSugMiss: 'Пожалуйста, введите название вашей отрасли.',
+    dwRestored: 'Начатый календарь обязанностей восстановлен.',
+    stateOk: 'Праздники земли {{bl}} учтены (Настройки → Федеральная земля).',
+    stateNone: 'Праздники федеральных земель пока не учтены – пожалуйста, выберите свою землю в Ещё → Настройки.',
+    taxIntroBl: 'Выберите сроки, которые относятся к вашему предприятию. eOffis создаст их на 12 месяцев вперёд – выходные и праздники (общегерманские и в {{bl}}) учтены.',
+    pushDeniedPc: 'Уведомления заблокированы. Пожалуйста, разрешите их в настройках браузера (значок замка слева от адреса → Уведомления).',
+    nameMiss: 'Пожалуйста, введите название предприятия.', ruleName: 'Пожалуйста, введите название.', timeBad: 'Пожалуйста, введите время в формате ЧЧ:ММ, например 09:30.', keyShort: 'Ключ слишком короткий. Пожалуйста, вставьте ключ полностью.',
+    mailBad: 'Пожалуйста, проверьте адрес эл. почты (пример: name@firma.de).', zipBad: 'Почтовый индекс состоит из 5 цифр.', phoneBad: 'Пожалуйста, вводите только цифры, пробелы и + ( ) / - (не менее 5 цифр).', vatBad: 'Номер плательщика НДС выглядит неверным (пример: DE123456789).', taxBad: 'Налоговый номер содержит от 10 до 13 цифр (пример: 12/345/67890).',
+    typeBad: '«{{name}}»: тип файла не поддерживается. Можно загружать фото (JPG, PNG, HEIC), PDF и электронные счета (XML).',
+    fileEmpty: '«{{name}}» пустой и не был принят.',
+    pdfCut: 'Не более 50 страниц на документ: из «{{name}}» приняты первые {{n}} из {{total}} страниц.',
+    otherMail: 'Отправить на другой адрес',
+    reqPending: 'Запрос получен – вы можете и дальше полностью пользоваться eOffis. Пожалуйста, подтвердите e-mail по ссылке в письме на {{mail}}.',
+    shLocked: 'Заблокировано – 5 раз введён неверный код',
+  },
+  ar: {
+    amt_date: 'يبدو هذا كتاريخ. يرجى إدخال مبلغ، مثل 119,00.',
+    amt_bad: 'يرجى إدخال مبلغ صحيح، مثل 1.299,00.',
+    amt_neg: 'يرجى إدخال مبلغ بدون علامة الطرح.',
+    amt_big: 'هذا المبلغ كبير جدًا. يرجى التحقق من الإدخال.',
+    amt_cur: 'لا يعرف eOffis هذه العملة. يرجى استخدام مثلًا EUR أو USD أو TRY.',
+    amt_mix: 'يرجى استخدام العملة نفسها في جميع حقول المبالغ.',
+    amt_eur: 'يرجى إدخال المبلغ باليورو.',
+    amt_confirm: 'هل المبلغ {{amt}} صحيح؟ إنه مرتفع بشكل غير معتاد. للتأكيد اضغط «حفظ» مرة أخرى.',
+    qrCur: 'رمز QR للتحويل يعمل فقط مع المبالغ باليورو. يرجى إدخال التحويل بنفسك في تطبيق البنك.',
+    int: 'يرجى إدخال عدد صحيح من {{min}} إلى {{max}}.',
+    empBad: 'يرجى إدخال عدد الموظفين كعدد صحيح (من 0 إلى 9999).',
+    indNone: 'لم يُعثر على قطاع لـ «{{q}}». يرجى الكتابة بطريقة أخرى أو فتح «قطاعي غير موجود» في الأسفل.',
+    indSugMiss: 'يرجى إدخال اسم قطاعك.',
+    dwRestored: 'تمت استعادة تقويم الالتزامات الذي بدأته.',
+    stateOk: 'عطلات {{bl}} مُراعاة (الإعدادات ← الولاية).',
+    stateNone: 'لم تُراعَ عطلات الولايات بعد – يرجى اختيار ولايتك في المزيد ← الإعدادات.',
+    taxIntroBl: 'اختر المواعيد التي تخص منشأتك. ينشئها eOffis للأشهر الـ 12 القادمة – مع مراعاة عطلات نهاية الأسبوع والعطلات الرسمية (الاتحادية وفي {{bl}}).',
+    pushDeniedPc: 'الإشعارات محظورة. يرجى السماح بها في إعدادات المتصفح (رمز القفل بجانب العنوان ← الإشعارات).',
+    nameMiss: 'يرجى إدخال اسم المنشأة.', ruleName: 'يرجى إدخال اسم.', timeBad: 'يرجى إدخال الوقت بصيغة HH:MM، مثل 09:30.', keyShort: 'المفتاح قصير جدًا. يرجى لصق المفتاح كاملًا.',
+    mailBad: 'يرجى التحقق من عنوان البريد الإلكتروني (مثال: name@firma.de).', zipBad: 'الرمز البريدي يتكون من 5 أرقام.', phoneBad: 'يرجى إدخال أرقام ومسافات و + ( ) / - فقط (5 أرقام على الأقل).', vatBad: 'رقم ضريبة القيمة المضافة لا يبدو صحيحًا (مثال: DE123456789).', taxBad: 'الرقم الضريبي يتكون من 10 إلى 13 رقمًا (مثال: 12/345/67890).',
+    typeBad: '«{{name}}»: نوع الملف غير مدعوم. يمكن رفع الصور (JPG وPNG وHEIC) وملفات PDF والفواتير الإلكترونية (XML).',
+    fileEmpty: '«{{name}}» فارغ ولم يُقبل.',
+    pdfCut: 'بحد أقصى 50 صفحة لكل مستند: تم قبول أول {{n}} من {{total}} صفحة من «{{name}}».',
+    otherMail: 'الإرسال إلى عنوان آخر',
+    reqPending: 'وصل طلبك – يمكنك متابعة استخدام eOffis بالكامل. يرجى تأكيد بريدك الإلكتروني عبر الرابط في الرسالة المرسلة إلى {{mail}}.',
+    shLocked: 'مقفل – تم إدخال رمز خاطئ 5 مرات',
+  },
+  ro: {
+    amt_date: 'Aceasta pare o dată. Vă rugăm introduceți o sumă, de ex. 119,00.',
+    amt_bad: 'Vă rugăm introduceți o sumă validă, de ex. 1.299,00.',
+    amt_neg: 'Vă rugăm introduceți o sumă fără minus.',
+    amt_big: 'Această sumă este prea mare. Vă rugăm verificați introducerea.',
+    amt_cur: 'eOffis nu cunoaște această monedă. Vă rugăm folosiți de ex. EUR, USD sau TRY.',
+    amt_mix: 'Vă rugăm folosiți aceeași monedă în toate câmpurile de sumă.',
+    amt_eur: 'Vă rugăm introduceți suma în euro.',
+    amt_confirm: 'Suma {{amt}} este corectă? Este neobișnuit de mare. Pentru confirmare atingeți încă o dată „Salvează“.',
+    qrCur: 'Codul QR pentru transfer funcționează doar pentru sume în euro. Vă rugăm introduceți singur transferul în aplicația bancară.',
+    int: 'Vă rugăm introduceți un număr întreg de la {{min}} la {{max}}.',
+    empBad: 'Vă rugăm introduceți numărul de angajați ca număr întreg (0 până la 9999).',
+    indNone: 'Nu s-a găsit niciun domeniu pentru „{{q}}”. Vă rugăm scrieți altfel sau deschideți mai jos „Domeniul meu lipsește”.',
+    indSugMiss: 'Vă rugăm introduceți numele domeniului dvs.',
+    dwRestored: 'Calendarul de obligații început a fost restaurat.',
+    stateOk: 'Sărbătorile din {{bl}} sunt luate în calcul (Setări → Land).',
+    stateNone: 'Sărbătorile landurilor nu sunt încă luate în calcul – vă rugăm alegeți landul în Mai mult → Setări.',
+    taxIntroBl: 'Alegeți termenele valabile pentru firma dvs. eOffis le creează pentru următoarele 12 luni – weekendurile și sărbătorile (federale și din {{bl}}) sunt luate în calcul.',
+    pushDeniedPc: 'Notificările sunt blocate. Vă rugăm permiteți-le în setările browserului (simbolul lacăt din stânga adresei → Notificări).',
+    nameMiss: 'Vă rugăm introduceți numele firmei.', ruleName: 'Vă rugăm introduceți un nume.', timeBad: 'Vă rugăm introduceți ora în formatul HH:MM, de ex. 09:30.', keyShort: 'Cheia este prea scurtă. Vă rugăm lipiți cheia completă.',
+    mailBad: 'Vă rugăm verificați adresa de e-mail (exemplu: nume@firma.de).', zipBad: 'Codul poștal are 5 cifre.', phoneBad: 'Vă rugăm introduceți doar cifre, spații și + ( ) / - (cel puțin 5 cifre).', vatBad: 'Codul de TVA nu pare valid (exemplu: DE123456789).', taxBad: 'Numărul fiscal are între 10 și 13 cifre (exemplu: 12/345/67890).',
+    typeBad: '„{{name}}”: tip de fișier neacceptat. Sunt posibile fotografii (JPG, PNG, HEIC), PDF și facturi electronice (XML).',
+    fileEmpty: '„{{name}}” este gol și nu a fost preluat.',
+    pdfCut: 'Cel mult 50 de pagini pe document: din „{{name}}” au fost preluate primele {{n}} din {{total}} pagini.',
+    otherMail: 'Trimite la altă adresă',
+    reqPending: 'Cererea a fost primită – puteți folosi eOffis în continuare complet. Vă rugăm confirmați adresa de e-mail prin linkul din mesajul trimis la {{mail}}.',
+    shLocked: 'Blocat – de 5 ori cod greșit',
+  },
+};
+for (const l of Object.keys(HZ_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].hz = Object.assign({}, I18N[l].hz || {}, HZ_TEXT[l]); }
+
+/* ---------- EO-CL-04: Branchensuche – häufige Schreibweisen (zusätzlich zu den Suchwörtern vom Server) ---------- */
+const HZ_IND_ALIAS = {
+  friseur: 'Frisör Frisoer Frisur Coiffeur Haarstudio Barbershop Kuaför Kuafor Fryzjer Парикмахер حلاق Frizer',
+  juwelier: 'Juwelir Juweller Schmuck Goldschmied Uhren Goldankauf Kuyumcu Jubiler Ювелир صائغ Bijuterie',
+  immobilienmakler: 'Makler Immobilien Hausverwaltung Emlak Pośrednik Риелтор عقارات Imobiliare',
+  gastro: 'Restaurant Imbiss Cafe Kneipe Bar Döner Pizzeria Bistro Gastronomie Lokal Lokanta Restauracja Ресторан مطعم Restaurant',
+  handwerk: 'Handwerker Elektriker Maler Installateur Schreiner Tischler Klempner Dachdecker Bau Fliesenleger Usta Rzemiosło Ремесло حرفي Meserie',
+  reinigung: 'Gebäudereinigung Putzfirma Reinigungsfirma Hausmeister Temizlik Sprzątanie Уборка تنظيف Curățenie',
+  einzelhandel: 'Laden Geschäft Shop Kiosk Handel Supermarkt Späti Market Sklep Магазин متجر Magazin',
+};
+
+/* ---------- EO-CL-06: Pflichten-Assistent übersteht Neuladen (Zwischenstand auf diesem Gerät) ---------- */
+const HZ_DW_KEY = 'eoffis.dwDraft';
+const hzDwOwner = () => { const H = window.EOFFIS_HOST; return ((H && (H.email() || (H.isDemo() ? 'test' : ''))) || '') + '|' + ((S.profile && S.profile.company_name) || ''); };
+function hzDwSave() {
+  const W = S.dw; if (!W || W.step === 'loading') return;
+  try {
+    localStorage.setItem(HZ_DW_KEY, JSON.stringify({ owner: hzDwOwner(), at: Date.now(), w: { step: W.step, sel: W.sel, facts: W.facts, q: W.q, extra: W.extra, adding: false, list: W.list || null, chosen: W.chosen ? [...W.chosen] : null } }));
+  } catch { /* Speicher voll oder gesperrt: kein Zwischenstand */ }
+}
+function hzDwLoad() {
+  try {
+    const r = JSON.parse(localStorage.getItem(HZ_DW_KEY) || 'null');
+    if (!r || r.owner !== hzDwOwner() || Date.now() - r.at > 7 * 86400000 || !r.w) return null;
+    const w = r.w; w.chosen = new Set(w.chosen || []); w.err = ''; w.extra = Array.isArray(w.extra) ? w.extra : [];
+    if (w.step !== 'ind' && !Array.isArray(w.list)) w.step = 'ind';
+    return w;
+  } catch { return null; }
+}
+const hzDwClear = () => { try { localStorage.removeItem(HZ_DW_KEY); } catch { /* egal */ } };
+{
+  const origStart = dwStart;
+  dwStart = async function (direct) {
+    const saved = hzDwLoad();
+    if (saved && (saved.step !== 'ind' || saved.extra.length || saved.sel.length)) {
+      if (!S.baInd && DH()) { try { S.baInd = await DH().industries(); } catch (e) { console.warn(e); } }
+      S.dw = saved; go('dutwiz'); toast(t('hz.dwRestored')); return;
+    }
+    return origStart.apply(this, arguments);
+  };
+  const origRender = VIEWS.dutwiz.render;
+  VIEWS.dutwiz.render = function () { const h = origRender.apply(this, arguments); hzDwSave(); return h; };
+  const origCommit = dutCommit;
+  dutCommit = async function () { const r = await origCommit.apply(this, arguments); if (!S.dw) hzDwClear(); return r; };
+  // Ankreuzen und Eingaben sofort sichern (ohne neues Zeichnen)
+  document.addEventListener('change', (e) => { if (S.view === 'dutwiz' && S.dw && e.target && e.target.closest && e.target.closest('[data-a="baDwSel"],#dw_emp,[data-a="baDwFact"]')) { try { dwRead(); } catch { /* egal */ } hzDwSave(); } });
+}
+
+/* ---------- EO-CL-14: Datenschutz-Text für Kunden (statt Entwickler-Notiz; KI läuft nur über AWS in der EU) ---------- */
+// Bis die Rechtstexte der IT-Recht Kanzlei kommen (vor dem Online-Gang): neutral und sachlich richtig.
+const HZ_PRIV = {
+  de: { storageFull: 'Der Speicher dieses Geräts ist voll. Bitte etwas Platz schaffen und die Seite neu laden – Ihre gespeicherten Unterlagen bleiben im Konto erhalten.', privacy: 'Ihre Unterlagen liegen geschützt in Ihrem eOffis-Konto auf Servern in Frankfurt am Main (EU). Auch die KI-Auswertung läuft in Rechenzentren in der EU. Ihre Daten verlassen die EU nicht.',
+    privacyText: 'Ihre Unterlagen werden verschlüsselt übertragen und auf Servern in Frankfurt am Main (EU) gespeichert. Die KI-Auswertung erfolgt in Rechenzentren in der EU (Amazon Web Services). Ihre Daten verlassen die EU nicht, werden nicht verkauft und nicht zum Trainieren von KI genutzt. Alle Dienstleister arbeiten mit einem Vertrag zur Auftragsverarbeitung nach DSGVO. Nur Sie sehen Ihre Unterlagen. Sie können jederzeit alles herunterladen oder Ihr Konto löschen.' },
+  tr: { storageFull: 'Bu cihazın belleği dolu. Lütfen biraz yer açın ve sayfayı yeniden yükleyin – kayıtlı belgeleriniz hesabınızda kalır.', privacy: 'Belgeleriniz eOffis hesabınızda, Frankfurt am Main’daki (AB) sunucularda korunur. Yapay zekâ analizi de AB’deki veri merkezlerinde yapılır. Verileriniz AB’den çıkmaz.',
+    privacyText: 'Belgeleriniz şifreli olarak aktarılır ve Frankfurt am Main’daki (AB) sunucularda saklanır. Yapay zekâ analizi AB’deki veri merkezlerinde (Amazon Web Services) yapılır. Verileriniz AB’den çıkmaz, satılmaz ve yapay zekâ eğitimi için kullanılmaz. Tüm hizmet sağlayıcılar GDPR’ye uygun veri işleme sözleşmesiyle çalışır. Belgelerinizi yalnızca siz görürsünüz. İstediğiniz zaman her şeyi indirebilir veya hesabınızı silebilirsiniz.' },
+  pl: { storageFull: 'Pamięć tego urządzenia jest pełna. Proszę zwolnić trochę miejsca i odświeżyć stronę – zapisane dokumenty pozostają na koncie.', privacy: 'Dokumenty są bezpiecznie przechowywane na koncie eOffis na serwerach we Frankfurcie nad Menem (UE). Analiza AI również odbywa się w centrach danych w UE. Dane nie opuszczają UE.',
+    privacyText: 'Dokumenty są przesyłane w formie zaszyfrowanej i przechowywane na serwerach we Frankfurcie nad Menem (UE). Analiza AI odbywa się w centrach danych w UE (Amazon Web Services). Dane nie opuszczają UE, nie są sprzedawane ani używane do trenowania AI. Wszyscy usługodawcy działają na podstawie umowy powierzenia przetwarzania zgodnej z RODO. Tylko Pan/Pani widzi swoje dokumenty. W każdej chwili można wszystko pobrać lub usunąć konto.' },
+  ru: { storageFull: 'Память этого устройства заполнена. Пожалуйста, освободите место и перезагрузите страницу – сохранённые документы остаются в аккаунте.', privacy: 'Ваши документы надёжно хранятся в аккаунте eOffis на серверах во Франкфурте-на-Майне (ЕС). Анализ ИИ тоже выполняется в дата-центрах в ЕС. Ваши данные не покидают ЕС.',
+    privacyText: 'Ваши документы передаются в зашифрованном виде и хранятся на серверах во Франкфурте-на-Майне (ЕС). Анализ ИИ выполняется в дата-центрах в ЕС (Amazon Web Services). Данные не покидают ЕС, не продаются и не используются для обучения ИИ. Все поставщики работают по договору обработки данных согласно GDPR. Ваши документы видите только вы. Вы можете в любой момент всё скачать или удалить аккаунт.' },
+  ar: { storageFull: 'ذاكرة هذا الجهاز ممتلئة. يرجى إفراغ بعض المساحة وإعادة تحميل الصفحة – تبقى مستنداتك المحفوظة في الحساب.', privacy: 'مستنداتك محفوظة بأمان في حساب eOffis على خوادم في فرانكفورت أم ماين (الاتحاد الأوروبي). ويتم تحليل الذكاء الاصطناعي أيضًا في مراكز بيانات داخل الاتحاد الأوروبي. بياناتك لا تغادر الاتحاد الأوروبي.',
+    privacyText: 'تُنقل مستنداتك مشفّرة وتُحفظ على خوادم في فرانكفورت أم ماين (الاتحاد الأوروبي). يتم تحليل الذكاء الاصطناعي في مراكز بيانات داخل الاتحاد الأوروبي (Amazon Web Services). بياناتك لا تغادر الاتحاد الأوروبي ولا تُباع ولا تُستخدم لتدريب الذكاء الاصطناعي. يعمل جميع مقدّمي الخدمة بعقد معالجة بيانات وفق اللائحة العامة لحماية البيانات. أنت وحدك ترى مستنداتك. يمكنك في أي وقت تنزيل كل شيء أو حذف حسابك.' },
+  ro: { storageFull: 'Memoria acestui dispozitiv este plină. Vă rugăm eliberați spațiu și reîncărcați pagina – documentele salvate rămân în cont.', privacy: 'Documentele dvs. sunt păstrate în siguranță în contul eOffis, pe servere din Frankfurt am Main (UE). Și analiza AI are loc în centre de date din UE. Datele dvs. nu părăsesc UE.',
+    privacyText: 'Documentele dvs. sunt transmise criptat și stocate pe servere din Frankfurt am Main (UE). Analiza AI are loc în centre de date din UE (Amazon Web Services). Datele dvs. nu părăsesc UE, nu sunt vândute și nu sunt folosite pentru antrenarea AI. Toți furnizorii lucrează cu un contract de prelucrare a datelor conform GDPR. Doar dvs. vedeți documentele. Puteți oricând descărca totul sau șterge contul.' },
+};
+if (window.EOFFIS_HOST) for (const l of Object.keys(HZ_PRIV)) { I18N[l] = I18N[l] || {}; I18N[l].web = Object.assign({}, I18N[l].web || {}, HZ_PRIV[l]); }
+
+/* ---------- EO-CL-18: Bestätigung unterwegs → andere Adresse möglich ---------- */
+document.addEventListener('click', (e) => {
+  if (!e.target.closest || !e.target.closest('[data-a="hzOtherMail"]')) return;
+  S.hzOther = true; ktoSecure(S.hzAboWant ? 'abo' : '');
+});
+
+/* ---------- EO-CL-09: Beleg-Postfach nur mit gesichertem Konto; Größe erklärt (E-Mail-Anhang 10 MB, Datei importieren 25 MB) ---------- */
+const HZ_PF = {
+  de: { demo: 'Das Beleg-Postfach gibt es, sobald Ihr Konto mit Ihrer E-Mail-Adresse gesichert ist. Bis dahin laden Sie Rechnungen über „Scannen“ → „Datei“ hoch.', limits: 'Übernommen werden PDF- und Bilddateien bis 10 MB je E-Mail-Anhang (größere Dateien bis 25 MB über „Datei importieren“), höchstens 50 E-Mails am Tag. Nicht übernommene E-Mails werden nach 30 Tagen gelöscht.' },
+  tr: { demo: 'Belge posta kutusu, hesabınız e-posta adresinizle güvenceye alındığında kullanılabilir. O zamana kadar faturaları „Tara“ → „Dosya“ ile yükleyin.', limits: 'E-posta eki başına 10 MB’a kadar PDF ve görüntü dosyaları alınır (daha büyük dosyalar 25 MB’a kadar „Dosya içe aktar“ ile), günde en fazla 50 e-posta. Alınmayan e-postalar 30 gün sonra silinir.' },
+  pl: { demo: 'Skrzynka na dokumenty jest dostępna, gdy konto zostanie zabezpieczone adresem e-mail. Do tego czasu proszę wgrywać faktury przez „Skanuj“ → „Plik“.', limits: 'Przyjmowane są pliki PDF i obrazy do 10 MB na załącznik e-mail (większe pliki do 25 MB przez „Importuj plik“), maksymalnie 50 e-maili dziennie. Nieprzyjęte e-maile są usuwane po 30 dniach.' },
+  ru: { demo: 'Почтовый ящик для документов появится, как только ваш аккаунт будет сохранён с e-mail. До тех пор загружайте счета через «Сканировать» → «Файл».', limits: 'Принимаются PDF и изображения до 10 МБ на вложение письма (файлы побольше – до 25 МБ через «Импорт файла»), не более 50 писем в день. Непринятые письма удаляются через 30 дней.' },
+  ar: { demo: 'يتوفر صندوق بريد المستندات بمجرد حفظ حسابك ببريدك الإلكتروني. حتى ذلك الحين ارفع الفواتير عبر «مسح» ← «ملف».', limits: 'تُقبل ملفات PDF والصور حتى 10 ميغابايت لكل مرفق بريد (الملفات الأكبر حتى 25 ميغابايت عبر «استيراد ملف»)، بحد أقصى 50 رسالة يوميًا. تُحذف الرسائل غير المستلمة بعد 30 يومًا.' },
+  ro: { demo: 'Căsuța de documente este disponibilă după ce contul este asigurat cu adresa de e-mail. Până atunci încărcați facturile prin „Scanează” → „Fișier”.', limits: 'Se preiau fișiere PDF și imagini de până la 10 MB per atașament e-mail (fișiere mai mari până la 25 MB prin „Importă fișier”), cel mult 50 de e-mailuri pe zi. E-mailurile nepreluate se șterg după 30 de zile.' },
+};
+for (const l of Object.keys(HZ_PF)) { I18N[l] = I18N[l] || {}; I18N[l].pf = Object.assign({}, I18N[l].pf || {}, HZ_PF[l]); }
+
+/* ---------- EO-CL-17/23 + Muster: Einzahl/Mehrzahl überall richtig („1 Seite“, „2 Seiten“ – nie „Seite(n)“, nie „1 Belege“) ---------- */
+// Einträge: [Einzahl, Mehrzahl] oder { one, few, many, other } (Polnisch/Russisch). Zahl = count, sonst n.
+const HZ_PL = {
+  de: {
+    'scan.pages': ['1 Seite', '{{count}} Seiten'], 'doc.pagesInfo': ['1 Seite', '{{count}} Seiten'],
+    'tasks.overdue': ['1 Tag überfällig', '{{count}} Tage überfällig'], 'tasks.inDays': ['morgen', 'in {{count}} Tagen'],
+    'tax.created': ['1 Frist angelegt.', '{{count}} Fristen angelegt.'], 'bank.transactions': ['1 Buchung erkannt', '{{count}} Buchungen erkannt'],
+    'web.showMore': ['1 weitere anzeigen (von {{total}})', '{{count}} weitere anzeigen (von {{total}})'], 'web.hubAllDocs': ['1 Treffer in der Ablage ›', 'Alle {{count}} Treffer in der Ablage ›'],
+    'web.pagesSent': ['Die KI liest die erste Seite.', 'Die KI liest die ersten {{count}} Seiten.'], 'web.exportCount': ['1 Beleg ausgewählt', '{{count}} Belege ausgewählt'],
+    'web.pagesDone': ['1 Seite erfasst', '{{count}} Seiten erfasst'], 'web.calTitle': ['1 Frist erkannt', '{{count}} Fristen erkannt'],
+    'web.uiFirmaMiss': ['1 wichtige Unterlage fehlt noch', '{{count}} wichtige Unterlagen fehlen noch'],
+    'mail.reqPrepare': ['Antwort mit 1 Anlage vorbereiten', 'Antwort mit {{count}} Anlagen vorbereiten'],
+    'acc.nFiles': ['1 Datei bereit', '{{count}} Dateien bereit'], 'acc.apiOk': ['1 Beleg an Lexware Office übertragen.', '{{count}} Belege an Lexware Office übertragen.'],
+    'acc.pcDone': ['1 Datei im PC-Ordner gespeichert.', '{{count}} Dateien im PC-Ordner gespeichert.'],
+    'acc.folderOpenN': ['1 Beleg noch nicht an {{to}} übertragen.', '{{count}} Belege noch nicht an {{to}} übertragen.'],
+    'acc.folderOpenNoProg': ['1 Beleg noch nicht an Ihr Buchhaltungsprogramm übertragen.', '{{count}} Belege noch nicht an Ihr Buchhaltungsprogramm übertragen.'],
+    'acc.advisorOpenN': ['1 Beleg noch nicht an den Steuerberater gesendet.', '{{count}} Belege noch nicht an den Steuerberater gesendet.'],
+    'acc.advisorZip': ['ZIP mit 1 Beleg (Jahr / Monat / Belegart), Übersicht und Inventarliste', 'ZIP mit {{count}} Belegen (Jahr / Monat / Belegart), Übersicht und Inventarliste'],
+    'heu.firmaMissing': ['1 Firmenunterlage fehlt', '{{count}} Firmenunterlagen fehlen'], 'heu.vzDone': ['1 Vorauszahlungs-Frist angelegt', '{{count}} Vorauszahlungs-Fristen angelegt'],
+    'unt.ctrSoon': ['Kündigungsfrist morgen', 'Kündigungsfrist in {{count}} Tagen'], 'unt.shFiles': ['1 Beleg', '{{count}} Belege'],
+    'kto.trialLeft': ['Kostenloser Test · noch 1 Tag', 'Kostenloser Test · noch {{n}} Tage'],
+    'ba.invSum': ['1 Gegenstand · Anschaffungswert {{sum}}', '{{count}} Gegenstände · Anschaffungswert {{sum}}'],
+    'ba.bulkRun': ['{{n}} von 1 Datei verarbeitet …', '{{n}} von {{count}} Dateien verarbeitet …'],
+    'ba.bulkDup': ['1 Datei war schon vorhanden und wurde übersprungen.', '{{count}} Dateien waren schon vorhanden und wurden übersprungen.'],
+    'ba.bulkLeft': ['1 Beleg noch nicht ausgewertet – die KI ist gerade nicht verfügbar oder das Tageslimit ist erreicht. Später einfach „Weiter auswerten“ tippen.', '{{count}} Belege noch nicht ausgewertet – die KI ist gerade nicht verfügbar oder das Tageslimit ist erreicht. Später einfach „Weiter auswerten“ tippen.'],
+    'ba.existH': ['1 Beleg noch nicht auf Anschaffungen geprüft', '{{count}} Belege noch nicht auf Anschaffungen geprüft'],
+    'dut.listMsg': ['eOffis arbeitet für Ihren Betrieb nach dieser Pflichtenliste: {{names}} – 1 Punkt.', 'eOffis arbeitet für Ihren Betrieb nach dieser Pflichtenliste: {{names}} – {{count}} Punkte.'],
+    'dut.r_every': ['jeden Monat', 'alle {{n}} Monate'], 'dut.made': ['Pflichten-Kalender angelegt: 1 Punkt. Der Termin steht auch unter „Fristen“.', 'Pflichten-Kalender angelegt: {{count}} Punkte. Die Termine stehen auch unter „Fristen“.'],
+    'dut.proofs': ['1 Nachweis', '{{count}} Nachweise'], 'dut.upd': ['1 neuer Punkt in Ihrer Pflichtenliste', '{{count}} neue Punkte in Ihrer Pflichtenliste'],
+    'dut.dElec': ['1 elektrisches Gerät im Inventar', '{{count}} elektrische Geräte im Inventar'],
+    'd3.left': ['noch 1 Tag', 'noch {{count}} Tage'], 'd3.over': ['seit 1 Tag überfällig', 'seit {{count}} Tagen überfällig'],
+    'wn.step3Done': ['✓ 1 Pflicht eingetragen, nächste Frist am {{date}}.', '✓ {{count}} Pflichten eingetragen, nächste Frist am {{date}}.'],
+    'wn.soon': ['Noch 1 Tag Test (bis {{date}}).', 'Noch {{n}} Tage Test (bis {{date}}).'], 'wn.hoOpen': ['1 Beleg noch nicht übergeben', '{{count}} Belege noch nicht übergeben'],
+    'lu.stTrialN': ['Kostenloser Test · noch 1 Tag (bis {{date}})', 'Kostenloser Test · noch {{n}} Tage (bis {{date}})'],
+    'kto.anonDel': ['Ihr Testzugang wird in 1 Tag gelöscht ({{date}}). Möchten Sie eOffis weiter nutzen? Dann sichern Sie jetzt Ihr Konto – alles bleibt erhalten.', null],
+  },
+  ro: {
+    'web.pagesDone': ['1 pagină scanată', '{{count}} pagini scanate'], 'web.calTitle': ['1 termen găsit', '{{count}} termene găsite'],
+    'acc.nFiles': ['1 fișier pregătit', '{{count}} fișiere pregătite'], 'acc.apiOk': ['1 document transmis la Lexware Office.', '{{count}} documente transmise la Lexware Office.'],
+    'acc.pcDone': ['1 fișier salvat în dosarul PC.', '{{count}} fișiere salvate în dosarul PC.'],
+    'acc.folderOpenN': ['1 document încă netransmis la {{to}}.', '{{count}} documente încă netransmise la {{to}}.'],
+    'acc.folderOpenNoProg': ['1 document încă netransmis programului de contabilitate.', '{{count}} documente încă netransmise programului de contabilitate.'],
+    'acc.advisorOpenN': ['1 document încă netrimis consultantului fiscal.', '{{count}} documente încă netrimise consultantului fiscal.'],
+    'unt.shFiles': ['1 document', '{{count}} documente'], 'ba.bulkDup': ['1 fișier exista deja și a fost sărit.', '{{count}} fișiere existau deja și au fost sărite.'],
+    'ba.bulkLeft': ['1 document încă neanalizat – AI nu este disponibil acum sau limita zilnică a fost atinsă. Mai târziu apăsați „Continuă analiza”.', '{{count}} documente încă neanalizate – AI nu este disponibil acum sau limita zilnică a fost atinsă. Mai târziu apăsați „Continuă analiza”.'],
+    'ba.existH': ['1 document încă neverificat pentru achiziții', '{{count}} documente încă neverificate pentru achiziții'],
+  },
+  pl: {
+    'ba.bulkDup': { one: '1 plik już istniał – pominięto.', few: '{{count}} pliki już istniały – pominięto.', many: '{{count}} plików już istniało – pominięto.' },
+    'ba.bulkLeft': { one: '1 dokument jeszcze nie przeanalizowany – AI jest niedostępne lub osiągnięto dzienny limit. Później proszę dotknąć „Analizuj dalej”.', few: '{{count}} dokumenty jeszcze nie przeanalizowane – AI jest niedostępne lub osiągnięto dzienny limit. Później proszę dotknąć „Analizuj dalej”.', many: '{{count}} dokumentów jeszcze nie przeanalizowano – AI jest niedostępne lub osiągnięto dzienny limit. Później proszę dotknąć „Analizuj dalej”.' },
+    'ba.existH': { one: '1 dokument jeszcze nie sprawdzony pod kątem zakupów', few: '{{count}} dokumenty jeszcze nie sprawdzone pod kątem zakupów', many: '{{count}} dokumentów jeszcze nie sprawdzono pod kątem zakupów' },
+  },
+  ru: {
+    'ba.bulkDup': { one: '{{count}} файл уже был – пропущен.', few: '{{count}} файла уже были – пропущены.', many: '{{count}} файлов уже были – пропущены.' },
+    'ba.bulkLeft': { one: '{{count}} документ ещё не проанализирован – ИИ сейчас недоступен или достигнут дневной лимит. Позже нажмите «Продолжить анализ».', few: '{{count}} документа ещё не проанализированы – ИИ сейчас недоступен или достигнут дневной лимит. Позже нажмите «Продолжить анализ».', many: '{{count}} документов ещё не проанализировано – ИИ сейчас недоступен или достигнут дневной лимит. Позже нажмите «Продолжить анализ».' },
+    'ba.existH': { one: '{{count}} документ ещё не проверен на покупки', few: '{{count}} документа ещё не проверены на покупки', many: '{{count}} документов ещё не проверено на покупки' },
+  },
+};
+const hzPlCat = (l, c) => { try { return new Intl.PluralRules(l).select(c); } catch { return c === 1 ? 'one' : 'other'; } };
+{
+  const tOrig = t;
+  t = function (key, vars) {
+    const e = vars && HZ_PL[lang] && HZ_PL[lang][key];
+    if (e) {
+      const c = Number(vars.count !== undefined ? vars.count : vars.n);
+      if (Number.isFinite(c)) {
+        const cat = hzPlCat(lang, c);
+        const f = Array.isArray(e) ? e[cat === 'one' ? 0 : 1] : e[cat] || e.many || e.other;
+        if (f) return f.replace(/\{\{(\w+)\}\}/g, (_, v) => (vars[v] !== undefined ? vars[v] : ''));
+      }
+    }
+    return tOrig.apply(this, arguments);
+  };
+}
+// Ohne Zahl verwendete Texte mit „(n)“/„(e)“ eindeutig formulieren
+const HZ_NOPAR = {
+  de: { unt: { q_staffH: 'Namen und Aufgaben' }, dut: { indT: 'Welche Branchen hat Ihr Betrieb?', f_has_vehicle: 'Firmenfahrzeug vorhanden' },
+    acc: { noShare: null } },
+  tr: { unt: { q_staffH: 'İsimler ve görevler' }, dut: { indT: 'İşletmeniz hangi sektörlerde?' } },
+  ro: { dut: { f_has_vehicle: 'Vehicul de firmă' } },
+};
+for (const l of Object.keys(HZ_NOPAR)) for (const ns of Object.keys(HZ_NOPAR[l])) for (const [k, v] of Object.entries(HZ_NOPAR[l][ns])) if (v) { I18N[l][ns] = Object.assign({}, I18N[l][ns] || {}, { [k]: v }); }
+{ const ns = I18N.de.acc || {}; if (ns.noShare) ns.noShare = ns.noShare.replace('die Datei(en)', 'die Dateien'); }
+// Grundtext = Mehrzahl (falls irgendwo ohne Zahl verwendet: nie „(n)“)
+for (const l of Object.keys(HZ_PL)) for (const [key, e] of Object.entries(HZ_PL[l])) {
+  const f = Array.isArray(e) ? e[1] : e.many || e.other; if (!f) continue;
+  const [ns, k] = key.split('.'); I18N[l][ns] = Object.assign({}, I18N[l][ns] || {}, { [k]: f });
+}
+
+/* ---------- EO-CL-22: Seite „Steuerberater“ – ZIP per Mail-App und Freigabe-Link direkt anbieten ---------- */
+{
+  const exRender = VIEWS.export.render;
+  VIEWS.export.render = function () {
+    let h = exRender.apply(this, arguments);
+    if ((S.exTab || 'prebook') !== 'prebook' || S.exBusy) return h;
+    const n = S.docs.filter((d) => S.exSel && S.exSel.has(d.id) && d.page_count && d.tax_flag !== 'deadline').length;
+    const share = window.EOFFIS_HOST && window.EOFFIS_HOST.share;
+    const more = `<button class="btn sec" data-a="hzExMail" ${n ? '' : 'disabled'}>${ico('mail')}${esc(t('export.mail'))}</button>
+      ${share ? `<button class="btn sec" data-a="hzExShare" ${n ? '' : 'disabled'}>🔒 ${esc(t('unt.shTitle'))}</button><p class="muted small">${esc(t('unt.shH'))}</p>` : ''}`;
+    return h.replace(/(<button class="btn sec" data-a="exPdf"[^>]*>[\s\S]*?<\/button>)/, `$1${more}`);
+  };
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('[data-a="hzExMail"],[data-a="hzExShare"]'); if (!a || a.disabled) return;
+    const ids = S.docs.filter((d) => S.exSel && S.exSel.has(d.id) && d.page_count && d.tax_flag !== 'deadline').map((d) => d.id);
+    if (!ids.length) return toast(t('export.none'));
+    if (a.dataset.a === 'hzExMail') return guard(() => accOpen('advisor', ids));
+    S.sh = { ids, days: 30 }; shModal();
+  });
+}
+
+/* ---------- EO-CL-24: Von eOffis selbst erzeugte Fristtitel in der App-Sprache zeigen ---------- */
+// Gespeichert ist der Titel in der Sprache beim Anlegen (meist Deutsch). Beim Anzeigen wird er an den Vorlagen ALLER Sprachen erkannt
+// und in der aktuellen Sprache neu zusammengesetzt. Eigene Titel der Nutzer, Pflichtenvorlagen und Inhalte aus Briefen bleiben unverändert.
+const HZ_TT_KEYS = ['ba.wTask', 'acc.advisorTask', 'heu.vzTask', 'tax.t_ustva', 'tax.t_lst', 'tax.t_sv', 'tax.t_estvz', 'tax.t_gewst', 'tax.t_grundst', 'tax.t_sondervz'];
+const HZ_TT_PREFIX = ['web.cancelBy', 'web.contractEnd', 'doc.setReminder', 'tasks.kind_payment', 'tasks.kind_reply', 'tasks.kind_contract', 'tasks.kind_cancellation', 'tasks.kind_skonto', 'tasks.kind_tax', 'tasks.kind_other'];
+let HZ_TT = null;
+const hzGet = (l, key) => key.split('.').reduce((o, k) => (o && o[k] !== undefined ? o[k] : undefined), I18N[l]);
+const hzRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function hzTtBuild() {
+  HZ_TT = { full: [], pre: new Map() };
+  for (const l of LANGS) {
+    for (const key of HZ_TT_KEYS) {
+      const s = hzGet(l, key); if (typeof s !== 'string' || !s) continue;
+      const names = []; const rx = new RegExp('^' + hzRx(s).replace(/\\\{\\\{(\w+)\\\}\\\}/g, (_, v) => { names.push(v); return '(.+?)'; }) + '$');
+      HZ_TT.full.push({ key, rx, names });
+    }
+    for (const key of HZ_TT_PREFIX) { const s = hzGet(l, key); if (typeof s === 'string' && s) HZ_TT.pre.set(s, key); }
+  }
+}
+const HZ_TT_CACHE = new Map();
+function hzTaskTitle(title) {
+  const s = String(title || ''); if (!s) return s;
+  const ck = lang + '|' + s; if (HZ_TT_CACHE.has(ck)) return HZ_TT_CACHE.get(ck);
+  if (!HZ_TT) hzTtBuild();
+  let out = s;
+  for (const e of HZ_TT.full) { const m = e.rx.exec(s); if (m) { const v = {}; e.names.forEach((n, i) => { v[n] = m[i + 1]; }); out = t(e.key, v); break; } }
+  if (out === s) { const i = s.indexOf(' – '); if (i > 0) { const k = HZ_TT.pre.get(s.slice(0, i)); if (k) out = t(k) + s.slice(i); } }
+  if (HZ_TT_CACHE.size > 2000) HZ_TT_CACHE.clear();
+  HZ_TT_CACHE.set(ck, out); return out;
+}
+{
+  const origR = render;
+  render = function () {
+    if (Array.isArray(S.tasks)) for (const x of S.tasks) { if (x && x.title && !x.duty_id) { const n = hzTaskTitle(x.title); if (n !== x.title) x.title = n; } }
+    return origR.apply(this, arguments);
+  };
+}
+
+/* ---------- EO-CL-07/08: Hinweise passend zur Lage (PC ↔ Handy, Bundesland gewählt ↔ nicht gewählt) ---------- */
+const HZ_MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (/Macintosh/.test(navigator.userAgent || '') && (navigator.maxTouchPoints || 0) > 1);
+const hzBl = () => (S.profile && BUNDESLAENDER.includes(S.profile.bundesland) ? S.profile.bundesland : '');
+const HZ_DYN = {
+  'tax.stateNote': () => (hzBl() ? t('hz.stateOk', { bl: hzBl() }) : t('hz.stateNone')),
+  'tax.intro': () => (hzBl() ? t('hz.taxIntroBl', { bl: hzBl() }) : null),
+  'heu.pushDenied': () => (HZ_MOBILE ? null : t('hz.pushDeniedPc')),
+};
+{
+  const tPrev = t;
+  t = function (key, vars) {
+    const f = HZ_DYN[key]; if (f) { const r = f(); if (typeof r === 'string') return r; }
+    return tPrev.apply(this, arguments);
+  };
+}
+
+/* ---------- EO-CL-13: Eingaben in Einrichtung und Einstellungen gleich streng prüfen ---------- */
+function mailOk(v) { return /^[^\s@<>(),;:"\[\]]+@[^\s@<>(),;:"\[\]]+\.[A-Za-z\u00c0-\uffff]{2,}$/.test(v) && !/\.\.|@\.|\.@|^\.|\.$/.test(v); }
+function zipOk(v) { return /^\d{5}$/.test(v); }
+function phoneOk(v) { return /^[+\d\s()\/.-]+$/.test(v) && (v.match(/\d/g) || []).length >= 5 && (v.match(/\d/g) || []).length <= 20; }
+function taxNoOk(v) { const d = (v.match(/\d/g) || []).length; return /^[\d\s\/-]+$/.test(v) && d >= 10 && d <= 13; }
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-a="settingsSave"],[data-a="setupSave"]'); if (!a) return;
+  const set = a.dataset.a === 'settingsSave';
+  const chk = set ? [
+    ['st_name', (v) => !!v, 'hz.nameMiss'], ['st_zip', (v) => !v || zipOk(v), 'hz.zipBad'], ['st_email', (v) => !v || mailOk(v), 'hz.mailBad'],
+    ['st_phone', (v) => !v || phoneOk(v), 'hz.phoneBad'], ['st_tax', (v) => !v || taxNoOk(v), 'hz.taxBad'],
+    ['st_vat', (v) => !v || (typeof vatIdValid !== 'function' || vatIdValid(v.toUpperCase())), 'hz.vatBad'], ['st_mail', (v) => !v || mailOk(v), 'hz.mailBad'],
+  ] : [['s_name', (v) => !!v, 'hz.nameMiss'], ['s_mail', (v) => !v || mailOk(v), 'hz.mailBad']];
+  for (const [id, ok, msg] of chk) {
+    if (!document.getElementById(id)) continue;
+    if (!ok(val(id).trim())) { e.stopImmediatePropagation(); e.preventDefault(); fieldErr(id, t(msg)); return; }
+  }
+}, true);
 
 boot();

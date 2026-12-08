@@ -30,8 +30,8 @@
   <div class="brand">eOffis</div>
   <div class="card" id="box">
     <h1>Belege abrufen</h1>
-    <p class="muted">Diese Belege wurden Ihnen verschlüsselt freigegeben. Bitte geben Sie den 6-stelligen Code ein, den Sie getrennt erhalten haben.</p>
-    <form id="f"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="••••••" aria-label="Code" required>
+    <p class="muted">Diese Belege wurden Ihnen verschlüsselt freigegeben. Bitte geben Sie den Code ein, den Sie getrennt erhalten haben (z. B. K7M4-9PX2). Nach 5 falschen Versuchen wird der Link gesperrt.</p>
+    <form id="f"><input id="code" autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" aria-label="Code" required>
     <button id="go" type="submit">Öffnen</button></form>
     <p id="msg" class="muted" role="status"></p>
   </div>

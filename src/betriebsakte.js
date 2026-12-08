@@ -268,8 +268,8 @@ VIEWS.asset = {
       <div class="grid2">${sel('as_cat', t('ba.aCat'), A_CATS, a.category || 'sonstiges', 'ba.cat_')}${sel('as_st', t('ba.aStatus'), A_STATUS, a.status || 'aktiv', 'ba.st_')}</div>
       <div class="grid2">${field('as_maker', t('ba.aMaker'), a.manufacturer || '')}${field('as_model', t('ba.aModel'), a.model || '')}</div>
       ${field('as_serial', t('ba.aSerial'), a.serial_number || '', 'autocapitalize="characters"')}
-      <div class="grid2">${field('as_qty', t('ba.aQty'), String(a.quantity || 1), 'inputmode="numeric"')}${field('as_price', t('ba.aPrice'), numStr(a.unit_price_net), 'inputmode="decimal"')}</div>
-      ${field('as_priceg', t('ba.aPriceG'), numStr(a.unit_price_gross), 'inputmode="decimal"')}
+      <div class="grid2">${field('as_qty', t('ba.aQty'), String(a.quantity || 1), 'inputmode="numeric"')}${field('as_price', t('ba.aPrice'), amtStr(a.unit_price_net), 'inputmode="decimal"')}</div>
+      ${field('as_priceg', t('ba.aPriceG'), amtStr(a.unit_price_gross), 'inputmode="decimal"')}
       <div class="grid2">${field('as_date', t('ba.aDate'), dt('purchase_date'), ph)}${field('as_warr', t('ba.aWarranty'), dt('warranty_until'), ph)}</div>
       ${field('as_sup', t('ba.aSupplier'), a.supplier || '')}${field('as_loc', t('ba.aLoc'), a.location || '')}
       <label class="check"><input type="checkbox" id="as_el" ${a.electrical ? 'checked' : ''}>${esc(t('ba.aElec'))}</label>
@@ -283,13 +283,18 @@ async function baAssetSave() {
   const old = S.assets.find((x) => x.id === S.params.id) || S.assetDraft;
   const name = val('as_name').trim(); if (!name) return fieldErr('as_name', t('ba.aNameMiss'));
   const dates = {};
-  for (const [k, f] of [['purchase_date', 'as_date'], ['warranty_until', 'as_warr']]) { const v = val(f).trim(); if (v && !parseDate(v)) { $('#' + f).focus(); return toast(t('common.invalidDate')); } dates[k] = v ? parseDate(v) : null; }
+  for (const [k, f] of [['purchase_date', 'as_date'], ['warranty_until', 'as_warr']]) { const v = val(f).trim(); if (v && !parseDate(v)) return fieldErr(f, t('common.invalidDate')); dates[k] = v ? parseDate(v) : null; }
   // Blindtest EO-BT-10: unsinnige Beträge/Anzahl nicht still umdeuten, sondern verständlich ablehnen
-  for (const f of ['as_price', 'as_priceg']) { const v = val(f).trim(); if (v && baNum(v) === null) return fieldErr(f, t('lu.amountBad')); }
+  // Herztest EO-CL-20: dieselbe strenge Betragsprüfung wie am Beleg (Datum, Buchstaben, Minus, fremde Währung → Hinweis)
+  const px = {};
+  for (const f of ['as_price', 'as_priceg']) { const r = parseAmountInput(val(f), { max: 99999999.99 }); if (!r.ok) return fieldErr(f, amtMsg(r)); if (r.cur && r.cur !== 'EUR') return fieldErr(f, t('hz.amt_eur')); px[f] = r.v; }
+  { const big = ['as_price', 'as_priceg'].find((f) => px[f] >= 1000000 && px[f] !== (old && old[f === 'as_price' ? 'unit_price_net' : 'unit_price_gross']));
+    if (big && S.hzBigOk !== big + ':' + px[big]) { S.hzBigOk = big + ':' + px[big]; return fieldErr(big, t('hz.amt_confirm', { amt: money(px[big]) })); } }
+  S.hzBigOk = null;
   { const q = val('as_qty').trim(); if (q && !/^\d{1,4}$/.test(q) || q && Number(q) < 1) return fieldErr('as_qty', t('lu.qtyBad')); }
   const rec = Object.assign({}, old, dates, { name, category: val('as_cat'), status: val('as_st'), manufacturer: baStr(val('as_maker'), 80), model: baStr(val('as_model'), 80),
-    serial_number: baStr(val('as_serial'), 80), quantity: Math.max(1, Math.min(9999, Math.round(Number(val('as_qty')) || 1))), unit_price_net: baNum(val('as_price')),
-    unit_price_gross: baNum(val('as_priceg')), supplier: baStr(val('as_sup'), 120), location: val('as_loc').trim().slice(0, 120), electrical: $('#as_el').checked, notes: val('as_notes').slice(0, 2000) });
+    serial_number: baStr(val('as_serial'), 80), quantity: Math.max(1, Math.min(9999, Math.round(Number(val('as_qty')) || 1))), unit_price_net: px.as_price,
+    unit_price_gross: px.as_priceg, supplier: baStr(val('as_sup'), 120), location: val('as_loc').trim().slice(0, 120), electrical: $('#as_el').checked, notes: val('as_notes').slice(0, 2000) });
   if (!rec.id) Object.assign(rec, { id: uid(), doc_ids: [], source: 'manual', created_at: nowIso(), version: 0 });
   const saved = await saveVersioned('assets', rec, old && old.id ? '' : 'manuell');
   upsertLocal('assets', saved); S.assetDraft = null; toast(t('ba.aSaved'));
@@ -756,7 +761,7 @@ async function dwStart(direct) {
 }
 function dwRead() {
   const W = S.dw; if (!W || W.step !== 'ind') return;
-  const e = document.getElementById('dw_emp'); if (e) W.facts.employees = Math.max(0, Math.min(100000, Math.round(Number(String(e.value).replace(',', '.')) || 0)));
+  const e = document.getElementById('dw_emp'); if (e) { const n = parseIntInput(e.value, 0, 9999); if (n !== false) W.facts.employees = n || 0; }
   document.querySelectorAll('[data-a="baDwFact"]').forEach((c) => { W.facts[c.dataset.v] = c.checked; });
 }
 function dwFacts() {
@@ -781,7 +786,7 @@ function dutCustomForm(prefix) {
 /** Eigener Punkt aus dem Formular; null bei Fehler (Hinweis wurde gezeigt) */
 function dutCustomRead(prefix) {
   const title = val(prefix + 'title').trim(); if (!title) { $('#' + prefix + 'title').focus(); toast(t('dut.cMiss')); return null; }
-  const due = val(prefix + 'due').trim(); if (due && !parseDate(due)) { $('#' + prefix + 'due').focus(); toast(t('common.invalidDate')); return null; }
+  const due = val(prefix + 'due').trim(); if (due && !parseDate(due)) { fieldErr(prefix + 'due', t('common.invalidDate')); return null; }
   const rk = DUT_RECUR.find(([k]) => k === val(prefix + 'recur')) || DUT_RECUR[4];
   const d = { id: uid(), template_id: null, custom: true, title: title.slice(0, 160), description: '', category: 'eigene', recur: rk[1], every_months: rk[0] === 'every24' ? 24 : null,
     due_rule: { days: 30 }, proof: val(prefix + 'proof').trim().slice(0, 160) || null, priority: 2, active: true, proofs: [], created_at: nowIso(), version: 0 };
@@ -798,13 +803,14 @@ VIEWS.dutwiz = {
     if (W.step === 'ind') {
       const q = baNorm(W.q), chain = indChain(W.sel);
       // Branchensuche tolerant wie die Ablage (Tippfehler, Umlaute, Satzzeichen)
-      const io = (S.baInd || []).filter((i) => i.key !== 'alle').map((i) => ({ i, title: [indName(i.key), baTx(i.names), ...(i.aliases || [])].join(' ') }));
-      const im = q ? docSearch(W.q, io) : null;
+      // Herztest EO-CL-04: Schreibvarianten (Frisör, Juwelir …) + nur Zeichen/Emoji → „nichts gefunden“ statt alle
+      const io = (S.baInd || []).filter((i) => i.key !== 'alle').map((i) => ({ i, title: [indName(i.key), baTx(i.names), ...(i.aliases || []), HZ_IND_ALIAS[i.key] || ''].join(' ') }));
+      const raw = String(W.q || '').trim(), im = raw ? docSearch(raw, io) : null;
       const inds = io.filter((o) => !im || im(o)).map((o) => o.i);
       return `${W.err ? `<div class="banner warn">${esc(W.err)}</div>` : ''}<div class="card"><h2>${esc(t('dut.indT'))}</h2><p class="small muted">${esc(t('dut.indH'))}</p>
         <input class="in" id="dw_q" type="search" value="${esc(W.q)}" placeholder="${esc(t('dut.search'))}" aria-label="${esc(t('dut.search'))}">
-        <div class="chips" style="margin-top:10px">${inds.map((i) => chip(indName(i.key), W.sel.includes(i.key), `data-a="baDwInd" data-v="${esc(i.key)}"`)).join('')}</div>${q && !inds.length ? `<p class="small muted">${esc(t('docs.noHits', { q: String(W.q).trim().slice(0, 60) }))}</p>` : ''}
-        <details style="margin-top:10px"><summary class="small">${esc(t('dut.missing'))}</summary>${field('dw_new', t('dut.missingH'), '')}<button class="btn sm sec" data-a="baDwSuggest">${esc(t('dut.send'))}</button></details></div>
+        <div class="chips" style="margin-top:10px">${inds.map((i) => chip(indName(i.key), W.sel.includes(i.key), `data-a="baDwInd" data-v="${esc(i.key)}"`)).join('')}</div>${raw && !inds.length ? `<p class="small muted" role="status">${esc(t('hz.indNone', { q: raw.slice(0, 60) }))}</p>` : ''}
+        <details style="margin-top:10px"><summary class="small">${esc(t('dut.missing'))}</summary>${field('dw_new', t('dut.missingH'), '')}<button class="btn sm sec" data-a="baDwSuggest" aria-label="${esc(t('dut.send'))}">${esc(t('dut.send'))}</button></details></div>
         <div class="card"><h2>${esc(t('dut.factsT'))}</h2>${field('dw_emp', t('dut.emp'), String(W.facts.employees || 0), 'inputmode="numeric"')}
         ${DUT_FACTS.filter(([, inds]) => !inds || inds.some((i) => chain.includes(i))).map(([k]) => `<label class="check"><input type="checkbox" data-a="baDwFact" data-v="${k}" ${W.facts[k] ? 'checked' : ''}>${esc(t('dut.f_' + k))}</label>`).join('')}</div>
         <button class="btn" data-a="baDwNext">${esc(t('dut.next'))} ›</button>${dutFoot()}`;
@@ -968,16 +974,16 @@ document.addEventListener('click', async (e) => {
     case 'baDutHide': return guard(async () => { S.profile = Object.assign({}, S.profile, { dut_hint_closed: true }); await store.setProfile(S.profile); render(); });
     case 'baDwInd': dwRead(); W.sel = W.sel.includes(v) ? W.sel.filter((k) => k !== v) : W.sel.concat([v]); return render();
     case 'baDwFact': W.facts[v] = a.checked; return;
-    case 'baDwSuggest': { const name = val('dw_new').trim(); if (name.length < 2) { $('#dw_new').focus(); return; }
+    case 'baDwSuggest': { const name = val('dw_new').trim(); if (name.length < 2) return fieldErr('dw_new', t('hz.indSugMiss'));
       return guard(async () => { await DH().suggest(name, (S.profile && S.profile.company_name) || null); toast(t('dut.sent')); const el = $('#dw_new'); if (el) el.value = ''; }); }
-    case 'baDwNext': dwRead(); return dwLoadList();
+    case 'baDwNext': { const n = parseIntInput(val('dw_emp'), 0, 9999); if (n === false) return fieldErr('dw_emp', t('hz.empBad')); dwRead(); return dwLoadList(); }
     case 'baDwSel': a.checked ? W.chosen.add(v) : W.chosen.delete(v); return;
     case 'baDwYes': W.adding = true; render(); setTimeout(() => { const el = $('#dwc_title'); if (el) el.focus(); }, 30); return;
     case 'baDwAdd': { const x = dutCustomRead('dwc_'); if (!x) return; W.extra.push(x); toast(t('dut.cAdded', { title: x.title })); return render(); }
     case 'baDwNo': { if (W.adding && val('dwc_title').trim()) { const x = dutCustomRead('dwc_'); if (!x) return; W.extra.push(x); } W.step = 'ack'; render(); window.scrollTo(0, 0); return; }
     case 'baDwMake': if (!$('#dw_ack') || !$('#dw_ack').checked) return; return guard(dutCommit);
     case 'baDuAdd': { const x = dutCustomRead('dc_'); if (!x) return; return guard(async () => { await dutySave(x, {}); await dutySync(); toast(t('dut.cAdded', { title: x.title })); back(); }); }
-    case 'baDuDate': { if (!d) return; const v2 = val('du_date').trim(); const iso = v2 ? parseDate(v2) : null; if (v2 && !iso) return toast(t('common.invalidDate'));
+    case 'baDuDate': { if (!d) return; const v2 = val('du_date').trim(); const iso = v2 ? parseDate(v2) : null; if (v2 && !iso) return fieldErr('du_date', t('common.invalidDate'));
       return guard(async () => { const s = await dutySave(d, { next_due: iso }); for (const k of S.tasks.filter((x) => x.duty_id === d.id && x.status !== 'done')) { if (iso) await dutTaskPut(Object.assign({}, k, { due_date: iso })); else await dutTaskDel(k); } await dutySync(); void s; toast(t('dut.dDateOk')); render(); }); }
     case 'baDuDone': if (!d) return; return guard(async () => { await dutMarkDone(d, null); await dutySync(); await dutDoneToast(d); render(); });
     case 'baDuScan': if (!d) return; S.scan = null; S.crop = null; S.baProof = { duty: d.id, at: Date.now() }; return go('scan');

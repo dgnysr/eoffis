@@ -144,7 +144,8 @@ for (const l of Object.keys(FOTO_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].foto 
     const inp = $('#fotoReIn');
     if (inp) inp.onchange = async () => {
       const f = inp.files && inp.files[0]; const i = Number(inp.dataset.i); inp.value = '';
-      if (!f || !isImageFile(f)) return;
+      if (!f) return;
+      if (!IMG_KINDS.includes(await sniffKind(f))) return typeBad(f);
       const [x] = S.scan.items.splice(i, 1);
       await guard(async () => { if (x) await store.del('pages', x.id); await persistDraft(); });
       S.fotoInsertAt = i;

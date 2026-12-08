@@ -104,7 +104,9 @@ const OHNE_FRIST = Object.assign({}, BRIEF, { title: 'Info-Schreiben', dates: []
     await p.click('.kto-soon [data-a=ktoSecure]'); await p.waitForSelector('#kto_mail'); await closeLayer();
     await ev(() => go('abo')); await p.waitForFunction(() => S.view === 'abo');
     const tx = await text(); assert(/eOffis weiter nutzen/.test(await p.textContent('#top')) && /Unverbindlich anfragen/.test(tx) && /14,90/.test(tx) && !/Abo/.test(tx), 'Abo-Seite: ' + tx.slice(0, 400));
-    await p.click('[data-a=ktoAbo]'); await p.waitForSelector('#kto_mail');
+    await p.click('[data-a=ktoAbo]'); await p.waitForFunction(() => /zuerst „Start“/.test(document.querySelector('.toast') ? document.querySelector('.toast').textContent : ''));
+    assert(db.aboRequests === 0, 'ohne Paketwahl keine Anfrage (gilt auch im Testzugang)');
+    await p.click('[data-a=wnPick][data-v=start]'); await p.click('[data-a=ktoAbo]'); await p.waitForSelector('#kto_mail');
     assert(/zuerst Ihr Konto/.test(await modal()) && db.aboRequests === 0, 'ohne E-Mail keine Anfrage erwartet');
     await closeLayer(); db.account.day = undefined; await ev(() => kontoRefresh());
   });

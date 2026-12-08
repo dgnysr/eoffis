@@ -43,5 +43,6 @@ run Extremtest node extrem_app.js ${EXTREM:-normal}
 run Passwort node passwort_reset.js
 run Sprachen node i18n_audit.js
 run Blindtest node blindtest_fix.js
+run Herztest node herztest_fix.js
 echo "Gesamt: $total Prüfungen, $failed Fehler"
 [ $failed -eq 0 ]

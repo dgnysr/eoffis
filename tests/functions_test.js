@@ -157,6 +157,15 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
     log: [], tokens: { t1: 'u1', t2: 'u2' }, anon: {}, deleted: [], files: { u7: ['x.bin', 'y.bin'] }, removed: [], mails: [], pushes: [], lex: [] };
   world.rpc = {
     eoffis_trial_due: () => ({ data: world.due, error: null }),
+    // wie public.share_attempt in schema.sql
+    share_attempt: ({ p_id, p_hash }) => {
+      const r = world.tables.shares.find((x) => x.id === p_id);
+      if (!r || r.revoked_at) return { data: 'revoked', error: null };
+      if (r.locked_at) return { data: 'locked', error: null };
+      if (!r.code_hash || (p_hash && p_hash === r.code_hash)) return { data: 'ok', error: null };
+      r.fails = (r.fails || 0) + 1; if (r.fails >= 5) r.locked_at = new Date().toISOString();
+      return { data: r.fails >= 5 ? 'locked' : 'wrong:' + (5 - r.fails), error: null };
+    },
   };
   world.webpush = { setVapidDetails() {}, sendNotification: async (sub, payload) => { world.pushes.push([sub.endpoint, JSON.parse(payload)]); } };
   world.fetch = async (u, o) => {
@@ -207,6 +216,14 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
   // Freigabe-Link
   r = await api({ action: 'share_get', id: 'a'.repeat(32) }, null); j = await r.json(); ok(r.status === 200 && /signed\.test/.test(j.url), 'Freigabe-Link öffnet ohne Konto');
   r = await api({ action: 'share_get', id: '../../etc' }, null); ok(r.status === 400, 'Freigabe-Link: ungültige Kennung abgelehnt');
+  // Herztest EO-CL-29: Code-Prüfwert, Fehlversuche, Sperre nach 5
+  world.tables.shares.push({ id: 'c'.repeat(32), path: 'u1/c.bin', filename: 'C.zip', count: 1, expires_at: new Date(Date.now() + 3 * day).toISOString(), revoked_at: null, code_hash: 'f'.repeat(64), fails: 0 });
+  r = await api({ action: 'share_get', id: 'c'.repeat(32), check: 'f'.repeat(64) }, null); ok(r.status === 200, 'Freigabe mit Code: richtiger Prüfwert öffnet');
+  r = await api({ action: 'share_get', id: 'c'.repeat(32) }, null); j = await r.json(); ok(r.status === 403 && j.code === 'wrong' && j.left === 4, 'Freigabe mit Code: ohne Prüfwert abgelehnt (noch 4 Versuche)');
+  for (let i = 0; i < 3; i++) r = await api({ action: 'share_get', id: 'c'.repeat(32), check: '0'.repeat(64) }, null);
+  j = await r.json(); ok(r.status === 403 && j.left === 1 && /Noch 1 Versuch/.test(j.error), 'Freigabe mit Code: Warnung vor dem letzten Versuch');
+  r = await api({ action: 'share_get', id: 'c'.repeat(32), check: '0'.repeat(64) }, null); ok(r.status === 423, 'Freigabe mit Code: nach 5 Fehlversuchen gesperrt');
+  r = await api({ action: 'share_get', id: 'c'.repeat(32), check: 'f'.repeat(64) }, null); ok(r.status === 423, 'Freigabe mit Code: gesperrt bleibt gesperrt, auch mit richtigem Code');
   world.tables.shares[0].revoked_at = new Date().toISOString(); r = await api({ action: 'share_get', id: 'a'.repeat(32) }, null); ok(r.status === 404, 'Freigabe-Link: gesperrt');
   world.tables.shares.push({ id: 'b'.repeat(32), path: 'u1/alt.bin', filename: 'Alt.zip', count: 1, expires_at: new Date(Date.now() - 3 * day).toISOString(), revoked_at: null });
   world.removed = []; world.due = []; world.tables.push_subs = [];

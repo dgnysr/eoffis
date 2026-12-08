@@ -251,8 +251,8 @@ function vdSections(A, kind) {
     `Bank: ${vdVal(A, 'bank')}.`,
   ]];
   const S3 = ['3. Technische Systemdokumentation', [
-    'eOffis (Web-App im Browser, auch als Startbildschirm-App). Daten im eOffis-Konto auf Servern in der EU (Supabase); Zugriff nur nach Anmeldung, Datenbank mit Zeilensicherheit je Konto.',
-    'Belegauswertung mit KI (Claude, Anthropic) nur zum Vorschlagen von Angaben; alle Angaben werden vom Betrieb geprüft.',
+    'eOffis (Web-App im Browser, auch als Startbildschirm-App). Daten im eOffis-Konto auf Servern in Frankfurt am Main (EU); Zugriff nur nach Anmeldung, Datenbank mit Zeilensicherheit je Konto.',
+    'Belegauswertung mit KI (Amazon Web Services, Rechenzentren in der EU) nur zum Vorschlagen von Angaben; alle Angaben werden vom Betrieb geprüft.',
     kind === 'full' ? `Eingesetzte Geräte: ${vdVal(A, 'hw')}.` : '',
     `Datensicherung: ${vdVal(A, 'backup')}.`,
     `Zugriffsberechtigte: ${vdVal(A, 'access')}.`,
@@ -326,7 +326,7 @@ VIEWS.contract = {
       ${field('ct_notice', t('unt.ctrNotice'), d.notice_period || '', `placeholder="${esc(t('unt.ctrNoticeH'))}"`)}
       <label class="check"><input type="checkbox" id="ct_renew" ${d.auto_renew ? 'checked' : ''}>${esc(t('unt.ctrRenew'))}</label>
       ${field('ct_renewm', t('unt.ctrRenewM'), d.renewal_months ? String(d.renewal_months) : '', 'inputmode="numeric" placeholder="12"')}
-      <div class="grid2">${field('ct_cost', t('unt.ctrCost') + ' (€)', numStr(d.cost_amount), 'inputmode="decimal"')}<label class="f" for="ct_iv">${esc(t('unt.ctrInterval'))}<select class="in" id="ct_iv">${IV.map((k) => `<option value="${k}" ${(d.cost_interval || 'monthly') === k ? 'selected' : ''}>${esc(t('unt.iv_' + k))}</option>`).join('')}</select></label></div>
+      <div class="grid2">${field('ct_cost', t('unt.ctrCost') + ' (€)', amtStr(d.cost_amount), 'inputmode="decimal"')}<label class="f" for="ct_iv">${esc(t('unt.ctrInterval'))}<select class="in" id="ct_iv">${IV.map((k) => `<option value="${k}" ${(d.cost_interval || 'monthly') === k ? 'selected' : ''}>${esc(t('unt.iv_' + k))}</option>`).join('')}</select></label></div>
       ${area('ct_cov', t('unt.ctrCoverage'), d.coverage || '', 'style="min-height:60px"')}
       <button class="btn" data-a="ctrSave">${esc(t('common.save'))}</button></div>
       <button class="btn sec" data-a="ctrCancel">${ico('pen')}${esc(t('unt.ctrCancel'))}</button>
@@ -335,9 +335,12 @@ VIEWS.contract = {
 };
 async function ctrSave() {
   const d = getDoc(S.params.id);
-  const dates = {}; for (const [k, f] of [['contract_start', 'ct_start'], ['contract_end', 'ct_end'], ['cancellation_date', 'ct_cancel']]) { const v = val(f).trim(); if (v && !parseDate(v)) { $('#' + f).focus(); return toast(t('common.invalidDate')); } dates[k] = v ? parseDate(v) : null; }
+  const dates = {}; for (const [k, f] of [['contract_start', 'ct_start'], ['contract_end', 'ct_end'], ['cancellation_date', 'ct_cancel']]) { const v = val(f).trim(); if (v && !parseDate(v)) return fieldErr(f, t('common.invalidDate')); dates[k] = v ? parseDate(v) : null; }
+  // Herztest-Muster: Zahlen nie still verwerfen
+  const rm = parseIntInput(val('ct_renewm'), 1, 120); if (rm === false) return fieldErr('ct_renewm', t('hz.int', { min: 1, max: 120 }));
+  const cost = parseAmountInput(val('ct_cost')); if (!cost.ok) return fieldErr('ct_cost', amtMsg(cost)); if (cost.cur && cost.cur !== 'EUR') return fieldErr('ct_cost', t('hz.amt_eur'));
   const patch = Object.assign(dates, { contract_party: val('ct_party').trim() || null, contract_number: val('ct_no').trim() || null, notice_period: val('ct_notice').trim() || null,
-    auto_renew: $('#ct_renew').checked, renewal_months: (() => { const n = parseInt(val('ct_renewm'), 10); return n >= 1 && n <= 120 ? n : null; })(), cancel_missed: dates.cancellation_date && dates.cancellation_date === d.cancellation_date ? d.cancel_missed || null : null, cost_amount: parseMoney(val('ct_cost')), cost_interval: val('ct_iv'), coverage: val('ct_cov').trim() || null, is_contract: true });
+    auto_renew: $('#ct_renew').checked, renewal_months: rm, cancel_missed: dates.cancellation_date && dates.cancellation_date === d.cancellation_date ? d.cancel_missed || null : null, cost_amount: cost.v, cost_interval: val('ct_iv'), coverage: val('ct_cov').trim() || null, is_contract: true });
   const saved = await persistDoc(d, patch, t('unt.ctrEdit'));
   // Kündigungsfrist als Frist pflegen (eine offene je Vertrag)
   const open = S.tasks.find((x) => x.document_id === d.id && x.kind === 'cancellation' && x.status !== 'done');
@@ -398,7 +401,7 @@ async function pkMake() {
 }
 
 /* =================== 20. Freigabe-Link für den Steuerberater (verschlüsselt, mit Code, befristet) =================== */
-// Ablauf: ZIP im Browser bauen → mit AES-GCM verschlüsseln (Schlüssel aus Zufallswert im Link + 6-stelligem Code, PBKDF2)
+// Ablauf: ZIP im Browser bauen → mit AES-GCM verschlüsseln (Schlüssel aus Zufallswert im Link + 8-stelligem Code, PBKDF2; Server sperrt nach 5 falschen Codes)
 // → nur der verschlüsselte Inhalt geht an den Server (Supabase Storage). Ohne Link UND Code kann niemand – auch nicht der Server – die Belege lesen.
 const SHARE_PAGE = (window.EOFFIS_HOST ? window.EOFFIS_HOST.siteUrl.replace(/index\.html$/, '') : '') + 'freigabe.html';
 const b64url = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -406,20 +409,29 @@ async function shareKey(secretB64u, code, salt) {
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(secretB64u + ':' + code), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 200000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
+function shareCodeNew() {
+  const abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // 31 Zeichen
+  let c = '';
+  while (c.length < 8) { const b = crypto.getRandomValues(new Uint8Array(16)); for (const x of b) if (x < 248 && c.length < 8) c += abc[x % 31]; }
+  return c;
+}
+const shareCodeShow = (c) => (/^[A-Z0-9]{8}$/.test(c) ? c.slice(0, 4) + '-' + c.slice(4) : c);
 async function shareCreate(ids, days, mode) {
   const H = window.EOFFIS_HOST;
   if (!H || !H.share) throw Object.assign(new Error(t('unt.shMissing')), { code: 'not_configured' });
   const docs = ids.map(getDoc).filter(Boolean);
-  const file = mode === 'nf' ? await nfZip(docs) : docs.length > 1 ? await advisorZip(docs) : await docFile(docs[0]);
+  const file = mode === 'nf' ? await nfZip(docs) : await advisorZip(docs);
   const secret = b64url(crypto.getRandomValues(new Uint8Array(24)));
-  const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
+  // Herztest EO-CL-29: 8 Zeichen aus 32 gut lesbaren Zeichen (ohne 0/O, 1/I/L) ≈ 1 Billion Möglichkeiten; der Code steckt im Schlüssel,
+  // zusätzlich prüft der Server einen Prüfwert und sperrt den Link nach 5 falschen Codes.
+  const code = shareCodeNew();
   const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
   const key = await shareKey(secret, code, salt);
   const plain = new Uint8Array(await file.arrayBuffer());
   const enc = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain));
   const blob = new Blob([new Uint8Array([1]), salt, iv, enc], { type: 'application/octet-stream' }); // Format: Version | Salz | IV | Inhalt
   const expires = addDays(todayISO(), days);
-  const rec = await H.share.create({ blob, filename: file.name, size: file.size, count: docs.length, expires, days });
+  const rec = await H.share.create({ blob, filename: file.name, size: file.size, count: docs.length, expires, days, code });
   const link = `${SHARE_PAGE}#${rec.id}.${secret}`;
   if (mode !== 'nf') for (const d of docs) await persistDoc(getDoc(d.id), { advisor_sent_at: d.advisor_sent_at || nowIso() }, t('unt.shTitle'));
   return { id: rec.id, link, code, expires, count: docs.length, filename: file.name };
@@ -434,7 +446,7 @@ function shModal() {
     ${R ? `<p class="small"><b>${esc(t('unt.shLink'))}</b> · ${esc(t('unt.shUntil', { date: fmtDate(R.expires) }))} · ${esc(t('unt.shFiles', { count: R.count }))}</p>
       <p class="mono small" style="overflow-wrap:anywhere;background:var(--paper);padding:8px;border-radius:8px;user-select:all">${esc(R.link)}</p>
       <div class="grid2"><button class="btn sm sec" data-a="shCopyLink">${esc(t('unt.shCopyLink'))}</button>${navigator.share ? `<button class="btn sm" data-a="shShare">${esc(t('unt.shShare'))}</button>` : `<a class="btn sm" href="mailto:${nf ? '' : esc((S.profile && S.profile.tax_advisor_email) || '')}?subject=${encodeURIComponent((nf ? t('nf.title') : 'Belege') + ' ' + ((S.profile && S.profile.company_name) || ''))}&body=${encodeURIComponent(msg)}">${esc(t('acc.openMail'))}</a>`}</div>
-      <p class="small"><b>${esc(t('unt.shCode'))}</b></p><p class="mono" style="font-size:1.6rem;letter-spacing:.2em;text-align:center">${esc(R.code)}</p>
+      <p class="small"><b>${esc(t('unt.shCode'))}</b></p><p class="mono" style="font-size:1.6rem;letter-spacing:.2em;text-align:center">${esc(shareCodeShow(R.code))}</p>
       <button class="btn sm ghost" data-a="shCopyCode">${esc(t('unt.shCopyCode'))}</button>`
     : M.busy ? busyCard(t('unt.shBusy')) : `<p class="small" style="font-weight:700">${esc(t('unt.shDays'))}</p>${seg([['7', t('unt.shDays7')], ['30', t('unt.shDays30')]], String(M.days), 'shDays')}
       <p class="small">${esc(t('unt.shFiles', { count: M.ids.length }))}</p><button class="btn" data-a="shMake">${esc(t('unt.shMake'))}</button>`}
@@ -447,7 +459,7 @@ async function shareListHtml() {
   try { rows = await H.share.list(); } catch { return ''; }
   const live = rows.filter((r) => !r.revoked_at);
   return `<div class="sec-h">${esc(t('unt.shList'))}</div>${live.length ? `<div class="group">${live.map((r) => { const exp = r.expires_at && r.expires_at.slice(0, 10) < todayISO();
-    return `<div class="cell noicon" style="cursor:default"><span class="cx"><span class="ct">${esc(r.filename || '')}</span><span class="cs" style="display:block">${esc(exp ? t('unt.shExpired') : t('unt.shUntil', { date: fmtDate(r.expires_at) }))} · ${esc(t('unt.shFiles', { count: r.count || 1 }))}</span></span><button class="btn sm ghost" data-a="shRevoke" data-v="${esc(r.id)}">${esc(t('unt.shRevoke'))}</button></div>`; }).join('')}</div>` : `<p class="small muted">${esc(t('unt.shNone'))}</p>`}`;
+    return `<div class="cell noicon" style="cursor:default"><span class="cx"><span class="ct">${esc(r.filename || '')}</span><span class="cs" style="display:block">${esc(r.locked_at ? t('hz.shLocked') : exp ? t('unt.shExpired') : t('unt.shUntil', { date: fmtDate(r.expires_at) }))} · ${esc(t('unt.shFiles', { count: r.count || 1 }))}</span></span><button class="btn sm ghost" data-a="shRevoke" data-v="${esc(r.id)}">${esc(t('unt.shRevoke'))}</button></div>`; }).join('')}</div>` : `<p class="small muted">${esc(t('unt.shNone'))}</p>`}`;
 }
 
 /* ---------- Einstiege: Firma-Ordner, Verträge, Ablage, Mehr, Buchhaltung ---------- */
@@ -470,7 +482,7 @@ document.addEventListener('click', async (e) => {
     case 'vdMake': vdRead(); return guard(vdMake);
     case 'ctrSave': return guard(ctrSave);
     case 'ctrCancel': { const d = getDoc(v || S.params.id); S.replyUi = { docId: d.id, step: 'questions', kind: 'cancellation', questions: null, answers: {} }; go('reply', { id: d.id }); return replyStart(); }
-    case 'pkOpen': S.pk = { sel: new Set(CHECK_FIRMA.map(([, re]) => firmaDocs().find((d) => re.test(docText(d)))).filter(Boolean).map((d) => d.id)), who: '' }; if (!S.pk.sel.size) firmaDocs().forEach((d) => S.pk.sel.add(d.id)); return pkModal();
+    case 'pkOpen': S.pk = { sel: new Set(CHECK_FIRMA.map(([k, re]) => firmaDocs().find((d) => ckHit(k, re, d))).filter(Boolean).map((d) => d.id)), who: '' }; if (!S.pk.sel.size) firmaDocs().forEach((d) => S.pk.sel.add(d.id)); return pkModal();
     case 'pkSel': a.checked ? S.pk.sel.add(v) : S.pk.sel.delete(v); return;
     case 'pkMake': return pkMake();
     case 'pkShare': try { await navigator.share({ files: [S.pk.file], title: S.pk.file.name }); } catch (err) { if (!err || err.name !== 'AbortError') toast(errText(err)); } return;
@@ -485,7 +497,7 @@ document.addEventListener('click', async (e) => {
       M.busy = false; return shModal();
     }
     case 'shCopyLink': return copy(S.sh.result.link);
-    case 'shCopyCode': return copy(S.sh.result.code);
+    case 'shCopyCode': return copy(shareCodeShow(S.sh.result.code));
     case 'shShare': { const R = S.sh.result; try { await navigator.share({ title: 'Belege', text: t(S.sh.mode === 'nf' ? 'nf.shMsg' : 'unt.shMsg', { company: (S.profile && S.profile.company_name) || '', date: fmtDate(R.expires), link: R.link }) }); } catch (err) { if (!err || err.name !== 'AbortError') toast(errText(err)); } return; }
     case 'shClose': S.sh = null; return shModal();
     case 'shRevoke': return guard(async () => { await window.EOFFIS_HOST.share.revoke(v); toast(t('unt.shRevoked')); render(); });

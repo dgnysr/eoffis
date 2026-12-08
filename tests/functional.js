@@ -45,9 +45,9 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   });
   await check('F03', 'Einstellungen: Betriebsdaten, USt-IdNr.-Prüfung', async () => {
     await p.fill('#st_street', 'Teststr. 1'); await p.fill('#st_zip', '12345'); await p.fill('#st_city', 'Teststadt'); await p.fill('#st_email', 'rechnung@test.example');
-    await p.fill('#st_contact', 'Max Test'); await p.fill('#st_phone', '+49 1 2'); await p.fill('#st_vat', 'DE12345'); await p.fill('#st_tax', '12/345/67890');
+    await p.fill('#st_contact', 'Max Test'); await p.fill('#st_phone', '+49 211 123456'); await p.fill('#st_vat', 'DE12345'); await p.fill('#st_tax', '12/345/67890');
     await p.click('[data-a=settingsSave]');
-    await p.waitForSelector('.toast'); const toast1 = await p.textContent('.toast'); assert(/USt-IdNr/.test(toast1), 'falsche USt-IdNr. nicht erkannt: ' + toast1);
+    await p.waitForSelector('.toast'); const toast1 = await p.textContent('.toast'); assert(/USt-IdNr/.test(toast1) && (await p.getAttribute('#st_vat', 'aria-invalid')) === 'true', 'falsche USt-IdNr. nicht erkannt: ' + toast1);
     await p.fill('#st_vat', 'DE123456789'); await p.click('[data-a=settingsSave]');
     await p.waitForFunction(() => S.profile.vat_id === 'DE123456789' && S.profile.city === 'Teststadt');
     assert(!(await p.$('#st_iban')) && !(await p.$('#st_prefix')), 'Rechnungsfelder noch in den Einstellungen');

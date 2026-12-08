@@ -285,7 +285,7 @@ document.addEventListener('keydown', (e) => { const a = e.target.closest && e.ta
 // Gewähltes Paket mit der Anfrage merken (Bezahlsystem fehlt noch: Betreiber schaltet frei)
 document.addEventListener('click', (e) => {
   if (!e.target.closest('[data-a="ktoAbo"]')) return;
-  if (!S.wnPick && !ktoAnon()) { e.stopImmediatePropagation(); e.preventDefault(); toast(t('lu.pickFirst')); const f = $('.wn-tier'); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); } return; }
+  if (!S.wnPick) { e.stopImmediatePropagation(); e.preventDefault(); toast(t('lu.pickFirst')); const f = $('.wn-tier'); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); } return; }
   if (!S.profile || S.profile.plan_wish === S.wnPick) return;
   S.profile = Object.assign({}, S.profile, { plan_wish: S.wnPick }); store.setProfile(S.profile).catch((x) => console.warn(x));
 }, true);

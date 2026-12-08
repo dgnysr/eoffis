@@ -143,7 +143,7 @@ function todayItems() {
     items.push({ key: 'r' + doc.id, d, sortKey: due ? `${due.date}T23:58` : '9999-12-30', icon: 'pen', ic: d !== null && d < 0 ? 'r' : 'o',
       title: t('heu.replyOpen', { who: doc.sender || doc.title }), sub: doc.title + (due ? ' · ' + fmtDate(due.date) : ''), right: d !== null ? dueLabel(d) : '', attrs: `data-go="doc" data-id="${doc.id}"` });
   }
-  const miss = CHECK_FIRMA.filter(([, re]) => !S.docs.some((x) => re.test(docText(x)))).length;
+  const miss = CHECK_FIRMA.filter(([k, re]) => !S.docs.some((x) => ckHit(k, re, x))).length;
   if (miss && S.docs.length) items.push({ key: 'firma', d: null, sortKey: '9999-12-31', icon: 'gear', ic: 'g', title: t('heu.firmaMissing', { count: miss }), sub: t('web.uiChecklist'), right: '', attrs: 'data-a="openList" data-v="f:firma"' });
   return items.sort((a, b) => a.sortKey.localeCompare(b.sortKey));
 }
@@ -254,9 +254,9 @@ async function voiceParse() {
 async function voiceSave() {
   const V = S.voice, P = V.parsed;
   P.title = val('v_title').trim(); const dt = parseDate(val('v_date').trim()); const tm = val('v_time').trim().replace('.', ':');
-  if (!P.title) { $('#v_title').focus(); return toast(t('tasks.name')); }
-  if (!dt) { $('#v_date').focus(); return toast(t('common.invalidDate')); }
-  if (tm && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(tm)) { $('#v_time').focus(); return toast(t('heu.fTime')); }
+  if (!P.title) return fieldErr('v_title', t('hz.ruleName'));
+  if (!dt) return fieldErr('v_date', t('common.invalidDate'));
+  if (tm && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(tm)) return fieldErr('v_time', t('hz.timeBad'));
   const rec = { id: uid(), title: P.title, kind: P.kind || 'other', due_date: dt, due_time: tm ? tm.padStart(5, '0') : null, status: 'open', priority: 'normal', notes: V.text || '', source: 'voice', created_at: nowIso(), version: 0 };
   const saved = await saveVersioned('tasks', rec); S.tasks.push(saved);
   V.saved = saved.id; voiceModal(); render();

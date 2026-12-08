@@ -28,7 +28,7 @@ def tag(path, extra=''):
 
 shell = open('shell.html').read(); app = open('app.js').read()
 # Zusatzmodule (Paket 1–3, Konto) vor dem Start-Aufruf einfügen – sie nutzen I18N, VIEWS, Hilfsfunktionen aus app.js
-MODULES = [m for m in ['buchhaltung.js', 'heute.js', 'unterlagen.js', 'design.js', 'konto.js', 'betriebsakte.js', 'notfall.js', 'anlagen.js', 'design3.js', 'postfach.js', 'weiter.js', 'sprachen.js', 'luecken.js', 'foto.js'] if os.path.exists(m)]
+MODULES = [m for m in ['buchhaltung.js', 'heute.js', 'unterlagen.js', 'design.js', 'konto.js', 'betriebsakte.js', 'notfall.js', 'anlagen.js', 'design3.js', 'postfach.js', 'weiter.js', 'sprachen.js', 'luecken.js', 'foto.js', 'herztest.js'] if os.path.exists(m)]
 extra = ''.join('\n' + open(m).read() for m in MODULES)
 assert app.rstrip().endswith('boot();'), 'app.js muss mit boot(); enden'
 app = app.rstrip()[:-len('boot();')] + extra + '\nboot();\n'

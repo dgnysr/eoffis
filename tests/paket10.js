@@ -189,7 +189,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
         S.sh = null; shModal(); return res;
       } finally { docFile = origFile; window.EOFFIS_HOST = H0; }
     });
-    assert(r.title === 'Notfall-Mappe freigeben' && /^Notfall-Mappe_/.test(r.upName) && r.enc > 30 && /^\d{6}$/.test(r.result.code) && /freigabe\.html#abc\./.test(r.result.link), JSON.stringify(r).slice(0, 300));
+    assert(r.title === 'Notfall-Mappe freigeben' && /^Notfall-Mappe_/.test(r.upName) && r.enc > 30 && /^[A-HJ-NP-Z2-9]{8}$/.test(r.result.code) && /freigabe\.html#abc\./.test(r.result.link), JSON.stringify(r).slice(0, 300));
     assert(r.names.includes('Versicherungen/nfV.pdf') || r.names.some((n) => /\/nfV\.pdf$/.test(n)), JSON.stringify(r.names));
     assert(/Betriebshaftpflicht/.test(r.csv) && r.sent === null, 'CSV oder Steuerberater-Vermerk falsch');
   });

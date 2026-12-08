@@ -144,7 +144,7 @@ const RECH = Object.assign({}, BASE, { title: 'Rechnung Goldhandel', doc_type: '
     assert(/noch nicht eingerichtet/.test(await modal()), 'Hinweis: ' + await modal()); await p.click('[data-a=shClose]');
   });
   let share = null;
-  await check('P3-10', 'Freigabe-Link (Server simuliert): nur verschlüsselt hochgeladen, Link + 6-stelliger Code, 7 Tage, Liste, Sperren', async () => {
+  await check('P3-10', 'Freigabe-Link (Server simuliert): nur verschlüsselt hochgeladen, Link + 8-stelliger Code, 7 Tage, Liste, Sperren', async () => {
     await ev(() => { window.__shares = []; window.EOFFIS_HOST.share = {
       create: async (o) => { const id = 'ab'.repeat(16); const buf = new Uint8Array(await o.blob.arrayBuffer()); window.__shares.push(Object.assign({ id, bytes: Array.from(buf), expires_at: o.expires + 'T23:59:59+01:00' }, o, { blob: null })); return { id }; },
       list: async () => window.__shares.map((s) => ({ id: s.id, filename: s.filename, count: s.count, expires_at: s.expires_at, revoked_at: s.revoked_at || null })),
@@ -153,8 +153,8 @@ const RECH = Object.assign({}, BASE, { title: 'Rechnung Goldhandel', doc_type: '
     await p.click('[data-a=shOpen]'); await p.click('[data-a=shDays][data-v="7"]'); await p.click('[data-a=shMake]');
     await p.waitForFunction(() => S.sh && S.sh.result);
     const R = await ev(() => S.sh.result); share = Object.assign({}, R, await ev(() => window.__shares[0]));
-    assert(/freigabe\.html#(ab){16}\.[A-Za-z0-9_-]{30,}$/.test(R.link) && /^\d{6}$/.test(R.code) && R.expires === iso(7), 'Link/Code: ' + JSON.stringify(R));
-    const m = await modal(); assert(m.includes(R.code) && /gültig bis/.test(m), 'Anzeige');
+    assert(/freigabe\.html#(ab){16}\.[A-Za-z0-9_-]{30,}$/.test(R.link) && /^[A-HJ-NP-Z2-9]{8}$/.test(R.code) && R.expires === iso(7), 'Link/Code: ' + JSON.stringify(R));
+    const m = await modal(); assert(m.includes(R.code.slice(0, 4) + '-' + R.code.slice(4)) && /gültig bis/.test(m), 'Anzeige');
     assert(share.bytes[0] === 1 && share.bytes.length > 29 && !share.filename.includes(R.code), 'Format');
     // Klartext der Datei darf im Upload nicht vorkommen
     const orig = await ev(async (id) => Array.from(new Uint8Array(await (await docFile(getDoc(id))).arrayBuffer())).slice(0, 8), rech);

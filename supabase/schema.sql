@@ -151,6 +151,10 @@ create table if not exists public.shares (
   last_opened_at timestamptz,
   created_at timestamptz not null default now()
 );
+-- Herztest EO-CL-29 (08.12.2026): Prüfwert des Codes + Sperre nach 5 falschen Codes (Server entschlüsselt weiterhin nichts)
+alter table public.shares add column if not exists code_hash text;
+alter table public.shares add column if not exists fails int not null default 0;
+alter table public.shares add column if not exists locked_at timestamptz;
 alter table public.shares enable row level security;
 drop policy if exists "eigene Freigaben" on public.shares;
 create policy "eigene Freigaben" on public.shares for all to authenticated
@@ -477,6 +481,21 @@ create trigger eoffis_operator_activate after insert or update of email on auth.
 -- Ohne diese Rechte meldete der Freigabe-Link „Dieser Link wurde gesperrt oder existiert nicht.“ (permission denied for table shares),
 -- und die tägliche Morgen-Erinnerung/Probezeit-Push konnten die Geräte nicht lesen.
 grant select, update on public.shares to service_role;
+-- Ein Abrufversuch: zählt atomar (auch bei vielen gleichzeitigen Versuchen höchstens 5), Ergebnis ok | wrong:<Rest> | locked | revoked
+create or replace function public.share_attempt(p_id text, p_hash text) returns text
+language plpgsql security definer set search_path = public as $$
+declare r public.shares%rowtype; n int;
+begin
+  select * into r from public.shares where id = p_id for update;
+  if not found or r.revoked_at is not null then return 'revoked'; end if;
+  if r.locked_at is not null then return 'locked'; end if;
+  if r.code_hash is null then return 'ok'; end if;
+  if p_hash is not null and p_hash = r.code_hash then return 'ok'; end if;
+  update public.shares set fails = fails + 1, locked_at = case when fails + 1 >= 5 then now() else null end where id = p_id returning fails into n;
+  return case when n >= 5 then 'locked' else 'wrong:' || (5 - n) end;
+end $$;
+revoke all on function public.share_attempt(text, text) from public, anon, authenticated;
+grant execute on function public.share_attempt(text, text) to service_role;
 grant select, update, delete on public.push_subs to service_role;
 grant select on public.kv to service_role;
 

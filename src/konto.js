@@ -219,12 +219,12 @@ function ktoSecure(reason) {
   if (reason) ktoLS('eoffis.askMail', String(Date.now()));
   const why = reason === 'frist' ? t('kto.secureFrist') : reason === 'ai' ? t('kto.secureAi') : reason === 'quota' ? t('kto.quotaAnon') : reason === 'abo' ? t('kto.aboNeedMail') : '';
   const prov = H.account.providers || [];
-  const sent = S.ktoSent;
+  const sent = S.hzOther ? null : S.ktoSent || (H.pendingEmail && H.pendingEmail()) || null; // Herztest EO-CL-18: auch nach Neuladen zeigen, dass die Bestätigung unterwegs ist
   $('#layer').innerHTML = `<div class="modal" role="dialog" aria-modal="true" id="modalBg"><div class="card kto-sheet">
     <h2>${esc(t('kto.secureTitle'))}</h2>
     ${why ? `<p class="banner">${esc(why)}</p>` : ''}
     <p class="small">${esc(t('kto.secureText'))}</p>
-    ${sent ? `<p class="banner" role="status">${esc(t('kto.linkSent', { mail: sent }))}</p>` : `
+    ${sent ? `<p class="banner" role="status">${esc(t('kto.linkSent', { mail: sent }))}</p><button class="btn sm ghost" data-a="hzOtherMail">${esc(t('hz.otherMail'))}</button>` : `
       <label class="f" for="kto_mail">${esc(t('kto.emailLabel'))}<input class="in" id="kto_mail" type="email" inputmode="email" autocomplete="email"></label>
       <p class="small kto-err" id="kto_err" role="alert"></p>
       <button class="btn" data-a="ktoSend">${esc(t('kto.sendLink'))}</button>
@@ -327,14 +327,20 @@ document.addEventListener('click', async (e) => {
       const mail = val('kto_mail').trim(), err = $('#kto_err');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { err.textContent = t('kto.emailBad'); $('#kto_mail').focus(); return; }
       a.disabled = true;
-      try { await H.account.linkEmail(mail); S.ktoSent = mail; ktoSecure(); }
+      try {
+        await H.account.linkEmail(mail); S.ktoSent = mail; S.hzOther = false;
+        // Wollte der Testzugang „eOffis weiter nutzen“ anfragen: Anfrage jetzt gleich mit absenden (Herztest EO-CL-18)
+        if (S.hzAboWant) { S.hzAboWant = false; try { const r = await H.account.aboRequest(); if (r) S.acct = r; S.ktoAboDone = true; } catch (x2) { console.warn(x2); } $('#layer').innerHTML = ''; render(); toast(t('hz.reqPending', { mail })); return; }
+        ktoSecure();
+      }
       catch (x) { err.textContent = x.code === 'email_taken' ? t('kto.emailTaken') : t('web.saveFailed', { msg: errText(x) }); a.disabled = false; }
       return;
     }
     case 'ktoOAuth': return guard(() => H.account.linkOAuth(a.dataset.v));
     case 'ktoAbo': {
-      if (ktoAnon()) return ktoSecure('abo');
-      return guard(async () => { const r = await H.account.aboRequest(); if (r) S.acct = r; S.ktoAboDone = true; render(); });
+      // Testzugang: Anfrage braucht eine E-Mail-Adresse (für die Antwort). Ist sie schon eingetragen (Bestätigung unterwegs), geht die Anfrage sofort durch.
+      if (ktoAnon() && !(S.ktoSent || (H.pendingEmail && H.pendingEmail()))) { S.hzAboWant = true; return ktoSecure('abo'); }
+      return guard(async () => { const r = await H.account.aboRequest(); if (r) S.acct = r; S.ktoAboDone = true; render(); if (ktoAnon()) toast(t('hz.reqPending', { mail: S.ktoSent || H.pendingEmail() })); });
     }
   }
 });
@@ -375,7 +381,8 @@ function ktoAccount() {
     ${st ? `<p class="small muted">${esc(st)}</p>` : ''}
     ${A.quota_bytes ? `<p class="small muted">${esc(t('kto.storage', { used: ktoMbStr(A.used_bytes), max: ktoMb(A.quota_bytes) }))}</p>` : ''}
     ${anon ? `<button class="btn" data-a="ktoSecure">${esc(t('kto.secure'))}</button>` : ''}
-    <button class="btn sec" data-a="logout">${esc(anon ? t('kto.accLogin') : t('web.logout'))}</button>`);
+    ${anon ? `<button class="btn sec" data-a="logout">${esc(t('web.demoLeave'))}</button>
+    <p class="small" style="margin-top:10px"><a href="#" data-a="logout">${esc(t('kto.accLogin'))}</a></p>` : `<button class="btn sec" data-a="logout">${esc(t('web.logout'))}</button>`}`);
 }
 // Abmelden aus einem ungesicherten Testzugang: erst warnen (sonst sind die Unterlagen weg)
 document.addEventListener('click', (e) => {
@@ -454,7 +461,7 @@ async function ktoExportAll() {
       if (d.page_count || d.file_kind === 'xml') {
         const pages = (await store.where('pages', 'docId', d.id)).sort((a, b) => a.idx - b.idx);
         if (pages.length) {
-          const year = (String(d.doc_date || d.invoice_date || d.created_at || '').match(/^\d{4}/) || ['ohne_Jahr'])[0];
+          const year = (String(d.document_date || d.created_at || '').match(/^\d{4}/) || ['ohne_Jahr'])[0];
           const folder = safeName(t('docs.folder_' + d.folder) || d.folder || 'Sonstiges') || 'Sonstiges';
           file = `Unterlagen/${folder}/${year}/${String(i + 1).padStart(4, '0')}_${safeName(d.title || 'Dokument') || 'Dokument'}.${d.file_kind === 'xml' ? 'xml' : 'pdf'}`;
           while (used.has(file)) file = file.replace(/(\.\w+)$/, '_2$1');
@@ -464,7 +471,7 @@ async function ktoExportAll() {
           catch (e) { console.warn(e); file = 'FEHLER: ' + file; }
         }
       }
-      rows.push([i + 1, t('docs.folder_' + d.folder), file, d.title, d.doc_type, d.sender, d.invoice_number, nf(d.amount_net), nf(d.vat_amount), nf(d.amount_gross), normCur(d.currency) || '', fmtDate(d.due_date), d.paid ? 'ja' : 'nein', fmtDate(d.created_at), d.archived ? 'ja' : 'nein', d.sha256].map(cell).join(';'));
+      rows.push([i + 1, t('docs.folder_' + d.folder), file, d.title, d.doc_type, d.sender, d.invoice_number, nf(d.amount_net), nf(d.vat_amount), nf(d.amount_gross), (d.amount_gross != null || d.amount_net != null ? normCur(d.currency) || 'EUR' : ''), fmtDate(d.due_date), d.paid ? 'ja' : 'nein', fmtDate(d.created_at), d.archived ? 'ja' : 'nein', d.sha256].map(cell).join(';'));
     }
     zip.file('Uebersicht.csv', '﻿' + rows.join('\r\n'));
     zip.file('Daten/eoffis_daten.json', JSON.stringify(data, null, 1));
@@ -487,9 +494,19 @@ function ktoDelDialog() {
     <label class="small" for="kto_word">${esc(t('kto.delType', { w: t('kto.delWord') }))}</label>
     <input id="kto_word" autocomplete="off" autocapitalize="characters">
     <p class="small" id="kto_derr" role="alert"></p>
-    <button class="btn" data-a="ktoDelGo" style="background:#c62828">${esc(t('kto.delGo'))}</button>
+    <button class="btn" data-a="ktoDelGo" style="background:#c62828" disabled aria-disabled="true">${esc(t('kto.delGo'))}</button>
     <button class="btn sec" data-a="ktoClose">${esc(t('kto.cancel'))}</button>`);
 }
+// EO-CL-31: „Endgültig löschen“ erst aktiv, wenn Häkchen gesetzt UND Wort richtig
+function ktoDelOk() {
+  const w = (val('kto_word') || '').trim().toLocaleUpperCase();
+  return !!($('#kto_ack') && $('#kto_ack').checked) && (w === t('kto.delWord').toLocaleUpperCase() || w === 'LÖSCHEN');
+}
+['input', 'change'].forEach((ev) => document.addEventListener(ev, (e) => {
+  if (!e.target || !['kto_ack', 'kto_word'].includes(e.target.id)) return;
+  const b = document.querySelector('[data-a="ktoDelGo"]'); if (!b) return;
+  const ok = ktoDelOk(); b.disabled = !ok; b.setAttribute('aria-disabled', String(!ok));
+}));
 async function ktoDelGo(btn) {
   const H = KH(), err = $('#kto_derr');
   const ack = $('#kto_ack') && $('#kto_ack').checked, word = (val('kto_word') || '').trim().toLocaleUpperCase();

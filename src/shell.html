@@ -517,7 +517,10 @@ input.in:focus, textarea.in:focus, select.in:focus { outline: none; box-shadow: 
 .d3row { align-items: center; }
 .d3date { width: 44px; flex: none; display: flex; flex-direction: column; align-items: center; line-height: 1.1; padding-inline-end: 10px; border-inline-end: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .d3date b { font-size: 1.2rem; font-weight: 700; color: var(--ink); }
-.d3date small { font-size: .7rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.d3date small { font-size: .7rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: clip; }
+/* Herztest EO-CL-25: lange Monatsnamen (Arabisch) nie mitten im Wort umbrechen */
+html[lang="ar"] .d3date { width: 50px; }
+html[lang="ar"] .d3date small { font-size: .62rem; letter-spacing: 0; }
 .cell.d3row + .cell::before, .cell + .cell.d3row::before { inset-inline-start: 70px; }
 .d3due { font-weight: 600; } .d3due.r { color: var(--due-r); } .d3due.o { color: var(--due-o); }
 .cs .due.c-red { color: var(--due-r); } .cs .due.c-orange, .cs .due.c-yellow { color: var(--due-o); }

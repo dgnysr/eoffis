@@ -429,6 +429,14 @@ Deno.serve(async (req) => {
     if (dbErr) { console.error('share_get', dbErr.message); return json({ error: 'Der Server ist gerade nicht erreichbar. Bitte später erneut versuchen.', code: 'db' }, 503); }
     if (!sh || sh.revoked_at) return json({ error: 'Dieser Link wurde gesperrt oder existiert nicht.', code: 'revoked' }, 404);
     if (new Date(sh.expires_at) < new Date()) return json({ error: 'Dieser Link ist abgelaufen.', code: 'expired', expires_at: sh.expires_at }, 410);
+    // Herztest EO-CL-29: Code-Prüfwert vergleichen, Fehlversuche zählen, nach 5 sperren (ältere Links ohne Prüfwert: wie bisher)
+    const check = typeof pre.check === 'string' && /^[0-9a-f]{64}$/.test(pre.check) ? pre.check : null;
+    const { data: att, error: attErr } = await admin.rpc('share_attempt', { p_id: id, p_hash: check });
+    if (attErr && !/share_attempt|function/i.test(attErr.message)) { console.error('share_attempt', attErr.message); return json({ error: 'Der Server ist gerade nicht erreichbar. Bitte später erneut versuchen.', code: 'db' }, 503); }
+    const res = attErr ? 'ok' : String(att || '');
+    if (res === 'revoked') return json({ error: 'Dieser Link wurde gesperrt oder existiert nicht.', code: 'revoked' }, 404);
+    if (res === 'locked') return json({ error: 'Zu viele falsche Codes – dieser Link ist jetzt gesperrt. Bitte beim Absender einen neuen Link anfordern.', code: 'locked' }, 423);
+    if (res.startsWith('wrong:')) { const left = Number(res.slice(6)); return json({ error: left === 1 ? 'Der Code ist falsch. Noch 1 Versuch, dann wird der Link gesperrt.' : `Der Code ist falsch. Noch ${left} Versuche.`, code: 'wrong', left }, 403); }
     const { data: signed, error } = await admin.storage.from('shares').createSignedUrl(sh.path, 300);
     if (error || !signed) return json({ error: 'Datei nicht gefunden', code: 'missing' }, 404);
     await admin.from('shares').update({ last_opened_at: new Date().toISOString() }).eq('id', id);
