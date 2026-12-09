@@ -1,0 +1,68 @@
+# Live-Prüfung „Alles herunterladen“ + „Konto löschen“ mit einem frischen Testzugang ohne E-Mail (keine KI, keine echten Daten).
+# Roboter-Prüfung wird nur während des Laufs ausgeschaltet und danach immer wieder eingeschaltet (auch bei Abbruch).
+name: Herunterladen und Löschen live prüfen
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: roboter-pruefung, cancel-in-progress: false }
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Browser bereitstellen
+        run: |
+          npm i --no-save --silent playwright@1.49.1 jszip@3.10.1
+          npx playwright install --with-deps chromium
+      - name: Roboter-Prüfung für den Lauf ausschalten
+        env:
+          MODUS: aus
+          MAX_STUNDEN: '3'
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          node scripts/roboter_pruefung.mjs
+          echo "AUSGESCHALTET=1" >> "$GITHUB_ENV"
+          git config user.name "eoffis-bot"; git config user.email "eoffis-bot@users.noreply.github.com"
+          (cd src && python3 build_site.py)
+          git add -A config.js index.html eoffis-app.js .github/
+          git commit -q -m "Roboter-Prüfung: aus (Herunterladen/Löschen live prüfen)" && git pull -q --rebase && git push -q
+          for i in $(seq 1 40); do
+            curl -s "https://dgnysr.github.io/eoffis/config.js?t=$(date +%s)" | grep -q "turnstileSiteKey: ''" && { echo "Live: Roboter-Prüfung aus"; exit 0; }
+            sleep 15
+          done
+          echo "::error::Veröffentlichung dauert zu lange"; exit 1
+      - name: Herunterladen und Löschen prüfen
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          sleep 30
+          node scripts/live_export_check.mjs 2>&1 | tee out.txt
+          code=${PIPESTATUS[0]}
+          { echo '```'; cat out.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+      - name: Roboter-Prüfung wieder einschalten
+        if: always() && env.AUSGESCHALTET == '1'
+        env:
+          MODUS: an
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
+        run: |
+          git fetch -q origin main && git reset -q --hard origin/main
+          node scripts/roboter_pruefung.mjs
+          git config user.name "eoffis-bot"; git config user.email "eoffis-bot@users.noreply.github.com"
+          (cd src && python3 build_site.py)
+          git add -A config.js index.html eoffis-app.js .github/
+          git commit -q -m "Roboter-Prüfung: wieder an (nach Herunterladen/Löschen-Prüfung)" && git pull -q --rebase && git push -q || echo "nichts zu veröffentlichen"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: herunterladen-ergebnis
+          retention-days: 7
+          path: |
+            ergebnis
+            ergebnis_fehler.png
+          if-no-files-found: ignore
