@@ -28,7 +28,8 @@ try {
   uid = await ev(() => { for (const k of Object.keys(localStorage)) if (/auth-token|eoffis\.auth/.test(k)) { try { const j = JSON.parse(localStorage[k]); const u = (j.user || (j.currentSession || {}).user || {}).id; if (u) return u; } catch { /* weiter */ } } return ''; });
   ok(/^[0-9a-f-]{36}$/.test(uid), 'Testzugang ohne E-Mail gestartet (Konto ' + uid.slice(0, 8) + '…)');
   step('Einrichtung speichern');
-  await p.fill('#s_name', 'Livetest Herunterladen'); await p.click('[data-a=setupSave]'); await p.waitForFunction(() => S.view === 'home');
+  await p.fill('#s_name', 'Livetest Herunterladen'); await p.click('[data-a=setupSave]'); await p.waitForFunction(() => ['home', 'dutwiz'].includes(S.view));
+  if (await ev(() => S.view === 'dutwiz')) await ev(() => go('home')); // Pflichten-Assistent („Schritt 2 von 3“) hier überspringen
   // Beleg über „Scannen“ → Datei → „Nur speichern, ohne KI“
   step('Beleg scannen');
   const png = await p.screenshot();
