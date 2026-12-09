@@ -15,7 +15,7 @@ const sql = async (q) => {
 };
 const TITLE = 'Livetest Beleg ' + Date.now().toString(36), TASK = 'Livetest Frist ' + Date.now().toString(36);
 const b = await chromium.launch(); const errs = [];
-const ctx = await b.newContext({ acceptDownloads: true, viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, locale: 'de-DE', userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36' });
+const ctx = await b.newContext({ acceptDownloads: true, bypassCSP: true, viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, locale: 'de-DE', userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36' });
 const p = await ctx.newPage(); p.setDefaultTimeout(30000);
 p.on('pageerror', (e) => errs.push(e.message));
 const ev = (f, a) => p.evaluate(f, a);
