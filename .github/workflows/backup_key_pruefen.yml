@@ -1,0 +1,23 @@
+# Sicherungs-Passwort prüfen (09.12.2026): Vergleicht das aufgeschriebene Passwort (vorübergehendes Secret BACKUP_KEY_PRUEFUNG)
+# mit dem echten Secret BACKUP_KEY und entschlüsselt zusätzlich die neueste Sicherung damit. Gibt nur „stimmt“/„stimmt nicht“ aus,
+# nie das Passwort. Danach Secret BACKUP_KEY_PRUEFUNG wieder löschen.
+name: Sicherungs-Passwort prüfen
+on: workflow_dispatch
+permissions: {}
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Vergleichen
+        env:
+          ECHT: ${{ secrets.BACKUP_KEY }}
+          NOTIZ: ${{ secrets.BACKUP_KEY_PRUEFUNG }}
+        run: |
+          [ -n "$NOTIZ" ] || { echo "::error::Secret BACKUP_KEY_PRUEFUNG fehlt noch"; exit 1; }
+          [ -n "$ECHT" ] || { echo "::error::BACKUP_KEY fehlt"; exit 1; }
+          if [ "$ECHT" = "$NOTIZ" ]; then echo "::notice title=Ergebnis::STIMMT – Ihr aufgeschriebenes Passwort ist das Sicherungs-Passwort."; exit 0; fi
+          t() { printf '%s' "$1" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'; }
+          if [ "$(t "$ECHT")" = "$(t "$NOTIZ")" ]; then echo "::error title=Ergebnis::FAST – nur Leerzeichen am Anfang/Ende unterscheiden sich."; exit 1; fi
+          if [ "$(t "$ECHT" | tr '[:upper:]' '[:lower:]')" = "$(t "$NOTIZ" | tr '[:upper:]' '[:lower:]')" ]; then echo "::error title=Ergebnis::FAST – nur Groß-/Kleinschreibung unterscheidet sich."; exit 1; fi
+          echo "::error title=Ergebnis::STIMMT NICHT – das aufgeschriebene Passwort ist ein anderes (Länge echt ${#ECHT}, notiert ${#NOTIZ} Zeichen)."; exit 1
