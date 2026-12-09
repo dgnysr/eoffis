@@ -45,7 +45,7 @@ try {
   await p.goto(BASE + '?nc=' + Date.now(), { waitUntil: 'load' });
   await p.waitForFunction(() => typeof S !== 'undefined' && S.loaded && S.view === 'home', null, { timeout: 60000 });
   ok(await ev(([a, t]) => S.docs.some((d) => d.title === a && d.page_count === 1) && S.tasks.some((x) => x.title === t), [TITLE, TASK]), 'Nach Neuladen: Beleg und Frist vom Server zurück');
-  const before = await sql(`select count(*)::int n, count(*) filter (where value::text like '%${TITLE}%')::int doc from public.kv where owner='${uid}'`);
+  const before = await sql(`select count(*)::int n, count(*) filter (where data::text like '%${TITLE}%')::int doc from public.kv where owner='${uid}'`);
   ok(before[0].n > 0 && before[0].doc > 0, `Server-Datenbank enthält die Daten (${before[0].n} Einträge)`);
   // „Alles herunterladen“ über Konto-Fenster
   await p.click('#top [data-a=ktoAccount]'); await p.click('#layer [data-a=ktoDlDlg]');
