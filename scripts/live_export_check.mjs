@@ -60,7 +60,9 @@ try {
   const csv = zip.file('Uebersicht.csv') && await zip.file('Uebersicht.csv').async('string');
   ok(!!csv && csv.includes(TITLE) && csv.split('\r\n').length === 2, 'Uebersicht.csv: Kopfzeile + Beleg');
   const js = zip.file('Daten/eoffis_daten.json') && JSON.parse(await zip.file('Daten/eoffis_daten.json').async('string'));
-  ok(!!js && (js.tasks || []).some((x) => x.title === TASK) && (js.docs || []).some((d) => d.title === TITLE) && js.profile && js.profile.name === 'Livetest Herunterladen', 'Daten/eoffis_daten.json: Frist, Beleg, Betriebsname');
+  ok(!!js && (js.tasks || []).some((x) => x.title === TASK), 'Daten/eoffis_daten.json: Frist enthalten');
+  ok(!!js && (js.docs || []).some((d) => d.title === TITLE), 'Daten/eoffis_daten.json: Beleg enthalten');
+  ok(!!js && js.profile && js.profile.company_name === 'Livetest Herunterladen', 'Daten/eoffis_daten.json: Betriebsname enthalten');
   const rd = zip.file('LIESMICH.txt') && await zip.file('LIESMICH.txt').async('string');
   ok(!!rd && /Aufbewahrung/.test(rd) && /§ 147 AO/.test(rd), 'LIESMICH.txt mit Aufbewahrungshinweis');
   fs.mkdirSync('ergebnis', { recursive: true }); fs.writeFileSync('ergebnis/' + dl.suggestedFilename(), buf);
