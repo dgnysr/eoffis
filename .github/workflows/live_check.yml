@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths: ['index.html', 'eoffis-app.js', 'host.js', 'config.js', 'vendor/**', 'host.css', 'sw.js']
+  schedule:
+    - cron: '31 7 * * *' # zusätzlich täglich (09.12.2026), nicht nur nach Veröffentlichungen
   workflow_dispatch:
 permissions: {}
 jobs:

@@ -1,0 +1,4 @@
+# Ablaufdaten, die die System-Wache überwacht (Format: JJJJ-MM-TT Beschreibung). Warnung 45 Tage vorher, rot nach Ablauf.
+# Beim Erneuern eines Schlüssels hier das neue Datum eintragen.
+2027-11-27 Brevo-API-Schlüssel (Mails, Beleg-Postfach) erneuern – Secrets BREVO_API_KEY in Supabase + GitHub
+2027-11-15 Amazon-Bedrock-API-Schlüssel (KI) erneuern – genaues Datum in der AWS-Konsole prüfen

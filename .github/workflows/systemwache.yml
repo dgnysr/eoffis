@@ -1,0 +1,45 @@
+# System-Wache (09.12.2026): prüft täglich gegen die LIVE-Umgebung, ob Mails wirklich ankommen, der tägliche Server-Lauf klappt,
+# die Sicherung sich wiederherstellen lässt, die Roboter-Prüfung an ist, KI-Kosten und Ablaufdaten passen (Einzelheiten: scripts/systemwache.mjs).
+# Rot → GitHub schickt Dogan eine Mail (unabhängig von Brevo). Ändert keine Kundendaten; Wache-Konto eoffis-wache@example.com.
+# Anlass: 07./08.12.2026 lehnte Brevo 1,5 Tage alle Mails ab, während alle Tests grün waren.
+name: System-Wache
+on:
+  schedule:
+    - cron: '47 6 * * *'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/systemwache.yml', 'scripts/systemwache.mjs']
+  workflow_dispatch:
+    inputs:
+      ohne_mail: { description: 'Mail-Ketten überspringen', type: boolean, default: false }
+      ohne_sicherung: { description: 'Sicherung überspringen', type: boolean, default: false }
+permissions:
+  contents: read
+concurrency: { group: systemwache, cancel-in-progress: false }
+jobs:
+  wache:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      pg:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: wache }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save --silent pg@8
+      - name: Prüfen
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+          BUNNY_STORAGE_KEY: ${{ secrets.BUNNY_STORAGE_KEY }}
+          BUNNY_STORAGE_ZONE: ${{ vars.BUNNY_STORAGE_ZONE || 'eoffis-sicherung' }}
+          BUNNY_STORAGE_HOST: ${{ vars.BUNNY_STORAGE_HOST }}
+          PG_URL: postgres://postgres:wache@localhost:5432/postgres
+          SKIP_MAIL: ${{ inputs.ohne_mail && '1' || '' }}
+          SKIP_BACKUP: ${{ inputs.ohne_sicherung && '1' || '' }}
+        run: node scripts/systemwache.mjs

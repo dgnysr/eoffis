@@ -234,7 +234,19 @@ async function sendMail(to: string, subject: string, text: string, cta: string, 
     method: 'POST', headers: { 'api-key': key, 'content-type': 'application/json', accept: 'application/json' },
     body: JSON.stringify({ sender, to: [{ email: to }], subject, htmlContent: html, textContent: `${text}\n\n${cta}: ${url}${cta2 && url2 ? `\n${cta2}: ${url2}` : ''}` }),
   });
+  if (!res.ok) console.error('Brevo lehnt Mail ab:', res.status, (await res.text().catch(() => '')).slice(0, 200));
   return res.ok;
+}
+/** Prüfung 09.12.2026: Brevo nimmt Mails per API oft erst an und lehnt sie danach ab (07./08.12.: „sender … is not valid“).
+ *  Gab es in den letzten 24 Std. solche Ablehnungen, gelten Mails als nicht zustellbar → Erinnerungen werden nicht als verschickt markiert. */
+async function mailBlocked() {
+  const key = Deno.env.get('BREVO_API_KEY'); if (!key) return false;
+  try {
+    const r = await fetch('https://api.brevo.com/v3/smtp/statistics/events?event=error&days=1&limit=50', { headers: { 'api-key': key, accept: 'application/json' } });
+    if (!r.ok) return false;
+    const ev = ((await r.json()).events || []) as { reason?: string }[];
+    return ev.some((e) => /sender|authenticat|domain|suspend|account/i.test(e.reason || ''));
+  } catch { return false; }
 }
 async function userLang(admin: ReturnType<typeof createClient>, owner: string) {
   const { data } = await admin.from('kv').select('data').eq('path', `data/users/${owner}/main`).maybeSingle();
@@ -245,7 +257,9 @@ async function trialDaily(admin: ReturnType<typeof createClient>) {
   const { data: due, error } = await admin.rpc('eoffis_trial_due');
   if (error) throw error;
   const rows = ((due || []) as { owner: string; email: string | null; anon: boolean; stage: string | null; delete_at: string | null }[]).filter((r) => r.stage);
-  const stats = { warn: 0, end: 0, delete_warn: 0, anon_warn: 0, anon_end: 0, anon_delwarn: 0, deleted: 0, mails: 0, pushes: 0 };
+  const stats = { warn: 0, end: 0, delete_warn: 0, anon_warn: 0, anon_end: 0, anon_delwarn: 0, deleted: 0, mails: 0, pushes: 0, mailFailed: 0 };
+  const blocked = rows.some((r) => r.email && r.stage !== 'delete') ? await mailBlocked() : false;
+  if (blocked) console.error('Brevo hat in den letzten 24 Std. Mails abgelehnt – Erinnerungsmails werden morgen wiederholt');
   await pool(rows, 10, async (r) => {
     if (r.stage === 'delete') {
       // Zweite Sicherung (EO-BT-13): direkt vor dem Löschen nochmals prüfen – freigeschaltete oder angefragte Konten nie löschen
@@ -261,8 +275,17 @@ async function trialDaily(admin: ReturnType<typeof createClient>) {
     const title = T[stage][0], body = T[stage][1].replace('{{date}}', date), url = SITE() + '?abo=1';
     const dl = stage === 'warn' || anonStage ? undefined : T.dl, dlUrl = stage === 'warn' || anonStage ? undefined : SITE() + '?export=1';
     const { data: subs } = await admin.from('push_subs').select('endpoint,p256dh,auth,lang,space,owner').eq('owner', r.owner);
-    if (vapid()) for (const s of (subs || []) as Sub[]) { if (await sendTo(admin, s, { title, body, lang, tag: 'eoffis-abo', url: anonStage ? './' : './?abo=1' })) stats.pushes++; }
-    if (r.email) { try { if (await sendMail(r.email, title, body, T.cta, url, dl, dlUrl)) stats.mails++; } catch { /* nächster Versuch nicht nötig */ } }
+    let pushed = 0;
+    if (vapid()) for (const s of (subs || []) as Sub[]) { if (await sendTo(admin, s, { title, body, lang, tag: 'eoffis-abo', url: anonStage ? './' : './?abo=1' })) { stats.pushes++; pushed++; } }
+    // Prüfung 09.12.2026: Hat Brevo die Mail nicht angenommen (und kam auch keine Push an), NICHT als benachrichtigt markieren –
+    // der nächste Tageslauf versucht es erneut (vorher ging die Nachricht bei einem Mail-Ausfall für immer verloren).
+    if (r.email) {
+      let sent = false;
+      // Bei bekannter Ablehnung gar nicht erst senden: Annahme durch die API heißt nicht Zustellung (siehe mailBlocked)
+      if (!blocked) { try { sent = await sendMail(r.email, title, body, T.cta, url, dl, dlUrl); } catch (e) { console.error('Mail', stage, (e as Error).message); } }
+      if (sent) stats.mails++;
+      else { console.error(`Mail nicht angenommen (Stufe ${stage}) – Wiederholung beim nächsten Tageslauf`); if (!pushed) { stats.mailFailed++; return; } }
+    }
     const col = { warn: 'notified_warn', end: 'notified_end', delete_warn: 'notified_delwarn', anon_warn: 'notified_warn', anon_end: 'notified_end', anon_delwarn: 'notified_delwarn' }[stage];
     await admin.from('subscriptions').upsert({ owner: r.owner, [col]: new Date().toISOString(), updated_at: new Date().toISOString() }, { onConflict: 'owner' });
     stats[stage]++;

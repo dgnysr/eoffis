@@ -12,6 +12,7 @@ run() { local name=$1; shift; local out; out=$("$@" 2>&1); local rc=$?
   printf '%-14s %4s bestanden, Fehler: %s\n' "$name" "$p" "$f"; echo "$out" | grep '^FAIL' | head -5; }
 run Datenbank bash db_test.sh
 run Server node functions_test.js
+run Systemwache node systemwache_test.js
 run Funktionen env SITE=1 node functional.js
 run Anmeldung node site_auth.js
 run Dateiauswahl node picker.js

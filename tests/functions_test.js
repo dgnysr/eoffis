@@ -180,8 +180,8 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
   };
   world.webpush = { setVapidDetails() {}, sendNotification: async (sub, payload) => { world.pushes.push([sub.endpoint, JSON.parse(payload)]); } };
   world.fetch = async (u, o) => {
-    if (u.startsWith('https://api.brevo.com/v3/smtp/statistics')) { world.brevoPing = (world.brevoPing || 0) + 1; return new Response('{}', { status: 200 }); }
-    if (u.startsWith('https://api.brevo.com')) { world.mails.push(JSON.parse(o.body)); return new Response('{}', { status: 201 }); }
+    if (u.startsWith('https://api.brevo.com/v3/smtp/statistics')) { world.brevoPing = (world.brevoPing || 0) + 1; return new Response(world.brevoMode === 'blocked' && /event=error/.test(u) ? JSON.stringify({ events: [{ event: 'error', reason: 'Sending has been rejected because the sender you used info@eoffis.de is not valid.' }] }) : '{}', { status: 200 }); }
+    if (u.startsWith('https://api.brevo.com')) { if (world.brevoMode === 'reject') return new Response('{"code":"unauthorized"}', { status: 401 }); world.mails.push(JSON.parse(o.body)); return new Response('{}', { status: 201 }); }
     if (u.startsWith('https://api.lexware.io')) { world.lex.push(o.headers.Authorization); return new Response(JSON.stringify({ id: 'lex-' + world.lex.length }), { status: 202 }); }
     return new Response('nf', { status: 404 });
   };
@@ -219,6 +219,19 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
   const sub3 = world.tables.subscriptions.find((s) => s.owner === 'u3'); ok(sub3 && sub3.notified_warn, 'Nachricht als „verschickt“ vermerkt (kein zweites Mal)');
   ok(j.push && typeof j.push.sent === 'number', 'Morgen-Erinnerung läuft im selben Aufruf');
   ok(j.mailKey === 'ok' && world.brevoPing >= 1, 'Brevo-Schlüssel wird täglich genutzt (läuft nicht nach 90 Tagen ab)');
+  // Prüfung 09.12.2026: Mail-Ausfall darf Erinnerungen nicht für immer verschlucken
+  for (const mode of ['reject', 'blocked']) {
+    world.brevoMode = mode; world.mails = []; world.pushes = []; world.tables.push_subs = [];
+    world.tables.subscriptions = world.tables.subscriptions.filter((s) => s.owner !== 'u9');
+    world.due = [{ owner: 'u9', email: 'u9@test.de', anon: false, stage: 'warn' }];
+    r = await api({ action: 'daily' }, null, { 'x-cron-secret': 'cron-geheim' }); j = await r.json();
+    const s9 = world.tables.subscriptions.find((s) => s.owner === 'u9');
+    ok(j.trial.mailFailed === 1 && j.trial.mails === 0 && !(s9 && s9.notified_warn), `Mail-Ausfall (${mode === 'reject' ? 'Brevo lehnt sofort ab' : 'Brevo lehnte in den letzten 24 Std. ab'}): Erinnerung NICHT als verschickt vermerkt → nächster Tag erneut`);
+    if (mode === 'blocked') ok(!world.mails.length, 'Bei bekannter Brevo-Ablehnung wird gar nicht erst gesendet');
+  }
+  world.brevoMode = ''; world.mails = [];
+  r = await api({ action: 'daily' }, null, { 'x-cron-secret': 'cron-geheim' }); j = await r.json();
+  ok(j.trial.mails === 1 && world.tables.subscriptions.find((s) => s.owner === 'u9')?.notified_warn, 'Nach dem Ausfall: Erinnerung wird nachgeholt und vermerkt');
   // Viele Geräte: Seitenweise und parallel ohne Zeitüberschreitung
   world.tables.push_subs = Array.from({ length: 2500 }, (_, i) => ({ endpoint: 'https://push/x' + i, p256dh: 'k', auth: 'a', lang: 'de', space: 'main', owner: 'v' + i }));
   world.due = []; world.pushes = [];
