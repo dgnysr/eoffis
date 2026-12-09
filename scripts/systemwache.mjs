@@ -66,7 +66,7 @@ await check('Supabase-Projekt läuft', async () => {
 
 // ---------- 2. Täglicher Lauf ----------
 await check('Täglicher Server-Lauf', async () => {
-  const [j] = await sql(`select r.status, r.start_time, extract(epoch from now() - r.start_time)/3600 as h from cron.job_run_details r join cron.job c on c.jobid = r.jobid where c.jobname = 'eoffis-morgen' order by r.start_time desc limit 1`);
+  const [j] = await sql(`select r.status, r.start_time, extract(epoch from now() - r.start_time)/3600 as h from cron.job_run_details r where r.command like '%functions/v1/eoffis-api%' order by r.start_time desc limit 1`); // nach Befehl, nicht nach Job-Nummer: „Server einrichten“ legt den Job jedes Mal neu an
   if (!j) return failc('Täglicher Server-Lauf', 'noch nie gelaufen');
   if (j.status !== 'succeeded' || Number(j.h) > 26) return failc('Täglicher Server-Lauf', `letzter Lauf ${j.start_time}: ${j.status}`);
   // pg_net hebt Antworten nur einige Stunden auf – wenn noch da, auch den Inhalt prüfen

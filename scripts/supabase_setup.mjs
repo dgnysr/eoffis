@@ -96,10 +96,19 @@ if (!have.has('VAPID_PRIVATE_KEY') || !have.has('VAPID_PUBLIC_KEY') || !vapidPub
   vapidPub = b64u(Buffer.concat([Buffer.from([4]), Buffer.from(pj.x, 'base64url'), Buffer.from(pj.y, 'base64url')]));
   put.push({ name: 'VAPID_PUBLIC_KEY', value: vapidPub }, { name: 'VAPID_PRIVATE_KEY', value: sj.d });
 }
-// Beleg-Postfach: Kennwort in der Brevo-Webhook-Adresse, wird bei jedem Lauf erneuert (Webhook wird unten mitgezogen)
-const inboundSecret = env.BREVO_API_KEY ? crypto.randomBytes(24).toString('hex') : '';
-if (inboundSecret) put.push({ name: 'INBOUND_SECRET', value: inboundSecret });
+// Beleg-Postfach: Kennwort in der Brevo-Webhook-Adresse. Prüfung 09.12.2026: NICHT mehr bei jedem Lauf erneuern –
+// zwischen neuem Server-Kennwort und Webhook-Umstellung lehnte der Server eingehende Mails ab (403, Mail verloren).
+// Vorhandenes Kennwort aus der Brevo-Webhook-Adresse weiterverwenden; neu nur, wenn es keins gibt.
 const INBOX_DOMAIN = (env.INBOX_DOMAIN || 'belege.eoffis.de').toLowerCase();
+let inboundSecret = '';
+if (env.BREVO_API_KEY) {
+  const brevoBase = (env.BREVO_API || 'https://api.brevo.com').replace(/\/$/, '');
+  const lst = await fetch(brevoBase + '/v3/webhooks?type=inbound', { headers: { 'api-key': env.BREVO_API_KEY.trim(), accept: 'application/json' } }).then((r) => r.json()).catch(() => ({}));
+  const cur = ((lst && lst.webhooks) || []).find((w) => String(w.domain || '').toLowerCase() === INBOX_DOMAIN);
+  const old = cur && (String(cur.url || '').match(/[?&]inbound=([0-9a-f]{32,})/) || [])[1];
+  inboundSecret = old && have.has('INBOUND_SECRET') ? old : crypto.randomBytes(24).toString('hex');
+}
+if (inboundSecret) put.push({ name: 'INBOUND_SECRET', value: inboundSecret });
 const cronSecret = b64u(crypto.randomBytes(24)); // wird bei jedem Lauf erneuert und gleichzeitig im Zeitplan eingetragen
 put.push({ name: 'AI_PROVIDER', value: 'anthropic' }, { name: 'CRON_SECRET', value: cronSecret }, { name: 'SITE_URL', value: SITE }, { name: 'VAPID_SUBJECT', value: SITE });
 for (const k of ['ANTHROPIC_API_KEY', 'BEDROCK_API_KEY', 'BEDROCK_MODEL_ID', 'BREVO_API_KEY', 'MAIL_FROM']) if (env[k]) put.push({ name: k, value: env[k] });

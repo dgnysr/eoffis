@@ -107,6 +107,11 @@ async function run(name, opts, check) {
     ok('Anmelde-Mails auf Deutsch mit „Sie“ und Link', ['confirmation','email_change','magic_link','recovery','invite'].every((k) => /^eOffis: /.test(r.st.auth['mailer_subjects_' + k] || '') && (r.st.auth['mailer_templates_' + k + '_content'] || '').includes('{{ .ConfirmationURL }}') && / Sie /.test(r.st.auth['mailer_templates_' + k + '_content']) && !/\b(du|dein)\b/i.test(r.st.auth['mailer_templates_' + k + '_content'])));
     ok('Test-E-Mail an die Antwort-Adresse info@ (Weiterleitung prüfen)', r.st.mails && r.st.mails.length === 2 && r.st.mails[1].to[0].email === 'info@eoffis.de' && /PASS Test-E-Mail an die Antwort-Adresse/.test(r.o), r.o.slice(-400));
   });
+  { const alt = 'ab'.repeat(24);
+    await run('Beleg-Postfach-Kennwort bleibt', { have: ['EOFFIS_ENC_KEY', 'ANTHROPIC_API_KEY', 'INBOUND_SECRET'], hooks: [{ id: 7, domain: 'belege.eoffis.de', url: 'https://x/functions/v1/eoffis-api?inbound=' + alt }], env: { BREVO_API_KEY: 'brevo-ok' } }, (r) => {
+      const sec = ((r.st.allSecrets || []).find((x) => x.name === 'INBOUND_SECRET') || {}).value || '';
+      ok('Beleg-Postfach: vorhandenes Kennwort wird weiterverwendet (keine verlorenen Mails während der Einrichtung)', sec === alt && r.st.hookPut && r.st.hookPut.url.endsWith('?inbound=' + alt) && !r.o.includes(alt), r.o.slice(-300));
+    }); }
   await run('Brevo-Schlüssel ungültig', { have: ['EOFFIS_ENC_KEY', 'ANTHROPIC_API_KEY'], env: { BREVO_API_KEY: 'abgelaufen' } }, (r) => ok('Ungültiger Brevo-Schlüssel fällt auf', r.code === 1 && /FAIL E-Mail-Schlüssel/.test(r.o), r.o.slice(-300)));
   await run('Roboter-Prüfung', { have: ['EOFFIS_ENC_KEY', 'ANTHROPIC_API_KEY'], siteKey: '0x4AAAsite', env: { TURNSTILE_SECRET: 'tsec-geheim' } }, (r) => {
     const a = r.st.auth || {};
