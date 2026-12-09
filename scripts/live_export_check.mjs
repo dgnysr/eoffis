@@ -19,34 +19,41 @@ const ctx = await b.newContext({ acceptDownloads: true, bypassCSP: true, viewpor
 const p = await ctx.newPage(); p.setDefaultTimeout(30000);
 p.on('pageerror', (e) => errs.push(e.message));
 const ev = (f, a) => p.evaluate(f, a);
-let uid = '';
+let uid = '', STEP = 'Start';
+const step = (n) => { STEP = n; console.log('… ' + n); };
 try {
   await p.goto(BASE + '?nc=' + Date.now(), { waitUntil: 'load' });
   await p.waitForSelector('#eoA-noMail'); await p.click('#eoA-noMail'); await p.click('#eoA-demo');
   await p.waitForFunction(() => typeof S !== 'undefined' && S.loaded && S.view === 'setup', null, { timeout: 60000 });
   uid = await ev(() => { for (const k of Object.keys(localStorage)) if (/auth-token|eoffis\.auth/.test(k)) { try { const j = JSON.parse(localStorage[k]); const u = (j.user || (j.currentSession || {}).user || {}).id; if (u) return u; } catch { /* weiter */ } } return ''; });
   ok(/^[0-9a-f-]{36}$/.test(uid), 'Testzugang ohne E-Mail gestartet (Konto ' + uid.slice(0, 8) + '…)');
+  step('Einrichtung speichern');
   await p.fill('#s_name', 'Livetest Herunterladen'); await p.click('[data-a=setupSave]'); await p.waitForFunction(() => S.view === 'home');
   // Beleg über „Scannen“ → Datei → „Nur speichern, ohne KI“
+  step('Beleg scannen');
   const png = await p.screenshot();
   await p.click('.tab[data-go=scan]'); await p.waitForSelector('#fileIn', { state: 'attached' });
   await p.setInputFiles('#fileIn', [{ name: 'beleg.png', mimeType: 'image/png', buffer: png }]);
   await p.waitForFunction(() => S.scan && S.scan.items.length === 1 && !S.busy);
+  step('Nur speichern, ohne KI');
   await p.click('[data-a=finishScan][data-v=save]'); await p.waitForFunction(() => S.docs.length === 1 && !S.busy);
   await ev((t) => { const d = S.docs[0]; d.title = t; return store.put('docs', d); }, TITLE); // eindeutiger Titel zum Wiederfinden
   await ev(() => { document.getElementById('layer').innerHTML = ''; });
   // Frist über „Fristen“ → neu
+  step('Frist anlegen');
   await p.click('.tab[data-go=tasks]'); await p.click('[data-go=task][data-id=new]');
   await p.fill('#t_title', TASK); await p.fill('#t_due', '15.03.2027'); await p.click('[data-a=taskSave]');
   await p.waitForFunction((t) => S.tasks.some((x) => x.title === t), TASK);
   ok(true, 'Beleg (Bild, ohne KI) und Frist über die Knöpfe angelegt');
   await p.waitForTimeout(6000); // Abgleich mit dem Server
+  step('Neu laden');
   // Neu laden: kommt alles vom Server zurück?
   await p.goto(BASE + '?nc=' + Date.now(), { waitUntil: 'load' });
   await p.waitForFunction(() => typeof S !== 'undefined' && S.loaded && S.view === 'home', null, { timeout: 60000 });
   ok(await ev(([a, t]) => S.docs.some((d) => d.title === a && d.page_count === 1) && S.tasks.some((x) => x.title === t), [TITLE, TASK]), 'Nach Neuladen: Beleg und Frist vom Server zurück');
   const before = await sql(`select count(*)::int n, count(*) filter (where data::text like '%${TITLE}%')::int doc from public.kv where owner='${uid}'`);
   ok(before[0].n > 0 && before[0].doc > 0, `Server-Datenbank enthält die Daten (${before[0].n} Einträge)`);
+  step('Alles herunterladen');
   // „Alles herunterladen“ über Konto-Fenster
   await p.click('#top [data-a=ktoAccount]'); await p.click('#layer [data-a=ktoDlDlg]');
   const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 90000 }), p.click('#layer [data-a=ktoDl]')]);
@@ -66,6 +73,7 @@ try {
   const rd = zip.file('LIESMICH.txt') && await zip.file('LIESMICH.txt').async('string');
   ok(!!rd && /Aufbewahrung/.test(rd) && /§ 147 AO/.test(rd), 'LIESMICH.txt mit Aufbewahrungshinweis');
   fs.mkdirSync('ergebnis', { recursive: true }); fs.writeFileSync('ergebnis/' + dl.suggestedFilename(), buf);
+  step('Konto löschen');
   // „Konto löschen“
   await ev(() => { document.getElementById('layer').innerHTML = ''; });
   await p.click('#top [data-a=ktoAccount]'); await p.click('#layer [data-a=ktoDel]');
@@ -81,7 +89,9 @@ try {
   const rest = Object.entries(after[0]).filter(([, v]) => v > 0);
   ok(rest.length === 0, 'Server: nichts mehr von diesem Konto übrig' + (rest.length ? ' – Reste: ' + JSON.stringify(rest) : ''));
   uid = '';
-} catch (e) { ok(false, 'Abbruch: ' + String(e.message || e).split('\n')[0]); await p.screenshot({ path: 'ergebnis_fehler.png' }).catch(() => {}); }
+} catch (e) {
+  ok(false, 'Abbruch bei „' + STEP + '“: ' + String(e.message || e).split('\n')[0]);
+  try { console.log('Zustand: ' + JSON.stringify(await ev(() => ({ view: S.view, busy: S.busy, loaded: S.loaded, docs: (S.docs || []).length, scan: S.scan && S.scan.items && S.scan.items.length, toast: (document.querySelector('.toast') || {}).textContent, layer: (document.getElementById('layer') || {}).innerText && document.getElementById('layer').innerText.slice(0, 300), main: document.body.innerText.slice(0, 400) })))); } catch (x) { console.log('Zustand nicht lesbar: ' + x.message); } await p.screenshot({ path: 'ergebnis_fehler.png' }).catch(() => {}); }
 ok(!errs.length, 'keine Skriptfehler im Browser ' + errs.slice(0, 3).join(' | '));
 if (uid) { // Aufräumen, falls abgebrochen
   try { await sql(`delete from auth.users where id='${uid}' and is_anonymous`); console.log('Testkonto aufgeräumt'); } catch (e) { console.log('Aufräumen fehlgeschlagen: ' + e.message); }
