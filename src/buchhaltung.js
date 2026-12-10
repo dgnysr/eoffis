@@ -1,5 +1,5 @@
 /* =================== Buchhaltung: ablegen, übertragen, an Steuerberater (Paket 1, 08.11.2026) ===================
-   eOffis ist kein Buchhaltungsprogramm: Buchhaltungsbelege (Rechnung, Quittung, Lieferschein, Kontoauszug, Gutschrift)
+   AppBüro ist kein Buchhaltungsprogramm: Buchhaltungsbelege (Rechnung, Quittung, Lieferschein, Kontoauszug, Gutschrift)
    werden erkannt und entweder an das Buchhaltungsprogramm des Betriebs übertragen (Lexware Office, DATEV, sevDesk, andere)
    oder im Ordner „Buchhaltung“ abgelegt (Jahr / Monat / Belegart, auf Wunsch zusätzlich in einem PC-Ordner). */
 const ACC_TYPES = ['rechnung', 'quittung', 'lieferschein', 'kontoauszug', 'gutschrift'];
@@ -19,7 +19,7 @@ const ACC_TEXT = {
     prog_lexware: 'Lexware Office', prog_datev: 'DATEV', prog_sevdesk: 'sevDesk', prog_other: 'Anderes Programm',
     pickProgram: 'Welches Buchhaltungsprogramm nutzen Sie?', lexXl: 'Nutzen Sie Lexware Office im Tarif XL?',
     lexXlH: 'Nur im Tarif XL gibt es die Schnittstelle (API) für die direkte Übertragung und den Belegempfang per E-Mail.', yes: 'Ja', no: 'Nein',
-    lexKey: 'API-Schlüssel von Lexware Office', lexKeyH: 'In Lexware Office: Einstellungen → Erweiterungen → Public API → Schlüssel erzeugen (nur Administrator, Tarif XL). Der Schlüssel wird geschützt in Ihrem eOffis-Konto gespeichert.',
+    lexKey: 'API-Schlüssel von Lexware Office', lexKeyH: 'In Lexware Office: Einstellungen → Erweiterungen → Public API → Schlüssel erzeugen (nur Administrator, Tarif XL). Der Schlüssel wird geschützt in Ihrem AppBüro-Konto gespeichert.',
     lexKeyOpen: 'Lexware-Seite öffnen', lexUseMail: 'Ohne Schlüssel: per E-Mail an den Lexware-Belegempfang',
     lexApp: 'Ohne Tarif XL übertragen Sie Belege über die Lexware-App: „Teilen“ tippen und „Lexware Office“ wählen. Die App muss auf dem Handy installiert sein.',
     addrDatev: 'Ihre DATEV-Upload-Mail-Adresse', addrDatevH: 'Einrichten in DATEV Unternehmen online: Belege → Einstellungen → Upload Mail → „Jetzt einrichten“. Senden geht nur von der dort hinterlegten Absenderadresse (PDF, bis 20 MB).',
@@ -47,7 +47,7 @@ const ACC_TEXT = {
     linkAsk: 'Gehört zu {{kind}} „{{title}}“ vom {{date}}?', linkYes: 'Ja, verknüpfen', linkNo: 'Nein', linked: 'Verknüpft mit: {{list}}',
     linkedNote: 'Verknüpfte Lieferscheine werden beim Übertragen der Rechnung mitgeschickt.', unlink: 'Verknüpfung lösen',
     oldInvoices: 'Frühere Ausgangsrechnungen', oldInvoicesH: 'Nur noch zum Ansehen und Herunterladen',
-    movedNote: 'Rechnungen schreiben, Mahnungen, Kontoabgleich und DATEV-Export erledigt jetzt Ihr Buchhaltungsprogramm. eOffis legt Belege ab und überträgt sie dorthin.',
+    movedNote: 'Rechnungen schreiben, Mahnungen, Kontoabgleich und DATEV-Export erledigt jetzt Ihr Buchhaltungsprogramm. AppBüro legt Belege ab und überträgt sie dorthin.',
     hubAcc: 'Buchhaltung', hubAccH: 'Belege ablegen und übertragen',
   },
   tr: {
@@ -61,7 +61,7 @@ const ACC_TEXT = {
     prog_lexware: 'Lexware Office', prog_datev: 'DATEV', prog_sevdesk: 'sevDesk', prog_other: 'Başka program',
     pickProgram: 'Hangi muhasebe programını kullanıyorsun?', lexXl: 'Lexware Office’i XL tarifesinde mi kullanıyorsun?',
     lexXlH: 'Doğrudan aktarım için arayüz (API) ve e-postayla belge alımı yalnızca XL tarifesinde var.', yes: 'Evet', no: 'Hayır',
-    lexKey: 'Lexware Office API anahtarı', lexKeyH: 'Lexware Office’te: Ayarlar → Eklentiler → Public API → anahtar oluştur (yalnızca yönetici, XL tarifesi). Anahtar eOffis hesabında korunarak saklanır.',
+    lexKey: 'Lexware Office API anahtarı', lexKeyH: 'Lexware Office’te: Ayarlar → Eklentiler → Public API → anahtar oluştur (yalnızca yönetici, XL tarifesi). Anahtar AppBüro hesabında korunarak saklanır.',
     lexKeyOpen: 'Lexware sayfasını aç', lexUseMail: 'Anahtarsız: Lexware belge alım adresine e-postayla',
     lexApp: 'XL tarifesi olmadan belgeleri Lexware uygulamasıyla aktarırsın: „Paylaş“a dokun ve „Lexware Office“i seç. Uygulama telefonda yüklü olmalı.',
     addrDatev: 'DATEV Upload Mail adresin', addrDatevH: 'DATEV Unternehmen online’da kur: Belege → Einstellungen → Upload Mail → „Jetzt einrichten“. Yalnızca orada kayıtlı gönderen adresinden gönderebilirsin (PDF, en fazla 20 MB).',
@@ -89,7 +89,7 @@ const ACC_TEXT = {
     linkAsk: '{{date}} tarihli {{kind}} „{{title}}“ ile ilgili mi?', linkYes: 'Evet, bağla', linkNo: 'Hayır', linked: 'Bağlı: {{list}}',
     linkedNote: 'Bağlı irsaliyeler fatura aktarılırken birlikte gönderilir.', unlink: 'Bağlantıyı kaldır',
     oldInvoices: 'Eski giden faturalar', oldInvoicesH: 'Yalnızca görüntüleme ve indirme',
-    movedNote: 'Fatura yazma, ihtarlar, hesap eşleştirme ve DATEV dışa aktarımı artık muhasebe programının işi. eOffis belgeleri kaydeder ve oraya aktarır.',
+    movedNote: 'Fatura yazma, ihtarlar, hesap eşleştirme ve DATEV dışa aktarımı artık muhasebe programının işi. AppBüro belgeleri kaydeder ve oraya aktarır.',
     hubAcc: 'Muhasebe', hubAccH: 'Belgeleri kaydet ve aktar',
   },
   pl: {
@@ -103,7 +103,7 @@ const ACC_TEXT = {
     prog_lexware: 'Lexware Office', prog_datev: 'DATEV', prog_sevdesk: 'sevDesk', prog_other: 'Inny program',
     pickProgram: 'Z jakiego programu księgowego korzystasz?', lexXl: 'Czy korzystasz z Lexware Office w taryfie XL?',
     lexXlH: 'Interfejs (API) do bezpośredniego przekazywania i odbiór dokumentów e-mailem są tylko w taryfie XL.', yes: 'Tak', no: 'Nie',
-    lexKey: 'Klucz API Lexware Office', lexKeyH: 'W Lexware Office: Ustawienia → Rozszerzenia → Public API → utwórz klucz (tylko administrator, taryfa XL). Klucz jest bezpiecznie zapisany na Twoim koncie eOffis.',
+    lexKey: 'Klucz API Lexware Office', lexKeyH: 'W Lexware Office: Ustawienia → Rozszerzenia → Public API → utwórz klucz (tylko administrator, taryfa XL). Klucz jest bezpiecznie zapisany na Twoim koncie AppBüro.',
     lexKeyOpen: 'Otwórz stronę Lexware', lexUseMail: 'Bez klucza: e-mailem na adres odbioru dokumentów Lexware',
     lexApp: 'Bez taryfy XL przekazujesz dokumenty przez aplikację Lexware: dotknij „Udostępnij” i wybierz „Lexware Office”. Aplikacja musi być zainstalowana w telefonie.',
     addrDatev: 'Twój adres DATEV Upload Mail', addrDatevH: 'Ustaw w DATEV Unternehmen online: Belege → Einstellungen → Upload Mail → „Jetzt einrichten”. Wysyłać można tylko z zapisanego tam adresu nadawcy (PDF, do 20 MB).',
@@ -131,7 +131,7 @@ const ACC_TEXT = {
     linkAsk: 'Należy do: {{kind}} „{{title}}” z dnia {{date}}?', linkYes: 'Tak, połącz', linkNo: 'Nie', linked: 'Połączono z: {{list}}',
     linkedNote: 'Połączone dowody dostawy są wysyłane razem z fakturą.', unlink: 'Usuń połączenie',
     oldInvoices: 'Wcześniejsze faktury wychodzące', oldInvoicesH: 'Tylko do podglądu i pobrania',
-    movedNote: 'Wystawianie faktur, upomnienia, uzgadnianie konta i eksport DATEV robi teraz Twój program księgowy. eOffis zapisuje dokumenty i tam je przekazuje.',
+    movedNote: 'Wystawianie faktur, upomnienia, uzgadnianie konta i eksport DATEV robi teraz Twój program księgowy. AppBüro zapisuje dokumenty i tam je przekazuje.',
     hubAcc: 'Księgowość', hubAccH: 'Zapisywanie i przekazywanie dokumentów',
   },
   ru: {
@@ -145,7 +145,7 @@ const ACC_TEXT = {
     prog_lexware: 'Lexware Office', prog_datev: 'DATEV', prog_sevdesk: 'sevDesk', prog_other: 'Другая программа',
     pickProgram: 'Какую бухгалтерскую программу вы используете?', lexXl: 'Вы пользуетесь Lexware Office по тарифу XL?',
     lexXlH: 'Интерфейс (API) для прямой передачи и приём документов по e-mail есть только в тарифе XL.', yes: 'Да', no: 'Нет',
-    lexKey: 'API-ключ Lexware Office', lexKeyH: 'В Lexware Office: Настройки → Расширения → Public API → создать ключ (только администратор, тариф XL). Ключ надёжно хранится в вашем аккаунте eOffis.',
+    lexKey: 'API-ключ Lexware Office', lexKeyH: 'В Lexware Office: Настройки → Расширения → Public API → создать ключ (только администратор, тариф XL). Ключ надёжно хранится в вашем аккаунте AppBüro.',
     lexKeyOpen: 'Открыть страницу Lexware', lexUseMail: 'Без ключа: по e-mail на адрес приёма документов Lexware',
     lexApp: 'Без тарифа XL документы передаются через приложение Lexware: нажмите «Поделиться» и выберите «Lexware Office». Приложение должно быть установлено на телефоне.',
     addrDatev: 'Ваш адрес DATEV Upload Mail', addrDatevH: 'Настройка в DATEV Unternehmen online: Belege → Einstellungen → Upload Mail → «Jetzt einrichten». Отправлять можно только с указанного там адреса (PDF, до 20 МБ).',
@@ -173,7 +173,7 @@ const ACC_TEXT = {
     linkAsk: 'Относится к: {{kind}} «{{title}}» от {{date}}?', linkYes: 'Да, связать', linkNo: 'Нет', linked: 'Связано с: {{list}}',
     linkedNote: 'Связанные накладные отправляются вместе со счётом.', unlink: 'Убрать связь',
     oldInvoices: 'Прежние исходящие счета', oldInvoicesH: 'Только просмотр и скачивание',
-    movedNote: 'Выставление счетов, напоминания об оплате, сверка счёта и экспорт DATEV теперь делает ваша бухгалтерская программа. eOffis сохраняет документы и передаёт их туда.',
+    movedNote: 'Выставление счетов, напоминания об оплате, сверка счёта и экспорт DATEV теперь делает ваша бухгалтерская программа. AppBüro сохраняет документы и передаёт их туда.',
     hubAcc: 'Бухгалтерия', hubAccH: 'Сохранять и передавать документы',
   },
   ar: {
@@ -187,7 +187,7 @@ const ACC_TEXT = {
     prog_lexware: 'Lexware Office', prog_datev: 'DATEV', prog_sevdesk: 'sevDesk', prog_other: 'برنامج آخر',
     pickProgram: 'أي برنامج محاسبة تستخدم؟', lexXl: 'هل تستخدم Lexware Office بباقة XL؟',
     lexXlH: 'واجهة النقل المباشر (API) واستلام المستندات بالبريد الإلكتروني متوفرة فقط في باقة XL.', yes: 'نعم', no: 'لا',
-    lexKey: 'مفتاح API لـ Lexware Office', lexKeyH: 'في Lexware Office: الإعدادات ← الإضافات ← Public API ← إنشاء مفتاح (للمسؤول فقط، باقة XL). يُحفظ المفتاح بأمان في حساب eOffis.',
+    lexKey: 'مفتاح API لـ Lexware Office', lexKeyH: 'في Lexware Office: الإعدادات ← الإضافات ← Public API ← إنشاء مفتاح (للمسؤول فقط، باقة XL). يُحفظ المفتاح بأمان في حساب AppBüro.',
     lexKeyOpen: 'فتح صفحة Lexware', lexUseMail: 'بدون مفتاح: بالبريد إلى عنوان استلام المستندات في Lexware',
     lexApp: 'بدون باقة XL تنقل المستندات عبر تطبيق Lexware: اضغط „مشاركة“ واختر „Lexware Office“. يجب أن يكون التطبيق مثبتًا على الهاتف.',
     addrDatev: 'عنوان DATEV Upload Mail الخاص بك', addrDatevH: 'الإعداد في DATEV Unternehmen online: Belege ← Einstellungen ← Upload Mail ← „Jetzt einrichten“. الإرسال ممكن فقط من عنوان المرسل المسجّل هناك (PDF حتى 20 ميغابايت).',
@@ -215,7 +215,7 @@ const ACC_TEXT = {
     linkAsk: 'هل ينتمي إلى {{kind}} „{{title}}“ بتاريخ {{date}}؟', linkYes: 'نعم، اربط', linkNo: 'لا', linked: 'مرتبط بـ: {{list}}',
     linkedNote: 'تُرسل إيصالات التسليم المرتبطة مع الفاتورة.', unlink: 'إلغاء الربط',
     oldInvoices: 'فواتير صادرة سابقة', oldInvoicesH: 'للعرض والتنزيل فقط',
-    movedNote: 'كتابة الفواتير والتذكيرات ومطابقة الحساب وتصدير DATEV صارت من مهام برنامج المحاسبة. يحفظ eOffis المستندات وينقلها إليه.',
+    movedNote: 'كتابة الفواتير والتذكيرات ومطابقة الحساب وتصدير DATEV صارت من مهام برنامج المحاسبة. يحفظ AppBüro المستندات وينقلها إليه.',
     hubAcc: 'المحاسبة', hubAccH: 'حفظ المستندات ونقلها',
   },
   ro: {
@@ -229,7 +229,7 @@ const ACC_TEXT = {
     prog_lexware: 'Lexware Office', prog_datev: 'DATEV', prog_sevdesk: 'sevDesk', prog_other: 'Alt program',
     pickProgram: 'Ce program de contabilitate folosești?', lexXl: 'Folosești Lexware Office cu tariful XL?',
     lexXlH: 'Interfața (API) pentru transmitere directă și primirea documentelor pe e-mail există doar în tariful XL.', yes: 'Da', no: 'Nu',
-    lexKey: 'Cheia API Lexware Office', lexKeyH: 'În Lexware Office: Setări → Extensii → Public API → generează cheia (doar administrator, tarif XL). Cheia este păstrată protejat în contul tău eOffis.',
+    lexKey: 'Cheia API Lexware Office', lexKeyH: 'În Lexware Office: Setări → Extensii → Public API → generează cheia (doar administrator, tarif XL). Cheia este păstrată protejat în contul tău AppBüro.',
     lexKeyOpen: 'Deschide pagina Lexware', lexUseMail: 'Fără cheie: pe e-mail la adresa de primire documente Lexware',
     lexApp: 'Fără tariful XL transmiți documentele prin aplicația Lexware: atinge „Partajează” și alege „Lexware Office”. Aplicația trebuie să fie instalată pe telefon.',
     addrDatev: 'Adresa ta DATEV Upload Mail', addrDatevH: 'Configurare în DATEV Unternehmen online: Belege → Einstellungen → Upload Mail → „Jetzt einrichten”. Trimiterea merge doar de la adresa expeditorului înregistrată acolo (PDF, până la 20 MB).',
@@ -257,7 +257,7 @@ const ACC_TEXT = {
     linkAsk: 'Aparține de {{kind}} „{{title}}” din {{date}}?', linkYes: 'Da, leagă', linkNo: 'Nu', linked: 'Legat de: {{list}}',
     linkedNote: 'Avizele legate se trimit împreună cu factura.', unlink: 'Anulează legătura',
     oldInvoices: 'Facturi emise anterior', oldInvoicesH: 'Doar pentru vizualizare și descărcare',
-    movedNote: 'Emiterea facturilor, somațiile, potrivirea extraselor și exportul DATEV le face acum programul tău de contabilitate. eOffis salvează documentele și le transmite acolo.',
+    movedNote: 'Emiterea facturilor, somațiile, potrivirea extraselor și exportul DATEV le face acum programul tău de contabilitate. AppBüro salvează documentele și le transmite acolo.',
     hubAcc: 'Contabilitate', hubAccH: 'Salvează și transmite documente',
   },
 };
@@ -430,12 +430,40 @@ async function fileFolder(d, folder) {
 /* ---------- PC-Ordner (Chrome/Edge am PC: File System Access) ---------- */
 const pcSupported = () => typeof window.showDirectoryPicker === 'function';
 function idb() {
-  return new Promise((res, rej) => { const r = indexedDB.open('eoffis-fs', 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  return new Promise((res, rej) => {
+    let fresh = false;
+    const r = indexedDB.open('appbuero-fs', 1);
+    r.onupgradeneeded = () => { fresh = true; r.result.createObjectStore('h'); };
+    r.onsuccess = () => (fresh ? idbMoveOld(r.result).then(() => res(r.result)) : res(r.result));
+    r.onerror = () => rej(r.error);
+  });
+}
+/* Übergang Umbenennung (10.12.2026, entfällt mit dem Umzug auf appbuero.de): den gewählten PC-Ordner aus dem
+   Speicher unter dem früheren App-Namen übernehmen, damit niemand den Ordner neu wählen muss. */
+function idbMoveOld(db) {
+  return new Promise((done) => {
+    let old;
+    try { old = indexedDB.open('eoffis-fs', 1); } catch { return done(); }
+    let existed = true;
+    old.onupgradeneeded = () => { existed = false; };
+    old.onerror = () => done();
+    old.onsuccess = () => {
+      const o = old.result, finish = () => { o.close(); try { indexedDB.deleteDatabase('eoffis-fs'); } catch { /* egal */ } done(); };
+      if (!existed || !o.objectStoreNames.contains('h')) return finish();
+      const q = o.transaction('h').objectStore('h').get('accDir');
+      q.onsuccess = () => {
+        if (!q.result) return finish();
+        const tx = db.transaction('h', 'readwrite'); tx.objectStore('h').put(q.result, 'accDir');
+        tx.oncomplete = finish; tx.onerror = () => { o.close(); done(); };
+      };
+      q.onerror = () => { o.close(); done(); };
+    };
+  });
 }
 async function idbGet(k) { const db = await idb(); return new Promise((res) => { const q = db.transaction('h').objectStore('h').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); }
 async function idbSet(k, v) { const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction('h', 'readwrite'); tx.objectStore('h').put(v, k); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
 async function pcPick() {
-  const h = await window.showDirectoryPicker({ id: 'eoffis-buchhaltung', mode: 'readwrite' });
+  const h = await window.showDirectoryPicker({ id: 'appbuero-buchhaltung', mode: 'readwrite' });
   await idbSet('accDir', h); S.pcName = h.name; return h;
 }
 async function pcHandle(interactive) {
@@ -474,20 +502,20 @@ async function accSecret() {
   if (ACC_SECRET.lexKey && accKeyServer()) { try { await accKeySave(ACC_SECRET.lexKey); } catch (e) { console.warn('Lexware-Schlüssel bleibt vorerst lokal', e); } }
   return ACC_SECRET;
 }
-/* Lexware-Schlüssel: in der Web-App nur verschlüsselt auf dem Server (eoffis-api), im Konto steht nur „gespeichert“ + letzte 4 Zeichen */
-const accKeyServer = () => !!(window.EOFFIS_HOST && window.EOFFIS_HOST.fn);
+/* Lexware-Schlüssel: in der Web-App nur verschlüsselt auf dem Server (appbuero-api), im Konto steht nur „gespeichert“ + letzte 4 Zeichen */
+const accKeyServer = () => !!(window.APPBUERO_HOST && window.APPBUERO_HOST.fn);
 const accHasKey = (sec) => !!(sec && (sec.lexKeySet || sec.lexKey));
 async function accKeySave(k) {
   const sec = await accSecret();
   if (accKeyServer()) {
-    const r = await window.EOFFIS_HOST.fn('eoffis-api', { action: 'lexware_key_set', key: k });
+    const r = await window.APPBUERO_HOST.fn('appbuero-api', { action: 'lexware_key_set', key: k });
     delete sec.lexKey; sec.lexKeySet = true; sec.lexKeyHint = (r && r.hint) || '…' + k.slice(-4);
   } else sec.lexKey = k;
   await store.put('meta', sec);
 }
 async function accKeyDelete() {
   const sec = await accSecret();
-  if (accKeyServer()) await window.EOFFIS_HOST.fn('eoffis-api', { action: 'lexware_key_delete' });
+  if (accKeyServer()) await window.APPBUERO_HOST.fn('appbuero-api', { action: 'lexware_key_delete' });
   delete sec.lexKey; delete sec.lexKeySet; delete sec.lexKeyHint;
   await store.put('meta', sec);
 }
@@ -624,14 +652,14 @@ async function accMarkSent(via) {
 const blobToB64 = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
 async function accApi() {
   const M = S.accM; if (!M || !M.files) return;
-  const host = window.EOFFIS_HOST;
+  const host = window.APPBUERO_HOST;
   if (!host || !host.fn) { M.err = t('acc.apiMissing'); return accModal(); }
   M.busy = t('acc.apiBusy'); M.err = null; accModal();
   try {
     const sec = await accSecret();
     for (const f of M.files) {
       // Der Server nimmt den verschlüsselt gespeicherten Schlüssel; nur ein noch nicht übertragener Alt-Schlüssel wird mitgeschickt
-      const r = await host.fn('eoffis-api', Object.assign({ action: 'lexware_upload', filename: f.name, mime: f.type, data: await blobToB64(f) }, sec.lexKey ? { key: sec.lexKey } : {}));
+      const r = await host.fn('appbuero-api', Object.assign({ action: 'lexware_upload', filename: f.name, mime: f.type, data: await blobToB64(f) }, sec.lexKey ? { key: sec.lexKey } : {}));
       if (!r || !r.id) throw Object.assign(new Error((r && r.error) || '–'), { code: r && r.code });
     }
     M.busy = null;

@@ -1,7 +1,36 @@
-# Entwicklungsstand eOffis Web-App
+# Entwicklungsstand AppBüro Web-App
 
-**Aktueller Stand:** Stand 08.12.2026 (Herz-und-Nieren-Test: 31 Funde + Muster behoben); davor 07.12.2026 nachmittags (schlechte Handyfotos: Foto-Prüfung, Aufbereitung für die KI, Lesbarkeit, „Neu fotografieren“); davor 07.12.2026 (Blindtest-Funde behoben); davor 05.12.2026 (Testphase, Preise, „An Steuerbüro übergeben“, geführte Einrichtung); davor 28.11.2026 (Design 3: ruhige Oberfläche ohne KI-Merkmale; davor 27.11.: Entscheidungen Archiv/Löschung, Geldwäsche 2027, MaBV, gesetzliche Hinweise, Kündigungsfristen) – Paket 1–3, Design 2026, Sicherheit (A), Probezeit (B), Server-Einrichtung per Knopfdruck, Betriebs-Akte: Inventar und Pflichten-Kalender (Branch `main`) – live unter https://dgnysr.github.io/eoffis/
+*AppBüro – digitaler Büroassistent und Betriebsakte für kleine Betriebe (1–20 Mitarbeitende). Bis 10.12.2026 hieß die App „eOffis“; ältere Einträge unten nennen bewusst noch den früheren Namen (Historie).*
 
+**Aktueller Stand:** Stand 10.12.2026 (Umbenennung eOffis → AppBüro, Branch `rename-appbuero`, noch nicht live); davor 08.12.2026 (Herz-und-Nieren-Test: 31 Funde + Muster behoben); davor 07.12.2026 nachmittags (schlechte Handyfotos: Foto-Prüfung, Aufbereitung für die KI, Lesbarkeit, „Neu fotografieren“); davor 07.12.2026 (Blindtest-Funde behoben); davor 05.12.2026 (Testphase, Preise, „An Steuerbüro übergeben“, geführte Einrichtung); davor 28.11.2026 (Design 3: ruhige Oberfläche ohne KI-Merkmale; davor 27.11.: Entscheidungen Archiv/Löschung, Geldwäsche 2027, MaBV, gesetzliche Hinweise, Kündigungsfristen) – Paket 1–3, Design 2026, Sicherheit (A), Probezeit (B), Server-Einrichtung per Knopfdruck, Betriebs-Akte: Inventar und Pflichten-Kalender (Branch `main`) – live unter https://dgnysr.github.io/eoffis/
+
+## 10.12.2026 – Umbenennung eOffis → AppBüro (Markenkonflikt OFFIS)
+**Anlass:** „OFFIS“ ist für den OFFIS e.V. als deutsche und EU-Marke geschützt (u. a. Klassen 9, 35, 41, 42). Die App heißt ab sofort überall **AppBüro** (kein ®/™, Marke nicht eingetragen); technische Bezeichner `appbuero` / `APPBUERO_…`. Hauptdomain künftig appbuero.de (INWX, DNS Cloudflare); appbüro.de, appburo.de, appburo.com erst ab Start per 301. eoffis.de/.com werden nicht weitergeleitet und nicht mehr verwendet. Bestandsaufnahme (Schritt 1): https://claude.ai/artifact/4V4iU3ZaJoo42TsXZ1qraK. Entscheidungen Dogan 10.12.: Hosting appbuero.de auf **bunny.net**; interne Namen **komplett** umbenennen (mit Übergang); Beleg-Postfach neu **belege.appbuero.de**, alte Adressen enden.
+
+**Geändert (Branch `rename-appbuero`):**
+- Alle sichtbaren Texte in 6 Sprachen (Oberfläche, Hilfen, Fehlermeldungen, Push, Probezeit- und Anmelde-Mails, Offline-Seite, Freigabe-/Einrichtungsseite, GoBD-Verfahrensdoku, LIESMICH im ZIP, Pflichtenliste „E-Rechnung“); Türkisch mit passenden Endungen (AppBüro’yu / ’ya / ’nun). Seitentitel, Meta, Manifest (name/short_name), iPhone-Titel. KI-Systemprompt „Büroassistent von AppBüro“ – Grenzen (Größe, Seiten, Zähler, Kostenbremse) unverändert.
+- Absendername der Mails immer „AppBüro“ (Adresse weiter aus Secret `MAIL_FROM`).
+- Dateien/Exporte: `appbuero-app.js`, `AppBuero_Alles_…zip`, `AppBuero_Steuerberater_…zip`, `AppBuero_Fristen_…ics`, `AppBuero_Inventar_…csv`, `Daten/appbuero_daten.json`, Kalender „AppBüro Fristen“.
+- Bezeichner: `window.APPBUERO_HOST/CONFIG`, Browser-Speicher `appbuero.*`, IndexedDB `appbuero-fs`, Caches `appbuero-shell-v1`/`appbuero-share`, Ereignisse/Push-Tags `appbuero-*`, Secret `APPBUERO_ENC_KEY` (live 0 Lexware-Schlüssel gespeichert → gefahrlos neu), Sicherungen `appbuero-<Datum>.enc` mit Kennung `APPBUEROBK1`, Git-Name `appbuero-bot`.
+- Datenbank: `appbuero_plan/_account/_trial_due/_mailkey`, Auslöser `appbuero_operator_activate`, Fehlercodes `appbuero_read_only/_quota`, Zeitplan `appbuero-morgen`; Server-Funktion `appbuero-api` (KI-Funktion heißt live weiter `smooth-processor`, enthält keinen Namen).
+- Mail-Wache prüft die DNS-Einträge der tatsächlichen Absender-Domain (aus `MAIL_FROM`), System-Wache den Absender aus `MAIL_FROM`.
+- Tests: neu `tests/umbenennung.js` (kein früherer Name in ausgelieferten Dateien, Schreibweise, türkische Endungen, Übergang Anmeldung/Einstellungen/PC-Ordner, Oberfläche in 6 Sprachen); Freigabe-Übergang in `functions_test.js` und `db/test.sql`; Sicherungs-Übergang in `backup_test.js`. Upgrade alter Live-Datenbank → neues `schema.sql` an einer Kopie geprobt (zweimal fehlerfrei, alte Funktionen bleiben für die alte Server-Funktion erhalten).
+
+**Befristeter Übergangscode (Gruppe D, wird entfernt):**
+- Browser-Speicher `eoffis.*` → `appbuero.*` einmalig übernehmen (`host.js`), PC-Ordner aus `eoffis-fs` (`src/buchhaltung.js`), alte Caches löschen (`sw.js`) – entfällt mit dem Umzug auf appbuero.de.
+- Freigabe-Links von vor der Umbenennung: zweiter Prüfwert `check_alt` (`freigabe.js`, `appbuero-api`, `share_attempt(…, p_hash_alt)`) – entfällt nach dem 15.12.2026 (letzter alter Link läuft ab).
+- Sicherungen mit früherer Kennung/früherem Dateinamen lesbar und nach 30 Tagen gelöscht (`backup.mjs`, `systemwache.mjs`) – entfällt nach dem 10.01.2027.
+- `schema.sql`: alter Auslöser wird entfernt; `supabase_setup.mjs`: alter Zeitplan wird entfernt.
+- Phase 2 (nach Live-Prüfung, mit Dogans Ja): alte Datenbank-Funktionen `eoffis_*`, alte Server-Funktion `eoffis-api`, alte Brevo-Weiterleitung `belege.eoffis.de`, Secret `EOFFIS_ENC_KEY`, Wache-Konto `eoffis-wache@example.com` löschen; Testkonten `eoffis-qa-*` umbenennen oder nach Härtetest löschen.
+
+**Bleibt bewusst (Gruppe D):** Historie in diesem Dokument und im Git-Verlauf; bereits erzeugte Kundendokumente (GoBD: unverändert); Live-Adresse `https://dgnysr.github.io/eoffis/` und Repository-Name `dgnysr/eoffis` bis zum Hosting-Umzug (danach Repository `appbuero`, privat).
+
+**Offen:**
+- Betreiber: künftig DY Knowledge Services UG (haftungsbeschränkt) – **noch nicht übernommen** (Notartermin offen). Nirgends als Tatsache eintragen; in Impressum/AGB/DSE/Mail-Fußzeilen nur Platzhalter `{{BETREIBER}}` (Handelsregister, Steuernummer ebenso Platzhalter). Derzeit enthält die App noch keine Betreiberangaben.
+- Vor Live-Einspielung (Schritt 3): Brevo-Domain appbuero.de (DKIM/DMARC/brevo-code bei Cloudflare), MX `belege.appbuero.de` → Brevo, Secret `MAIL_FROM` auf `AppBüro <info@appbuero.de>`, Postfach info@appbuero.de; sonst werden Mail-Wache, System-Wache und Beleg-Postfach rot.
+- Schritt 3 einzeln: Supabase-Projektname „AppBüro“, Auth-URLs + appbuero.de, Google-Anmeldung (Name, Domain), Turnstile-Hostname appbuero.de, bunny.net (Webseiten-Speicher appbuero.de, neue Sicherungszone `appbuero-sicherung`), Cloudflare (keine Weiterleitungen vor dem Start).
+- Kundendaten: 5 Pflichten enthalten den alten Satz „… – eOffis liest sie ein“ → nach Sicherung ersetzen (Dogans Ja).
+- Bildschirmfotos `material/screenshots/` und Startseite `startseite/` neu aufnehmen bzw. umbenennen.
 ## 08.12.2026 abends – Fremdtests, Mail-Ausfall behoben, Mail-Wache
 - **Fremdtests:** Explorbot (Workflow „Explorbot-Test“, `qa/explorbot/`, Bedrock EU Haiku 4.5) einmal gelaufen: 4 Fälle, kein Fehler, ~4–5 $ → nicht wiederholen ohne Dogans Ja. QA.tech-Probe (Projekt web-app_6oR3): kein bestätigter eOffis-Fehler. Unterlagen: Projektordner `uebergabe/FREMDTEST_DIENST_2026-12-07.md`, `uebergabe/FIVERR_MENSCHENTEST_VORBEREITUNG_2026-12-08.md`, `herztest/`.
 - **Roboter-Prüfung umschalten** (`roboter_pruefung.yml`, `scripts/roboter_pruefung.mjs`): modus aus/an, nach 36 Std. automatisch wieder an.

@@ -10,9 +10,9 @@ const HEU_TEXT = {
     voiceUnderstand: 'Übernehmen', voiceThinking: 'Wird verstanden …', fTitle: 'Was?', fDate: 'Datum', fTime: 'Uhrzeit (optional)', fKind: 'Art',
     saveTask: 'Speichern', saved: 'Gespeichert: {{title}} am {{date}}', toCal: 'In Handy-Kalender eintragen', toCalTimed: 'Erinnerung 24 Stunden und 1 Stunde vorher.',
     toCalDay: 'Erinnerung 1 Woche und 1 Tag vorher.', toGoogle: 'In Google Kalender', voiceAgain: 'Noch einen Termin', notUnderstood: 'Datum nicht erkannt – bitte Datum eintragen.',
-    pushTitle: 'Tägliche Erinnerung am Morgen', pushText: 'eOffis meldet sich jeden Morgen mit Ihren Fristen, Terminen und offenen Antworten.', pushOn: 'Erinnerungen einschalten',
-    pushIos: 'Auf dem iPhone: in Safari unten auf „Teilen“ → „Zum Home-Bildschirm“ tippen, eOffis über das neue Symbol öffnen und hier einschalten.',
-    pushDenied: 'Benachrichtigungen sind blockiert. Bitte in den Einstellungen des Handys für eOffis erlauben.', pushOk: 'Tägliche Erinnerung ist eingeschaltet.', pushOff: 'Ausschalten',
+    pushTitle: 'Tägliche Erinnerung am Morgen', pushText: 'AppBüro meldet sich jeden Morgen mit Ihren Fristen, Terminen und offenen Antworten.', pushOn: 'Erinnerungen einschalten',
+    pushIos: 'Auf dem iPhone: in Safari unten auf „Teilen“ → „Zum Home-Bildschirm“ tippen, AppBüro über das neue Symbol öffnen und hier einschalten.',
+    pushDenied: 'Benachrichtigungen sind blockiert. Bitte in den Einstellungen des Handys für AppBüro erlauben.', pushOk: 'Tägliche Erinnerung ist eingeschaltet.', pushOff: 'Ausschalten',
     pushLater: 'Später', pushUnsupported: 'Dieses Gerät oder dieser Browser unterstützt keine Benachrichtigungen.', pushMissing: 'Die Erinnerung ist auf dem Server noch nicht eingerichtet.',
     pushTest: 'Test-Benachrichtigung senden', pushTestOk: 'Test gesendet – sie sollte gleich erscheinen.', pushIsOn: 'Eingeschaltet auf diesem Gerät', pushHow: 'jeden Morgen gegen 7 Uhr',
     langTitle: 'Sprache der App', vzTitle: 'Vorauszahlungen erkannt', vzTake: 'Als Fristen anlegen (vierteljährlich)', vzDone: '{{count}} Vorauszahlungs-Fristen angelegt',
@@ -28,9 +28,9 @@ const HEU_TEXT = {
     voiceUnderstand: 'Uygula', voiceThinking: 'Anlaşılıyor …', fTitle: 'Ne?', fDate: 'Tarih', fTime: 'Saat (isteğe bağlı)', fKind: 'Tür',
     saveTask: 'Kaydet', saved: 'Kaydedildi: {{title}} – {{date}}', toCal: 'Telefon takvimine ekle', toCalTimed: '24 saat ve 1 saat önce hatırlatma.',
     toCalDay: '1 hafta ve 1 gün önce hatırlatma.', toGoogle: 'Google Takvim’e', voiceAgain: 'Bir termin daha', notUnderstood: 'Tarih anlaşılamadı – lütfen tarihi gir.',
-    pushTitle: 'Her sabah hatırlatma', pushText: 'eOffis her sabah sürelerini, terminlerini ve bekleyen cevapları bildirir.', pushOn: 'Hatırlatmaları aç',
-    pushIos: 'iPhone’da: Safari’de alttaki „Paylaş“ → „Ana Ekrana Ekle“, eOffis’i yeni simgeden aç ve burada aç.',
-    pushDenied: 'Bildirimler engellenmiş. Lütfen telefon ayarlarından eOffis için izin ver.', pushOk: 'Her sabah hatırlatma açık.', pushOff: 'Kapat',
+    pushTitle: 'Her sabah hatırlatma', pushText: 'AppBüro her sabah sürelerini, terminlerini ve bekleyen cevapları bildirir.', pushOn: 'Hatırlatmaları aç',
+    pushIos: 'iPhone’da: Safari’de alttaki „Paylaş“ → „Ana Ekrana Ekle“, AppBüro’yu yeni simgeden aç ve burada aç.',
+    pushDenied: 'Bildirimler engellenmiş. Lütfen telefon ayarlarından AppBüro için izin ver.', pushOk: 'Her sabah hatırlatma açık.', pushOff: 'Kapat',
     pushLater: 'Sonra', pushUnsupported: 'Bu cihaz veya tarayıcı bildirimleri desteklemiyor.', pushMissing: 'Hatırlatma sunucuda henüz kurulmadı.',
     pushTest: 'Test bildirimi gönder', pushTestOk: 'Test gönderildi – birazdan görünmeli.', pushIsOn: 'Bu cihazda açık', pushHow: 'her sabah saat 7 civarı',
     langTitle: 'Uygulama dili', vzTitle: 'Ön ödemeler tanındı', vzTake: 'Süre olarak ekle (üç ayda bir)', vzDone: '{{count}} ön ödeme süresi eklendi',
@@ -46,9 +46,9 @@ const HEU_TEXT = {
     voiceUnderstand: 'Zastosuj', voiceThinking: 'Analizuję …', fTitle: 'Co?', fDate: 'Data', fTime: 'Godzina (opcjonalnie)', fKind: 'Rodzaj',
     saveTask: 'Zapisz', saved: 'Zapisano: {{title}} – {{date}}', toCal: 'Dodaj do kalendarza telefonu', toCalTimed: 'Przypomnienie 24 godziny i 1 godzinę wcześniej.',
     toCalDay: 'Przypomnienie tydzień i dzień wcześniej.', toGoogle: 'Do Kalendarza Google', voiceAgain: 'Kolejny termin', notUnderstood: 'Nie rozpoznano daty – wpisz datę.',
-    pushTitle: 'Codzienne przypomnienie rano', pushText: 'eOffis co rano przypomina o terminach, spotkaniach i oczekujących odpowiedziach.', pushOn: 'Włącz przypomnienia',
-    pushIos: 'Na iPhonie: w Safari dotknij „Udostępnij” → „Do ekranu początkowego”, otwórz eOffis z nowej ikony i włącz tutaj.',
-    pushDenied: 'Powiadomienia są zablokowane. Zezwól na nie dla eOffis w ustawieniach telefonu.', pushOk: 'Codzienne przypomnienie jest włączone.', pushOff: 'Wyłącz',
+    pushTitle: 'Codzienne przypomnienie rano', pushText: 'AppBüro co rano przypomina o terminach, spotkaniach i oczekujących odpowiedziach.', pushOn: 'Włącz przypomnienia',
+    pushIos: 'Na iPhonie: w Safari dotknij „Udostępnij” → „Do ekranu początkowego”, otwórz AppBüro z nowej ikony i włącz tutaj.',
+    pushDenied: 'Powiadomienia są zablokowane. Zezwól na nie dla AppBüro w ustawieniach telefonu.', pushOk: 'Codzienne przypomnienie jest włączone.', pushOff: 'Wyłącz',
     pushLater: 'Później', pushUnsupported: 'To urządzenie lub przeglądarka nie obsługuje powiadomień.', pushMissing: 'Przypomnienie nie jest jeszcze skonfigurowane na serwerze.',
     pushTest: 'Wyślij powiadomienie testowe', pushTestOk: 'Test wysłany – zaraz się pojawi.', pushIsOn: 'Włączone na tym urządzeniu', pushHow: 'codziennie rano około 7:00',
     langTitle: 'Język aplikacji', vzTitle: 'Rozpoznano zaliczki', vzTake: 'Dodaj jako terminy (co kwartał)', vzDone: 'Dodano terminy zaliczek: {{count}}',
@@ -64,9 +64,9 @@ const HEU_TEXT = {
     voiceUnderstand: 'Применить', voiceThinking: 'Распознаю …', fTitle: 'Что?', fDate: 'Дата', fTime: 'Время (необязательно)', fKind: 'Вид',
     saveTask: 'Сохранить', saved: 'Сохранено: {{title}} – {{date}}', toCal: 'В календарь телефона', toCalTimed: 'Напоминание за 24 часа и за 1 час.',
     toCalDay: 'Напоминание за неделю и за день.', toGoogle: 'В Google Календарь', voiceAgain: 'Ещё одна встреча', notUnderstood: 'Дата не распознана – укажите дату.',
-    pushTitle: 'Ежедневное утреннее напоминание', pushText: 'Каждое утро eOffis сообщает о сроках, встречах и ожидающих ответах.', pushOn: 'Включить напоминания',
-    pushIos: 'На iPhone: в Safari нажмите «Поделиться» → «На экран «Домой»», откройте eOffis с нового значка и включите здесь.',
-    pushDenied: 'Уведомления заблокированы. Разрешите их для eOffis в настройках телефона.', pushOk: 'Ежедневное напоминание включено.', pushOff: 'Выключить',
+    pushTitle: 'Ежедневное утреннее напоминание', pushText: 'Каждое утро AppBüro сообщает о сроках, встречах и ожидающих ответах.', pushOn: 'Включить напоминания',
+    pushIos: 'На iPhone: в Safari нажмите «Поделиться» → «На экран «Домой»», откройте AppBüro с нового значка и включите здесь.',
+    pushDenied: 'Уведомления заблокированы. Разрешите их для AppBüro в настройках телефона.', pushOk: 'Ежедневное напоминание включено.', pushOff: 'Выключить',
     pushLater: 'Позже', pushUnsupported: 'Это устройство или браузер не поддерживает уведомления.', pushMissing: 'Напоминание ещё не настроено на сервере.',
     pushTest: 'Отправить тестовое уведомление', pushTestOk: 'Тест отправлен – сейчас появится.', pushIsOn: 'Включено на этом устройстве', pushHow: 'каждое утро около 7:00',
     langTitle: 'Язык приложения', vzTitle: 'Распознаны авансовые платежи', vzTake: 'Добавить как сроки (ежеквартально)', vzDone: 'Добавлено сроков авансов: {{count}}',
@@ -82,9 +82,9 @@ const HEU_TEXT = {
     voiceUnderstand: 'تطبيق', voiceThinking: 'جارٍ الفهم …', fTitle: 'ماذا؟', fDate: 'التاريخ', fTime: 'الوقت (اختياري)', fKind: 'النوع',
     saveTask: 'حفظ', saved: 'تم الحفظ: {{title}} – {{date}}', toCal: 'إضافة إلى تقويم الهاتف', toCalTimed: 'تذكير قبل 24 ساعة وقبل ساعة.',
     toCalDay: 'تذكير قبل أسبوع وقبل يوم.', toGoogle: 'إلى تقويم Google', voiceAgain: 'موعد آخر', notUnderstood: 'لم يُفهم التاريخ – يرجى إدخاله.',
-    pushTitle: 'تذكير يومي صباحًا', pushText: 'يذكّرك eOffis كل صباح بالمهل والمواعيد والردود المنتظرة.', pushOn: 'تشغيل التذكيرات',
-    pushIos: 'على iPhone: في Safari اضغط „مشاركة“ ← „إضافة إلى الشاشة الرئيسية“، افتح eOffis من الأيقونة الجديدة ثم فعّل هنا.',
-    pushDenied: 'الإشعارات محظورة. يرجى السماح بها لـ eOffis في إعدادات الهاتف.', pushOk: 'التذكير اليومي مفعّل.', pushOff: 'إيقاف',
+    pushTitle: 'تذكير يومي صباحًا', pushText: 'يذكّرك AppBüro كل صباح بالمهل والمواعيد والردود المنتظرة.', pushOn: 'تشغيل التذكيرات',
+    pushIos: 'على iPhone: في Safari اضغط „مشاركة“ ← „إضافة إلى الشاشة الرئيسية“، افتح AppBüro من الأيقونة الجديدة ثم فعّل هنا.',
+    pushDenied: 'الإشعارات محظورة. يرجى السماح بها لـ AppBüro في إعدادات الهاتف.', pushOk: 'التذكير اليومي مفعّل.', pushOff: 'إيقاف',
     pushLater: 'لاحقًا', pushUnsupported: 'هذا الجهاز أو المتصفح لا يدعم الإشعارات.', pushMissing: 'التذكير غير مُعدّ على الخادم بعد.',
     pushTest: 'إرسال إشعار تجريبي', pushTestOk: 'أُرسل الاختبار – سيظهر بعد قليل.', pushIsOn: 'مفعّل على هذا الجهاز', pushHow: 'كل صباح نحو الساعة 7',
     langTitle: 'لغة التطبيق', vzTitle: 'تم التعرّف على دفعات مسبقة', vzTake: 'إضافة كمهل (كل ربع سنة)', vzDone: 'أُضيفت {{count}} مهلة للدفعات المسبقة',
@@ -100,9 +100,9 @@ const HEU_TEXT = {
     voiceUnderstand: 'Preia', voiceThinking: 'Se interpretează …', fTitle: 'Ce?', fDate: 'Data', fTime: 'Ora (opțional)', fKind: 'Tip',
     saveTask: 'Salvează', saved: 'Salvat: {{title}} – {{date}}', toCal: 'Adaugă în calendarul telefonului', toCalTimed: 'Memento cu 24 de ore și cu 1 oră înainte.',
     toCalDay: 'Memento cu o săptămână și o zi înainte.', toGoogle: 'În Google Calendar', voiceAgain: 'Încă o programare', notUnderstood: 'Data nu a fost recunoscută – introdu data.',
-    pushTitle: 'Memento zilnic dimineața', pushText: 'În fiecare dimineață eOffis îți amintește termenele, programările și răspunsurile în așteptare.', pushOn: 'Pornește mementourile',
-    pushIos: 'Pe iPhone: în Safari atinge „Partajează” → „Adaugă pe ecranul principal”, deschide eOffis din noua pictogramă și pornește aici.',
-    pushDenied: 'Notificările sunt blocate. Permite-le pentru eOffis în setările telefonului.', pushOk: 'Mementoul zilnic este pornit.', pushOff: 'Oprește',
+    pushTitle: 'Memento zilnic dimineața', pushText: 'În fiecare dimineață AppBüro îți amintește termenele, programările și răspunsurile în așteptare.', pushOn: 'Pornește mementourile',
+    pushIos: 'Pe iPhone: în Safari atinge „Partajează” → „Adaugă pe ecranul principal”, deschide AppBüro din noua pictogramă și pornește aici.',
+    pushDenied: 'Notificările sunt blocate. Permite-le pentru AppBüro în setările telefonului.', pushOk: 'Mementoul zilnic este pornit.', pushOff: 'Oprește',
     pushLater: 'Mai târziu', pushUnsupported: 'Acest dispozitiv sau browser nu acceptă notificări.', pushMissing: 'Mementoul nu este încă configurat pe server.',
     pushTest: 'Trimite notificare de test', pushTestOk: 'Test trimis – ar trebui să apară imediat.', pushIsOn: 'Pornit pe acest dispozitiv', pushHow: 'în fiecare dimineață pe la ora 7',
     langTitle: 'Limba aplicației', vzTitle: 'Plăți anticipate recunoscute', vzTake: 'Adaugă ca termene (trimestrial)', vzDone: '{{count}} termene de plată anticipată adăugate',
@@ -266,7 +266,7 @@ async function voiceSave() {
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 function pushState() {
-  const H = window.EOFFIS_HOST, P = H && H.push;
+  const H = window.APPBUERO_HOST, P = H && H.push;
   if (!P || !P.supported()) return isIOS() && !isStandalone() ? 'ios' : 'unsupported';
   if (P.permission() === 'denied') return 'denied';
   return P.enabledHere() ? 'on' : 'off';
@@ -285,7 +285,7 @@ function pushCard(inSettings) {
     ${!inSettings && st !== 'on' ? `<button class="btn sm ghost" data-a="pushLater">${esc(t('heu.pushLater'))}</button>` : ''}</div>`;
 }
 async function pushOn() {
-  const H = window.EOFFIS_HOST;
+  const H = window.APPBUERO_HOST;
   try { await H.push.enable(lang, store.space); toast(t('heu.pushOk')); }
   catch (e) {
     console.warn(e);
@@ -330,7 +330,7 @@ document.addEventListener('click', async (e) => {
   const A = a.dataset.a, v = a.dataset.v, V = S.voice;
   switch (A) {
     case 'langOpen': return langModal();
-    case 'langPick': $('#layer').innerHTML = ''; return guard(async () => { setLang(v); if (S.profile) { S.profile = Object.assign({}, S.profile, { language: v }); await store.setProfile(S.profile); } render(); const H = window.EOFFIS_HOST; if (H && H.push) H.push.updateLang(v, store.space).catch(() => {}); });
+    case 'langPick': $('#layer').innerHTML = ''; return guard(async () => { setLang(v); if (S.profile) { S.profile = Object.assign({}, S.profile, { language: v }); await store.setProfile(S.profile); } render(); const H = window.APPBUERO_HOST; if (H && H.push) H.push.updateLang(v, store.space).catch(() => {}); });
     case 'todayMore': S.todayAll = !S.todayAll; return render();
     case 'voiceOpen': S.voice = { text: '' }; voiceModal(); if (SR()) voiceListen(); return;
     case 'voiceListen': return voiceListen();
@@ -338,12 +338,12 @@ document.addEventListener('click', async (e) => {
     case 'voiceParse': try { if (REC) REC.abort(); } catch {} V.listening = false; return voiceParse();
     case 'voiceKind': V.parsed.title = val('v_title'); V.parsed._date = val('v_date'); V.parsed._time = val('v_time'); V.parsed.kind = v; voiceModal(); $('#v_title').value = V.parsed.title; $('#v_date').value = V.parsed._date; $('#v_time').value = V.parsed._time; return;
     case 'voiceSave': return guard(voiceSave);
-    case 'voiceCal': { const x = S.tasks.find((k) => k.id === V.saved); if (x) await saveFile(`eOffis_${safeName(x.title).slice(0, 40)}.ics`, buildIcs([x.id], x.due_time ? null : [7, 1])); return; }
+    case 'voiceCal': { const x = S.tasks.find((k) => k.id === V.saved); if (x) await saveFile(`AppBuero_${safeName(x.title).slice(0, 40)}.ics`, buildIcs([x.id], x.due_time ? null : [7, 1])); return; }
     case 'voiceAgain': S.voice = { text: '' }; voiceModal(); if (SR()) voiceListen(); return;
     case 'voiceClose': try { if (REC) REC.abort(); } catch {} S.voice = null; return voiceModal();
     case 'pushOn': return pushOn();
-    case 'pushOff': return guard(async () => { await window.EOFFIS_HOST.push.disable(); render(); });
-    case 'pushTest': return guard(async () => { await window.EOFFIS_HOST.push.test(lang); toast(t('heu.pushTestOk')); });
+    case 'pushOff': return guard(async () => { await window.APPBUERO_HOST.push.disable(); render(); });
+    case 'pushTest': return guard(async () => { await window.APPBUERO_HOST.push.test(lang); toast(t('heu.pushTestOk')); });
     case 'pushLater': return guard(async () => { S.profile = Object.assign({}, S.profile, { push_later: todayISO() }); await store.setProfile(S.profile); render(); });
     case 'vzTake': return guard(async () => { await vzTake(getDoc(S.params.id)); render(); });
   }

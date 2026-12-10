@@ -1,4 +1,4 @@
-// „Teilen an eOffis“: Service Worker (sw.js) in Node mit nachgebildetem self/caches – POST mit Dateien → Zwischenspeicher + Weiterleitung.
+// „Teilen an AppBüro“: Service Worker (sw.js) in Node mit nachgebildetem self/caches – POST mit Dateien → Zwischenspeicher + Weiterleitung.
 const fs = require('fs'), path = require('path');
 let failed = 0; const ok = (c, m) => { if (c) console.log('PASS ' + m); else { failed++; console.log('FAIL ' + m); } };
 const store = new Map();
@@ -14,7 +14,7 @@ new Function('self', 'caches', fs.readFileSync(path.join(__dirname, '..', 'sw.js
   fd.append('files', new File([], 'leer.jpg', { type: 'image/jpeg' }));
   const res = await fire(new Request('https://dgnysr.github.io/eoffis/?share=1', { method: 'POST', body: fd }));
   ok(res && res.status === 303 && res.headers.get('location') === 'https://dgnysr.github.io/eoffis/?shared=1', 'Weiterleitung 303 auf ?shared=1');
-  const m = store.get('eoffis-share');
+  const m = store.get('appbuero-share');
   ok(m && m.size === 2, 'zwei Dateien gespeichert, leere verworfen');
   const first = m && m.get('https://dgnysr.github.io/eoffis/__share/0');
   ok(first && decodeURIComponent(first.headers.get('x-name')) === 'Rechnung März.pdf' && first.headers.get('content-type') === 'application/pdf', 'Name mit Umlaut und Typ bleiben erhalten');

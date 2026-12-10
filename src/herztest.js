@@ -6,7 +6,7 @@ const HZ_TEXT = {
     amt_bad: 'Bitte einen gültigen Betrag eingeben, z. B. 1.299,00.',
     amt_neg: 'Bitte einen Betrag ohne Minus eingeben.',
     amt_big: 'Dieser Betrag ist zu groß. Bitte prüfen Sie die Eingabe.',
-    amt_cur: 'Diese Währung kennt eOffis nicht. Bitte z. B. EUR, USD oder TRY verwenden.',
+    amt_cur: 'Diese Währung kennt AppBüro nicht. Bitte z. B. EUR, USD oder TRY verwenden.',
     amt_mix: 'Bitte in allen Betragsfeldern dieselbe Währung verwenden.',
     amt_eur: 'Bitte den Betrag in Euro eingeben.',
     amt_confirm: 'Stimmt der Betrag {{amt}}? Er ist ungewöhnlich hoch. Zum Bestätigen noch einmal „Speichern“ tippen.',
@@ -18,7 +18,7 @@ const HZ_TEXT = {
     dwRestored: 'Ihr angefangener Pflichten-Kalender wurde wiederhergestellt.',
     stateOk: 'Feiertage in {{bl}} sind berücksichtigt (Einstellungen → Bundesland).',
     stateNone: 'Landesfeiertage sind noch nicht berücksichtigt – bitte unter Mehr → Einstellungen Ihr Bundesland wählen.',
-    taxIntroBl: 'Wählen Sie die Termine, die für Ihren Betrieb gelten. eOffis legt sie für die nächsten 12 Monate an – Wochenenden und Feiertage (bundesweit und in {{bl}}) sind berücksichtigt.',
+    taxIntroBl: 'Wählen Sie die Termine, die für Ihren Betrieb gelten. AppBüro legt sie für die nächsten 12 Monate an – Wochenenden und Feiertage (bundesweit und in {{bl}}) sind berücksichtigt.',
     pushDeniedPc: 'Benachrichtigungen sind blockiert. Bitte in den Einstellungen des Browsers erlauben (Schloss-Symbol links neben der Adresse → Benachrichtigungen).',
     nameMiss: 'Bitte geben Sie den Namen des Betriebs ein.', ruleName: 'Bitte geben Sie einen Namen ein.', timeBad: 'Bitte die Uhrzeit als HH:MM eingeben, z. B. 09:30.', keyShort: 'Der Schlüssel ist zu kurz. Bitte den ganzen Schlüssel einfügen.',
     mailBad: 'Bitte prüfen Sie die E-Mail-Adresse (Beispiel: name@firma.de).', zipBad: 'Die Postleitzahl hat 5 Ziffern.', phoneBad: 'Bitte nur Ziffern, Leerzeichen und + ( ) / - eingeben (mindestens 5 Ziffern).', vatBad: 'Die USt-IdNr. sieht nicht gültig aus (Beispiel: DE123456789).', taxBad: 'Die Steuernummer hat 10 bis 13 Ziffern (Beispiel: 12/345/67890).',
@@ -26,7 +26,7 @@ const HZ_TEXT = {
     fileEmpty: '„{{name}}“ ist leer und wurde nicht übernommen.',
     pdfCut: 'Höchstens 50 Seiten pro Dokument: Von „{{name}}“ wurden die ersten {{n}} von {{total}} Seiten übernommen.',
     otherMail: 'An eine andere Adresse senden',
-    reqPending: 'Anfrage eingegangen – Sie können eOffis weiter voll nutzen. Bitte bestätigen Sie noch Ihre E-Mail-Adresse über den Link in der Mail an {{mail}}.',
+    reqPending: 'Anfrage eingegangen – Sie können AppBüro weiter voll nutzen. Bitte bestätigen Sie noch Ihre E-Mail-Adresse über den Link in der Mail an {{mail}}.',
     shLocked: 'Gesperrt – 5 falsche Codes eingegeben',
   },
   tr: {
@@ -34,7 +34,7 @@ const HZ_TEXT = {
     amt_bad: 'Lütfen geçerli bir tutar girin, ör. 1.299,00.',
     amt_neg: 'Lütfen eksi işareti olmadan bir tutar girin.',
     amt_big: 'Bu tutar çok büyük. Lütfen girişi kontrol edin.',
-    amt_cur: 'eOffis bu para birimini tanımıyor. Lütfen ör. EUR, USD veya TRY kullanın.',
+    amt_cur: 'AppBüro bu para birimini tanımıyor. Lütfen ör. EUR, USD veya TRY kullanın.',
     amt_mix: 'Lütfen tüm tutar alanlarında aynı para birimini kullanın.',
     amt_eur: 'Lütfen tutarı euro olarak girin.',
     amt_confirm: '{{amt}} tutarı doğru mu? Alışılmadık derecede yüksek. Onaylamak için „Kaydet“e bir kez daha dokunun.',
@@ -46,7 +46,7 @@ const HZ_TEXT = {
     dwRestored: 'Başladığınız yükümlülük takvimi geri yüklendi.',
     stateOk: '{{bl}} eyaletinin tatilleri dikkate alınmıştır (Ayarlar → Eyalet).',
     stateNone: 'Eyalet tatilleri henüz dikkate alınmadı – lütfen Daha fazla → Ayarlar’dan eyaletinizi seçin.',
-    taxIntroBl: 'İşletmeniz için geçerli tarihleri seçin. eOffis bunları önümüzdeki 12 ay için ekler – hafta sonları ve resmî tatiller (ülke genelinde ve {{bl}}) dikkate alınır.',
+    taxIntroBl: 'İşletmeniz için geçerli tarihleri seçin. AppBüro bunları önümüzdeki 12 ay için ekler – hafta sonları ve resmî tatiller (ülke genelinde ve {{bl}}) dikkate alınır.',
     pushDeniedPc: 'Bildirimler engellenmiş. Lütfen tarayıcı ayarlarından izin verin (adresin solundaki kilit simgesi → Bildirimler).',
     nameMiss: 'Lütfen işletmenin adını girin.', ruleName: 'Lütfen bir ad girin.', timeBad: 'Lütfen saati SS:DD olarak girin, ör. 09:30.', keyShort: 'Anahtar çok kısa. Lütfen anahtarın tamamını yapıştırın.',
     mailBad: 'Lütfen e-posta adresini kontrol edin (örnek: ad@firma.de).', zipBad: 'Posta kodu 5 rakamdan oluşur.', phoneBad: 'Lütfen yalnızca rakam, boşluk ve + ( ) / - girin (en az 5 rakam).', vatBad: 'KDV kimlik numarası geçerli görünmüyor (örnek: DE123456789).', taxBad: 'Vergi numarası 10 ile 13 rakam arasındadır (örnek: 12/345/67890).',
@@ -54,7 +54,7 @@ const HZ_TEXT = {
     fileEmpty: '„{{name}}“ boş, alınmadı.',
     pdfCut: 'Belge başına en fazla 50 sayfa: „{{name}}“ dosyasının {{total}} sayfasından ilk {{n}} sayfa alındı.',
     otherMail: 'Başka bir adrese gönder',
-    reqPending: 'Talebiniz alındı – eOffis’i tam olarak kullanmaya devam edebilirsiniz. Lütfen {{mail}} adresine gönderilen e-postadaki bağlantıyla adresinizi onaylayın.',
+    reqPending: 'Talebiniz alındı – AppBüro’yu tam olarak kullanmaya devam edebilirsiniz. Lütfen {{mail}} adresine gönderilen e-postadaki bağlantıyla adresinizi onaylayın.',
     shLocked: 'Kilitlendi – 5 kez yanlış kod girildi',
   },
   pl: {
@@ -62,7 +62,7 @@ const HZ_TEXT = {
     amt_bad: 'Proszę podać prawidłową kwotę, np. 1.299,00.',
     amt_neg: 'Proszę podać kwotę bez minusa.',
     amt_big: 'Ta kwota jest za duża. Proszę sprawdzić wpis.',
-    amt_cur: 'eOffis nie zna tej waluty. Proszę użyć np. EUR, USD lub TRY.',
+    amt_cur: 'AppBüro nie zna tej waluty. Proszę użyć np. EUR, USD lub TRY.',
     amt_mix: 'Proszę używać tej samej waluty we wszystkich polach kwot.',
     amt_eur: 'Proszę podać kwotę w euro.',
     amt_confirm: 'Czy kwota {{amt}} jest prawidłowa? Jest wyjątkowo wysoka. Aby potwierdzić, proszę jeszcze raz dotknąć „Zapisz“.',
@@ -74,7 +74,7 @@ const HZ_TEXT = {
     dwRestored: 'Rozpoczęty kalendarz obowiązków został przywrócony.',
     stateOk: 'Święta w {{bl}} są uwzględnione (Ustawienia → Kraj związkowy).',
     stateNone: 'Święta krajów związkowych nie są jeszcze uwzględnione – proszę wybrać swój kraj związkowy w Więcej → Ustawienia.',
-    taxIntroBl: 'Proszę wybrać terminy dotyczące firmy. eOffis utworzy je na najbliższe 12 miesięcy – weekendy i święta (ogólnokrajowe i w {{bl}}) są uwzględnione.',
+    taxIntroBl: 'Proszę wybrać terminy dotyczące firmy. AppBüro utworzy je na najbliższe 12 miesięcy – weekendy i święta (ogólnokrajowe i w {{bl}}) są uwzględnione.',
     pushDeniedPc: 'Powiadomienia są zablokowane. Proszę zezwolić w ustawieniach przeglądarki (ikona kłódki obok adresu → Powiadomienia).',
     nameMiss: 'Proszę podać nazwę firmy.', ruleName: 'Proszę podać nazwę.', timeBad: 'Proszę podać godzinę w formacie GG:MM, np. 09:30.', keyShort: 'Klucz jest za krótki. Proszę wkleić cały klucz.',
     mailBad: 'Proszę sprawdzić adres e-mail (przykład: imie@firma.de).', zipBad: 'Kod pocztowy ma 5 cyfr.', phoneBad: 'Proszę wpisać tylko cyfry, spacje i + ( ) / - (co najmniej 5 cyfr).', vatBad: 'Numer VAT UE wygląda na nieprawidłowy (przykład: DE123456789).', taxBad: 'Numer podatkowy ma od 10 do 13 cyfr (przykład: 12/345/67890).',
@@ -82,7 +82,7 @@ const HZ_TEXT = {
     fileEmpty: '„{{name}}“ jest pusty i nie został przyjęty.',
     pdfCut: 'Maksymalnie 50 stron na dokument: z „{{name}}“ przyjęto pierwsze {{n}} z {{total}} stron.',
     otherMail: 'Wyślij na inny adres',
-    reqPending: 'Zapytanie dotarło – można dalej w pełni korzystać z eOffis. Proszę jeszcze potwierdzić adres e-mail linkiem w wiadomości wysłanej na {{mail}}.',
+    reqPending: 'Zapytanie dotarło – można dalej w pełni korzystać z AppBüro. Proszę jeszcze potwierdzić adres e-mail linkiem w wiadomości wysłanej na {{mail}}.',
     shLocked: 'Zablokowany – 5 razy podano błędny kod',
   },
   ru: {
@@ -90,7 +90,7 @@ const HZ_TEXT = {
     amt_bad: 'Пожалуйста, введите правильную сумму, напр. 1.299,00.',
     amt_neg: 'Пожалуйста, введите сумму без минуса.',
     amt_big: 'Эта сумма слишком большая. Пожалуйста, проверьте ввод.',
-    amt_cur: 'eOffis не знает эту валюту. Пожалуйста, используйте, напр., EUR, USD или TRY.',
+    amt_cur: 'AppBüro не знает эту валюту. Пожалуйста, используйте, напр., EUR, USD или TRY.',
     amt_mix: 'Пожалуйста, используйте одну и ту же валюту во всех полях суммы.',
     amt_eur: 'Пожалуйста, введите сумму в евро.',
     amt_confirm: 'Сумма {{amt}} верна? Она необычно высокая. Для подтверждения ещё раз нажмите «Сохранить».',
@@ -102,7 +102,7 @@ const HZ_TEXT = {
     dwRestored: 'Начатый календарь обязанностей восстановлен.',
     stateOk: 'Праздники земли {{bl}} учтены (Настройки → Федеральная земля).',
     stateNone: 'Праздники федеральных земель пока не учтены – пожалуйста, выберите свою землю в Ещё → Настройки.',
-    taxIntroBl: 'Выберите сроки, которые относятся к вашему предприятию. eOffis создаст их на 12 месяцев вперёд – выходные и праздники (общегерманские и в {{bl}}) учтены.',
+    taxIntroBl: 'Выберите сроки, которые относятся к вашему предприятию. AppBüro создаст их на 12 месяцев вперёд – выходные и праздники (общегерманские и в {{bl}}) учтены.',
     pushDeniedPc: 'Уведомления заблокированы. Пожалуйста, разрешите их в настройках браузера (значок замка слева от адреса → Уведомления).',
     nameMiss: 'Пожалуйста, введите название предприятия.', ruleName: 'Пожалуйста, введите название.', timeBad: 'Пожалуйста, введите время в формате ЧЧ:ММ, например 09:30.', keyShort: 'Ключ слишком короткий. Пожалуйста, вставьте ключ полностью.',
     mailBad: 'Пожалуйста, проверьте адрес эл. почты (пример: name@firma.de).', zipBad: 'Почтовый индекс состоит из 5 цифр.', phoneBad: 'Пожалуйста, вводите только цифры, пробелы и + ( ) / - (не менее 5 цифр).', vatBad: 'Номер плательщика НДС выглядит неверным (пример: DE123456789).', taxBad: 'Налоговый номер содержит от 10 до 13 цифр (пример: 12/345/67890).',
@@ -110,7 +110,7 @@ const HZ_TEXT = {
     fileEmpty: '«{{name}}» пустой и не был принят.',
     pdfCut: 'Не более 50 страниц на документ: из «{{name}}» приняты первые {{n}} из {{total}} страниц.',
     otherMail: 'Отправить на другой адрес',
-    reqPending: 'Запрос получен – вы можете и дальше полностью пользоваться eOffis. Пожалуйста, подтвердите e-mail по ссылке в письме на {{mail}}.',
+    reqPending: 'Запрос получен – вы можете и дальше полностью пользоваться AppBüro. Пожалуйста, подтвердите e-mail по ссылке в письме на {{mail}}.',
     shLocked: 'Заблокировано – 5 раз введён неверный код',
   },
   ar: {
@@ -118,7 +118,7 @@ const HZ_TEXT = {
     amt_bad: 'يرجى إدخال مبلغ صحيح، مثل 1.299,00.',
     amt_neg: 'يرجى إدخال مبلغ بدون علامة الطرح.',
     amt_big: 'هذا المبلغ كبير جدًا. يرجى التحقق من الإدخال.',
-    amt_cur: 'لا يعرف eOffis هذه العملة. يرجى استخدام مثلًا EUR أو USD أو TRY.',
+    amt_cur: 'لا يعرف AppBüro هذه العملة. يرجى استخدام مثلًا EUR أو USD أو TRY.',
     amt_mix: 'يرجى استخدام العملة نفسها في جميع حقول المبالغ.',
     amt_eur: 'يرجى إدخال المبلغ باليورو.',
     amt_confirm: 'هل المبلغ {{amt}} صحيح؟ إنه مرتفع بشكل غير معتاد. للتأكيد اضغط «حفظ» مرة أخرى.',
@@ -130,7 +130,7 @@ const HZ_TEXT = {
     dwRestored: 'تمت استعادة تقويم الالتزامات الذي بدأته.',
     stateOk: 'عطلات {{bl}} مُراعاة (الإعدادات ← الولاية).',
     stateNone: 'لم تُراعَ عطلات الولايات بعد – يرجى اختيار ولايتك في المزيد ← الإعدادات.',
-    taxIntroBl: 'اختر المواعيد التي تخص منشأتك. ينشئها eOffis للأشهر الـ 12 القادمة – مع مراعاة عطلات نهاية الأسبوع والعطلات الرسمية (الاتحادية وفي {{bl}}).',
+    taxIntroBl: 'اختر المواعيد التي تخص منشأتك. ينشئها AppBüro للأشهر الـ 12 القادمة – مع مراعاة عطلات نهاية الأسبوع والعطلات الرسمية (الاتحادية وفي {{bl}}).',
     pushDeniedPc: 'الإشعارات محظورة. يرجى السماح بها في إعدادات المتصفح (رمز القفل بجانب العنوان ← الإشعارات).',
     nameMiss: 'يرجى إدخال اسم المنشأة.', ruleName: 'يرجى إدخال اسم.', timeBad: 'يرجى إدخال الوقت بصيغة HH:MM، مثل 09:30.', keyShort: 'المفتاح قصير جدًا. يرجى لصق المفتاح كاملًا.',
     mailBad: 'يرجى التحقق من عنوان البريد الإلكتروني (مثال: name@firma.de).', zipBad: 'الرمز البريدي يتكون من 5 أرقام.', phoneBad: 'يرجى إدخال أرقام ومسافات و + ( ) / - فقط (5 أرقام على الأقل).', vatBad: 'رقم ضريبة القيمة المضافة لا يبدو صحيحًا (مثال: DE123456789).', taxBad: 'الرقم الضريبي يتكون من 10 إلى 13 رقمًا (مثال: 12/345/67890).',
@@ -138,7 +138,7 @@ const HZ_TEXT = {
     fileEmpty: '«{{name}}» فارغ ولم يُقبل.',
     pdfCut: 'بحد أقصى 50 صفحة لكل مستند: تم قبول أول {{n}} من {{total}} صفحة من «{{name}}».',
     otherMail: 'الإرسال إلى عنوان آخر',
-    reqPending: 'وصل طلبك – يمكنك متابعة استخدام eOffis بالكامل. يرجى تأكيد بريدك الإلكتروني عبر الرابط في الرسالة المرسلة إلى {{mail}}.',
+    reqPending: 'وصل طلبك – يمكنك متابعة استخدام AppBüro بالكامل. يرجى تأكيد بريدك الإلكتروني عبر الرابط في الرسالة المرسلة إلى {{mail}}.',
     shLocked: 'مقفل – تم إدخال رمز خاطئ 5 مرات',
   },
   ro: {
@@ -146,7 +146,7 @@ const HZ_TEXT = {
     amt_bad: 'Vă rugăm introduceți o sumă validă, de ex. 1.299,00.',
     amt_neg: 'Vă rugăm introduceți o sumă fără minus.',
     amt_big: 'Această sumă este prea mare. Vă rugăm verificați introducerea.',
-    amt_cur: 'eOffis nu cunoaște această monedă. Vă rugăm folosiți de ex. EUR, USD sau TRY.',
+    amt_cur: 'AppBüro nu cunoaște această monedă. Vă rugăm folosiți de ex. EUR, USD sau TRY.',
     amt_mix: 'Vă rugăm folosiți aceeași monedă în toate câmpurile de sumă.',
     amt_eur: 'Vă rugăm introduceți suma în euro.',
     amt_confirm: 'Suma {{amt}} este corectă? Este neobișnuit de mare. Pentru confirmare atingeți încă o dată „Salvează“.',
@@ -158,7 +158,7 @@ const HZ_TEXT = {
     dwRestored: 'Calendarul de obligații început a fost restaurat.',
     stateOk: 'Sărbătorile din {{bl}} sunt luate în calcul (Setări → Land).',
     stateNone: 'Sărbătorile landurilor nu sunt încă luate în calcul – vă rugăm alegeți landul în Mai mult → Setări.',
-    taxIntroBl: 'Alegeți termenele valabile pentru firma dvs. eOffis le creează pentru următoarele 12 luni – weekendurile și sărbătorile (federale și din {{bl}}) sunt luate în calcul.',
+    taxIntroBl: 'Alegeți termenele valabile pentru firma dvs. AppBüro le creează pentru următoarele 12 luni – weekendurile și sărbătorile (federale și din {{bl}}) sunt luate în calcul.',
     pushDeniedPc: 'Notificările sunt blocate. Vă rugăm permiteți-le în setările browserului (simbolul lacăt din stânga adresei → Notificări).',
     nameMiss: 'Vă rugăm introduceți numele firmei.', ruleName: 'Vă rugăm introduceți un nume.', timeBad: 'Vă rugăm introduceți ora în formatul HH:MM, de ex. 09:30.', keyShort: 'Cheia este prea scurtă. Vă rugăm lipiți cheia completă.',
     mailBad: 'Vă rugăm verificați adresa de e-mail (exemplu: nume@firma.de).', zipBad: 'Codul poștal are 5 cifre.', phoneBad: 'Vă rugăm introduceți doar cifre, spații și + ( ) / - (cel puțin 5 cifre).', vatBad: 'Codul de TVA nu pare valid (exemplu: DE123456789).', taxBad: 'Numărul fiscal are între 10 și 13 cifre (exemplu: 12/345/67890).',
@@ -166,7 +166,7 @@ const HZ_TEXT = {
     fileEmpty: '„{{name}}” este gol și nu a fost preluat.',
     pdfCut: 'Cel mult 50 de pagini pe document: din „{{name}}” au fost preluate primele {{n}} din {{total}} pagini.',
     otherMail: 'Trimite la altă adresă',
-    reqPending: 'Cererea a fost primită – puteți folosi eOffis în continuare complet. Vă rugăm confirmați adresa de e-mail prin linkul din mesajul trimis la {{mail}}.',
+    reqPending: 'Cererea a fost primită – puteți folosi AppBüro în continuare complet. Vă rugăm confirmați adresa de e-mail prin linkul din mesajul trimis la {{mail}}.',
     shLocked: 'Blocat – de 5 ori cod greșit',
   },
 };
@@ -184,8 +184,8 @@ const HZ_IND_ALIAS = {
 };
 
 /* ---------- EO-CL-06: Pflichten-Assistent übersteht Neuladen (Zwischenstand auf diesem Gerät) ---------- */
-const HZ_DW_KEY = 'eoffis.dwDraft';
-const hzDwOwner = () => { const H = window.EOFFIS_HOST; return ((H && (H.email() || (H.isDemo() ? 'test' : ''))) || '') + '|' + ((S.profile && S.profile.company_name) || ''); };
+const HZ_DW_KEY = 'appbuero.dwDraft';
+const hzDwOwner = () => { const H = window.APPBUERO_HOST; return ((H && (H.email() || (H.isDemo() ? 'test' : ''))) || '') + '|' + ((S.profile && S.profile.company_name) || ''); };
 function hzDwSave() {
   const W = S.dw; if (!W || W.step === 'loading') return;
   try {
@@ -223,20 +223,20 @@ const hzDwClear = () => { try { localStorage.removeItem(HZ_DW_KEY); } catch { /*
 /* ---------- EO-CL-14: Datenschutz-Text für Kunden (statt Entwickler-Notiz; KI läuft nur über AWS in der EU) ---------- */
 // Bis die Rechtstexte der IT-Recht Kanzlei kommen (vor dem Online-Gang): neutral und sachlich richtig.
 const HZ_PRIV = {
-  de: { storageFull: 'Der Speicher dieses Geräts ist voll. Bitte etwas Platz schaffen und die Seite neu laden – Ihre gespeicherten Unterlagen bleiben im Konto erhalten.', privacy: 'Ihre Unterlagen liegen geschützt in Ihrem eOffis-Konto auf Servern in Frankfurt am Main (EU). Auch die KI-Auswertung läuft in Rechenzentren in der EU. Ihre Daten verlassen die EU nicht.',
+  de: { storageFull: 'Der Speicher dieses Geräts ist voll. Bitte etwas Platz schaffen und die Seite neu laden – Ihre gespeicherten Unterlagen bleiben im Konto erhalten.', privacy: 'Ihre Unterlagen liegen geschützt in Ihrem AppBüro-Konto auf Servern in Frankfurt am Main (EU). Auch die KI-Auswertung läuft in Rechenzentren in der EU. Ihre Daten verlassen die EU nicht.',
     privacyText: 'Ihre Unterlagen werden verschlüsselt übertragen und auf Servern in Frankfurt am Main (EU) gespeichert. Die KI-Auswertung erfolgt in Rechenzentren in der EU (Amazon Web Services). Ihre Daten verlassen die EU nicht, werden nicht verkauft und nicht zum Trainieren von KI genutzt. Alle Dienstleister arbeiten mit einem Vertrag zur Auftragsverarbeitung nach DSGVO. Nur Sie sehen Ihre Unterlagen. Sie können jederzeit alles herunterladen oder Ihr Konto löschen.' },
-  tr: { storageFull: 'Bu cihazın belleği dolu. Lütfen biraz yer açın ve sayfayı yeniden yükleyin – kayıtlı belgeleriniz hesabınızda kalır.', privacy: 'Belgeleriniz eOffis hesabınızda, Frankfurt am Main’daki (AB) sunucularda korunur. Yapay zekâ analizi de AB’deki veri merkezlerinde yapılır. Verileriniz AB’den çıkmaz.',
+  tr: { storageFull: 'Bu cihazın belleği dolu. Lütfen biraz yer açın ve sayfayı yeniden yükleyin – kayıtlı belgeleriniz hesabınızda kalır.', privacy: 'Belgeleriniz AppBüro hesabınızda, Frankfurt am Main’daki (AB) sunucularda korunur. Yapay zekâ analizi de AB’deki veri merkezlerinde yapılır. Verileriniz AB’den çıkmaz.',
     privacyText: 'Belgeleriniz şifreli olarak aktarılır ve Frankfurt am Main’daki (AB) sunucularda saklanır. Yapay zekâ analizi AB’deki veri merkezlerinde (Amazon Web Services) yapılır. Verileriniz AB’den çıkmaz, satılmaz ve yapay zekâ eğitimi için kullanılmaz. Tüm hizmet sağlayıcılar GDPR’ye uygun veri işleme sözleşmesiyle çalışır. Belgelerinizi yalnızca siz görürsünüz. İstediğiniz zaman her şeyi indirebilir veya hesabınızı silebilirsiniz.' },
-  pl: { storageFull: 'Pamięć tego urządzenia jest pełna. Proszę zwolnić trochę miejsca i odświeżyć stronę – zapisane dokumenty pozostają na koncie.', privacy: 'Dokumenty są bezpiecznie przechowywane na koncie eOffis na serwerach we Frankfurcie nad Menem (UE). Analiza AI również odbywa się w centrach danych w UE. Dane nie opuszczają UE.',
+  pl: { storageFull: 'Pamięć tego urządzenia jest pełna. Proszę zwolnić trochę miejsca i odświeżyć stronę – zapisane dokumenty pozostają na koncie.', privacy: 'Dokumenty są bezpiecznie przechowywane na koncie AppBüro na serwerach we Frankfurcie nad Menem (UE). Analiza AI również odbywa się w centrach danych w UE. Dane nie opuszczają UE.',
     privacyText: 'Dokumenty są przesyłane w formie zaszyfrowanej i przechowywane na serwerach we Frankfurcie nad Menem (UE). Analiza AI odbywa się w centrach danych w UE (Amazon Web Services). Dane nie opuszczają UE, nie są sprzedawane ani używane do trenowania AI. Wszyscy usługodawcy działają na podstawie umowy powierzenia przetwarzania zgodnej z RODO. Tylko Pan/Pani widzi swoje dokumenty. W każdej chwili można wszystko pobrać lub usunąć konto.' },
-  ru: { storageFull: 'Память этого устройства заполнена. Пожалуйста, освободите место и перезагрузите страницу – сохранённые документы остаются в аккаунте.', privacy: 'Ваши документы надёжно хранятся в аккаунте eOffis на серверах во Франкфурте-на-Майне (ЕС). Анализ ИИ тоже выполняется в дата-центрах в ЕС. Ваши данные не покидают ЕС.',
+  ru: { storageFull: 'Память этого устройства заполнена. Пожалуйста, освободите место и перезагрузите страницу – сохранённые документы остаются в аккаунте.', privacy: 'Ваши документы надёжно хранятся в аккаунте AppBüro на серверах во Франкфурте-на-Майне (ЕС). Анализ ИИ тоже выполняется в дата-центрах в ЕС. Ваши данные не покидают ЕС.',
     privacyText: 'Ваши документы передаются в зашифрованном виде и хранятся на серверах во Франкфурте-на-Майне (ЕС). Анализ ИИ выполняется в дата-центрах в ЕС (Amazon Web Services). Данные не покидают ЕС, не продаются и не используются для обучения ИИ. Все поставщики работают по договору обработки данных согласно GDPR. Ваши документы видите только вы. Вы можете в любой момент всё скачать или удалить аккаунт.' },
-  ar: { storageFull: 'ذاكرة هذا الجهاز ممتلئة. يرجى إفراغ بعض المساحة وإعادة تحميل الصفحة – تبقى مستنداتك المحفوظة في الحساب.', privacy: 'مستنداتك محفوظة بأمان في حساب eOffis على خوادم في فرانكفورت أم ماين (الاتحاد الأوروبي). ويتم تحليل الذكاء الاصطناعي أيضًا في مراكز بيانات داخل الاتحاد الأوروبي. بياناتك لا تغادر الاتحاد الأوروبي.',
+  ar: { storageFull: 'ذاكرة هذا الجهاز ممتلئة. يرجى إفراغ بعض المساحة وإعادة تحميل الصفحة – تبقى مستنداتك المحفوظة في الحساب.', privacy: 'مستنداتك محفوظة بأمان في حساب AppBüro على خوادم في فرانكفورت أم ماين (الاتحاد الأوروبي). ويتم تحليل الذكاء الاصطناعي أيضًا في مراكز بيانات داخل الاتحاد الأوروبي. بياناتك لا تغادر الاتحاد الأوروبي.',
     privacyText: 'تُنقل مستنداتك مشفّرة وتُحفظ على خوادم في فرانكفورت أم ماين (الاتحاد الأوروبي). يتم تحليل الذكاء الاصطناعي في مراكز بيانات داخل الاتحاد الأوروبي (Amazon Web Services). بياناتك لا تغادر الاتحاد الأوروبي ولا تُباع ولا تُستخدم لتدريب الذكاء الاصطناعي. يعمل جميع مقدّمي الخدمة بعقد معالجة بيانات وفق اللائحة العامة لحماية البيانات. أنت وحدك ترى مستنداتك. يمكنك في أي وقت تنزيل كل شيء أو حذف حسابك.' },
-  ro: { storageFull: 'Memoria acestui dispozitiv este plină. Vă rugăm eliberați spațiu și reîncărcați pagina – documentele salvate rămân în cont.', privacy: 'Documentele dvs. sunt păstrate în siguranță în contul eOffis, pe servere din Frankfurt am Main (UE). Și analiza AI are loc în centre de date din UE. Datele dvs. nu părăsesc UE.',
+  ro: { storageFull: 'Memoria acestui dispozitiv este plină. Vă rugăm eliberați spațiu și reîncărcați pagina – documentele salvate rămân în cont.', privacy: 'Documentele dvs. sunt păstrate în siguranță în contul AppBüro, pe servere din Frankfurt am Main (UE). Și analiza AI are loc în centre de date din UE. Datele dvs. nu părăsesc UE.',
     privacyText: 'Documentele dvs. sunt transmise criptat și stocate pe servere din Frankfurt am Main (UE). Analiza AI are loc în centre de date din UE (Amazon Web Services). Datele dvs. nu părăsesc UE, nu sunt vândute și nu sunt folosite pentru antrenarea AI. Toți furnizorii lucrează cu un contract de prelucrare a datelor conform GDPR. Doar dvs. vedeți documentele. Puteți oricând descărca totul sau șterge contul.' },
 };
-if (window.EOFFIS_HOST) for (const l of Object.keys(HZ_PRIV)) { I18N[l] = I18N[l] || {}; I18N[l].web = Object.assign({}, I18N[l].web || {}, HZ_PRIV[l]); }
+if (window.APPBUERO_HOST) for (const l of Object.keys(HZ_PRIV)) { I18N[l] = I18N[l] || {}; I18N[l].web = Object.assign({}, I18N[l].web || {}, HZ_PRIV[l]); }
 
 /* ---------- EO-CL-18: Bestätigung unterwegs → andere Adresse möglich ---------- */
 document.addEventListener('click', (e) => {
@@ -281,7 +281,7 @@ const HZ_PL = {
     'ba.bulkDup': ['1 Datei war schon vorhanden und wurde übersprungen.', '{{count}} Dateien waren schon vorhanden und wurden übersprungen.'],
     'ba.bulkLeft': ['1 Beleg noch nicht ausgewertet – die KI ist gerade nicht verfügbar oder das Tageslimit ist erreicht. Später einfach „Weiter auswerten“ tippen.', '{{count}} Belege noch nicht ausgewertet – die KI ist gerade nicht verfügbar oder das Tageslimit ist erreicht. Später einfach „Weiter auswerten“ tippen.'],
     'ba.existH': ['1 Beleg noch nicht auf Anschaffungen geprüft', '{{count}} Belege noch nicht auf Anschaffungen geprüft'],
-    'dut.listMsg': ['eOffis arbeitet für Ihren Betrieb nach dieser Pflichtenliste: {{names}} – 1 Punkt.', 'eOffis arbeitet für Ihren Betrieb nach dieser Pflichtenliste: {{names}} – {{count}} Punkte.'],
+    'dut.listMsg': ['AppBüro arbeitet für Ihren Betrieb nach dieser Pflichtenliste: {{names}} – 1 Punkt.', 'AppBüro arbeitet für Ihren Betrieb nach dieser Pflichtenliste: {{names}} – {{count}} Punkte.'],
     'dut.r_every': ['jeden Monat', 'alle {{n}} Monate'], 'dut.made': ['Pflichten-Kalender angelegt: 1 Punkt. Der Termin steht auch unter „Fristen“.', 'Pflichten-Kalender angelegt: {{count}} Punkte. Die Termine stehen auch unter „Fristen“.'],
     'dut.proofs': ['1 Nachweis', '{{count}} Nachweise'], 'dut.upd': ['1 neuer Punkt in Ihrer Pflichtenliste', '{{count}} neue Punkte in Ihrer Pflichtenliste'],
     'dut.dElec': ['1 elektrisches Gerät im Inventar', '{{count}} elektrische Geräte im Inventar'],
@@ -289,7 +289,7 @@ const HZ_PL = {
     'wn.step3Done': ['✓ 1 Pflicht eingetragen, nächste Frist am {{date}}.', '✓ {{count}} Pflichten eingetragen, nächste Frist am {{date}}.'],
     'wn.soon': ['Noch 1 Tag Test (bis {{date}}).', 'Noch {{n}} Tage Test (bis {{date}}).'], 'wn.hoOpen': ['1 Beleg noch nicht übergeben', '{{count}} Belege noch nicht übergeben'],
     'lu.stTrialN': ['Kostenloser Test · noch 1 Tag (bis {{date}})', 'Kostenloser Test · noch {{n}} Tage (bis {{date}})'],
-    'kto.anonDel': ['Ihr Testzugang wird in 1 Tag gelöscht ({{date}}). Möchten Sie eOffis weiter nutzen? Dann sichern Sie jetzt Ihr Konto – alles bleibt erhalten.', null],
+    'kto.anonDel': ['Ihr Testzugang wird in 1 Tag gelöscht ({{date}}). Möchten Sie AppBüro weiter nutzen? Dann sichern Sie jetzt Ihr Konto – alles bleibt erhalten.', null],
   },
   ro: {
     'web.pagesDone': ['1 pagină scanată', '{{count}} pagini scanate'], 'web.calTitle': ['1 termen găsit', '{{count}} termene găsite'],
@@ -351,7 +351,7 @@ for (const l of Object.keys(HZ_PL)) for (const [key, e] of Object.entries(HZ_PL[
     let h = exRender.apply(this, arguments);
     if ((S.exTab || 'prebook') !== 'prebook' || S.exBusy) return h;
     const n = S.docs.filter((d) => S.exSel && S.exSel.has(d.id) && d.page_count && d.tax_flag !== 'deadline').length;
-    const share = window.EOFFIS_HOST && window.EOFFIS_HOST.share;
+    const share = window.APPBUERO_HOST && window.APPBUERO_HOST.share;
     const more = `<button class="btn sec" data-a="hzExMail" ${n ? '' : 'disabled'}>${ico('mail')}${esc(t('export.mail'))}</button>
       ${share ? `<button class="btn sec" data-a="hzExShare" ${n ? '' : 'disabled'}>🔒 ${esc(t('unt.shTitle'))}</button><p class="muted small">${esc(t('unt.shH'))}</p>` : ''}`;
     return h.replace(/(<button class="btn sec" data-a="exPdf"[^>]*>[\s\S]*?<\/button>)/, `$1${more}`);
@@ -365,7 +365,7 @@ for (const l of Object.keys(HZ_PL)) for (const [key, e] of Object.entries(HZ_PL[
   });
 }
 
-/* ---------- EO-CL-24: Von eOffis selbst erzeugte Fristtitel in der App-Sprache zeigen ---------- */
+/* ---------- EO-CL-24: Von AppBüro selbst erzeugte Fristtitel in der App-Sprache zeigen ---------- */
 // Gespeichert ist der Titel in der Sprache beim Anlegen (meist Deutsch). Beim Anzeigen wird er an den Vorlagen ALLER Sprachen erkannt
 // und in der aktuellen Sprache neu zusammengesetzt. Eigene Titel der Nutzer, Pflichtenvorlagen und Inhalte aus Briefen bleiben unverändert.
 const HZ_TT_KEYS = ['ba.wTask', 'acc.advisorTask', 'heu.vzTask', 'tax.t_ustva', 'tax.t_lst', 'tax.t_sv', 'tax.t_estvz', 'tax.t_gewst', 'tax.t_grundst', 'tax.t_sondervz'];

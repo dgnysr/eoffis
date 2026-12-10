@@ -4,7 +4,7 @@
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 B=$(ls -d /usr/lib/postgresql/*/bin | tail -1)
-D=$(mktemp -d /var/tmp/eoffis-db.XXXX); chmod 755 "$D"
+D=$(mktemp -d /var/tmp/appbuero-db.XXXX); chmod 755 "$D"
 RUN="bash -c"; if [ "$(id -u)" = 0 ]; then chown nobody "$D"; RUN="su -s /bin/bash nobody -c"; fi
 $RUN "$B/initdb -D $D/data -U postgres -A trust >/dev/null && $B/pg_ctl -D $D/data -o '-k $D -p 54331 -c listen_addresses=' -l $D/log -w start >/dev/null"
 P="psql -X -q -h $D -p 54331 -U postgres -d postgres"

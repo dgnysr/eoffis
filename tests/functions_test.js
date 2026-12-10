@@ -1,4 +1,4 @@
-// Server-Funktionen „ai“ und „eoffis-api“ ohne Internet testen: TypeScript übersetzen, Supabase/Claude/Lexware/Brevo/Web-Push nachbauen.
+// Server-Funktionen „ai“ und „appbuero-api“ ohne Internet testen: TypeScript übersetzen, Supabase/Claude/Lexware/Brevo/Web-Push nachbauen.
 // Prüft u. a.: KI-Zähler nur über den Service-Schlüssel, Größen-Grenzen, „nur lesen“, Lexware-Schlüssel verschlüsselt,
 // täglicher Lauf (Nachrichten genau einmal, Löschung), Freigabe-Link.
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -51,7 +51,7 @@ function makeSupabase(world) {
         from: (t) => qb(t, role),
         rpc: async (name, args) => {
           world.log.push(`${role}:rpc:${name}`);
-          if (['ai_take', 'ai_give_back', 'eoffis_account', 'eoffis_trial_due'].includes(name) && role !== 'service') return { data: null, error: { message: 'permission denied for function ' + name } };
+          if (['ai_take', 'ai_give_back', 'appbuero_account', 'appbuero_trial_due'].includes(name) && role !== 'service') return { data: null, error: { message: 'permission denied for function ' + name } };
           return world.rpc[name](args);
         },
         storage: { from: () => ({
@@ -77,7 +77,7 @@ function load(file, world, env) {
   return (body, token, headers = {}) => handler(new Request('https://fn.test/', { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}, headers), body: JSON.stringify(body) }));
 }
 const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABASE_SERVICE_ROLE_KEY: 'SERVICE', ANTHROPIC_API_KEY: 'sk-test', CRON_SECRET: 'cron-geheim',
-  EOFFIS_ENC_KEY: 'ein-sehr-langer-zufaelliger-schluessel-123456', BREVO_API_KEY: 'brevo', MAIL_FROM: 'eOffis <hallo@eoffis.test>', VAPID_PUBLIC_KEY: 'pub', VAPID_PRIVATE_KEY: 'priv' };
+  APPBUERO_ENC_KEY: 'ein-sehr-langer-zufaelliger-schluessel-123456', BREVO_API_KEY: 'brevo', MAIL_FROM: 'AppBüro <hallo@appbuero.test>', VAPID_PUBLIC_KEY: 'pub', VAPID_PRIVATE_KEY: 'priv' };
 
 (async () => {
   /* ===== KI-Funktion ===== */
@@ -85,7 +85,7 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
     const world = { tables: {}, log: [], tokens: { t1: 'u1', t2: 'u2', tA: 'anon1' }, anon: { anon1: true }, deleted: [], files: {}, removed: [],
       state: { u1: 'trial', u2: 'readonly', anon1: 'trial' }, used: {}, claude: 0, claudeFail: false };
     world.rpc = {
-      eoffis_account: ({ p_owner }) => ({ data: { state: world.state[p_owner] }, error: null }),
+      appbuero_account: ({ p_owner }) => ({ data: { state: world.state[p_owner] }, error: null }),
       ai_take: ({ p_owner, p_limit, p_demo_limit }) => { const lim = world.anon[p_owner] ? p_demo_limit : p_limit; world.used[p_owner] = (world.used[p_owner] || 0); if (world.used[p_owner] >= lim) return { data: { ok: false, limit: lim, anon: !!world.anon[p_owner] }, error: null }; world.used[p_owner]++; return { data: { ok: true, limit: lim }, error: null }; },
       ai_give_back: ({ p_owner }) => { world.used[p_owner]--; return { data: null, error: null }; },
     };
@@ -112,7 +112,7 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
   {
     const world = { tables: {}, log: [], tokens: { t1: 'u1' }, anon: {}, deleted: [], files: {}, removed: [], state: { u1: 'trial' }, used: {}, urls: [] };
     world.rpc = {
-      eoffis_account: () => ({ data: { state: 'trial' }, error: null }),
+      appbuero_account: () => ({ data: { state: 'trial' }, error: null }),
       ai_take: () => ({ data: { ok: true, limit: 150 }, error: null }),
       ai_give_back: () => ({ data: null, error: null }),
     };
@@ -162,30 +162,31 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
     ok(r.status === 200 && world.urls[n0] === 'https://api.anthropic.com/v1/messages', 'Übergang: Bedrock-Schlüssel ohne AI_PROVIDER/Modell-ID → KI läuft weiter über Anthropic (nichts bricht)');
   }
 
-  /* ===== Server-Funktion eoffis-api ===== */
+  /* ===== Server-Funktion appbuero-api ===== */
   const day = 86400000;
   const world = { tables: { push_subs: [], secrets: [], subscriptions: [], kv: [{ path: 'data/users/u4/main', owner: 'u4', data: { language: 'tr' } }], shares: [{ id: 'a'.repeat(32), path: 'u1/a.bin', filename: 'Belege.zip', count: 2, expires_at: new Date(Date.now() + day).toISOString(), revoked_at: null }] },
     log: [], tokens: { t1: 'u1', t2: 'u2' }, anon: {}, deleted: [], files: { u7: ['x.bin', 'y.bin'] }, removed: [], mails: [], pushes: [], lex: [] };
   world.rpc = {
-    eoffis_trial_due: () => ({ data: world.due, error: null }),
+    appbuero_trial_due: () => ({ data: world.due, error: null }),
     // wie public.share_attempt in schema.sql
-    share_attempt: ({ p_id, p_hash }) => {
+    share_attempt: ({ p_id, p_hash, p_hash_alt }) => {
+      world.lastAttempt = { p_id, p_hash, p_hash_alt };
       const r = world.tables.shares.find((x) => x.id === p_id);
       if (!r || r.revoked_at) return { data: 'revoked', error: null };
       if (r.locked_at) return { data: 'locked', error: null };
-      if (!r.code_hash || (p_hash && p_hash === r.code_hash)) return { data: 'ok', error: null };
+      if (!r.code_hash || (p_hash && p_hash === r.code_hash) || (p_hash_alt && p_hash_alt === r.code_hash)) return { data: 'ok', error: null };
       r.fails = (r.fails || 0) + 1; if (r.fails >= 5) r.locked_at = new Date().toISOString();
       return { data: r.fails >= 5 ? 'locked' : 'wrong:' + (5 - r.fails), error: null };
     },
   };
   world.webpush = { setVapidDetails() {}, sendNotification: async (sub, payload) => { world.pushes.push([sub.endpoint, JSON.parse(payload)]); } };
   world.fetch = async (u, o) => {
-    if (u.startsWith('https://api.brevo.com/v3/smtp/statistics')) { world.brevoPing = (world.brevoPing || 0) + 1; return new Response(world.brevoMode === 'blocked' && /event=error/.test(u) ? JSON.stringify({ events: [{ event: 'error', reason: 'Sending has been rejected because the sender you used info@eoffis.de is not valid.' }] }) : '{}', { status: 200 }); }
+    if (u.startsWith('https://api.brevo.com/v3/smtp/statistics')) { world.brevoPing = (world.brevoPing || 0) + 1; return new Response(world.brevoMode === 'blocked' && /event=error/.test(u) ? JSON.stringify({ events: [{ event: 'error', reason: 'Sending has been rejected because the sender you used info@appbuero.de is not valid.' }] }) : '{}', { status: 200 }); }
     if (u.startsWith('https://api.brevo.com')) { if (world.brevoMode === 'reject') return new Response('{"code":"unauthorized"}', { status: 401 }); world.mails.push(JSON.parse(o.body)); return new Response('{}', { status: 201 }); }
     if (u.startsWith('https://api.lexware.io')) { world.lex.push(o.headers.Authorization); return new Response(JSON.stringify({ id: 'lex-' + world.lex.length }), { status: 202 }); }
     return new Response('nf', { status: 404 });
   };
-  const api = load('eoffis-api/index.ts', world, ENV);
+  const api = load('appbuero-api/index.ts', world, ENV);
   let r = await api({ action: 'lexware_key_set', key: 'lexkey-1234567890abcdef' }, 't1'); let j = await r.json();
   const sec = world.tables.secrets[0];
   ok(r.status === 200 && j.hint === '…cdef' && sec && sec.owner === 'u1' && sec.value_enc.startsWith('v1:') && !sec.value_enc.includes('lexkey'), 'Lexware: Schlüssel verschlüsselt gespeichert, nur Endung sichtbar');
@@ -196,7 +197,7 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
   ok(r.status === 400 && (await r.json()).code === 'bad_key', 'Lexware: anderes Konto kann den Schlüssel nicht nutzen');
   r = await api({ action: 'lexware_key_status' }, 't1'); ok((await r.json()).set === true, 'Lexware: Status „gespeichert“');
   r = await api({ action: 'lexware_key_set', key: 'kurz' }, 't1'); ok(r.status === 400, 'Lexware: zu kurzer Schlüssel abgelehnt');
-  const noEnc = load('eoffis-api/index.ts', world, Object.assign({}, ENV, { EOFFIS_ENC_KEY: '' }));
+  const noEnc = load('appbuero-api/index.ts', world, Object.assign({}, ENV, { APPBUERO_ENC_KEY: '' }));
   r = await noEnc({ action: 'lexware_key_set', key: 'lexkey-abcdefghijklmn' }, 't2'); ok(r.status === 503 && (await r.json()).code === 'not_configured', 'Lexware: ohne Server-Schlüssel nichts unverschlüsselt speichern');
   r = await api({ action: 'lexware_key_delete' }, 't1'); ok(!world.tables.secrets.length, 'Lexware: Schlüssel löschen');
   // Täglicher Lauf
@@ -212,7 +213,7 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
   ok(m6 && /in 7 Tagen gelöscht/.test(m6.subject) && /01\.12\.2027/.test(m6.textContent) && /Konto sichern/.test(m6.textContent) && !/Alles herunterladen<\/a>/.test(m6.htmlContent), 'Testzugang mit E-Mail-Eintrag: letzte Warnung mit „Konto sichern“');
   ok(world.tables.subscriptions.find((s) => s.owner === 'u6').notified_delwarn, 'Letzte Warnung vermerkt');
   ok(!world.mails.some((m) => /Abo/.test(m.subject + m.textContent + m.htmlContent)), 'Kein Wort „Abo“ in den Mails');
-  ok(world.mails.length === 3 && world.mails.some((m) => m.to[0].email === 'u3@test.de' && /Noch 7 Tage Test/.test(m.subject) && /eOffis weiter nutzen/.test(m.htmlContent) && /\?abo=1/.test(m.htmlContent)), 'E-Mail „Noch 7 Tage Test“ mit Link „eOffis weiter nutzen“');
+  ok(world.mails.length === 3 && world.mails.some((m) => m.to[0].email === 'u3@test.de' && /Noch 7 Tage Test/.test(m.subject) && /AppBüro weiter nutzen/.test(m.htmlContent) && /\?abo=1/.test(m.htmlContent)), 'E-Mail „Noch 7 Tage Test“ mit Link „AppBüro weiter nutzen“');
   ok(!world.mails.some((m) => m.to[0].email === 'u8@test.de'), 'Keine E-Mail ohne fälligen Schritt');
   ok(world.pushes.some(([e, pl]) => e === 'https://push/u4' && /Denemeniz bitti/.test(pl.title) && pl.url === './'), 'Push ohne E-Mail, in der Sprache des Kunden (Türkisch)');
   ok(world.deleted.includes('u7') && world.removed.includes('u7/x.bin') && world.removed.includes('u7/y.bin'), 'Löschung: Konto und Freigabe-Dateien');
@@ -243,6 +244,11 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
   // Herztest EO-CL-29: Code-Prüfwert, Fehlversuche, Sperre nach 5
   world.tables.shares.push({ id: 'c'.repeat(32), path: 'u1/c.bin', filename: 'C.zip', count: 1, expires_at: new Date(Date.now() + 3 * day).toISOString(), revoked_at: null, code_hash: 'f'.repeat(64), fails: 0 });
   r = await api({ action: 'share_get', id: 'c'.repeat(32), check: 'f'.repeat(64) }, null); ok(r.status === 200, 'Freigabe mit Code: richtiger Prüfwert öffnet');
+  // Übergang Umbenennung: älterer Link (Prüfwert mit früherem Präfix) öffnet über check_alt, zählt nur EINEN Versuch
+  r = await api({ action: 'share_get', id: 'c'.repeat(32), check: '1'.repeat(64), check_alt: 'f'.repeat(64) }, null);
+  ok(r.status === 200 && world.lastAttempt.p_hash_alt === 'f'.repeat(64), 'Übergang: älterer Freigabe-Link öffnet mit zweitem Prüfwert');
+  r = await api({ action: 'share_get', id: 'c'.repeat(32), check: 'f'.repeat(64), check_alt: 'kaputt' }, null);
+  ok(r.status === 200 && world.lastAttempt.p_hash_alt === undefined, 'Übergang: ungültiger zweiter Prüfwert wird nicht weitergegeben');
   r = await api({ action: 'share_get', id: 'c'.repeat(32) }, null); j = await r.json(); ok(r.status === 403 && j.code === 'wrong' && j.left === 4, 'Freigabe mit Code: ohne Prüfwert abgelehnt (noch 4 Versuche)');
   for (let i = 0; i < 3; i++) r = await api({ action: 'share_get', id: 'c'.repeat(32), check: '0'.repeat(64) }, null);
   j = await r.json(); ok(r.status === 403 && j.left === 1 && /Noch 1 Versuch/.test(j.error), 'Freigabe mit Code: Warnung vor dem letzten Versuch');
@@ -254,10 +260,10 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
   r = await api({ action: 'daily' }, null, { 'x-cron-secret': 'cron-geheim' }); j = await r.json();
   ok(j.shares && j.shares.removed === 1 && world.removed.includes('u1/alt.bin') && !world.removed.includes('u1/a.bin') && world.tables.shares.find((x) => x.id === 'b'.repeat(32)).path === '', 'Abgelaufene Freigabe: Datei gelöscht, gültige bleibt');
   { const f0 = world.fetch; let br = 0; world.fetch = async (u, o) => { if (u.includes('bedrock-runtime')) { br++; world.brUrl = u; return new Response('{"message":"not available for this account"}', { status: 403 }); } return f0(u, o); };
-    const api2 = load('eoffis-api/index.ts', world, Object.assign({}, ENV, { BEDROCK_API_KEY: 'br', BEDROCK_MODEL_ID: 'eu.anthropic.claude-sonnet-4-6' }));
+    const api2 = load('appbuero-api/index.ts', world, Object.assign({}, ENV, { BEDROCK_API_KEY: 'br', BEDROCK_MODEL_ID: 'eu.anthropic.claude-sonnet-4-6' }));
     r = await api2({ action: 'daily' }, null, { 'x-cron-secret': 'cron-geheim' }); j = await r.json();
     ok(j.nextModel === 'GESPERRT' && br === 1 && /eu-north-1\.amazonaws\.com\/model\/eu\.anthropic\.claude-sonnet-5-5\/invoke/.test(world.brUrl), 'Täglicher Lauf: prüft, ob Sonnet 5.5 (EU) freigeschaltet ist', JSON.stringify(j.nextModel));
-    const api3 = load('eoffis-api/index.ts', world, Object.assign({}, ENV, { BEDROCK_API_KEY: 'br', BEDROCK_MODEL_ID: 'eu.anthropic.claude-sonnet-5-5' }));
+    const api3 = load('appbuero-api/index.ts', world, Object.assign({}, ENV, { BEDROCK_API_KEY: 'br', BEDROCK_MODEL_ID: 'eu.anthropic.claude-sonnet-5-5' }));
     r = await api3({ action: 'daily' }, null, { 'x-cron-secret': 'cron-geheim' }); j = await r.json();
     ok(!('nextModel' in j) && br === 1, 'Täglicher Lauf: keine Modellprüfung mehr, wenn 5.5 schon aktiv');
     world.fetch = f0; }

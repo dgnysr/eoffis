@@ -1,10 +1,10 @@
-// Supabase Edge Function „ai“ für die eOffis Web-App – einzige Stelle mit dem Claude-API-Schlüssel.
+// Supabase Edge Function „ai“ für die AppBüro Web-App – einzige Stelle mit dem Claude-API-Schlüssel.
 // KI-Anbieter (seit 28.11.2026): bevorzugt Claude über Amazon Bedrock in der EU (Stockholm) – Secrets BEDROCK_API_KEY und BEDROCK_MODEL_ID
 // (EU-Inferenzprofil, seit 30.11.2026 eu.anthropic.claude-sonnet-4-6; später 5.5 per Repo-Variable BEDROCK_MODEL_ID), optional BEDROCK_REGION (Standard eu-north-1, Stockholm). Sind beide gesetzt, geht NICHTS mehr an
 // api.anthropic.com (auch nicht als Ausweichweg, Entscheidung 04.12.2026). Nur ohne Bedrock-Schlüssel (Übergang) gilt ANTHROPIC_API_KEY, optional ANTHROPIC_MODEL,
 // AI_DAILY_LIMIT (Standard 150), AI_DEMO_DAILY_LIMIT (Standard 5, Konten ohne E-Mail). Dann Funktion „ai“ mit diesem Code anlegen
 // und „Verify JWT“ AUSschalten – die Funktion prüft die Anmeldung selbst (auth.getUser), das funktioniert auch mit den neuen API-Schlüsseln.
-// Sicherheit (08.11.2026): KI-Zähler nur über den Service-Schlüssel; Anfragen auf den Bedarf von eOffis begrenzt;
+// Sicherheit (08.11.2026): KI-Zähler nur über den Service-Schlüssel; Anfragen auf den Bedarf von AppBüro begrenzt;
 // nach der Probezeit (nur lesen) keine KI-Auswertungen mehr.
 // Kostenbremse (08.12.2026): vor jeder Auswertung Tages-/Monatsdeckel prüfen (AI_DAY_CAP_USD Standard 20, AI_MONTH_CAP_USD Standard 50 – Dogan 08.12.: zusätzlich zu den vorher verbrauchten ~17 $),
 // danach geschätzte Kosten aus den Token-Angaben buchen (AI_PRICE_IN_PER_M / AI_PRICE_OUT_PER_M, Standard 3,30 / 16,50 USD je Mio. Token).
@@ -17,9 +17,9 @@ const BEDROCK_KEY = BEDROCK_MODEL && Deno.env.get('AI_PROVIDER') === 'bedrock' ?
 const BEDROCK_REGION = Deno.env.get('BEDROCK_REGION') ?? 'eu-north-1';
 const API_KEY = BEDROCK_KEY ?? Deno.env.get('ANTHROPIC_API_KEY');
 const NOT_SET = 'ANTHROPIC_API_KEY fehlt';
-const MAX_IMAGES = 20;               // eOffis wertet höchstens 20 Seiten je Dokument aus
+const MAX_IMAGES = 20;               // AppBüro wertet höchstens 20 Seiten je Dokument aus
 const MAX_PROMPT = 100000;           // Zeichen (E-Rechnung bis 60.000 + Anweisungen)
-const MAX_IMAGE_B64 = 1_500_000;     // je Seitenbild (eOffis speichert Seiten unter 240 KB)
+const MAX_IMAGE_B64 = 1_500_000;     // je Seitenbild (AppBüro speichert Seiten unter 240 KB)
 const MAX_TOKENS = 6000;
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -45,8 +45,8 @@ async function callClaude(prompt: string, images: Img[], wantJson: boolean, maxT
   }));
   content.push({ type: 'text', text: prompt });
   const system = wantJson
-    ? 'Du bist der Büroassistent von eOffis für kleine Betriebe in Deutschland. Antworte ausschließlich mit einem einzigen gültigen JSON-Wert, ohne Erklärtext und ohne Markdown. Innerhalb von Texten nur typografische Anführungszeichen „…“ verwenden, nie gerade (\"). Erfinde keine Angaben; unbekannte Werte sind null. Deutsche Texte für die Nutzer sprechen sie immer mit „Sie“ an.'
-    : 'Du bist der Büroassistent von eOffis für kleine Betriebe in Deutschland. Antworte sachlich, klar und ohne Markdown-Formatierung. Deutsche Texte für die Nutzer sprechen sie immer mit „Sie“ an.';
+    ? 'Du bist der Büroassistent von AppBüro für kleine Betriebe in Deutschland. Antworte ausschließlich mit einem einzigen gültigen JSON-Wert, ohne Erklärtext und ohne Markdown. Innerhalb von Texten nur typografische Anführungszeichen „…“ verwenden, nie gerade (\"). Erfinde keine Angaben; unbekannte Werte sind null. Deutsche Texte für die Nutzer sprechen sie immer mit „Sie“ an.'
+    : 'Du bist der Büroassistent von AppBüro für kleine Betriebe in Deutschland. Antworte sachlich, klar und ohne Markdown-Formatierung. Deutsche Texte für die Nutzer sprechen sie immer mit „Sie“ an.';
   const end = Date.now() + 140000;
   let last = 0;
   for (let attempt = 0; attempt < 5 && Date.now() < end - 5000; attempt++) {
@@ -173,9 +173,9 @@ Deno.serve(async (req) => {
   const wantJson = body.json === true;
   const maxTokens = Math.max(256, Math.min(MAX_TOKENS, Number(body.max_tokens) || (wantJson ? 6000 : 4000)));
 
-  const { data: acc } = await admin.rpc('eoffis_account', { p_owner: u.user.id });
+  const { data: acc } = await admin.rpc('appbuero_account', { p_owner: u.user.id });
   if (acc && (acc.state === 'readonly' || acc.state === 'expired')) {
-    return json({ error: 'Ihr Test ist beendet. Neue Auswertungen gibt es wieder mit „eOffis weiter nutzen“.', code: 'read_only' }, 403);
+    return json({ error: 'Ihr Test ist beendet. Neue Auswertungen gibt es wieder mit „AppBüro weiter nutzen“.', code: 'read_only' }, 403);
   }
   // Kostenbremse: schützt vor unerwartet hohen KI-Kosten (z. B. Testläufe, Missbrauch). Ist die Prüfung selbst nicht möglich, läuft die KI weiter (AWS-Limit als letzte Sicherung).
   try {

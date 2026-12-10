@@ -145,11 +145,11 @@ async function check(name, fn) {
     const { page: q, errors: err2 } = await newPage(browser, db2, { uid: '77777777-7777-4777-8777-777777777732' });
     q.setDefaultTimeout(15000);
     const qs = async () => { for (let i = 0; i < 3; i++) { await q.waitForTimeout(40); await q.waitForFunction(() => !window.__pending, null, { timeout: 15000 }).catch(() => {}); } };
-    await q.goto('https://eoffis.test/index.html'); await q.waitForSelector('#eoA-noMail');
+    await q.goto('https://appbuero.test/index.html'); await q.waitForSelector('#eoA-noMail');
     await check('Testzugang: Start ohne E-Mail', async () => {
       ok(!(await q.$('#eoA-keep')), 'Erster Besuch: kein „Testzugang fortsetzen“');
       await q.click('#eoA-noMail'); await q.click('#eoA-demo'); await q.waitForFunction(() => typeof S !== 'undefined' && S.loaded, null, { timeout: 60000 });
-      ok(await q.evaluate(() => !!localStorage.getItem('eoffis.anonKeep')), 'Testzugang wird auf diesem Gerät gemerkt');
+      ok(await q.evaluate(() => !!localStorage.getItem('appbuero.anonKeep')), 'Testzugang wird auf diesem Gerät gemerkt');
     });
     await check('EO-CL-01 Online-Konten-Frage nicht im Testzugang ohne E-Mail', async () => {
       await q.evaluate(() => go('setup')); await qs();
@@ -166,11 +166,11 @@ async function check(name, fn) {
     });
     await check('Nebenbefund: abgemeldeter Testzugang lässt sich fortsetzen', async () => {
       // Sitzung verschwindet ohne „Trotzdem abmelden“ (z. B. Ablauf, anderer Tab)
-      await q.evaluate(() => { localStorage.removeItem('eoffis.auth'); }); await q.reload(); await q.waitForSelector('#eoA-keep');
+      await q.evaluate(() => { localStorage.removeItem('appbuero.auth'); }); await q.reload(); await q.waitForSelector('#eoA-keep');
       ok(/Testzugang fortsetzen/.test(await q.textContent('#eoAuth')), 'Startseite zeigt „Testzugang fortsetzen“');
       await q.click('#eoA-keep'); await q.waitForFunction(() => typeof S !== 'undefined' && S.loaded && !document.getElementById('eoAuth')?.innerHTML.includes('eoA-keep'), null, { timeout: 30000 }).catch(() => {});
-      ok(await q.evaluate(() => !!localStorage.getItem('eoffis.auth')), 'Nach Tippen wieder angemeldet');
-      await q.evaluate(() => { localStorage.removeItem('eoffis.auth'); window.__rtDead = 1; }); await q.reload(); await q.waitForSelector('#eoA-keep');
+      ok(await q.evaluate(() => !!localStorage.getItem('appbuero.auth')), 'Nach Tippen wieder angemeldet');
+      await q.evaluate(() => { localStorage.removeItem('appbuero.auth'); window.__rtDead = 1; }); await q.reload(); await q.waitForSelector('#eoA-keep');
       await q.evaluate(() => { window.__rtDead = 1; }); await q.click('#eoA-keep'); await q.waitForSelector('.eoA-note.err');
       ok(/konnte nicht fortgesetzt werden/.test(await q.textContent('#eoAuth')) && !(await q.$('#eoA-keep')), 'Ungültig → verständlicher Hinweis, Knopf verschwindet');
     });
@@ -178,7 +178,7 @@ async function check(name, fn) {
       await q.evaluate(() => { window.__rtDead = 0; }); await q.click('#eoA-noMail'); await q.click('#eoA-demo'); await q.waitForFunction(() => typeof S !== 'undefined' && S.loaded, null, { timeout: 60000 });
       await q.evaluate(() => ktoAccount()); await qs(); await q.evaluate(() => document.querySelector('#layer button[data-a=logout]').click()); await qs();
       await q.evaluate(() => document.querySelector('#layer [data-a=logout][data-sure]').click()); await q.waitForSelector('#eoA-noMail');
-      ok(!(await q.$('#eoA-keep')) && await q.evaluate(() => !localStorage.getItem('eoffis.anonKeep')), 'Nach bewusstem Abmelden kein „Testzugang fortsetzen“');
+      ok(!(await q.$('#eoA-keep')) && await q.evaluate(() => !localStorage.getItem('appbuero.anonKeep')), 'Nach bewusstem Abmelden kein „Testzugang fortsetzen“');
     });
     ok(!err2.filter((e) => !/favicon/.test(e)).length, 'Testzugang: keine Fehler im Browser: ' + err2.slice(0, 3).join(' | '));
   }

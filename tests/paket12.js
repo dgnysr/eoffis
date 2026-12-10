@@ -59,7 +59,7 @@ const N = 8; // Kunden gleichzeitig
   });
 
   const u = users[0], ev = u.ev, p = u.p;
-  await check('Doppelklicks: „eOffis fragen“, „Text übernehmen“, „Mail-App öffnen“, „Link erstellen“, Notfall hinzufügen – jeweils nur einmal ausgeführt', async () => {
+  await check('Doppelklicks: „AppBüro fragen“, „Text übernehmen“, „Mail-App öffnen“, „Link erstellen“, Notfall hinzufügen – jeweils nur einmal ausgeführt', async () => {
     const r = await ev(async () => {
       const out = {};
       let calls = 0; S.sample.json = async () => { calls++; await new Promise((q) => setTimeout(q, 80)); return { answer: 'x', doc_ids: [] }; };
@@ -69,9 +69,9 @@ const N = 8; // Kunden gleichzeitig
       let shares = 0; mailMobile = () => true; navigator.canShare = () => true; navigator.share = async () => { shares++; await new Promise((q) => setTimeout(q, 50)); };
       const ids = S.docs.slice(0, 2).map((d) => d.id); docFile = async (d) => new File(['x'], d.id + '.pdf', { type: 'application/pdf' });
       mailOpen({ to: 'a@b.de', subject: 's', body: 'b', ids }); await Promise.all([mailGo(), mailGo(), mailGo()]); out.share = shares; S.mail = null; mailModal();
-      let links = 0; const H0 = window.EOFFIS_HOST; window.EOFFIS_HOST = Object.assign({}, H0 || {}, { siteUrl: 'https://x/index.html', share: { create: async () => { links++; await new Promise((q) => setTimeout(q, 50)); return { id: 'l' + links }; }, list: async () => [], revoke: async () => {} } });
+      let links = 0; const H0 = window.APPBUERO_HOST; window.APPBUERO_HOST = Object.assign({}, H0 || {}, { siteUrl: 'https://x/index.html', share: { create: async () => { links++; await new Promise((q) => setTimeout(q, 50)); return { id: 'l' + links }; }, list: async () => [], revoke: async () => {} } });
       try { S.sh = { ids, days: 7 }; shModal(); const b = document.querySelector('[data-a=shMake]'); b.click(); b.click(); b.click(); for (let k = 0; k < 100 && !(S.sh && S.sh.result); k++) await new Promise((q) => setTimeout(q, 30)); out.links = links; S.sh = null; shModal(); }
-      finally { window.EOFFIS_HOST = H0; }
+      finally { window.APPBUERO_HOST = H0; }
       go('notfall'); await new Promise((q) => setTimeout(q, 30));
       const btn = document.querySelector('[data-a=nfToggle]'); const id = btn.dataset.v; const before = !!getDoc(id).emergency;
       btn.click(); btn.click(); btn.click(); await new Promise((q) => setTimeout(q, 400)); out.nf = [before, !!getDoc(id).emergency];
@@ -154,7 +154,7 @@ const N = 8; // Kunden gleichzeitig
   await check('Direkt-Links ?go=text|ask|notfall|last öffnen genau die Funktion; unbekannte/kaputte Links → normale Startseite', async () => {
     const q = users[1].p, out = {};
     for (const [go, want] of [['text', 'scan'], ['ask', 'docs'], ['notfall', 'notfall'], ['last', 'doc'], ['xyz', 'home'], ['%3Cscript%3E', 'home']]) {
-      await q.goto('https://eoffis.test/index.html?go=' + go);
+      await q.goto('https://appbuero.test/index.html?go=' + go);
       await q.waitForFunction(() => typeof S !== 'undefined' && S.loaded, null, { timeout: 30000 });
       if (await q.$('#eoA-login')) { await q.fill('#eoA-mail', 'test@example.com'); await q.fill('#eoA-pw', 'richtig123'); await q.click('#eoA-login'); await q.waitForFunction(() => S.loaded && S.profile); }
       await new Promise((r) => setTimeout(r, 400));

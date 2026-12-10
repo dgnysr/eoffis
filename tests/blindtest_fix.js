@@ -118,7 +118,7 @@ async function check(name, fn) {
   await check('Zurück-Taste', async () => {
     await ev(() => { go('home'); go('more'); go('inv'); }); await settle();
     await p.goBack(); await settle(); await p.waitForTimeout(200);
-    ok((await ev(() => S.view)) === 'more' && p.url().includes('eoffis.test'), 'Browser-„Zurück“ im Inventar → „Mehr“, App bleibt offen');
+    ok((await ev(() => S.view)) === 'more' && p.url().includes('appbuero.test'), 'Browser-„Zurück“ im Inventar → „Mehr“, App bleibt offen');
     await p.goBack(); await settle(); await p.waitForTimeout(200);
     ok((await ev(() => S.view)) === 'home', 'Nochmal „Zurück“ → Start');
   });
@@ -140,7 +140,7 @@ async function check(name, fn) {
     await p.fill('#t_title', 'QA nach Anfrage'); await tap('[data-a=taskSave]');
     ok(await ev(() => S.tasks.some((x) => x.title === 'QA nach Anfrage')), 'Speichern nach Anfrage möglich');
     await tap('[data-a=ktoAccount]'); tx = (await p.textContent('#layer')).replace(/\s+/g, ' ');
-    ok(/Anfrage eingegangen – Sie können eOffis weiter voll nutzen/.test(tx) && !/gelöscht/.test(tx), '„Ihr Konto“: angefragt, kein Löschdatum');
+    ok(/Anfrage eingegangen – Sie können AppBüro weiter voll nutzen/.test(tx) && !/gelöscht/.test(tx), '„Ihr Konto“: angefragt, kein Löschdatum');
     ok(/Speicher: [\d,]+ von 200 MB/.test(tx), 'EO-BT-11: „Ihr Konto“ zeigt Speicherstand: ' + (tx.match(/Speicher:[^M]*MB/) || [''])[0]);
     await ev(() => { $('#layer').innerHTML = ''; });
   });
@@ -160,7 +160,7 @@ async function check(name, fn) {
     ok(await ev(() => t('web.suggestedTask') !== 'Vorgeschlagene Aufgabe' && !/Vorschlag|Vorgeschlagen/.test(t('web.suggestedTask'))), 'Nie „Vorgeschlagene Aufgabe“');
     ok(await ev(() => t('web.demoLeave') === 'Testzugang verlassen'), '„Testzugang verlassen“ statt „Demo verlassen“');
     // Hinweise der KI zu Manipulationsversuchen landen nie unter „Gesetzliche Hinweise“ (und ohne Fachwort)
-    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'eoffis-app.js'), 'utf8');
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'appbuero-app.js'), 'utf8');
     ok(/prompt\|injection/.test(src) && /nie Fachwörter wie „Prompt-Injection“/.test(src), 'Gesetzliche Hinweise: Prompt-Hinweise werden ausgefiltert');
   });
 
@@ -168,9 +168,9 @@ async function check(name, fn) {
     const { page: q } = await newPage(browser, new FakeDB(2), { uid: '77777777-7777-4777-8777-777777777715' });
     await loadApp(q, null, { stayOnLogin: true });
     await q.click('#eoA-noMail'); await q.click('#eoA-demo');
-    await q.waitForFunction(() => typeof S !== 'undefined' && S.loaded && window.EOFFIS_HOST && window.EOFFIS_HOST.isDemo(), null, { timeout: 30000 });
+    await q.waitForFunction(() => typeof S !== 'undefined' && S.loaded && window.APPBUERO_HOST && window.APPBUERO_HOST.isDemo(), null, { timeout: 30000 });
     let out = 0; await q.exposeFunction('__out', () => { out++; });
-    await q.evaluate(() => { const o = window.EOFFIS_HOST.logout; window.EOFFIS_HOST.logout = function () { window.__out(); return o.apply(this, arguments); }; });
+    await q.evaluate(() => { const o = window.APPBUERO_HOST.logout; window.APPBUERO_HOST.logout = function () { window.__out(); return o.apply(this, arguments); }; });
     await q.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'leaveDemo'; b.id = 'lvTest'; document.body.appendChild(b); b.click(); });
     await q.waitForTimeout(300);
     const tx = await q.textContent('#layer');

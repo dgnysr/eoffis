@@ -1,4 +1,4 @@
-// Test-Harness für eOffis (Artifact-Version).
+// Test-Harness für AppBüro (Artifact-Version).
 // - Gemeinsame Fake-Datenbank im Node-Prozess mit den dokumentierten Plattform-Grenzen
 //   (256 KiB je Dokument, max. 1000 je Abfrage, 25.000 Dokumente je Artifact, private data/users/<id>-Bereiche, Leases)
 // - Fake-KI (sample/sample.json), Download-Erfassung, Bibliotheken lokal bzw. als Stub

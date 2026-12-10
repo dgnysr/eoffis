@@ -145,7 +145,7 @@ const RECH = Object.assign({}, BASE, { title: 'Rechnung Goldhandel', doc_type: '
   });
   let share = null;
   await check('P3-10', 'Freigabe-Link (Server simuliert): nur verschlüsselt hochgeladen, Link + 8-stelliger Code, 7 Tage, Liste, Sperren', async () => {
-    await ev(() => { window.__shares = []; window.EOFFIS_HOST.share = {
+    await ev(() => { window.__shares = []; window.APPBUERO_HOST.share = {
       create: async (o) => { const id = 'ab'.repeat(16); const buf = new Uint8Array(await o.blob.arrayBuffer()); window.__shares.push(Object.assign({ id, bytes: Array.from(buf), expires_at: o.expires + 'T23:59:59+01:00' }, o, { blob: null })); return { id }; },
       list: async () => window.__shares.map((s) => ({ id: s.id, filename: s.filename, count: s.count, expires_at: s.expires_at, revoked_at: s.revoked_at || null })),
       revoke: async (id) => { window.__shares.find((s) => s.id === id).revoked_at = new Date().toISOString(); } }; });
@@ -166,7 +166,7 @@ const RECH = Object.assign({}, BASE, { title: 'Rechnung Goldhandel', doc_type: '
   });
   await check('P3-11', 'Empfängerseite freigabe.html: falscher Code abgelehnt, richtiger Code → Datei, gesperrt/abgelaufen verständlich', async () => {
     const enc = Buffer.from(share.bytes); let mode = 'ok';
-    await p.route('https://proj.supabase.test/functions/v1/eoffis-api', (r) => {
+    await p.route('https://proj.supabase.test/functions/v1/appbuero-api', (r) => {
       const b = JSON.parse(r.request().postData() || '{}');
       if (b.action !== 'share_get') return r.fulfill({ status: 400, body: '{}' });
       if (mode === 'revoked') return r.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'Dieser Link wurde gesperrt oder existiert nicht.', code: 'revoked' }) });
@@ -174,14 +174,14 @@ const RECH = Object.assign({}, BASE, { title: 'Rechnung Goldhandel', doc_type: '
     });
     await p.route('https://proj.supabase.test/storage/x.bin', (r) => r.fulfill({ body: enc, contentType: 'application/octet-stream' }));
     const secret = share.link.split('#')[1];
-    await p.goto('https://eoffis.test/freigabe.html#' + secret); await p.waitForSelector('#code');
+    await p.goto('https://appbuero.test/freigabe.html#' + secret); await p.waitForSelector('#code');
     const wrong = share.code === '000000' ? '111111' : '000000';
     await p.fill('#code', wrong); await p.click('#go'); await p.waitForFunction(() => /Code ist falsch/.test(document.getElementById('msg').textContent), null, { timeout: 15000 });
     await p.fill('#code', share.code); await p.click('#go'); await p.waitForFunction(() => /Belege bereit/.test(document.body.textContent), null, { timeout: 15000 });
     const dl = await ev(() => __mock.saved.pop()); assert(dl && dl.filename === share.filename && dl.size > 0, 'Download: ' + JSON.stringify(dl));
-    mode = 'revoked'; await p.goto('about:blank'); await p.goto('https://eoffis.test/freigabe.html#' + secret); await p.fill('#code', share.code); await p.click('#go');
+    mode = 'revoked'; await p.goto('about:blank'); await p.goto('https://appbuero.test/freigabe.html#' + secret); await p.fill('#code', share.code); await p.click('#go');
     await p.waitForFunction(() => /gesperrt/.test(document.getElementById('msg').textContent));
-    await p.goto('about:blank'); await p.goto('https://eoffis.test/freigabe.html'); assert(/unvollständig/.test(await p.textContent('#msg')), 'Link ohne Schlüssel');
+    await p.goto('about:blank'); await p.goto('https://appbuero.test/freigabe.html'); assert(/unvollständig/.test(await p.textContent('#msg')), 'Link ohne Schlüssel');
     await loadApp(p, ''); await settle();
   });
   await check('P3-12', 'Alle neuen Ansichten in 6 Sprachen ohne fehlende Texte', async () => {

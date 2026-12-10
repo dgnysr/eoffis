@@ -4,12 +4,12 @@
 //
 //  1. Supabase-Projekt läuft
 //  2. Täglicher Server-Lauf (06:00 UTC) lief in den letzten 26 Std. und meldete keine Fehler
-//  3. Mail-Kette echt: Brevo-Versand (wie Tag-28/35-Erinnerung) an eine eigene Adresse @belege.eoffis.de →
-//     Internet (MX) → Brevo-Eingang → eoffis-api → Beleg-Postfach-Eintrag inkl. PDF-Anhang
+//  3. Mail-Kette echt: Brevo-Versand (wie Tag-28/35-Erinnerung) an eine eigene Adresse @belege.appbuero.de →
+//     Internet (MX) → Brevo-Eingang → appbuero-api → Beleg-Postfach-Eintrag inkl. PDF-Anhang
 //  4. Anmelde-Mail-Kette echt: Supabase-Anmeldung verschickt eine Mail (Einladung) über Brevo-SMTP an dieselbe Adresse → kommt an
 //  5. Nächtliche Sicherung: aktuelle Datei vorhanden, entschlüsselbar, vollständig, UND in eine leere Datenbank wiederherstellbar
 //  6. Roboter-Prüfung: an (App + Server), oder höchstens 36 Std. bewusst aus
-//  7. Anmelde-Einstellungen: Mailversand über Brevo-SMTP, Absender info@eoffis.de
+//  7. Anmelde-Einstellungen: Mailversand über Brevo-SMTP, Absender laut Secret MAIL_FROM (Ziel: info@appbuero.de)
 //  8. KI-Kosten im Monat unter der Warnschwelle
 //  9. Ablaufdaten (Schlüssel, Domains) aus .github/ablaufdaten.txt – Warnung 45 Tage vorher, rot wenn abgelaufen
 // Benötigt: SUPABASE_ACCESS_TOKEN, BREVO_API_KEY, BACKUP_KEY, BUNNY_STORAGE_KEY, BUNNY_STORAGE_ZONE; für die Wiederherstellung PG_URL (leere Postgres).
@@ -20,20 +20,26 @@ import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 
 const env = process.env;
+// Absender wie im Secret MAIL_FROM („AppBüro <info@…>“); Anzeigename immer „AppBüro“
+const SENDER_MAIL = ((String(env.MAIL_FROM || '').match(/<([^>]+)>/) || [])[1] || String(env.MAIL_FROM || '').trim() || 'info@appbuero.de').toLowerCase();
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const API = env.SUPABASE_API || 'https://api.supabase.com';
 const LIVE = env.LIVE_URL || 'https://dgnysr.github.io/eoffis/';
-const INBOX_DOMAIN = 'belege.eoffis.de';
-const WACHE_MAIL = 'eoffis-wache@example.com'; // Konto, dem die Wache-Postfachadresse gehört (keine echten Daten)
-const WACHE_KEY = 'wachepostfach'; // → wachepostfach@belege.eoffis.de
+const INBOX_DOMAIN = 'belege.appbuero.de';
+const WACHE_MAIL = 'appbuero-wache@example.com'; // Konto, dem die Wache-Postfachadresse gehört (keine echten Daten)
+const WACHE_KEY = 'wachepostfach'; // → wachepostfach@belege.appbuero.de
 const results = [];
 const res = (kind, name, info = '') => { results.push([kind, name, info]); console.log(`${kind} ${name}${info ? ' – ' + String(info).slice(0, 400) : ''}`); };
 const pass = (n, i) => res('PASS', n, i), warn = (n, i) => res('WARN', n, i), failc = (n, i) => res('FAIL', n, i);
 // Entschlüsseln wie scripts/backup.mjs (dort nicht importieren: das Skript startet beim Laden eine Sicherung)
-const MAGIC = Buffer.from('EOFFISBK1');
+const MAGIC = Buffer.from('APPBUEROBK1');
+// Übergang Umbenennung (10.12.2026): Sicherungen von vor der Umbenennung tragen die frühere Kennung; lesbar, bis die
+// letzte davon nach 30 Tagen gelöscht ist (spätestens 10.01.2027), danach entfällt diese Zeile.
+const MAGIC_OLD = Buffer.from('EOFFISBK1');
 function decrypt(buf, pass) {
-  if (!buf.subarray(0, MAGIC.length).equals(MAGIC)) throw new Error('Keine eOffis-Sicherung');
-  let o = MAGIC.length; const salt = buf.subarray(o, o += 16), iv = buf.subarray(o, o += 12), tag = buf.subarray(o, o += 16);
+  const head = buf.subarray(0, MAGIC.length).equals(MAGIC) ? MAGIC : buf.subarray(0, MAGIC_OLD.length).equals(MAGIC_OLD) ? MAGIC_OLD : null;
+  if (!head) throw new Error('Keine AppBüro-Sicherung');
+  let o = head.length; const salt = buf.subarray(o, o += 16), iv = buf.subarray(o, o += 12), tag = buf.subarray(o, o += 16);
   const key = crypto.scryptSync(pass, salt, 32, { N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
   const d = crypto.createDecipheriv('aes-256-gcm', key, iv); d.setAuthTag(tag);
   return zlib.gunzipSync(Buffer.concat([d.update(buf.subarray(o)), d.final()]));
@@ -66,7 +72,7 @@ await check('Supabase-Projekt läuft', async () => {
 
 // ---------- 2. Täglicher Lauf ----------
 await check('Täglicher Server-Lauf', async () => {
-  const [j] = await sql(`select r.status, r.start_time, extract(epoch from now() - r.start_time)/3600 as h from cron.job_run_details r where r.command like '%functions/v1/eoffis-api%' order by r.start_time desc limit 1`); // nach Befehl, nicht nach Job-Nummer: „Server einrichten“ legt den Job jedes Mal neu an
+  const [j] = await sql(`select r.status, r.start_time, extract(epoch from now() - r.start_time)/3600 as h from cron.job_run_details r where r.command like '%functions/v1/appbuero-api%' order by r.start_time desc limit 1`); // nach Befehl, nicht nach Job-Nummer: „Server einrichten“ legt den Job jedes Mal neu an
   if (!j) return failc('Täglicher Server-Lauf', 'noch nie gelaufen');
   if (j.status !== 'succeeded' || Number(j.h) > 26) return failc('Täglicher Server-Lauf', `letzter Lauf ${j.start_time}: ${j.status}`);
   // pg_net hebt Antworten nur einige Stunden auf – wenn noch da, auch den Inhalt prüfen
@@ -102,7 +108,7 @@ else await check('Mail-Kette', async () => {
   // 3) Brevo-API-Versand wie die Testphase-Erinnerungen, mit kleinem PDF-Anhang
   const pdf = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n').toString('base64');
   const br = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': env.BREVO_API_KEY || '', 'content-type': 'application/json', accept: 'application/json' },
-    body: JSON.stringify({ sender: { name: 'eOffis', email: 'info@eoffis.de' }, to: [{ email: addr }], subject: `eOffis-Wache ${tag}`, textContent: `Automatische Zustellprüfung ${tag}. Diese Mail prüft, ob eOffis-Mails wirklich ankommen.`, attachment: [{ name: `wache-${tag}.pdf`, content: pdf }] }) });
+    body: JSON.stringify({ sender: { name: 'AppBüro', email: SENDER_MAIL }, to: [{ email: addr }], subject: `AppBüro-Wache ${tag}`, textContent: `Automatische Zustellprüfung ${tag}. Diese Mail prüft, ob AppBüro-Mails wirklich ankommen.`, attachment: [{ name: `wache-${tag}.pdf`, content: pdf }] }) });
   const brT = await br.text();
   if (!br.ok) failc('Mail-Kette Brevo-Versand → Postfach', `Brevo nimmt nicht an: ${br.status} ${brT.slice(0, 200)}`);
   // 4) Anmelde-Mail über Supabase (Einladung an dieselbe Adresse; das eingeladene Konto wird danach gelöscht)
@@ -122,7 +128,7 @@ else await check('Mail-Kette', async () => {
   if (br.ok) {
     const r = rows.find((x) => (x.subject || '').includes(tag));
     const files = r ? (typeof r.files === 'string' ? JSON.parse(r.files) : r.files) : [];
-    if (!r) failc('Mail-Kette Brevo-Versand → Postfach', 'Mail nach 10 Min. nicht angekommen (Brevo-Absender, DNS/MX belege.eoffis.de oder Brevo-Eingang prüfen)');
+    if (!r) failc('Mail-Kette Brevo-Versand → Postfach', 'Mail nach 10 Min. nicht angekommen (Brevo-Absender, DNS/MX belege.appbuero.de oder Brevo-Eingang prüfen)');
     else if (!files.length) failc('Mail-Kette Brevo-Versand → Postfach', 'Mail kam an, aber ohne PDF-Anhang');
     else pass('Mail-Kette Brevo-Versand → Postfach', `angekommen von ${r.from_addr} mit ${files.length} Anhang`);
   }
@@ -140,12 +146,14 @@ else await check('Mail-Kette', async () => {
 // ---------- 5. Sicherung ----------
 if (env.SKIP_BACKUP === '1') warn('Sicherung', 'übersprungen (SKIP_BACKUP=1)');
 else await check('Sicherung wiederherstellbar', async () => {
-  const host = env.BUNNY_STORAGE_HOST || 'storage.bunnycdn.com', zone = env.BUNNY_STORAGE_ZONE || 'eoffis-sicherung';
+  const host = env.BUNNY_STORAGE_HOST || 'storage.bunnycdn.com', zone = env.BUNNY_STORAGE_ZONE || 'appbuero-sicherung';
   if (!env.BUNNY_STORAGE_KEY || !env.BACKUP_KEY) return failc('Sicherung wiederherstellbar', 'BUNNY_STORAGE_KEY oder BACKUP_KEY fehlt');
   const base = env.BUNNY_BASE || `https://${host}/${encodeURIComponent(zone)}/`; // BUNNY_BASE nur für Tests
   const ls = await fetch(base, { headers: { AccessKey: env.BUNNY_STORAGE_KEY, accept: 'application/json' } });
   if (!ls.ok) return failc('Sicherung wiederherstellbar', 'bunny.net-Liste → ' + ls.status);
-  const files = (await ls.json()).filter((f) => /^eoffis-\d{4}-\d{2}-\d{2}\.enc$/.test(f.ObjectName || '')).sort((a, b) => (a.ObjectName < b.ObjectName ? 1 : -1));
+  // zweites Präfix: Übergang Umbenennung (Sicherungen von vor dem 10.12.2026); sortiert nach Datum, nicht nach Namen
+  const dayOf = (f) => (/(\d{4}-\d{2}-\d{2})\.enc$/.exec(f.ObjectName) || [])[1] || '';
+  const files = (await ls.json()).filter((f) => /^(?:appbuero|eoffis)-\d{4}-\d{2}-\d{2}\.enc$/.test(f.ObjectName || '')).sort((a, b) => (dayOf(a) < dayOf(b) ? 1 : -1));
   if (!files.length) return failc('Sicherung wiederherstellbar', 'keine Sicherung gefunden');
   const f = files[0], age = (Date.now() - new Date(f.LastChanged + (/Z$/.test(f.LastChanged) ? '' : 'Z')).getTime()) / 36e5;
   (age <= 36 ? pass : failc)('Sicherung aktuell', `${f.ObjectName}, ${age.toFixed(1)} Std. alt, ${files.length} Sicherungen gespeichert`);
@@ -191,7 +199,7 @@ await check('Roboter-Prüfung', async () => {
   } else if (!auth.security_captcha_enabled || !keyLive) failc('Roboter-Prüfung', `AUS ohne Merkzettel: Server ${auth.security_captcha_enabled ? 'an' : 'aus'}, App ${keyLive ? 'an' : 'aus'}`);
   else pass('Roboter-Prüfung', 'Server und App an');
   // 7. Anmelde-Mails
-  const smtpOk = /brevo|sendinblue/i.test(auth.smtp_host || '') && /info@eoffis\.de/i.test(auth.smtp_admin_email || '');
+  const smtpOk = /brevo|sendinblue/i.test(auth.smtp_host || '') && String(auth.smtp_admin_email || '').toLowerCase() === SENDER_MAIL;
   (smtpOk ? pass : failc)('Anmelde-Mails über Brevo-SMTP', `${auth.smtp_host || 'kein eigener SMTP'} / ${auth.smtp_admin_email || '?'}`);
   (auth.external_google_enabled ? pass : warn)('Google-Anmeldung in Supabase eingeschaltet', auth.external_google_enabled ? 'an (Google-Seite: Status „Test“ = nur eingetragene Testnutzer)' : 'aus');
 });

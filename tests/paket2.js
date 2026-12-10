@@ -39,7 +39,7 @@ const BESCHEID = {
   const text = async () => (await p.textContent('#main')).replace(/\s+/g, ' ');
   const modal = async () => ((await p.textContent('#layer')) || '').replace(/\s+/g, ' ');
   await loadApp(p, '');
-  await p.evaluate(() => { window.__realPush = window.EOFFIS_HOST.push; });
+  await p.evaluate(() => { window.__realPush = window.APPBUERO_HOST.push; });
   const png = await p.screenshot();
 
   await check('P2-01', 'Einrichtung; oben rechts Sprachknopf mit Flagge und Name', async () => {
@@ -129,7 +129,7 @@ const BESCHEID = {
   });
   await check('P2-10', 'Morgen-Erinnerung: Karte auf Start, einschalten, Einstellungen (Test/Aus), „Später“', async () => {
     assert(/Tägliche Erinnerung am Morgen/.test(await text()), 'Karte auf Start fehlt');
-    await ev(() => { window.__push = { on: false, calls: [] }; const H = window.EOFFIS_HOST; H.push = { supported: () => true, permission: () => (window.__push.on ? 'granted' : 'default'), enabledHere: () => window.__push.on,
+    await ev(() => { window.__push = { on: false, calls: [] }; const H = window.APPBUERO_HOST; H.push = { supported: () => true, permission: () => (window.__push.on ? 'granted' : 'default'), enabledHere: () => window.__push.on,
       enable: async (l, sp) => { window.__push.calls.push(['enable', l, sp]); window.__push.on = true; }, disable: async () => { window.__push.calls.push(['disable']); window.__push.on = false; }, test: async (l) => { window.__push.calls.push(['test', l]); }, updateLang: async (l) => { window.__push.calls.push(['lang', l]); } }; render(); });
     await p.click('[data-a=pushOn]'); assert(await ev(() => window.__push.on && window.__push.calls[0][1] === 'de' && window.__push.calls[0][2] === 'main'), 'Einschalten');
     assert(!/Tägliche Erinnerung am Morgen/.test(await text()), 'Karte bleibt nach Einschalten');
@@ -138,7 +138,7 @@ const BESCHEID = {
     await p.click('.langbtn'); await p.click('[data-a=langPick][data-v=ro]'); await p.waitForFunction(() => S.profile.language === 'ro');
     await p.click('.langbtn'); await p.click('[data-a=langPick][data-v=de]');
     await p.click('.tab[data-go=home]'); await p.click('[data-a=pushLater]'); assert(!/Tägliche Erinnerung am Morgen/.test(await text()) && await ev(() => S.profile.push_later === todayISO()), '„Später“');
-    await ev(() => { window.__push.calls = []; S.profile.push_later = null; window.EOFFIS_HOST.push.permission = () => 'denied'; render(); });
+    await ev(() => { window.__push.calls = []; S.profile.push_later = null; window.APPBUERO_HOST.push.permission = () => 'denied'; render(); });
     assert(/blockiert/.test(await text()), 'Hinweis bei blockierten Benachrichtigungen');
   });
   await check('P2-11', 'Echte Anbindung ohne Server-Schlüssel: verständliche Meldung statt Fehler', async () => {

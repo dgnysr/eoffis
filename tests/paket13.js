@@ -1,4 +1,4 @@
-// Paket 13 (05.12.2026): geführte Einrichtung, „eOffis weiter nutzen“ (Preise, nie „Abo“), „An Steuerbüro übergeben“, Lesemodus – mit Extremwerten.
+// Paket 13 (05.12.2026): geführte Einrichtung, „AppBüro weiter nutzen“ (Preise, nie „Abo“), „An Steuerbüro übergeben“, Lesemodus – mit Extremwerten.
 const { FakeDB, newPage, loadApp, chromium } = require('./siteharness');
 let LAST = '';
 const ok = (c, m) => console.log((c ? 'PASS ' : 'FAIL ') + m + (c ? '' : ' @ ' + LAST));
@@ -37,7 +37,7 @@ async function check(name, fn) {
   await check('Preise', async () => {
     await ev(() => go('abo')); let tx = await main();
     const intro = await ev(() => todayISO() <= EO_PRICES.introUntil);
-    ok(/Ihr digitales Büro – monatlich kündbar/.test(tx) && (await p.textContent('#top')).includes('eOffis weiter nutzen'), 'Titel „eOffis weiter nutzen“ + „Ihr digitales Büro – monatlich kündbar“');
+    ok(/Ihr digitales Büro – monatlich kündbar/.test(tx) && (await p.textContent('#top')).includes('AppBüro weiter nutzen'), 'Titel „AppBüro weiter nutzen“ + „Ihr digitales Büro – monatlich kündbar“');
     ok(intro ? /14,90 €/.test(tx) && /19,90 €/.test(tx) && /17,73 €/.test(tx) && /29,90 €/.test(tx) && /35,58 €/.test(tx) && /Einführungsangebot bis 31\.03\.2027/.test(tx) : /19,90 €/.test(tx), 'Preise netto + brutto, Einführungsangebot ' + tx.slice(0, 300));
     ok(/Nie wieder Dokumente in Ordnern durchwühlen/.test(tx) && /Briefe auf Wunsch übersetzt/.test(tx) && /Beleg-Postfach/.test(tx) && /Alle Leistungen/.test(tx), 'Leistungen Start/Komplett, „Alle Leistungen“');
     ok(await ev(() => { const li = [...document.querySelectorAll('.wn-tier')][0].querySelectorAll('.wn-list > li'); return li.length === 6 && /Pflichten-Kalender/.test(li[2].textContent) && /Nie wieder/.test(li[3].textContent); }), 'Start: neuer Vorteil als Punkt 4 nach „Pflichten-Kalender“');
@@ -79,9 +79,9 @@ async function check(name, fn) {
     db.account = Object.assign({}, db.account, { state: 'readonly', abo_requested: false }); // ohne Anfrage (mit Anfrage gilt seit 07.12.: alles nutzbar)
     await ev(() => kontoRefresh()); await ev(() => go('home')); await settle();
     const b = await ev(() => { const x = document.querySelector('.kto-ro'); return x ? x.innerText : ''; });
-    ok(/Ihr Test ist beendet/.test(b) && /eOffis weiter nutzen/.test(b) && /Alles herunterladen/.test(b) && !/Abo/.test(b), 'Lesemodus: Hinweis mit „eOffis weiter nutzen“ und „Alles herunterladen“ ' + b);
+    ok(/Ihr Test ist beendet/.test(b) && /AppBüro weiter nutzen/.test(b) && /Alles herunterladen/.test(b) && !/Abo/.test(b), 'Lesemodus: Hinweis mit „AppBüro weiter nutzen“ und „Alles herunterladen“ ' + b);
     await tap('.tab[data-go=scan]');
-    const m = await p.textContent('#layer'); ok(/Nur noch lesen/.test(m) && /Scannen und Ändern sind gesperrt/.test(m) && /eOffis weiter nutzen/.test(m), 'Scannen gesperrt mit verständlicher Erklärung');
+    const m = await p.textContent('#layer'); ok(/Nur noch lesen/.test(m) && /Scannen und Ändern sind gesperrt/.test(m) && /AppBüro weiter nutzen/.test(m), 'Scannen gesperrt mit verständlicher Erklärung');
     db.account = Object.assign({}, db.account, { state: 'trial' }); await ev(() => { document.getElementById('layer').innerHTML = ''; return kontoRefresh(); });
   });
 

@@ -51,6 +51,6 @@ jobs:
         env: { SUPABASE_ACCESS_TOKEN: '${{ secrets.SUPABASE_ACCESS_TOKEN }}' }
         run: |
           git diff --quiet -- config.js && exit 0
-          git config user.name "eoffis-bot"; git config user.email "eoffis-bot@users.noreply.github.com"
+          git config user.name "appbuero-bot"; git config user.email "appbuero-bot@users.noreply.github.com"
           (cd src && python3 build_site.py)
-          git add config.js index.html eoffis-app.js && git commit -m "Server eingerichtet: Push-Schlüssel und Freigabe-Links aktiv" && git pull --rebase && git push
+          git add config.js index.html appbuero-app.js && git commit -m "Server eingerichtet: Push-Schlüssel und Freigabe-Links aktiv" && git pull --rebase && git push

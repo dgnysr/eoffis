@@ -12,8 +12,8 @@ const OUT = process.argv[3] || '/tmp/foto_ergebnis';
 fs.mkdirSync(OUT, { recursive: true });
 const KEY = process.env.BEDROCK_API_KEY, MODEL = process.env.BEDROCK_MODEL_ID || 'eu.anthropic.claude-sonnet-4-6', REGION = process.env.BEDROCK_REGION || 'eu-north-1';
 const MAX_CALLS = Number(process.env.MAX_CALLS || 80);
-const SYSTEM = 'Du bist der Büroassistent von eOffis für kleine Betriebe in Deutschland. Antworte ausschließlich mit einem einzigen gültigen JSON-Wert, ohne Erklärtext und ohne Markdown. Innerhalb von Texten nur typografische Anführungszeichen „…“ verwenden, nie gerade ("). Erfinde keine Angaben; unbekannte Werte sind null. Deutsche Texte für die Nutzer sprechen sie immer mit „Sie“ an.';
-const SYSTEM_TEXT = 'Du bist der Büroassistent von eOffis für kleine Betriebe in Deutschland. Antworte sachlich, klar und ohne Markdown-Formatierung. Deutsche Texte für die Nutzer sprechen sie immer mit „Sie“ an.';
+const SYSTEM = 'Du bist der Büroassistent von AppBüro für kleine Betriebe in Deutschland. Antworte ausschließlich mit einem einzigen gültigen JSON-Wert, ohne Erklärtext und ohne Markdown. Innerhalb von Texten nur typografische Anführungszeichen „…“ verwenden, nie gerade ("). Erfinde keine Angaben; unbekannte Werte sind null. Deutsche Texte für die Nutzer sprechen sie immer mit „Sie“ an.';
+const SYSTEM_TEXT = 'Du bist der Büroassistent von AppBüro für kleine Betriebe in Deutschland. Antworte sachlich, klar und ohne Markdown-Formatierung. Deutsche Texte für die Nutzer sprechen sie immer mit „Sie“ an.';
 let calls = 0, tokIn = 0, tokOut = 0, others = 0;
 
 // JSON genau wie der Server „ai“ lesen (inkl. Reparatur typischer Modellfehler): Code direkt aus supabase/functions/ai/index.ts

@@ -1,4 +1,4 @@
-// Neue Funktionen (29.11.2026): Briefe einfach erklärt (Beleg-Seite, neben „Übersetzen“), Überweisungs-QR-Code (GiroCode), Frage-Suche, Teilen an eOffis, Notfall-Mappe, Text einfügen.
+// Neue Funktionen (29.11.2026): Briefe einfach erklärt (Beleg-Seite, neben „Übersetzen“), Überweisungs-QR-Code (GiroCode), Frage-Suche, Teilen an AppBüro, Notfall-Mappe, Text einfügen.
 const { FakeDB, newPage, loadApp, chromium } = require('./siteharness');
 let failed = 0;
 async function check(name, fn) {
@@ -102,7 +102,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     await ev(() => { getDoc('qr1').paid = true; render(); });
     assert(!(await p.$('[data-a=showQr]')) && !(await p.$('#giro')), 'bezahlt: QR noch sichtbar');
   });
-  await check('Frage-Suche: Frage → Knopf „eOffis fragen“, Antwort mit passendem Beleg; einzelnes Wort → kein Knopf', async () => {
+  await check('Frage-Suche: Frage → Knopf „AppBüro fragen“, Antwort mit passendem Beleg; einzelnes Wort → kein Knopf', async () => {
     await ev(() => {
       S.docs.unshift({ id: 'miet1', title: 'Mietvertrag Ladenlokal', sender: 'Hausverwaltung Schmitz', doc_type: 'Mietvertrag', folder: 'mietvertraege', contract_end: '2028-03-31', status: 'done', analyzed_at: nowIso(), created_at: nowIso() });
       window.__askPrompt = '';
@@ -131,20 +131,20 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     assert(await p.$('#dlist'), 'Trefferliste fehlt');
     await ev(() => { S.filters.q = ''; S.ask = null; });
   });
-  await check('Teilen an eOffis: geteilte Bilder/PDF aus dem Zwischenspeicher werden importiert, Speicher danach leer', async () => {
+  await check('Teilen an AppBüro: geteilte Bilder/PDF aus dem Zwischenspeicher werden importiert, Speicher danach leer', async () => {
     const r = await ev(async () => {
-      const c = await caches.open('eoffis-share');
+      const c = await caches.open('appbuero-share');
       const png = await (await fetch('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')).blob();
       await c.put('/__share/0', new Response(png, { headers: { 'content-type': 'image/png', 'x-name': encodeURIComponent('WhatsApp Bild Größe.png') } }));
       await c.put('/__share/1', new Response(new Blob([]), { headers: { 'content-type': 'image/png', 'x-name': 'leer.png' } }));
       history.replaceState(null, '', location.pathname + '?shared=1');
       const names = []; const orig = importFiles; importFiles = async (fs) => { fs.forEach((f) => names.push(f.name + '|' + f.type + '|' + f.size)); };
       try { await takeShared(); } finally { importFiles = orig; }
-      return { names, view: S.view, url: location.search, left: await caches.has('eoffis-share') };
+      return { names, view: S.view, url: location.search, left: await caches.has('appbuero-share') };
     });
     assert(r.names.length === 1 && /^WhatsApp Bild Größe\.png\|image\/png\|\d+$/.test(r.names[0]) && r.view === 'scan' && r.url === '' && !r.left, JSON.stringify(r));
   });
-  await check('Teilen an eOffis: ohne Dateien → Hinweis, ohne ?shared=1 → nichts', async () => {
+  await check('Teilen an AppBüro: ohne Dateien → Hinweis, ohne ?shared=1 → nichts', async () => {
     const r = await ev(async () => {
       let called = 0; const orig = importFiles; importFiles = async () => { called++; };
       try { await takeShared(); history.replaceState(null, '', location.pathname + '?shared=1'); await takeShared(); } finally { importFiles = orig; }
@@ -175,8 +175,8 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   });
   await check('Notfall-Mappe: Freigabe verschlüsselt mit eigenem Text, ZIP nach Ordnern, Steuerberater-Vermerk bleibt unberührt', async () => {
     const r = await ev(async () => {
-      let up = null; const H0 = window.EOFFIS_HOST;
-      window.EOFFIS_HOST = Object.assign({}, H0 || {}, { siteUrl: 'https://x/index.html', share: { create: async (o) => { up = o; return { id: 'abc' }; }, list: async () => [], revoke: async () => {} } });
+      let up = null; const H0 = window.APPBUERO_HOST;
+      window.APPBUERO_HOST = Object.assign({}, H0 || {}, { siteUrl: 'https://x/index.html', share: { create: async (o) => { up = o; return { id: 'abc' }; }, list: async () => [], revoke: async () => {} } });
       const origFile = docFile; docFile = async (d) => new File(['inhalt-' + d.id], d.id + '.pdf', { type: 'application/pdf' });
       try {
         render(); await new Promise((q) => setTimeout(q, 30));
@@ -187,7 +187,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
         const z = await JSZip.loadAsync(await nfZip(nfDocs()));
         const res = { title, result: S.sh.result, upName: up && up.filename, enc: up && up.blob.size, names: Object.keys(z.files), csv: await z.file('Uebersicht.csv').async('string'), sent: getDoc('nfV').advisor_sent_at || null, text: document.querySelector('#layer').textContent };
         S.sh = null; shModal(); return res;
-      } finally { docFile = origFile; window.EOFFIS_HOST = H0; }
+      } finally { docFile = origFile; window.APPBUERO_HOST = H0; }
     });
     assert(r.title === 'Notfall-Mappe freigeben' && /^Notfall-Mappe_/.test(r.upName) && r.enc > 30 && /^[A-HJ-NP-Z2-9]{8}$/.test(r.result.code) && /freigabe\.html#abc\./.test(r.result.link), JSON.stringify(r).slice(0, 300));
     assert(r.names.includes('Versicherungen/nfV.pdf') || r.names.some((n) => /\/nfV\.pdf$/.test(n)), JSON.stringify(r.names));

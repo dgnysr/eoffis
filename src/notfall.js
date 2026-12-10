@@ -28,7 +28,7 @@ VIEWS.notfall = {
   render() {
     const inM = nfDocs(), sug = nfSuggest();
     const row = (d, add) => `<div class="cell noicon" style="cursor:default"><span class="cx"><span class="ct">${esc(d.title)}</span><span class="cs" style="display:block">${esc(t('docs.folder_' + d.folder))}</span></span><button class="btn sm ${add ? 'sec' : 'ghost'}" data-a="nfToggle" data-v="${esc(d.id)}">${esc(add ? t('nf.add') : t('nf.remove'))}</button></div>`;
-    const canShare = !!(window.EOFFIS_HOST && window.EOFFIS_HOST.share);
+    const canShare = !!(window.APPBUERO_HOST && window.APPBUERO_HOST.share);
     return `<p class="muted">${esc(t('nf.intro'))}</p>
       <div class="sec-h">${esc(tn('nf.inN', inM.length))}</div>
       ${inM.length ? `<div class="group">${inM.map((d) => row(d, false)).join('')}</div>` : `<p class="small muted">${esc(t('nf.empty'))}</p>`}

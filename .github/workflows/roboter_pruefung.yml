@@ -31,7 +31,7 @@ jobs:
       - name: App veröffentlichen
         run: |
           [ -z "$(git status --porcelain -- config.js .github/roboter_pruefung_aus.txt)" ] && { echo "Keine Änderung."; exit 0; }
-          git config user.name "eoffis-bot"; git config user.email "eoffis-bot@users.noreply.github.com"
+          git config user.name "appbuero-bot"; git config user.email "appbuero-bot@users.noreply.github.com"
           (cd src && python3 build_site.py)
-          git add -A config.js index.html eoffis-app.js .github/
+          git add -A config.js index.html appbuero-app.js .github/
           git commit -m "Roboter-Prüfung: ${{ inputs.modus || 'automatisch wieder an' }}" && git pull --rebase && git push

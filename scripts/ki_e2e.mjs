@@ -30,7 +30,7 @@ const service = (keys.find((k) => k.name === 'service_role') || keys.find((k) =>
 if (!service) { log('Service-Schlüssel nicht gefunden'); process.exit(1); }
 const auth = async (p, body, key = service) => { const r = await fetch(pu + '/auth/v1' + p, { method: 'POST', headers: { apikey: key, authorization: 'Bearer ' + key, 'content-type': 'application/json' }, body: JSON.stringify(body) }); const b = await r.json().catch(() => null); if (!r.ok) throw new Error(p + ' ' + r.status + ' ' + JSON.stringify(b).slice(0, 300)); return b; };
 
-const email = `ki-e2e-${Date.now()}@eoffis.de`;
+const email = `ki-e2e-${Date.now()}@appbuero.de`;
 const checks = []; const ok = (name, cond, info = '') => { checks.push([name, !!cond]); log(`${cond ? 'PASS' : 'FAIL'} ${name}${cond ? '' : ' – ' + String(typeof info === 'string' ? info : JSON.stringify(info)).slice(0, 400)}`); };
 let uidv = null, browser = null;
 try {
@@ -47,7 +47,7 @@ try {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ServiceWorker|favicon/.test(m.text())) errors.push(m.text()); });
-  await page.addInitScript((s) => { try { if (!localStorage.getItem('eoffis.auth')) localStorage.setItem('eoffis.auth', JSON.stringify(s)); } catch {} }, { ...sess, expires_at: Math.floor(Date.now() / 1000) + (sess.expires_in || 3600) });
+  await page.addInitScript((s) => { try { if (!localStorage.getItem('appbuero.auth')) localStorage.setItem('appbuero.auth', JSON.stringify(s)); } catch {} }, { ...sess, expires_at: Math.floor(Date.now() / 1000) + (sess.expires_in || 3600) });
   await page.goto(SITE + '?e2e=' + Date.now());
   await page.waitForFunction(() => typeof S !== 'undefined' && S.loaded, null, { timeout: 60000 });
   if (await page.evaluate(() => S.view === 'setup')) { await page.fill('#s_name', 'KI-Test Betrieb'); await page.click('[data-a=setupSave]'); }
@@ -106,11 +106,11 @@ try {
   }
 
   // Frage-Suche und Auftrag
-  for (const q of ['Wo ist mein Mietvertrag?', 'Wie viel muss ich an die Hausverwaltung zahlen?', 'Schick den Mietvertrag an steuer.test@eoffis.de', 'Gibt es etwas auf Arabisch?']) {
+  for (const q of ['Wo ist mein Mietvertrag?', 'Wie viel muss ich an die Hausverwaltung zahlen?', 'Schick den Mietvertrag an steuer.test@appbuero.de', 'Gibt es etwas auf Arabisch?']) {
     const r = await ev(async (q) => { S.filters.q = q; S.ask = null; go('docs'); await askDocs(); return { a: S.ask && S.ask.answer, ids: S.ask && S.ask.ids, send: S.ask && S.ask.send, to: S.ask && S.ask.to, err: S.ask && S.ask.error }; }, q).catch((e) => ({ err: e.message }));
     log('   ' + q + ' → ' + String(r.a || r.err).slice(0, 160));
     ok(`Frage „${q}“ beantwortet`, r.a && !r.err, r);
-    if (/^Schick/.test(q)) ok('Auftrag erkannt: Mail an steuer.test@eoffis.de mit Mietvertrag', r.send && r.to === 'steuer.test@eoffis.de' && (r.ids || []).includes(docs.mietvertrag.id), r);
+    if (/^Schick/.test(q)) ok('Auftrag erkannt: Mail an steuer.test@appbuero.de mit Mietvertrag', r.send && r.to === 'steuer.test@appbuero.de' && (r.ids || []).includes(docs.mietvertrag.id), r);
   }
 
   // Antwortschreiben

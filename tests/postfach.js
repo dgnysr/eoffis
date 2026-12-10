@@ -23,8 +23,8 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
       { id: 'm2', received_at: '2026-12-02T09:00:00Z', from_addr: 'noreply@google.test', subject: 'Gmail-Weiterleitungsbestätigung', body: 'Bestätigungscode: 123456789\nBitte geben Sie den Code ein.', files: [] },
       { id: 'm3', received_at: '2026-12-02T10:00:00Z', from_addr: 'spam@x.test', subject: '<img src=x onerror=window.__xss=1>', body: '<script>window.__xss=1</script>', files: [] },
     ] };
-    window.EOFFIS_HOST.inbox = {
-      address: async () => 'k7f3a9mnpq@belege.eoffis.de',
+    window.APPBUERO_HOST.inbox = {
+      address: async () => 'k7f3a9mnpq@belege.appbuero.de',
       list: async () => window.__pf.rows.slice(),
       files: async (r) => r.files.map((f) => new File([blob], f.name, { type: f.type })),
       remove: async (r) => { window.__pf.removed.push(r.id); window.__pf.rows = window.__pf.rows.filter((x) => x.id !== r.id); },
@@ -35,9 +35,9 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   await check('Mehr → „Beleg-Postfach“ vorhanden und öffnet Adresse + Anleitung', async () => {
     await p.evaluate(() => go('more'));
     await p.click('#main [data-go=postfach]');
-    await p.waitForFunction(() => S.view === 'postfach' && /k7f3a9mnpq@belege\.eoffis\.de/.test(document.querySelector('#main').innerText));
+    await p.waitForFunction(() => S.view === 'postfach' && /k7f3a9mnpq@belege\.appbuero\.de/.test(document.querySelector('#main').innerText));
     const tx = await p.textContent('#main');
-    assert(/Ihre eOffis-Adresse/.test(tx) && /Adresse kopieren/.test(tx) && /Einmal einrichten: automatisch weiterleiten/.test(tx), tx.slice(0, 300));
+    assert(/Ihre AppBüro-Adresse/.test(tx) && /Adresse kopieren/.test(tx) && /Einmal einrichten: automatisch weiterleiten/.test(tx), tx.slice(0, 300));
     await p.waitForFunction(() => /3 E-Mails eingegangen/.test(document.querySelector('#main').innerText));
     assert(/Bestätigungscode: 123456789/.test(await p.textContent('#main')), 'Text der Mail (Bestätigungscode) nicht sichtbar');
     assert(!(await p.evaluate(() => window.__xss)), 'XSS');
@@ -94,7 +94,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   await check('Server nicht erreichbar → verständlicher Hinweis, Mail bleibt erhalten', async () => {
     await p.evaluate(() => {
       window.__pf.rows.push({ id: 'm5', received_at: '2026-12-02T12:00:00Z', from_addr: 'a@b.test', subject: 'Kaputt', body: '', files: [{ name: 'x.pdf', type: 'application/pdf', path: 'p', size: 1 }] });
-      window.EOFFIS_HOST.inbox.files = async () => { throw new Error('offline'); };
+      window.APPBUERO_HOST.inbox.files = async () => { throw new Error('offline'); };
       PF.at = 0; go('postfach');
     });
     await p.waitForSelector('[data-a=pfTake][data-v=m5]');
@@ -103,9 +103,9 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     assert(!(await p.evaluate(() => window.__pf.removed.includes('m5'))) && await p.evaluate(() => S.view === 'postfach'), 'Mail verloren oder Seite gewechselt');
   });
   await check('Ohne eingerichtetes Postfach: kein Eintrag unter „Mehr“', async () => {
-    await p.evaluate(() => { window.__keep = window.EOFFIS_HOST.inbox; window.EOFFIS_HOST.inbox = null; go('more'); });
+    await p.evaluate(() => { window.__keep = window.APPBUERO_HOST.inbox; window.APPBUERO_HOST.inbox = null; go('more'); });
     assert(!(await p.$('#main [data-go=postfach]')), 'Eintrag sichtbar');
-    await p.evaluate(() => { window.EOFFIS_HOST.inbox = window.__keep; });
+    await p.evaluate(() => { window.APPBUERO_HOST.inbox = window.__keep; });
   });
   await check('Alle 6 Sprachen vollständig, Deutsch mit „Sie“', async () => {
     const r = await p.evaluate(() => { const miss = []; for (const l of Object.keys(I18N)) for (const k of Object.keys(I18N.de.pf)) if (!I18N[l].pf || !I18N[l].pf[k]) miss.push(l + '.' + k); const du = Object.entries(I18N.de.pf).filter(([, v]) => /\b(du|dein\w*|dich|dir)\b/i.test(v)).map(([k]) => k); return { miss, du }; });
@@ -119,7 +119,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   });
   await check('HTML-Mails (auch maskiert, wie Gmail-Bestätigung über Brevo) werden lesbarer Klartext – App und Server gleich', async () => {
     const fs = require('fs');
-    const ts = fs.readFileSync(require('path').join(__dirname, '../supabase/functions/eoffis-api/index.ts'), 'utf8');
+    const ts = fs.readFileSync(require('path').join(__dirname, '../supabase/functions/appbuero-api/index.ts'), 'utf8');
     const src = ts.slice(ts.indexOf('const MAIL_ENT'), ts.indexOf('async function inboundMail('))
       .replace(': Record<string, string>', '').replace(/\((\w+): (string|unknown)\)/g, '($1)').replace('at: string | null = null', 'at = null');
     const server = ts.includes('function mailText(') ? new Function(src + '; return mailText;')() : null; // Server-Teil wird getrennt eingespielt
@@ -158,7 +158,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   await check('Gmail-Bestätigung (vollständiger Text): Link wird ganz übernommen, auch mit Null-Breite-Zeichen/Klammern/Satzzeichen', async () => {
     const L1 = 'https://mail-settings.google.com/mail/vf-%5BANGjdJ_aB3xY9-Qw_Zr8KpLm%5D-HkTnPq_7WxYzAbCdEfGhIjKl';
     const L2 = 'https://mail-settings.google.com/mail/uf-%5BANGjdJ_aB3xY9%5D-ZzYy';
-    const body = `dgnysr@googlemail.com hat die automatische Weiterleitung von E‑Mails\nan Ihre E‑Mail-Adresse ug7shzdjat@belege.eoffis.de angefordert.\nBestätigungscode: 123456789\n\nWenn Sie dgnysr@googlemail.com erlauben möchten, E‑Mails automatisch\nan Ihre Adresse weiterzuleiten, klicken Sie auf den Link unten, um die\nAnfrage zu bestätigen:\n\n${L1}\n\nWenn Sie auf den Link klicken und er nicht funktioniert, kopieren Sie ihn.\nAbbrechen: (${L2}).\nMehr: https://support.google.com/mail/answer/184973?hl=de&amp;x=1​wurde`;
+    const body = `dgnysr@googlemail.com hat die automatische Weiterleitung von E‑Mails\nan Ihre E‑Mail-Adresse ug7shzdjat@belege.appbuero.de angefordert.\nBestätigungscode: 123456789\n\nWenn Sie dgnysr@googlemail.com erlauben möchten, E‑Mails automatisch\nan Ihre Adresse weiterzuleiten, klicken Sie auf den Link unten, um die\nAnfrage zu bestätigen:\n\n${L1}\n\nWenn Sie auf den Link klicken und er nicht funktioniert, kopieren Sie ihn.\nAbbrechen: (${L2}).\nMehr: https://support.google.com/mail/answer/184973?hl=de&amp;x=1​wurde`;
     await p.evaluate((b) => { PF.list = [{ id: 'g2', received_at: '2026-12-03T15:43:15Z', from_addr: 'forwarding-noreply@google.com', subject: 'Gmail', files: [], body: '&lt;html&gt;&lt;meta charset=UTF-8&gt;' + b.replace(/&/g, '&amp;') }]; PF.at = Date.now(); PF.loaded = true; go('postfach'); }, body);
     const prev = p.locator('[data-v=g2]').first().locator('xpath=ancestor::div[contains(@class,"cell")]').locator('.cs.small');
     const hrefs = await prev.locator('a').evaluateAll((as) => as.map((a) => a.href));
@@ -171,7 +171,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   await check('Anhang-Namen mit Prozent-Kodierung (Lidl_Kn%C3%B6llchen.pdf) werden lesbar – App und Server gleich', async () => {
     const fs = require('fs'), path = require('path');
     const pick = (f) => { const x = fs.readFileSync(path.join(__dirname, f), 'utf8'); const a = x.indexOf('const mailFileName'); return new Function(x.slice(a, x.indexOf('\n', a)).replace('(n: unknown)', '(n)') + '; return mailFileName;')(); };
-    const fns = [pick('../host.js')]; if (fs.readFileSync(path.join(__dirname, '../supabase/functions/eoffis-api/index.ts'), 'utf8').includes('const mailFileName')) fns.push(pick('../supabase/functions/eoffis-api/index.ts')); // Server-Teil getrennt eingespielt
+    const fns = [pick('../host.js')]; if (fs.readFileSync(path.join(__dirname, '../supabase/functions/appbuero-api/index.ts'), 'utf8').includes('const mailFileName')) fns.push(pick('../supabase/functions/appbuero-api/index.ts')); // Server-Teil getrennt eingespielt
     const cases = [['Lidl_Kn%C3%B6llchen.pdf', 'Lidl_Knöllchen.pdf'], ['Rechnung 100%.pdf', 'Rechnung 100%.pdf'], ['%E0%A4%A.pdf', '%E0%A4%A.pdf'], ['..%2F..%2Fetc%2Fpasswd', '.._.._etc_passwd'], ['', 'Anhang'], [null, 'Anhang'], ['a'.repeat(300) + '.pdf', 'a'.repeat(120)], ['Größe.pdf', 'Größe.pdf']];
     for (const fn of fns) for (const [i, o] of cases) assert(fn(i) === o, `${JSON.stringify(i)} → ${JSON.stringify(fn(i))}`);
   });
@@ -182,22 +182,22 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     assert(!miss.length, 'fehlt: ' + miss.join(', '));
     await p.evaluate(() => go('more')); await p.waitForSelector('[data-go=postfach] svg *');
   });
-  await check('G4 Einrichtung: Frage „Rechnungen aus Online-Konten“ – „Per E-Mail an eOffis“ öffnet Beleg-Postfach mit Anleitung, ohne Passwort', async () => {
+  await check('G4 Einrichtung: Frage „Rechnungen aus Online-Konten“ – „Per E-Mail an AppBüro“ öffnet Beleg-Postfach mit Anleitung, ohne Passwort', async () => {
     const { page: q, errors: e2 } = await newPage(browser, new FakeDB(), { uid: '88888888-8888-4888-8888-888888888883' });
     q.setDefaultTimeout(15000); await loadApp(q);
     await q.waitForFunction(() => S.view === 'setup' || S.view === 'home');
     assert(await q.evaluate(() => S.view === 'setup'), 'keine Einrichtung');
-    await q.evaluate(() => { window.EOFFIS_HOST.inbox = { address: async () => 'ab3k7m@belege.eoffis.de', list: async () => [], files: async () => [], remove: async () => {} }; render(); });
+    await q.evaluate(() => { window.APPBUERO_HOST.inbox = { address: async () => 'ab3k7m@belege.appbuero.de', list: async () => [], files: async () => [], remove: async () => {} }; render(); });
     const tx = await q.textContent('#main');
-    assert(/Wie sollen sie zu eOffis kommen\?/.test(tx) && /Ich lade sie selbst hoch/.test(tx) && /Per E-Mail an eOffis/.test(tx) && /nie nach Ihren Passwörtern/.test(tx), tx.slice(0, 600));
+    assert(/Wie sollen sie zu AppBüro kommen\?/.test(tx) && /Ich lade sie selbst hoch/.test(tx) && /Per E-Mail an AppBüro/.test(tx) && /nie nach Ihren Passwörtern/.test(tx), tx.slice(0, 600));
     assert(await q.getAttribute('[data-a=pickOi][data-v=upload]', 'aria-pressed') === 'true', 'Vorauswahl nicht „selbst hochladen“');
     assert(!(await q.$('#main input[type=password]')), 'Passwortfeld');
     await q.click('[data-a=pickOi][data-v=mail]'); await q.click('[data-a=pickOi][data-v=mail]');
     assert(await q.getAttribute('[data-a=pickOi][data-v=upload]', 'aria-pressed') === 'false', 'Auswahl wechselt nicht');
     await q.fill('#s_name', 'Online Test'); await q.click('[data-a=setupSave]');
-    await q.waitForFunction(() => S.view === 'postfach' && /ab3k7m@belege\.eoffis\.de/.test(document.querySelector('#main').innerText));
+    await q.waitForFunction(() => S.view === 'postfach' && /ab3k7m@belege\.appbuero\.de/.test(document.querySelector('#main').innerText));
     const t2 = await q.textContent('#main');
-    assert(/So kommen Rechnungen aus Online-Konten zu eOffis/.test(t2) && /„Rechnung per E-Mail“/.test(t2) && /„Datei importieren“/.test(t2), t2.slice(0, 400));
+    assert(/So kommen Rechnungen aus Online-Konten zu AppBüro/.test(t2) && /„Rechnung per E-Mail“/.test(t2) && /„Datei importieren“/.test(t2), t2.slice(0, 400));
     assert(await q.evaluate(() => S.profile.online_invoices === 'mail'), 'Auswahl nicht gespeichert');
     await q.evaluate(() => go('home')); await q.evaluate(() => go('postfach'));
     assert(!/So kommen Rechnungen aus Online-Konten/.test(await q.evaluate(() => document.querySelector('#main > .card') ? document.querySelector('#main > .card').innerText : '')), 'Hinweiskarte bleibt dauerhaft');
@@ -210,7 +210,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   await check('G4 Einrichtung ohne Beleg-Postfach: keine Frage, „Los geht’s“ führt wie bisher zur Startseite', async () => {
     const { page: q, errors: e2 } = await newPage(browser, new FakeDB(), { uid: '88888888-8888-4888-8888-888888888884' });
     q.setDefaultTimeout(15000); await loadApp(q);
-    await q.evaluate(() => { delete window.EOFFIS_HOST.inbox; render(); });
+    await q.evaluate(() => { delete window.APPBUERO_HOST.inbox; render(); });
     assert(!(await q.$('[data-a=pickOi]')), 'Frage ohne Postfach');
     await q.fill('#s_name', 'Ohne Postfach'); await q.click('[data-a=setupSave]');
     await q.waitForFunction(() => S.view === 'home'); assert(await q.evaluate(() => !S.profile.online_invoices), 'Feld gesetzt');

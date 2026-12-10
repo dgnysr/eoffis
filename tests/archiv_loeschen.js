@@ -17,7 +17,7 @@ const JPG = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(__dirname, 'be
   const { page: p, errors } = await newPage(browser, db, { uid: '55555555-5555-4555-8555-555555555551' });
   p.setDefaultTimeout(9000);
   const deletes = [];
-  await p.route('https://proj.supabase.test/functions/v1/eoffis-api', async (r) => {
+  await p.route('https://proj.supabase.test/functions/v1/appbuero-api', async (r) => {
     const b = JSON.parse(r.request().postData() || '{}');
     if (b.action === 'account_delete') { deletes.push(b); return r.fulfill({ body: '{"ok":true}', contentType: 'application/json' }); }
     r.fulfill({ body: '{}', contentType: 'application/json' });
@@ -50,13 +50,13 @@ const JPG = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(__dirname, 'be
     await p.click('#layer [data-a=ktoDl]');
     await p.waitForFunction(() => window.__dl, null, { timeout: 30000 });
     const d = await p.evaluate(() => window.__dl);
-    assert(/^eOffis_Alles_\d{4}-\d{2}-\d{2}\.zip$/.test(d.filename), d.filename);
+    assert(/^AppBuero_Alles_\d{4}-\d{2}-\d{2}\.zip$/.test(d.filename), d.filename);
     zip = await JSZip.loadAsync(Buffer.from(d.b64, 'base64'));
     const names = Object.keys(zip.files);
     assert(names.some((n) => /^Unterlagen\/[^/]+\/2025\/0001_.*\.pdf$/.test(n)) && names.some((n) => /^Unterlagen\/[^/]+\/2026\/.*\.xml$/.test(n)), names.join(','));
     const pdf = await zip.file(names.find((n) => n.endsWith('.pdf'))).async('string'); assert(pdf.startsWith('%PDF'), 'kein PDF');
     const csv = await zip.file('Uebersicht.csv').async('string'); assert(csv.includes("\"'=SUMME(A1)\"") && !csv.includes(';"=SUMME'), 'Formelschutz');
-    const data = JSON.parse(await zip.file('Daten/eoffis_daten.json').async('string'));
+    const data = JSON.parse(await zip.file('Daten/appbuero_daten.json').async('string'));
     assert(data.tasks.some((x) => x.title === 'Frist prüfen') && data.docs.length === 2 && !data.pages && data.profile, 'Daten');
     assert(/Aufbewahrungspflicht/.test(await zip.file('LIESMICH.txt').async('string')), 'LIESMICH');
   });
@@ -87,7 +87,7 @@ const JPG = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(__dirname, 'be
       await q.click('#top .accbtn'); await q.waitForSelector('#layer [data-a=ktoDlDlg]'); await q.waitForSelector('#layer [data-a=ktoDel]');
     });
     await check('Link ?export=1 aus der E-Mail öffnet das Herunterladen', async () => {
-      await q.goto('https://eoffis.test/index.html?export=1');
+      await q.goto('https://appbuero.test/index.html?export=1');
       await q.waitForSelector('#layer [data-a=ktoDl]', { timeout: 30000 });
     });
     await check('Keine Fehler im Browser (Probezeit)', async () => assert(!e2.length, e2.join(' | ').slice(0, 200)));

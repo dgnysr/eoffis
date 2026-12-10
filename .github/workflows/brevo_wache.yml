@@ -1,6 +1,6 @@
-# Mail-Wache: prüft alle 6 Stunden (ungerade Minute), ob Brevo eOffis-Mails annimmt und ob die Mail-Einträge im DNS stimmen.
+# Mail-Wache: prüft alle 6 Stunden (ungerade Minute), ob Brevo AppBüro-Mails annimmt und ob die Mail-Einträge im DNS stimmen.
 # Rot (→ Fehlermail von GitHub an Dogan) wenn: Brevo in den letzten 24 Std. Mails mit Fehler abgelehnt hat (z. B. „sender … is not valid“),
-# der DMARC-, DKIM- oder brevo-code-Eintrag von eoffis.de fehlt/falsch ist, oder Brevo nicht erreichbar ist.
+# der DMARC-, DKIM- oder brevo-code-Eintrag der Absender-Domain (aus dem Secret MAIL_FROM, z. B. appbuero.de) fehlt/falsch ist, oder Brevo nicht erreichbar ist.
 # Abpraller an Testadressen (example.com) sind normal und KEIN Fehler. Ändert nichts.
 # Anlass: 07./08.12.2026 hat Brevo ~1,5 Tage lang alle Mails abgelehnt, ohne dass es jemand bemerkt hat (DMARC war CNAME statt TXT).
 name: Mail-Wache (Brevo)
@@ -18,15 +18,19 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: DNS prüfen
+        env:
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
         run: |
-          NS=$(dig +short NS eoffis.de @8.8.8.8 | head -1); [ -n "$NS" ] || NS=8.8.8.8
+          # geprüft wird die Domain, von der AppBüro tatsächlich sendet (Secret MAIL_FROM), sonst appbuero.de
+          DOM=$(printf '%s' "$MAIL_FROM" | sed -nE 's/.*@([A-Za-z0-9.-]+).*/\1/p' | tr 'A-Z' 'a-z'); [ -n "$DOM" ] || DOM=appbuero.de; echo "Absender-Domain: $DOM"
+          NS=$(dig +short NS $DOM @8.8.8.8 | head -1); [ -n "$NS" ] || NS=8.8.8.8
           fehler=0
-          dm=$(dig +short TXT _dmarc.eoffis.de @$NS | tr -d '"'); cn=$(dig +short CNAME _dmarc.eoffis.de @$NS)
+          dm=$(dig +short TXT _dmarc.$DOM @$NS | tr -d '"'); cn=$(dig +short CNAME _dmarc.$DOM @$NS)
           echo "DMARC: $dm $cn"
-          case "$dm" in v=DMARC1*) ;; *) echo "::error::DMARC-Eintrag _dmarc.eoffis.de fehlt oder ist kein TXT (gefunden: '$dm' / CNAME '$cn'). Brevo lehnt dann Mails ab."; fehler=1;; esac
-          [ -z "$cn" ] || { echo "::error::_dmarc.eoffis.de ist ein CNAME ($cn) – muss TXT sein."; fehler=1; }
-          dig +short TXT eoffis.de @$NS | grep -q 'brevo-code' || { echo "::error::brevo-code-TXT-Eintrag bei eoffis.de fehlt."; fehler=1; }
-          for k in brevo1 brevo2; do v=$(dig +short CNAME $k._domainkey.eoffis.de @$NS); echo "DKIM $k: $v"; [ -n "$v" ] || { echo "::error::DKIM-Eintrag $k._domainkey.eoffis.de fehlt."; fehler=1; }; done
+          case "$dm" in v=DMARC1*) ;; *) echo "::error::DMARC-Eintrag _dmarc.$DOM fehlt oder ist kein TXT (gefunden: '$dm' / CNAME '$cn'). Brevo lehnt dann Mails ab."; fehler=1;; esac
+          [ -z "$cn" ] || { echo "::error::_dmarc.$DOM ist ein CNAME ($cn) – muss TXT sein."; fehler=1; }
+          dig +short TXT $DOM @$NS | grep -q 'brevo-code' || { echo "::error::brevo-code-TXT-Eintrag bei $DOM fehlt."; fehler=1; }
+          for k in brevo1 brevo2; do v=$(dig +short CNAME $k._domainkey.$DOM @$NS); echo "DKIM $k: $v"; [ -n "$v" ] || { echo "::error::DKIM-Eintrag $k._domainkey.$DOM fehlt."; fehler=1; }; done
           exit $fehler
       - name: Brevo-Ereignisse prüfen
         if: always()
@@ -54,5 +58,5 @@ jobs:
           if rot:
               print(f'::error title=Brevo lehnt Mails ab::{len(rot)} abgelehnte Mail(s) seit dem letzten Lauf – sofort Brevo-Domainseite und DNS prüfen.')
               sys.exit(1)
-          print('OK: Brevo nimmt eOffis-Mails an.')
+          print('OK: Brevo nimmt AppBüro-Mails an.')
           PY

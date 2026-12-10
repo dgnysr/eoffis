@@ -1,9 +1,9 @@
-/* eOffis Web-App: Anbindung an Supabase (Anmeldung, Datenbank, KI, Downloads).
+/* AppBüro Web-App: Anbindung an Supabase (Anmeldung, Datenbank, KI, Downloads).
    Stellt dieselbe Schnittstelle bereit, die die App sonst in Claude nutzt (window.claude.use),
    damit der geprüfte App-Code unverändert als eigenständige Web-App läuft. */
 (function () {
   'use strict';
-  const CFG = window.EOFFIS_CONFIG || {};
+  const CFG = window.APPBUERO_CONFIG || {};
   /* Fehler aus einem E-Mail-Link (z. B. „Passwort zurücksetzen“: Link abgelaufen oder schon benutzt) VOR dem Start von
      supabase-js aus der Adresse nehmen. Sonst meldet supabase-js ab, die App lädt neu, der Fehler steht wieder in der
      Adresse – die Seite lädt endlos (Fehler vom 30.11.2026). Stattdessen: Hinweis auf der Anmeldeseite. */
@@ -21,9 +21,21 @@
       return code;
     } catch { return ''; }
   })();
+  /* Übergang Umbenennung (10.12.2026, entfällt mit dem Umzug auf appbuero.de): Einstellungen, Anmeldung und Testzugang,
+     die der Browser noch unter dem früheren App-Namen gespeichert hat, einmalig übernehmen – sonst wäre man abgemeldet.
+     Erst schreiben, dann den alten Eintrag löschen; geht das Schreiben nicht (Speicher voll), bleibt der alte erhalten. */
+  try {
+    for (const st of [localStorage, sessionStorage]) {
+      for (const k of Object.keys(st)) {
+        if (!/^eoffis\./.test(k)) continue;
+        const nk = 'appbuero.' + k.slice(7);
+        try { if (st.getItem(nk) === null) st.setItem(nk, st.getItem(k)); if (st.getItem(nk) !== null) st.removeItem(k); } catch { /* bleibt alt */ }
+      }
+    }
+  } catch { /* Speicher gesperrt (z. B. privater Modus) – dann gibt es nichts umzuziehen */ }
   const configured = !!CFG.supabaseUrl && !/DEIN-PROJEKT/.test(CFG.supabaseUrl) && !!CFG.supabaseAnonKey && !/DEIN-ANON/.test(CFG.supabaseAnonKey);
   const sb = window.supabase && configured ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'eoffis.auth' },
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'appbuero.auth' },
   }) : null;
   let session = null;
   let recovery = false; // true, solange nach dem Link „Passwort zurücksetzen“ das neue Passwort noch fehlt
@@ -33,10 +45,10 @@
   /* ---------- Anmeldung ---------- */
   // Start ohne E-Mail („Kostenlos testen“, 4 Wochen voller Umfang); E-Mail wird erst gefragt, wenn sie dem Kunden etwas bringt.
   const T = {
-    title: 'Willkommen bei eOffis', sub: 'Ihr digitaler Büroassistent', email: 'E-Mail', pw: 'Passwort (mind. 8 Zeichen)',
+    title: 'Willkommen bei AppBüro', sub: 'Ihr digitaler Büroassistent', email: 'E-Mail', pw: 'Passwort (mind. 8 Zeichen)',
     trial: 'Kostenlos testen', startTitle: '35 Tage kostenlos testen', startSub: 'Briefe verstehen, Fristen im Blick, Belege ans Steuerbüro.',
     startMail: 'Ihre E-Mail-Adresse', startHint: 'Wir schreiben Ihnen nur Erinnerungen an Ihre Fristen und an das Testende. Keine Werbung. Keine Zahlungsdaten.',
-    noMailLink: 'Lieber ohne E-Mail ausprobieren', noMailTitle: 'Kein Problem, Sie können eOffis auch ohne E-Mail ausprobieren.',
+    noMailLink: 'Lieber ohne E-Mail ausprobieren', noMailTitle: 'Kein Problem, Sie können AppBüro auch ohne E-Mail ausprobieren.',
     noMailNote: 'Bitte beachten Sie:\n• Ohne E-Mail können wir Sie nicht an Fristen und an das Testende erinnern.\n• Geht Ihr Handy verloren oder löschen Sie die Browserdaten, können wir Ihre Unterlagen nicht retten.\n• Ihre E-Mail können Sie jederzeit später unter „Konto sichern“ eintragen.',
     noMailGo: 'Ohne E-Mail starten', noMailBack: 'Doch E-Mail eintragen',
     or: 'Bereits Kunde?', login: 'Anmelden', signup: 'Neues Konto registrieren', demo: 'Kostenlos testen', toStart: 'Zurück zum kostenlosen Test',
@@ -50,7 +62,7 @@
     pwSaved: 'Passwort gespeichert.', notConfigured: 'Die Verbindung zur Datenbank konnte nicht geladen werden. Bitte prüfen Sie Ihre Internetverbindung und laden Sie die Seite neu.',
     errLogin: 'Anmeldung fehlgeschlagen. E-Mail oder Passwort prüfen.', errShort: 'Bitte E-Mail und ein Passwort mit mindestens 8 Zeichen eingeben.',
     errDemo: 'Der Test konnte nicht gestartet werden. Bitte später erneut versuchen.', captcha: 'Bitte kurz bestätigen, dass Sie kein Roboter sind.',
-    capFail: 'Die Sicherheitsprüfung hat in diesem Browser nicht geklappt. Bitte laden Sie die Seite neu. Hilft das nicht, öffnen Sie eOffis in einem anderen Browser, z. B. Chrome, Firefox oder Safari, und schalten Sie Werbeblocker für eOffis aus.',
+    capFail: 'Die Sicherheitsprüfung hat in diesem Browser nicht geklappt. Bitte laden Sie die Seite neu. Hilft das nicht, öffnen Sie AppBüro in einem anderen Browser, z. B. Chrome, Firefox oder Safari, und schalten Sie Werbeblocker für AppBüro aus.',
     wait: 'Bitte warten …',
     linkExpired: 'Der Link aus der E-Mail ist abgelaufen oder wurde schon benutzt. Bitte geben Sie Ihre E-Mail-Adresse ein, tippen Sie auf „Passwort vergessen?“ und öffnen Sie nur den Link aus der neuesten Mail.',
     samePw: 'Bitte wählen Sie ein anderes Passwort als das bisherige.',
@@ -59,7 +71,7 @@
     keepFail: 'Der Testzugang konnte nicht fortgesetzt werden. Er wurde abgemeldet oder ist abgelaufen. Sie können einen neuen Test starten oder sich mit Ihrer E-Mail-Adresse anmelden.',
   };
   // Herztest (Nebenbefund): Testzugang ohne E-Mail nach Abmeldung durch Ablauf/anderen Tab wieder aufnehmen können
-  const KEEP = 'eoffis.anonKeep';
+  const KEEP = 'appbuero.anonKeep';
   const keepGet = () => { try { const k = JSON.parse(localStorage.getItem(KEEP) || 'null'); return k && k.rt ? k : null; } catch { return null; } };
   const keepSet = (s) => { try { if (s && s.user && s.user.is_anonymous && s.refresh_token) localStorage.setItem(KEEP, JSON.stringify({ rt: s.refresh_token, at: Date.now() })); else if (s && s.user) localStorage.removeItem(KEEP); } catch { /* egal */ } };
   const keepDrop = () => { try { localStorage.removeItem(KEEP); } catch { /* egal */ } };
@@ -92,7 +104,7 @@
     const pwMode = mode === 'reset' || mode === 'setpw';
     const forgot = mode === 'forgot';
     el.innerHTML = `<div class="eoA-card" role="dialog" aria-labelledby="eoA-t">
-      <div class="eoA-logo"><img src="icon.svg" alt="" width="56" height="56"><span>eOffis</span></div>
+      <div class="eoA-logo"><img src="icon.svg" alt="" width="56" height="56"><span>AppBüro</span></div>
       <h1 id="eoA-t"${mode === 'nomail' ? ' class="eoA-h2"' : ''}>${esc(mode === 'reset' ? T.newPw : mode === 'setpw' ? T.setPw : forgot ? T.forgotTitle : mode === 'start' ? T.startTitle : mode === 'nomail' ? T.noMailTitle : T.title)}</h1>
       ${pwMode ? (mode === 'setpw' ? `<p class="eoA-sub">${esc(T.setPwHint)}</p>` : '') : forgot ? (done ? '' : `<p class="eoA-sub">${esc(T.forgotHint)}</p>`) : mode === 'nomail' ? '' : `<p class="eoA-sub">${esc(mode === 'start' ? T.startSub : T.sub)}</p>`}
       ${note ? `<p class="eoA-note${isError ? ' err' : ''}" role="status">${esc(note)}</p>` : ''}
@@ -158,9 +170,9 @@
     // Test starten (05.12.2026): sofort loslegen; mit E-Mail wird die Adresse gleich danach angehängt (Bestätigungslink kommt nebenbei)
     const startTrial = (m, mail) => busy(async () => {
       if (needCap(m)) return;
-      try { localStorage.removeItem('eoffis.space'); if (mail) localStorage.setItem('eoffis.startMail', mail); else localStorage.removeItem('eoffis.startMail'); } catch { /* egal */ }
+      try { localStorage.removeItem('appbuero.space'); if (mail) localStorage.setItem('appbuero.startMail', mail); else localStorage.removeItem('appbuero.startMail'); } catch { /* egal */ }
       const { error } = await sb.auth.signInAnonymously({ options: capOpts() }); capReset();
-      if (error) { try { localStorage.removeItem('eoffis.startMail'); } catch { /* egal */ } overlay(m, /captcha/i.test(error.message) ? T.capFail : T.errDemo, true); }
+      if (error) { try { localStorage.removeItem('appbuero.startMail'); } catch { /* egal */ } overlay(m, /captcha/i.test(error.message) ? T.capFail : T.errDemo, true); }
     });
     if ($('eoA-keep')) $('eoA-keep').onclick = () => busy(async () => {
       const k = keepGet(); if (!k) return overlay('start');
@@ -182,23 +194,23 @@
     if ($('eoA-save')) $('eoA-save').onclick = () => busy(async () => {
       const [, password] = val(); if (password.length < 8) return overlay(mode, T.errShort, true);
       const { error } = await sb.auth.updateUser({ password });
-      if (error) overlay(mode, /different from the old|same.*password/i.test(error.message) ? T.samePw : error.message, true); else { recovery = false; try { localStorage.removeItem('eoffis.setpw'); } catch { /* egal */ } hideOverlay(); }
+      if (error) overlay(mode, /different from the old|same.*password/i.test(error.message) ? T.samePw : error.message, true); else { recovery = false; try { localStorage.removeItem('appbuero.setpw'); } catch { /* egal */ } hideOverlay(); }
     });
-    if ($('eoA-skip')) $('eoA-skip').onclick = () => { try { localStorage.removeItem('eoffis.setpw'); } catch { /* egal */ } hideOverlay(); };
+    if ($('eoA-skip')) $('eoA-skip').onclick = () => { try { localStorage.removeItem('appbuero.setpw'); } catch { /* egal */ } hideOverlay(); };
   }
   // E-Mail aus „Kostenlos testen“ an den neuen Testzugang hängen; Ergebnis merkt sich die App (Hinweis „Bestätigungslink“ bzw. „Adresse schon vergeben“)
   async function attachStartMail(s) {
-    let mail = ''; try { mail = localStorage.getItem('eoffis.startMail') || ''; localStorage.removeItem('eoffis.startMail'); } catch { /* egal */ }
+    let mail = ''; try { mail = localStorage.getItem('appbuero.startMail') || ''; localStorage.removeItem('appbuero.startMail'); } catch { /* egal */ }
     if (!mail || !s || !s.user || !s.user.is_anonymous) return;
     let res = 'sent';
     try { await account.linkEmail(mail); } catch (e) { res = e.code === 'email_taken' ? 'taken' : 'failed'; }
-    try { localStorage.setItem('eoffis.startMailRes', JSON.stringify({ mail, res })); } catch { /* egal */ }
-    window.dispatchEvent(new Event('eoffis-startmail'));
+    try { localStorage.setItem('appbuero.startMailRes', JSON.stringify({ mail, res })); } catch { /* egal */ }
+    window.dispatchEvent(new Event('appbuero-startmail'));
   }
   function hideOverlay() { const el = document.getElementById('eoAuth'); if (el) el.remove(); }
   // Nach dem Bestätigungslink (Konto gesichert): einmal anbieten, ein Passwort festzulegen
   function maybeAskPassword(s) {
-    let want = false; try { want = localStorage.getItem('eoffis.setpw') === '1'; } catch { /* egal */ }
+    let want = false; try { want = localStorage.getItem('appbuero.setpw') === '1'; } catch { /* egal */ }
     if (want && s && s.user && s.user.email && !s.user.is_anonymous) setTimeout(() => overlay('setpw'), 300);
   }
 
@@ -206,7 +218,7 @@
      (Fehler vom 01.12.2026 nach F5). Dann einmal still neu laden; erst wenn es danach immer noch fehlt, Hinweis zeigen. */
   if (!sb) {
     let retry = false;
-    try { const last = +sessionStorage.getItem('eoffis.cfgRetry') || 0; if (Date.now() - last > 60000) { sessionStorage.setItem('eoffis.cfgRetry', String(Date.now())); retry = true; } } catch { /* ohne Speicher kein Neuladen (sonst Schleife) */ }
+    try { const last = +sessionStorage.getItem('appbuero.cfgRetry') || 0; if (Date.now() - last > 60000) { sessionStorage.setItem('appbuero.cfgRetry', String(Date.now())); retry = true; } } catch { /* ohne Speicher kein Neuladen (sonst Schleife) */ }
     if (retry) setTimeout(() => location.reload(), 1200);
     else document.addEventListener('DOMContentLoaded', () => overlay('login', T.notConfigured, true));
   }
@@ -219,7 +231,7 @@
         overlay('reset'); return;
       }
       if (s && !session) { session = s; if (!recovery) { hideOverlay(); maybeAskPassword(s); } resolveReady(); attachStartMail(s); }
-      else if (s) { session = s; if (event === 'USER_UPDATED' || event === 'SIGNED_IN') { if (!recovery) maybeAskPassword(s); window.dispatchEvent(new Event('eoffis-account')); } }
+      else if (s) { session = s; if (event === 'USER_UPDATED' || event === 'SIGNED_IN') { if (!recovery) maybeAskPassword(s); window.dispatchEvent(new Event('appbuero-account')); } }
       if (event === 'SIGNED_OUT') {
         // Neu laden ohne Anmelde-Reste in der Adresse (sonst Gefahr einer Endlosschleife)
         try { if (location.hash) history.replaceState(history.state, '', location.pathname + location.search); } catch { /* egal */ }
@@ -237,7 +249,7 @@
   const fail = (error) => {
     const msg = String((error && error.message) || error);
     const e = new Error(msg);
-    e.code = /eoffis_read_only/.test(msg) ? 'read_only' : /eoffis_quota/.test(msg) ? 'quota'
+    e.code = /appbuero_read_only/.test(msg) ? 'read_only' : /appbuero_quota/.test(msg) ? 'quota'
       : /kv_size|too large/i.test(msg) ? 'invalid_argument' : /row-level security|not allowed|permission/i.test(msg) ? 'permission_denied'
       : /Failed to fetch|NetworkError|network/i.test(msg) ? 'unavailable' : 'internal';
     if (e.code === 'invalid_argument') e.message = 'document too large';
@@ -354,7 +366,7 @@
   const push = {
     supported: () => !!(sb && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window),
     permission: () => ('Notification' in window ? Notification.permission : 'denied'),
-    enabledHere: () => { try { return localStorage.getItem('eoffis.push') === '1' && Notification.permission === 'granted'; } catch { return false; } },
+    enabledHere: () => { try { return localStorage.getItem('appbuero.push') === '1' && Notification.permission === 'granted'; } catch { return false; } },
     async enable(lang, space) {
       if (!push.supported()) throw err('unsupported');
       if (!CFG.vapidPublicKey) throw err('not_configured', 'Erinnerung auf dem Server noch nicht eingerichtet');
@@ -365,30 +377,30 @@
       await navigator.serviceWorker.ready;
       let sub = await reg.pushManager.getSubscription();
       if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(CFG.vapidPublicKey) });
-      await fn('eoffis-api', { action: 'push_subscribe', sub: sub.toJSON(), lang, space });
-      try { localStorage.setItem('eoffis.push', '1'); } catch { /* egal */ }
+      await fn('appbuero-api', { action: 'push_subscribe', sub: sub.toJSON(), lang, space });
+      try { localStorage.setItem('appbuero.push', '1'); } catch { /* egal */ }
     },
     async updateLang(lang, space) {
       if (!push.enabledHere()) return;
       const reg = await navigator.serviceWorker.getRegistration(); const sub = reg && (await reg.pushManager.getSubscription());
-      if (sub) await fn('eoffis-api', { action: 'push_subscribe', sub: sub.toJSON(), lang, space });
+      if (sub) await fn('appbuero-api', { action: 'push_subscribe', sub: sub.toJSON(), lang, space });
     },
     async disable() {
       const reg = await navigator.serviceWorker.getRegistration(); const sub = reg && (await reg.pushManager.getSubscription());
-      if (sub) { try { await fn('eoffis-api', { action: 'push_unsubscribe', endpoint: sub.endpoint }); } catch { /* egal */ } await sub.unsubscribe(); }
-      try { localStorage.removeItem('eoffis.push'); } catch { /* egal */ }
+      if (sub) { try { await fn('appbuero-api', { action: 'push_unsubscribe', endpoint: sub.endpoint }); } catch { /* egal */ } await sub.unsubscribe(); }
+      try { localStorage.removeItem('appbuero.push'); } catch { /* egal */ }
     },
     async test(lang) {
       const reg = await navigator.serviceWorker.getRegistration(); const sub = reg && (await reg.pushManager.getSubscription());
       if (!sub) throw err('not_subscribed', 'Erinnerung ist auf diesem Gerät nicht eingeschaltet');
-      await fn('eoffis-api', { action: 'push_test', endpoint: sub.endpoint, lang });
+      await fn('appbuero-api', { action: 'push_test', endpoint: sub.endpoint, lang });
     },
   };
 
   /* ---------- Freigabe-Links (nur verschlüsselte Daten gehen an den Server; Bucket „shares“, Tabelle „shares“) ---------- */
   // Prüfwert: SHA-256 über Link-Kennung und Code (Großbuchstaben, ohne Bindestrich) – gleich in freigabe.js
   async function shareCheck(id, code) {
-    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('eoffis-share:' + id + ':' + String(code).toUpperCase().replace(/[^A-Z0-9]/g, '')));
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('appbuero-share:' + id + ':' + String(code).toUpperCase().replace(/[^A-Z0-9]/g, '')));
     return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
   }
   const share = sb && CFG.shares ? {
@@ -426,7 +438,7 @@
     async linkEmail(email) {
       const { error } = await sb.auth.updateUser({ email }, { emailRedirectTo: here() });
       if (error) throw Object.assign(new Error(error.message), { code: /already|registered|exists/i.test(error.message) ? 'email_taken' : 'link_failed' });
-      try { localStorage.setItem('eoffis.setpw', '1'); } catch { /* egal */ }
+      try { localStorage.setItem('appbuero.setpw', '1'); } catch { /* egal */ }
     },
     async linkOAuth(provider) {
       const { error } = await sb.auth.linkIdentity({ provider, options: { redirectTo: here() } });
@@ -442,7 +454,7 @@
   } : null;
 
   /* ---------- F1 Beleg-Postfach (02.12.2026): eigene Adresse; per Mail eingegangene Belege abholen und danach löschen ---------- */
-  const INBOX_DOM = CFG.inboxDomain || 'belege.eoffis.de';
+  const INBOX_DOM = CFG.inboxDomain || 'belege.appbuero.de';
   // Anhang-Namen wie „Lidl_Kn%C3%B6llchen.pdf“ (Prozent-Kodierung aus der Mail) lesbar machen (03.12.2026)
   const mailFileName = (n) => { let x = String(n || '').trim(); if (/%[0-9a-f]{2}/i.test(x)) { try { x = decodeURIComponent(x); } catch { /* unverändert */ } } return x.replace(/[\u0000-\u001f\/\\]+/g, '_').slice(0, 120) || 'Anhang'; };
   const inbox = sb && CFG.inbox ? {
@@ -459,10 +471,10 @@
     },
   } : null;
 
-  window.EOFFIS_HOST = {
+  window.APPBUERO_HOST = {
     fn, push, share, account, duties, inbox,
     siteUrl: location.origin + location.pathname,
-    logout: async () => { try { localStorage.removeItem('eoffis.space'); } catch { /* egal */ } keepDrop(); await sb.auth.signOut(); },
+    logout: async () => { try { localStorage.removeItem('appbuero.space'); } catch { /* egal */ } keepDrop(); await sb.auth.signOut(); },
     email: () => (session && session.user && session.user.email) || null,
     isDemo: () => !!(session && session.user && session.user.is_anonymous),
     pendingEmail: () => (session && session.user && session.user.new_email) || null,

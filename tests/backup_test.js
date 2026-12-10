@@ -7,7 +7,9 @@ const run = (env, args = []) => new Promise((res) => execFile('node', [path.join
 (async () => {
   const big = 'x'.repeat(300000);
   const db = { 'public.kv': Array.from({ length: 12 }, (_, i) => ({ path: 'data/users/u' + i + '/main', data: { n: i, scan: i === 3 ? big : 'ä€"\n' } })), 'public.subscriptions': [{ owner: 'u1', status: 'trial' }], 'auth.users': [{ id: 'u1', email: 'a@b.de' }], 'auth.identities': [], 'public.secrets': [{ k: 'enc', v: 'geheim' }] };
-  const store = { 'eoffis-2026-10-01.enc': Buffer.from('alt'), 'eoffis-2026-12-01.enc': Buffer.from('neu'), 'fremd.txt': Buffer.from('bleibt') };
+  const store = { 'appbuero-2026-10-01.enc': Buffer.from('alt'), 'appbuero-2026-12-01.enc': Buffer.from('neu'), 'fremd.txt': Buffer.from('bleibt'),
+    // Übergang Umbenennung: Sicherungen von vor dem 10.12.2026 mit früherem Namen
+    'eoffis-2026-10-02.enc': Buffer.from('alt2'), 'eoffis-2026-12-02.enc': Buffer.from('neu2') };
   let breakUpload = false, queries = 0;
   const srv = http.createServer((req, res) => {
     let body = []; req.on('data', (c) => body.push(c)); req.on('end', () => {
@@ -42,22 +44,29 @@ const run = (env, args = []) => new Promise((res) => execFile('node', [path.join
   const E = { ...env, BUNNY_STORAGE_HOST: `127.0.0.1:${port}` };
 
   let r = await runS(E);
-  ok(r.code === 0 && /Sicherung erfolgreich: eoffis-2026-12-04\.enc/.test(r.out), 'Sicherung läuft durch, lädt hoch und prüft', r.out);
-  const enc = store['eoffis-2026-12-04.enc'];
+  ok(r.code === 0 && /Sicherung erfolgreich: appbuero-2026-12-04\.enc/.test(r.out), 'Sicherung läuft durch, lädt hoch und prüft', r.out);
+  const enc = store['appbuero-2026-12-04.enc'];
   ok(enc && !enc.includes(Buffer.from('geheim')) && !enc.includes(Buffer.from('a@b.de')), 'Hochgeladene Datei ist verschlüsselt (kein Klartext)');
   ok(/public\.kv 12/.test(r.out) && queries > 4, 'Große Tabelle seitenweise vollständig gelesen', r.out);
-  ok(!store['eoffis-2026-10-01.enc'] && store['eoffis-2026-12-01.enc'] && store['fremd.txt'], 'Alte Sicherung gelöscht, neue und fremde Dateien bleiben', Object.keys(store).join(','));
+  ok(!store['appbuero-2026-10-01.enc'] && store['appbuero-2026-12-01.enc'] && store['fremd.txt'], 'Alte Sicherung gelöscht, neue und fremde Dateien bleiben', Object.keys(store).join(','));
+  ok(!store['eoffis-2026-10-02.enc'] && store['eoffis-2026-12-02.enc'], 'Übergang: alte Sicherung mit früherem Namen ebenfalls nach 30 Tagen gelöscht, jüngere bleibt', Object.keys(store).join(','));
   const fp = path.join(os.tmpdir(), 'bk_test.enc'); fs.writeFileSync(fp, enc);
   r = await run({ BACKUP_KEY: env.BACKUP_KEY }, ['--decrypt', fp]);
   let lines = []; try { lines = r.out.toString().split('\n').filter(Boolean).map((l) => JSON.parse(l)); } catch (e) { lines = [{}]; }
   const kv = lines.filter((l) => l.t === 'public.kv');
-  ok(r.code === 0 && lines[0].eoffis_backup === 1 && kv.length === 12 && kv[3].r.data.scan.length === 300000 && kv[0].r.data.scan === 'ä€"\n' && lines.some((l) => l.t === 'auth.users' && l.r.email === 'a@b.de'), 'Wiederherstellen: Entschlüsseln liefert alle Daten unverändert (Umlaute, große Scans, Konten)');
+  ok(r.code === 0 && lines[0].appbuero_backup === 1 && kv.length === 12 && kv[3].r.data.scan.length === 300000 && kv[0].r.data.scan === 'ä€"\n' && lines.some((l) => l.t === 'auth.users' && l.r.email === 'a@b.de'), 'Wiederherstellen: Entschlüsseln liefert alle Daten unverändert (Umlaute, große Scans, Konten)');
+  // Übergang: Sicherung mit früherer Kennung (EOFFISBK1, 9 Zeichen) bleibt lesbar
+  const oldFp = path.join(os.tmpdir(), 'bk_test_alt.enc'); fs.writeFileSync(oldFp, Buffer.concat([Buffer.from('EOFFISBK1'), enc.subarray(Buffer.from('APPBUEROBK1').length)]));
+  r = await run({ BACKUP_KEY: env.BACKUP_KEY }, ['--decrypt', oldFp]);
+  ok(r.code === 0 && /"public\.kv"/.test(r.out.toString()), 'Übergang: Sicherung mit früherer Kennung lässt sich wiederherstellen', r.out.toString().slice(0, 200));
+  fs.writeFileSync(oldFp, Buffer.concat([Buffer.from('XXXXXXBK1'), enc.subarray(11)]));
+  r = await run({ BACKUP_KEY: env.BACKUP_KEY }, ['--decrypt', oldFp]); ok(r.code !== 0, 'Fremde Datei ohne Kennung wird abgelehnt');
   r = await run({ BACKUP_KEY: 'falsches-passwort-xyz' }, ['--decrypt', fp]);
   ok(r.code !== 0, 'Falscher Schlüssel: nicht lesbar');
   r = await runS({ ...E, BACKUP_KEY: 'kurz' }); ok(r.code !== 0 && /BACKUP_KEY/.test(r.out), 'Zu kurzer Schlüssel wird abgelehnt');
   r = await runS({ ...E, BUNNY_STORAGE_KEY: 'falsch' }); ok(r.code !== 0 && /Hochladen zu bunny\.net → 401/.test(r.out), 'Falsches Storage-Passwort: verständlicher Fehler, Lauf rot', r.out);
   breakUpload = true; r = await runS({ ...E, BACKUP_DATE: '2026-12-05' }); breakUpload = false;
-  ok(r.code !== 0 && !store['eoffis-2026-12-05.enc'], 'Server-Fehler beim Hochladen: Lauf rot, nichts halb gespeichert');
+  ok(r.code !== 0 && !store['appbuero-2026-12-05.enc'], 'Server-Fehler beim Hochladen: Lauf rot, nichts halb gespeichert');
   srv.close();
   process.exit(failed ? 1 : 0);
 })();

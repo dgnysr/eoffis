@@ -68,7 +68,7 @@ const OHNE_FRIST = Object.assign({}, BRIEF, { title: 'Info-Schreiben', dates: []
   });
   await check('K03', 'KI-Tageslimit ohne E-Mail → verständliche Meldung + Angebot „Konto sichern“', async () => {
     db.aiAnonLimit = true;
-    await ev(() => localStorage.removeItem('eoffis.askMail'));
+    await ev(() => localStorage.removeItem('appbuero.askMail'));
     await scan('ai', OHNE_FRIST); await p.waitForSelector('#kto_mail', { timeout: 6000 });
     assert(/5 KI-Auswertungen/.test(await modal()), 'Hinweis fehlt: ' + (await modal()).slice(0, 160));
     assert(/5 KI-Auswertungen pro Tag/.test(await ev(() => (S.docUi && S.docUi.aiNote) || '')), 'Meldung am Beleg fehlt');
@@ -103,7 +103,7 @@ const OHNE_FRIST = Object.assign({}, BRIEF, { title: 'Info-Schreiben', dates: []
     assert(/Noch 5 Tage Test/.test(await text()) && await p.$('.kto-soon [data-a=ktoSecure]'), 'Hinweis fehlt: ' + (await text()).slice(0, 160));
     await p.click('.kto-soon [data-a=ktoSecure]'); await p.waitForSelector('#kto_mail'); await closeLayer();
     await ev(() => go('abo')); await p.waitForFunction(() => S.view === 'abo');
-    const tx = await text(); assert(/eOffis weiter nutzen/.test(await p.textContent('#top')) && /Unverbindlich anfragen/.test(tx) && /14,90/.test(tx) && !/Abo/.test(tx), 'Abo-Seite: ' + tx.slice(0, 400));
+    const tx = await text(); assert(/AppBüro weiter nutzen/.test(await p.textContent('#top')) && /Unverbindlich anfragen/.test(tx) && /14,90/.test(tx) && !/Abo/.test(tx), 'Abo-Seite: ' + tx.slice(0, 400));
     await p.click('[data-a=ktoAbo]'); await p.waitForFunction(() => /zuerst „Start“/.test(document.querySelector('.toast') ? document.querySelector('.toast').textContent : ''));
     assert(db.aboRequests === 0, 'ohne Paketwahl keine Anfrage (gilt auch im Testzugang)');
     await p.click('[data-a=wnPick][data-v=start]'); await p.click('[data-a=ktoAbo]'); await p.waitForSelector('#kto_mail');
@@ -126,7 +126,7 @@ const OHNE_FRIST = Object.assign({}, BRIEF, { title: 'Info-Schreiben', dates: []
     db.account.state = undefined; db.account.day = undefined; await ev(() => kontoRefresh());
   });
   await check('K08', 'Link aus Nachricht/E-Mail (?abo=1) öffnet direkt die Abo-Seite', async () => {
-    await p.goto('https://eoffis.test/index.html?abo=1'); await p.waitForFunction(() => typeof S !== 'undefined' && S.loaded && S.view === 'abo');
+    await p.goto('https://appbuero.test/index.html?abo=1'); await p.waitForFunction(() => typeof S !== 'undefined' && S.loaded && S.view === 'abo');
     assert(!/abo=1/.test(await ev(() => location.search)), 'Adresse nicht bereinigt');
   });
   // erwartet: die KI-Ablehnung aus K03 protokolliert die App als Fehler – alles andere wäre ein echter Fehler
@@ -151,7 +151,7 @@ const OHNE_FRIST = Object.assign({}, BRIEF, { title: 'Info-Schreiben', dates: []
   await check('K11', 'Freigeschaltet → kein Ablauf-Hinweis, Seite bestätigt', async () => {
     db2.account.state = 'active'; db2.account.day = 90; await ev(() => kontoRefresh()); await home();
     assert(!/Testzeitraum|Tage Test|Test endet|Kostenloser Test/.test(await text()), 'Ablauf-Hinweis trotz Freischaltung');
-    await ev(() => go('abo')); assert(/für Sie freigeschaltet/.test(await text()), 'Seite „eOffis weiter nutzen“');
+    await ev(() => go('abo')); assert(/für Sie freigeschaltet/.test(await text()), 'Seite „AppBüro weiter nutzen“');
     await p.click('.tab[data-go=more]'); await p.click('[data-go=settings]'); assert(/Freigeschaltet/.test(await text()) && !/Abo/.test(await text()), 'Einstellungen: Freigeschaltet');
     db2.account.state = undefined; db2.account.day = undefined;
   });

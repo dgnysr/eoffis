@@ -1,4 +1,4 @@
-// Explorbot (fremder KI-Tester) für eOffis – KI ausschließlich über Amazon Bedrock EU (Stockholm), Schlüssel aus BEDROCK_API_KEY.
+// Explorbot (fremder KI-Tester) für AppBüro – KI ausschließlich über Amazon Bedrock EU (Stockholm), Schlüssel aus BEDROCK_API_KEY.
 // Gerät per GERAET: iphone (WebKit, iPhone 13, Standard) | android (Chromium, Pixel 7) | pc (Chromium 1366×768)
 import { createAmazonBedrock } from '@ai-sdk/amazon-bedrock';
 import { devices } from 'playwright';

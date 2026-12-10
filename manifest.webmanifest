@@ -1,6 +1,6 @@
 {
- "name": "eOffis – Ihr digitaler Büroassistent",
- "short_name": "eOffis",
+ "name": "AppBüro – Ihr digitaler Büroassistent",
+ "short_name": "AppBüro",
  "lang": "de",
  "start_url": "./",
  "scope": "./",

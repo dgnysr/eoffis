@@ -1,4 +1,4 @@
-<title>eOffis Strukturbaum</title>
+<title>AppBüro Strukturbaum</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: Kopf mit Legende → App-Aufbau als aufklappbarer Baum → Abläufe als senkrechte Ketten, die sich an Kundenentscheidungen verzweigen (am Handy untereinander) */
@@ -77,12 +77,12 @@ ol.seq > li.has-ask::after { border-color: var(--ask); background: var(--ask-sof
 
 <div class="wrap">
   <header>
-    <h1>eOffis Strukturbaum</h1>
+    <h1>AppBüro Strukturbaum</h1>
     <p class="lead">Aufbau der App mit allen Funktionen aus Paket 1–3 und dem neuen Design, darunter die wichtigsten Abläufe. Wo der Kunde etwas entscheidet, verzweigt sich der Ablauf.</p>
     <div class="legend" aria-label="Legende">
       <span><i class="sw" style="background:var(--brand-soft);border-color:var(--brand)"></i>Bildschirm</span>
       <span><i class="sw" style="background:var(--ask-soft);border-color:var(--ask)"></i>Entscheidung des Kunden</span>
-      <span><i class="sw" style="background:var(--sheet);border-color:var(--line)"></i>eOffis erledigt</span>
+      <span><i class="sw" style="background:var(--sheet);border-color:var(--line)"></i>AppBüro erledigt</span>
       <span><i class="sw" style="background:var(--srv-soft);border-color:var(--srv)"></i>aktiv nach Server-Einrichtung</span>
       <span><i class="sw" style="background:var(--sheet);border-color:var(--end)"></i>Ergebnis</span>
     </div>
@@ -103,7 +103,7 @@ ol.seq > li.has-ask::after { border-color: var(--ask); background: var(--ask-sof
 // Baum: [Titel, Farbe, Unterpunkte]; Unterpunkt = Text | [Text, Unterpunkte] ; "*" am Ende = nach Server-Einrichtung
 const TREE = [
   ['Start', '#0a6b5b', [
-    'Kopf: eOffis-Symbol, Suche, Sprachwahl (🇩🇪 DE … 6 Sprachen)',
+    'Kopf: AppBüro-Symbol, Suche, Sprachwahl (🇩🇪 DE … 6 Sprachen)',
     ['Begrüßung mit Datum und Firmenname', ['Kennzahl: Fristen in 7 Tagen → Fristen', 'Kennzahl: zu prüfen → Eingang', 'Kennzahl: nicht übertragen → Buchhaltung']],
     'Karte „Dokument scannen“',
     'Termin per Sprache eintragen',
@@ -140,7 +140,7 @@ const TREE = [
   ]]
 ];
 
-// Abläufe: s = Bildschirm, a = eOffis erledigt, q = Entscheidung {q, b:[[Option, [...]]]}, v = Server nötig, e = Ergebnis
+// Abläufe: s = Bildschirm, a = AppBüro erledigt, q = Entscheidung {q, b:[[Option, [...]]]}, v = Server nötig, e = Ergebnis
 const s = (x, sub) => ({ t: 'screen', x, sub }), a = (x, sub) => ({ t: 'act', x, sub }), v = (x, sub) => ({ t: 'srv', x, sub }), e = (x, sub) => ({ t: 'end', x, sub });
 const q = (x, ...b) => ({ t: 'ask', x, b });
 const FLOWS = [
@@ -150,7 +150,7 @@ const FLOWS = [
       ['Konto anlegen', [a('E-Mail + Passwort, Bestätigungsmail')]],
       ['Anmelden', [a('E-Mail + Passwort')]],
       ['Demo ohne Konto', [a('Testdaten, nach einigen Tagen gelöscht')]]),
-    s('Willkommen bei eOffis', 'App-Symbol und drei Kernnutzen'),
+    s('Willkommen bei AppBüro', 'App-Symbol und drei Kernnutzen'),
     a('Firmenname, Branche, E-Mail des Steuerberaters'),
     q('Tägliche Erinnerung am Morgen?',
       ['Einschalten', [a('Mitteilungen erlauben (iPhone / Android)'), v('Jeden Morgen eine Zusammenfassung')]],
@@ -172,7 +172,7 @@ const FLOWS = [
       ['Ja', [q('Welche?', ['Antwort', []], ['Stellungnahme', []], ['Kündigung', []]), a('KI stellt Rückfragen, schreibt Brief nach DIN 5008'), e('PDF / Teilen / Drucken')]],
       ['Nein', [e('Erledigt oder archiviert')]])
   ]],
-  ['f-buch', 'Buchhaltung', 'eOffis bucht nicht selbst, sondern bringt Belege zuverlässig ins Buchhaltungsprogramm.', [
+  ['f-buch', 'Buchhaltung', 'AppBüro bucht nicht selbst, sondern bringt Belege zuverlässig ins Buchhaltungsprogramm.', [
     q('Buchhaltungsbeleg erkannt – was tun?',
       ['1 · An Buchhaltungsprogramm übertragen', [
         q('Welches Programm? (nur beim ersten Mal)',
@@ -219,7 +219,7 @@ const FLOWS = [
   ['f-firma', 'Firma & GoBD', 'Im Ordner „Firma & Stammdaten“.', [
     s('Checkliste: was fehlt noch?'),
     q('Was erstellen?',
-      ['Verfahrensdokumentation', [q('Welche Fassung?', ['Einfach', [a('12 Fragen')]], ['Vollständig', [a('16 Fragen')]]), a('eOffis-Teil wird automatisch ergänzt'), e('PDF in „Firma“ + jährliche Erinnerung')]],
+      ['Verfahrensdokumentation', [q('Welche Fassung?', ['Einfach', [a('12 Fragen')]], ['Vollständig', [a('16 Fragen')]]), a('AppBüro-Teil wird automatisch ergänzt'), e('PDF in „Firma“ + jährliche Erinnerung')]],
       ['Firmenunterlagen als ein PDF', [a('Unterlagen auswählen'), q('Für wen? (Aufdruck)', ['Ausgefüllt', [e('„Nur zur Vorlage bei … – Datum“ auf jeder Seite')]], ['Leer', [e('PDF ohne Aufdruck')]]), a('Speichern oder teilen')]])
   ]]
 ];

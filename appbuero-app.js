@@ -1,4 +1,4 @@
-/* eOffis – erzeugt von src/build_site.py, nicht von Hand ändern */
+/* AppBüro – erzeugt von src/build_site.py, nicht von Hand ändern */
 'use strict';
 /* =================== Übersetzungen =================== */
 const I18N = JSON.parse(document.getElementById('i18n').textContent);
@@ -28,7 +28,7 @@ const EXTRA = {
     pdfRender: 'PDF wird gelesen …', pdfFail: 'Diese PDF-Datei konnte nicht gelesen werden.',
     history: 'Änderungsprotokoll', created: 'angelegt', changed: 'geändert',
     pages: 'Seiten', advisorMailHint: 'Laden Sie das ZIP herunter und hängen Sie es an eine Mail an {{mail}}.',
-    zipDone: 'ZIP erstellt.', demoTitle: 'Demo ausprobieren', demoIntro: 'Sehen Sie sich eOffis mit Beispieldaten an, bevor Sie eigene Belege erfassen.',
+    zipDone: 'ZIP erstellt.', demoTitle: 'Demo ausprobieren', demoIntro: 'Sehen Sie sich AppBüro mit Beispieldaten an, bevor Sie eigene Belege erfassen.',
     toTasks: 'Zu den Fristen', toastSaved: 'Gespeichert.', toastTaken: 'Als Frist übernommen.',
     finalized: 'Finalisiert am {{date}}', invoiceNo: 'Rechnungsnummer', exportCount: '{{count}} Belege ausgewählt',
     xmlNote: 'E-Rechnung (XML) – Inhalt wird als Text an die KI gegeben.',
@@ -41,12 +41,12 @@ const EXTRA = {
     suggestNone: 'Eine Antwort ist nicht nötig. Sie können trotzdem ein Schreiben erstellen.',
     yesWrite: 'Ja, Entwurf schreiben', noNeed: 'Nein, nicht nötig', otherKind: 'Andere Art von Schreiben',
     checked: 'Angaben geprüft', editFields: 'Angaben bearbeiten', fileDone: 'Erledigt & ablegen', filed: 'Abgelegt.',
-    erech: 'E-Rechnung', erechIntro: 'XRechnung (XML) oder ZUGFeRD/Factur-X (PDF mit eingebetteter XML) hochladen. eOffis liest die Rechnungsdaten direkt aus der Datei – ohne KI und ohne Abtippen.',
+    erech: 'E-Rechnung', erechIntro: 'XRechnung (XML) oder ZUGFeRD/Factur-X (PDF mit eingebetteter XML) hochladen. AppBüro liest die Rechnungsdaten direkt aus der Datei – ohne KI und ohne Abtippen.',
     erechPick: 'E-Rechnung auswählen', erechNone: 'In dieser Datei wurde keine E-Rechnung (XRechnung/ZUGFeRD) gefunden.',
     erechTake: 'Ins Archiv übernehmen', erechTaken: 'E-Rechnung übernommen.', positions: 'Positionen', seller: 'Rechnungssteller', buyer: 'Rechnungsempfänger',
     format: 'Format', issueDate: 'Rechnungsdatum', dueDate: 'Fällig am',
     remTitle: 'Erinnerungen', remInApp: 'Erinnerungen auf der Startseite zeigen', remContract: 'Verträge & Kündigungen (Tage vorher)', remSkonto: 'Skonto (Tage vorher)', remOther: 'Andere Fristen (Tage vorher)',
-    icsExport: 'Fristen in Handy-Kalender übernehmen', icsHint: 'Lädt eine Kalenderdatei (.ics) mit allen offenen Fristen. Öffnen Sie sie auf dem Handy – Ihr Kalender erinnert Sie dann zu den eingestellten Zeitpunkten, auch wenn eOffis geschlossen ist.',
+    icsExport: 'Fristen in Handy-Kalender übernehmen', icsHint: 'Lädt eine Kalenderdatei (.ics) mit allen offenen Fristen. Öffnen Sie sie auf dem Handy – Ihr Kalender erinnert Sie dann zu den eingestellten Zeitpunkten, auch wenn AppBüro geschlossen ist.',
     tabPrebook: 'Vorbuchhaltung', tabDeadline: 'Fristschreiben', forward: 'Weiterleiten', forwardText: 'Mailtext kopieren',
     forwardHint: 'PDF herunterladen und mit dem kopierten Text an Ihren Steuerberater senden.',
     infoTitle: 'Gesetzliche Hinweise',
@@ -87,7 +87,7 @@ const EXTRA = {
     hubContracts: 'Verträge', hubContractsH: 'Laufzeiten und Kündigungsfristen', hubDates: 'Fristen & Aufgaben', hubDatesH: 'Alle Termine im Blick', hubTax: 'Steuertermine', hubTaxH: 'Wiederkehrende Steuerfristen',
     hubExport: 'Steuerberater', hubExportH: 'ZIP, Sammel-PDF, Fristschreiben', hubDatev: 'DATEV-Export', hubDatevH: 'Buchungsstapel eigener Rechnungen', hubErech: 'E-Rechnung lesen', hubErechH: 'XRechnung und ZUGFeRD öffnen',
     hubRem: 'Erinnerungen', hubRemH: 'Vorlaufzeiten und Kalender', hubSettings: 'Einstellungen', hubSettingsH: 'Betrieb, Sprache, Bankdaten',
-    gobdTitle: 'GoBD & Aufbewahrung', gobd: 'Belege unverändert aufbewahren: eOffis speichert das Original mit Prüfsumme und Änderungsprotokoll. Ob Ihre Ablage insgesamt GoBD-konform ist, klären Sie mit Ihrem Steuerberater (Verfahrensdokumentation).',
+    gobdTitle: 'GoBD & Aufbewahrung', gobd: 'Belege unverändert aufbewahren: AppBüro speichert das Original mit Prüfsumme und Änderungsprotokoll. Ob Ihre Ablage insgesamt GoBD-konform ist, klären Sie mit Ihrem Steuerberater (Verfahrensdokumentation).',
     privacyTitle: 'Datenschutz', privacy: 'Ihre Daten liegen privat in Ihrem Claude-Konto. Für die KI-Auswertung werden Belegbilder an Claude übertragen. Belege mit Gesundheits- oder Personaldaten nur scannen, wenn das nötig ist.',
     homeScreen: 'Auf den Home-Bildschirm', homeScreenH: 'iPhone: in Safari auf „Teilen“ tippen, dann „Zum Home-Bildschirm“. Android: im Chrome-Menü „Zum Startbildschirm hinzufügen“.',
   },
@@ -107,13 +107,13 @@ const NEW_TEXT = {
 };
 for (const l of Object.keys(NEW_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].web = Object.assign({}, I18N[l].web || {}, NEW_TEXT[l]); }
 /* Oberfläche 06.11.2026: reduzierte Startseite, Tab „Mehr“, Scan-Seite */
-const UI_TEXT = {"de": {"uiScanTab": "Scannen", "uiScanHero": "Dokument scannen", "uiScanHeroSub": "Foto aufnehmen – die KI erkennt Absender, Beträge und Fristen", "uiNextDeadlines": "Nächste Fristen", "uiNoDeadlines": "Keine offenen Fristen", "uiRecent": "Zuletzt gescannt", "uiReviewN": "{{count}} zu prüfen", "uiToReview": "zu prüfen", "uiAll": "Alle", "uiGallery": "Galerie", "uiFile": "Datei", "uiMoreOptions": "Weitere Optionen", "uiDemoShort": "Test ohne Konto", "uiNew": "Neu", "uiAblage": "Ablage", "uiSearchAll": "Alle Unterlagen durchsuchen …", "uiInbox": "Eingang – zu prüfen", "uiInboxH": "Neu gescannt, noch nicht durchgesehen", "uiFolders": "Ordner", "uiSmart": "Ansichten", "uiAllDocs": "Alle Dokumente", "uiFirmaMiss": "{{count}} wichtige Unterlagen fehlen noch", "uiFirmaOk": "Alle wichtigen Unterlagen vorhanden", "uiChecklist": "Checkliste Firmenunterlagen", "uiChecklistH": "Diese Unterlagen sollte jeder Betrieb griffbereit haben. Fehlende einfach nachscannen – eOffis sortiert sie hier ein.", "uiMissing": "fehlt – jetzt scannen", "uiCk_gewerbe": "Gewerbeanmeldung", "uiCk_hr": "Handelsregisterauszug", "uiCk_ausweis": "Ausweis des Inhabers", "uiCk_stnr": "Steuernummer (Finanzamt)", "uiCk_ustid": "USt-IdNr.", "uiCk_vertrag": "Gesellschaftsvertrag / Satzung", "uiCk_haftpflicht": "Betriebshaftpflicht"}, "tr": {"uiScanTab": "Tara", "uiScanHero": "Belge tara", "uiScanHeroSub": "Fotoğraf çek – yapay zekâ göndereni, tutarları ve süreleri tanır", "uiNextDeadlines": "Yaklaşan süreler", "uiNoDeadlines": "Açık süre yok", "uiRecent": "Son taranan", "uiReviewN": "{{count}} kontrol edilecek", "uiToReview": "kontrol edilecek", "uiAll": "Tümü", "uiGallery": "Galeri", "uiFile": "Dosya", "uiMoreOptions": "Diğer seçenekler", "uiDemoShort": "Hesapsız test", "uiNew": "Yeni", "uiAblage": "Arşiv", "uiSearchAll": "Tüm belgelerde ara …", "uiInbox": "Gelen – kontrol edilecek", "uiInboxH": "Yeni tarandı, henüz incelenmedi", "uiFolders": "Klasörler", "uiSmart": "Görünümler", "uiAllDocs": "Tüm belgeler", "uiFirmaMiss": "{{count}} önemli belge eksik", "uiFirmaOk": "Tüm önemli belgeler mevcut", "uiChecklist": "Şirket belgeleri kontrol listesi", "uiChecklistH": "Her işletmenin elinde olması gereken belgeler. Eksik olanları tara – eOffis buraya yerleştirir.", "uiMissing": "eksik – şimdi tara", "uiCk_gewerbe": "İşletme kaydı (Gewerbeanmeldung)", "uiCk_hr": "Ticaret sicili kaydı", "uiCk_ausweis": "İşletme sahibinin kimliği", "uiCk_stnr": "Vergi numarası (Finanzamt)", "uiCk_ustid": "KDV kimlik no. (USt-IdNr.)", "uiCk_vertrag": "Şirket sözleşmesi / tüzük", "uiCk_haftpflicht": "İşletme sorumluluk sigortası"}, "pl": {"uiScanTab": "Skanuj", "uiScanHero": "Skanuj dokument", "uiScanHeroSub": "Zrób zdjęcie – AI rozpozna nadawcę, kwoty i terminy", "uiNextDeadlines": "Najbliższe terminy", "uiNoDeadlines": "Brak otwartych terminów", "uiRecent": "Ostatnio zeskanowane", "uiReviewN": "{{count}} do sprawdzenia", "uiToReview": "do sprawdzenia", "uiAll": "Wszystkie", "uiGallery": "Galeria", "uiFile": "Plik", "uiMoreOptions": "Więcej opcji", "uiDemoShort": "Test bez konta", "uiNew": "Nowy", "uiAblage": "Archiwum", "uiSearchAll": "Szukaj we wszystkich dokumentach …", "uiInbox": "Przychodzące – do sprawdzenia", "uiInboxH": "Nowo zeskanowane, jeszcze nieprzejrzane", "uiFolders": "Foldery", "uiSmart": "Widoki", "uiAllDocs": "Wszystkie dokumenty", "uiFirmaMiss": "Brakuje jeszcze {{count}} ważnych dokumentów", "uiFirmaOk": "Wszystkie ważne dokumenty są", "uiChecklist": "Lista dokumentów firmy", "uiChecklistH": "Te dokumenty każda firma powinna mieć pod ręką. Brakujące po prostu zeskanuj – eOffis je tu przyporządkuje.", "uiMissing": "brak – zeskanuj teraz", "uiCk_gewerbe": "Zgłoszenie działalności (Gewerbeanmeldung)", "uiCk_hr": "Odpis z rejestru handlowego", "uiCk_ausweis": "Dowód osobisty właściciela", "uiCk_stnr": "Numer podatkowy (Finanzamt)", "uiCk_ustid": "NIP UE (USt-IdNr.)", "uiCk_vertrag": "Umowa spółki / statut", "uiCk_haftpflicht": "Ubezpieczenie OC firmy"}, "ru": {"uiScanTab": "Скан", "uiScanHero": "Сканировать документ", "uiScanHeroSub": "Сделайте фото – ИИ распознает отправителя, суммы и сроки", "uiNextDeadlines": "Ближайшие сроки", "uiNoDeadlines": "Нет открытых сроков", "uiRecent": "Недавно отсканировано", "uiReviewN": "{{count}} на проверку", "uiToReview": "на проверку", "uiAll": "Все", "uiGallery": "Галерея", "uiFile": "Файл", "uiMoreOptions": "Другие варианты", "uiDemoShort": "Тест без аккаунта", "uiNew": "Новый", "uiAblage": "Архив", "uiSearchAll": "Искать во всех документах …", "uiInbox": "Входящие – на проверку", "uiInboxH": "Недавно отсканировано, ещё не просмотрено", "uiFolders": "Папки", "uiSmart": "Подборки", "uiAllDocs": "Все документы", "uiFirmaMiss": "Не хватает {{count}} важных документов", "uiFirmaOk": "Все важные документы на месте", "uiChecklist": "Чек-лист документов фирмы", "uiChecklistH": "Эти документы должны быть под рукой у каждого предприятия. Недостающие просто отсканируйте – eOffis разложит их сюда.", "uiMissing": "нет – отсканировать", "uiCk_gewerbe": "Регистрация промысла (Gewerbeanmeldung)", "uiCk_hr": "Выписка из торгового реестра", "uiCk_ausweis": "Удостоверение личности владельца", "uiCk_stnr": "Налоговый номер (Finanzamt)", "uiCk_ustid": "Номер плательщика НДС (USt-IdNr.)", "uiCk_vertrag": "Договор об учреждении / устав", "uiCk_haftpflicht": "Страхование ответственности"}, "ar": {"uiScanTab": "مسح", "uiScanHero": "مسح مستند", "uiScanHeroSub": "التقط صورة – يتعرّف الذكاء الاصطناعي على المرسل والمبالغ والمواعيد", "uiNextDeadlines": "المواعيد القادمة", "uiNoDeadlines": "لا توجد مواعيد مفتوحة", "uiRecent": "آخر ما تم مسحه", "uiReviewN": "{{count}} للمراجعة", "uiToReview": "للمراجعة", "uiAll": "الكل", "uiGallery": "المعرض", "uiFile": "ملف", "uiMoreOptions": "خيارات أخرى", "uiDemoShort": "تجربة بدون حساب", "uiNew": "جديد", "uiAblage": "الأرشيف", "uiSearchAll": "البحث في كل المستندات …", "uiInbox": "الوارد – للمراجعة", "uiInboxH": "تم مسحه حديثًا ولم تتم مراجعته بعد", "uiFolders": "المجلدات", "uiSmart": "طرق العرض", "uiAllDocs": "كل المستندات", "uiFirmaMiss": "ما زال ينقص {{count}} من المستندات المهمة", "uiFirmaOk": "كل المستندات المهمة موجودة", "uiChecklist": "قائمة مستندات المنشأة", "uiChecklistH": "ينبغي أن تكون هذه المستندات في متناول كل منشأة. امسح الناقص منها – وسيرتّبه eOffis هنا.", "uiMissing": "ناقص – امسحه الآن", "uiCk_gewerbe": "تسجيل النشاط التجاري", "uiCk_hr": "مستخرج السجل التجاري", "uiCk_ausweis": "هوية المالك", "uiCk_stnr": "الرقم الضريبي (Finanzamt)", "uiCk_ustid": "رقم ضريبة القيمة المضافة (USt-IdNr.)", "uiCk_vertrag": "عقد الشركة / النظام الأساسي", "uiCk_haftpflicht": "تأمين المسؤولية للمنشأة"}, "ro": {"uiScanTab": "Scanează", "uiScanHero": "Scanează document", "uiScanHeroSub": "Fă o fotografie – AI recunoaște expeditorul, sumele și termenele", "uiNextDeadlines": "Termene apropiate", "uiNoDeadlines": "Niciun termen deschis", "uiRecent": "Scanate recent", "uiReviewN": "{{count}} de verificat", "uiToReview": "de verificat", "uiAll": "Toate", "uiGallery": "Galerie", "uiFile": "Fișier", "uiMoreOptions": "Alte opțiuni", "uiDemoShort": "Test fără cont", "uiNew": "Nou", "uiAblage": "Arhivă", "uiSearchAll": "Caută în toate documentele …", "uiInbox": "Intrări – de verificat", "uiInboxH": "Scanate recent, încă neverificate", "uiFolders": "Dosare", "uiSmart": "Vizualizări", "uiAllDocs": "Toate documentele", "uiFirmaMiss": "Lipsesc încă {{count}} documente importante", "uiFirmaOk": "Toate documentele importante există", "uiChecklist": "Listă documente firmă", "uiChecklistH": "Aceste documente ar trebui să fie la îndemâna oricărei firme. Scanează-le pe cele lipsă – eOffis le pune aici.", "uiMissing": "lipsește – scanează acum", "uiCk_gewerbe": "Înregistrarea activității (Gewerbeanmeldung)", "uiCk_hr": "Extras din registrul comerțului", "uiCk_ausweis": "Actul de identitate al proprietarului", "uiCk_stnr": "Cod fiscal (Finanzamt)", "uiCk_ustid": "Cod TVA (USt-IdNr.)", "uiCk_vertrag": "Contract de societate / statut", "uiCk_haftpflicht": "Asigurare de răspundere civilă"}};
+const UI_TEXT = {"de": {"uiScanTab": "Scannen", "uiScanHero": "Dokument scannen", "uiScanHeroSub": "Foto aufnehmen – die KI erkennt Absender, Beträge und Fristen", "uiNextDeadlines": "Nächste Fristen", "uiNoDeadlines": "Keine offenen Fristen", "uiRecent": "Zuletzt gescannt", "uiReviewN": "{{count}} zu prüfen", "uiToReview": "zu prüfen", "uiAll": "Alle", "uiGallery": "Galerie", "uiFile": "Datei", "uiMoreOptions": "Weitere Optionen", "uiDemoShort": "Test ohne Konto", "uiNew": "Neu", "uiAblage": "Ablage", "uiSearchAll": "Alle Unterlagen durchsuchen …", "uiInbox": "Eingang – zu prüfen", "uiInboxH": "Neu gescannt, noch nicht durchgesehen", "uiFolders": "Ordner", "uiSmart": "Ansichten", "uiAllDocs": "Alle Dokumente", "uiFirmaMiss": "{{count}} wichtige Unterlagen fehlen noch", "uiFirmaOk": "Alle wichtigen Unterlagen vorhanden", "uiChecklist": "Checkliste Firmenunterlagen", "uiChecklistH": "Diese Unterlagen sollte jeder Betrieb griffbereit haben. Fehlende einfach nachscannen – AppBüro sortiert sie hier ein.", "uiMissing": "fehlt – jetzt scannen", "uiCk_gewerbe": "Gewerbeanmeldung", "uiCk_hr": "Handelsregisterauszug", "uiCk_ausweis": "Ausweis des Inhabers", "uiCk_stnr": "Steuernummer (Finanzamt)", "uiCk_ustid": "USt-IdNr.", "uiCk_vertrag": "Gesellschaftsvertrag / Satzung", "uiCk_haftpflicht": "Betriebshaftpflicht"}, "tr": {"uiScanTab": "Tara", "uiScanHero": "Belge tara", "uiScanHeroSub": "Fotoğraf çek – yapay zekâ göndereni, tutarları ve süreleri tanır", "uiNextDeadlines": "Yaklaşan süreler", "uiNoDeadlines": "Açık süre yok", "uiRecent": "Son taranan", "uiReviewN": "{{count}} kontrol edilecek", "uiToReview": "kontrol edilecek", "uiAll": "Tümü", "uiGallery": "Galeri", "uiFile": "Dosya", "uiMoreOptions": "Diğer seçenekler", "uiDemoShort": "Hesapsız test", "uiNew": "Yeni", "uiAblage": "Arşiv", "uiSearchAll": "Tüm belgelerde ara …", "uiInbox": "Gelen – kontrol edilecek", "uiInboxH": "Yeni tarandı, henüz incelenmedi", "uiFolders": "Klasörler", "uiSmart": "Görünümler", "uiAllDocs": "Tüm belgeler", "uiFirmaMiss": "{{count}} önemli belge eksik", "uiFirmaOk": "Tüm önemli belgeler mevcut", "uiChecklist": "Şirket belgeleri kontrol listesi", "uiChecklistH": "Her işletmenin elinde olması gereken belgeler. Eksik olanları tara – AppBüro buraya yerleştirir.", "uiMissing": "eksik – şimdi tara", "uiCk_gewerbe": "İşletme kaydı (Gewerbeanmeldung)", "uiCk_hr": "Ticaret sicili kaydı", "uiCk_ausweis": "İşletme sahibinin kimliği", "uiCk_stnr": "Vergi numarası (Finanzamt)", "uiCk_ustid": "KDV kimlik no. (USt-IdNr.)", "uiCk_vertrag": "Şirket sözleşmesi / tüzük", "uiCk_haftpflicht": "İşletme sorumluluk sigortası"}, "pl": {"uiScanTab": "Skanuj", "uiScanHero": "Skanuj dokument", "uiScanHeroSub": "Zrób zdjęcie – AI rozpozna nadawcę, kwoty i terminy", "uiNextDeadlines": "Najbliższe terminy", "uiNoDeadlines": "Brak otwartych terminów", "uiRecent": "Ostatnio zeskanowane", "uiReviewN": "{{count}} do sprawdzenia", "uiToReview": "do sprawdzenia", "uiAll": "Wszystkie", "uiGallery": "Galeria", "uiFile": "Plik", "uiMoreOptions": "Więcej opcji", "uiDemoShort": "Test bez konta", "uiNew": "Nowy", "uiAblage": "Archiwum", "uiSearchAll": "Szukaj we wszystkich dokumentach …", "uiInbox": "Przychodzące – do sprawdzenia", "uiInboxH": "Nowo zeskanowane, jeszcze nieprzejrzane", "uiFolders": "Foldery", "uiSmart": "Widoki", "uiAllDocs": "Wszystkie dokumenty", "uiFirmaMiss": "Brakuje jeszcze {{count}} ważnych dokumentów", "uiFirmaOk": "Wszystkie ważne dokumenty są", "uiChecklist": "Lista dokumentów firmy", "uiChecklistH": "Te dokumenty każda firma powinna mieć pod ręką. Brakujące po prostu zeskanuj – AppBüro je tu przyporządkuje.", "uiMissing": "brak – zeskanuj teraz", "uiCk_gewerbe": "Zgłoszenie działalności (Gewerbeanmeldung)", "uiCk_hr": "Odpis z rejestru handlowego", "uiCk_ausweis": "Dowód osobisty właściciela", "uiCk_stnr": "Numer podatkowy (Finanzamt)", "uiCk_ustid": "NIP UE (USt-IdNr.)", "uiCk_vertrag": "Umowa spółki / statut", "uiCk_haftpflicht": "Ubezpieczenie OC firmy"}, "ru": {"uiScanTab": "Скан", "uiScanHero": "Сканировать документ", "uiScanHeroSub": "Сделайте фото – ИИ распознает отправителя, суммы и сроки", "uiNextDeadlines": "Ближайшие сроки", "uiNoDeadlines": "Нет открытых сроков", "uiRecent": "Недавно отсканировано", "uiReviewN": "{{count}} на проверку", "uiToReview": "на проверку", "uiAll": "Все", "uiGallery": "Галерея", "uiFile": "Файл", "uiMoreOptions": "Другие варианты", "uiDemoShort": "Тест без аккаунта", "uiNew": "Новый", "uiAblage": "Архив", "uiSearchAll": "Искать во всех документах …", "uiInbox": "Входящие – на проверку", "uiInboxH": "Недавно отсканировано, ещё не просмотрено", "uiFolders": "Папки", "uiSmart": "Подборки", "uiAllDocs": "Все документы", "uiFirmaMiss": "Не хватает {{count}} важных документов", "uiFirmaOk": "Все важные документы на месте", "uiChecklist": "Чек-лист документов фирмы", "uiChecklistH": "Эти документы должны быть под рукой у каждого предприятия. Недостающие просто отсканируйте – AppBüro разложит их сюда.", "uiMissing": "нет – отсканировать", "uiCk_gewerbe": "Регистрация промысла (Gewerbeanmeldung)", "uiCk_hr": "Выписка из торгового реестра", "uiCk_ausweis": "Удостоверение личности владельца", "uiCk_stnr": "Налоговый номер (Finanzamt)", "uiCk_ustid": "Номер плательщика НДС (USt-IdNr.)", "uiCk_vertrag": "Договор об учреждении / устав", "uiCk_haftpflicht": "Страхование ответственности"}, "ar": {"uiScanTab": "مسح", "uiScanHero": "مسح مستند", "uiScanHeroSub": "التقط صورة – يتعرّف الذكاء الاصطناعي على المرسل والمبالغ والمواعيد", "uiNextDeadlines": "المواعيد القادمة", "uiNoDeadlines": "لا توجد مواعيد مفتوحة", "uiRecent": "آخر ما تم مسحه", "uiReviewN": "{{count}} للمراجعة", "uiToReview": "للمراجعة", "uiAll": "الكل", "uiGallery": "المعرض", "uiFile": "ملف", "uiMoreOptions": "خيارات أخرى", "uiDemoShort": "تجربة بدون حساب", "uiNew": "جديد", "uiAblage": "الأرشيف", "uiSearchAll": "البحث في كل المستندات …", "uiInbox": "الوارد – للمراجعة", "uiInboxH": "تم مسحه حديثًا ولم تتم مراجعته بعد", "uiFolders": "المجلدات", "uiSmart": "طرق العرض", "uiAllDocs": "كل المستندات", "uiFirmaMiss": "ما زال ينقص {{count}} من المستندات المهمة", "uiFirmaOk": "كل المستندات المهمة موجودة", "uiChecklist": "قائمة مستندات المنشأة", "uiChecklistH": "ينبغي أن تكون هذه المستندات في متناول كل منشأة. امسح الناقص منها – وسيرتّبه AppBüro هنا.", "uiMissing": "ناقص – امسحه الآن", "uiCk_gewerbe": "تسجيل النشاط التجاري", "uiCk_hr": "مستخرج السجل التجاري", "uiCk_ausweis": "هوية المالك", "uiCk_stnr": "الرقم الضريبي (Finanzamt)", "uiCk_ustid": "رقم ضريبة القيمة المضافة (USt-IdNr.)", "uiCk_vertrag": "عقد الشركة / النظام الأساسي", "uiCk_haftpflicht": "تأمين المسؤولية للمنشأة"}, "ro": {"uiScanTab": "Scanează", "uiScanHero": "Scanează document", "uiScanHeroSub": "Fă o fotografie – AI recunoaște expeditorul, sumele și termenele", "uiNextDeadlines": "Termene apropiate", "uiNoDeadlines": "Niciun termen deschis", "uiRecent": "Scanate recent", "uiReviewN": "{{count}} de verificat", "uiToReview": "de verificat", "uiAll": "Toate", "uiGallery": "Galerie", "uiFile": "Fișier", "uiMoreOptions": "Alte opțiuni", "uiDemoShort": "Test fără cont", "uiNew": "Nou", "uiAblage": "Arhivă", "uiSearchAll": "Caută în toate documentele …", "uiInbox": "Intrări – de verificat", "uiInboxH": "Scanate recent, încă neverificate", "uiFolders": "Dosare", "uiSmart": "Vizualizări", "uiAllDocs": "Toate documentele", "uiFirmaMiss": "Lipsesc încă {{count}} documente importante", "uiFirmaOk": "Toate documentele importante există", "uiChecklist": "Listă documente firmă", "uiChecklistH": "Aceste documente ar trebui să fie la îndemâna oricărei firme. Scanează-le pe cele lipsă – AppBüro le pune aici.", "uiMissing": "lipsește – scanează acum", "uiCk_gewerbe": "Înregistrarea activității (Gewerbeanmeldung)", "uiCk_hr": "Extras din registrul comerțului", "uiCk_ausweis": "Actul de identitate al proprietarului", "uiCk_stnr": "Cod fiscal (Finanzamt)", "uiCk_ustid": "Cod TVA (USt-IdNr.)", "uiCk_vertrag": "Contract de societate / statut", "uiCk_haftpflicht": "Asigurare de răspundere civilă"}};
 for (const l of Object.keys(UI_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].web = Object.assign({}, I18N[l].web || {}, UI_TEXT[l]); }
 const FOLDER_TEXT = {"de": {"folder_firma": "Firma & Stammdaten", "folder_bank": "Bank & Kredite", "folder_versicherungen": "Versicherungen"}, "tr": {"folder_firma": "Firma ve temel bilgiler", "folder_bank": "Banka ve krediler", "folder_versicherungen": "Sigortalar"}, "pl": {"folder_firma": "Firma i dane podstawowe", "folder_bank": "Bank i kredyty", "folder_versicherungen": "Ubezpieczenia"}, "ru": {"folder_firma": "Фирма и основные данные", "folder_bank": "Банк и кредиты", "folder_versicherungen": "Страхование"}, "ar": {"folder_firma": "المنشأة والبيانات الأساسية", "folder_bank": "البنك والقروض", "folder_versicherungen": "التأمينات"}, "ro": {"folder_firma": "Firmă și date de bază", "folder_bank": "Bancă și credite", "folder_versicherungen": "Asigurări"}};
 for (const l of Object.keys(FOLDER_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].docs = Object.assign({}, I18N[l].docs || {}, FOLDER_TEXT[l]); }
 /* Eigenständige Web-App (Supabase): Texte, die sich sonst auf Claude beziehen */
-const HOST_TEXT = {"de": {"setupIntro": "Legen Sie einmal Ihre Betriebsdaten an. Alles, was Sie speichern, liegt geschützt in Ihrem eOffis-Konto – nur Sie sehen es.", "privacy": "Ihre Daten liegen geschützt in Ihrem eOffis-Konto (Supabase, Server in der EU). Für die KI-Auswertung werden Belegbilder an Claude (Anthropic) übertragen.", "privacyText": "Testphase: Daten liegen in der Supabase-Datenbank dieses Projekts. Vor der Nutzung mit echten Daten Speicherort, Dienstleister (Supabase, Anthropic) und Auftragsverarbeitung prüfen – bis dahin nur Beispieldaten verwenden.", "storeQuota": "Der Speicher ist voll. Bitte ältere Belege exportieren und löschen.", "pickWhy": "Dieser Browser gibt Kamera und Dateiauswahl nicht frei (oft in Apps eingebaute Browser). In Chrome oder Safari funktioniert es – Ihre Daten bleiben dieselben.", "pickStep2": "In Chrome oder Safari einfügen und mit Ihrem eOffis-Konto anmelden", "account": "Konto", "logout": "Abmelden", "demoAccount": "Demo ohne Konto – Daten werden nach einigen Tagen gelöscht."}, "tr": {"setupIntro": "İşletme bilgilerini bir kez gir. Kaydettiğin her şey eOffis hesabında korunur – yalnızca sen görürsün.", "privacy": "Verilerin eOffis hesabında korunur (Supabase, AB sunucuları). Yapay zekâ analizi için belge görüntüleri Claude’a (Anthropic) gönderilir.", "privacyText": "Test aşaması: Veriler bu projenin Supabase veritabanında. Gerçek verilerle kullanmadan önce depolama yerini, hizmet sağlayıcıları (Supabase, Anthropic) ve veri işleme sözleşmesini kontrol et – o zamana kadar yalnızca örnek veriler kullan.", "storeQuota": "Depolama dolu. Lütfen eski belgeleri dışa aktarıp sil.", "pickWhy": "Bu tarayıcı kamerayı ve dosya seçimini açmıyor (genellikle uygulama içi tarayıcılar). Chrome veya Safari’de çalışır – verilerin aynı kalır.", "pickStep2": "Chrome veya Safari’ye yapıştır ve eOffis hesabınla giriş yap", "account": "Hesap", "logout": "Çıkış yap", "demoAccount": "Hesapsız demo – veriler birkaç gün sonra silinir."}, "pl": {"setupIntro": "Podaj raz dane firmy. Wszystko, co zapiszesz, jest chronione na Twoim koncie eOffis – widzisz to tylko Ty.", "privacy": "Twoje dane są chronione na koncie eOffis (Supabase, serwery w UE). Do analizy AI obrazy dokumentów są przesyłane do Claude (Anthropic).", "privacyText": "Faza testów: dane są w bazie Supabase tego projektu. Przed użyciem prawdziwych danych sprawdź miejsce przechowywania, usługodawców (Supabase, Anthropic) i umowę powierzenia – do tego czasu tylko przykładowe dane.", "storeQuota": "Pamięć jest pełna. Wyeksportuj i usuń starsze dokumenty.", "pickWhy": "Ta przeglądarka nie udostępnia aparatu ani wyboru plików (często przeglądarki wbudowane w aplikacje). W Chrome lub Safari działa – dane pozostają te same.", "pickStep2": "Wklej w Chrome lub Safari i zaloguj się kontem eOffis", "account": "Konto", "logout": "Wyloguj", "demoAccount": "Demo bez konta – dane zostaną usunięte po kilku dniach."}, "ru": {"setupIntro": "Один раз укажите данные предприятия. Всё сохранённое защищено в вашем аккаунте eOffis – видите только вы.", "privacy": "Ваши данные защищены в аккаунте eOffis (Supabase, серверы в ЕС). Для анализа ИИ изображения документов передаются в Claude (Anthropic).", "privacyText": "Тестовый этап: данные хранятся в базе Supabase этого проекта. Перед работой с реальными данными проверьте место хранения, поставщиков (Supabase, Anthropic) и договор обработки – до этого только примеры.", "storeQuota": "Хранилище заполнено. Экспортируйте и удалите старые документы.", "pickWhy": "Этот браузер не даёт доступ к камере и выбору файлов (часто встроенные в приложения браузеры). В Chrome или Safari работает – данные остаются теми же.", "pickStep2": "Вставьте в Chrome или Safari и войдите в аккаунт eOffis", "account": "Аккаунт", "logout": "Выйти", "demoAccount": "Демо без аккаунта – данные удаляются через несколько дней."}, "ar": {"setupIntro": "أدخل بيانات منشأتك مرة واحدة. كل ما تحفظه محمي في حساب eOffis الخاص بك – لا يراه غيرك.", "privacy": "بياناتك محمية في حساب eOffis (Supabase، خوادم في الاتحاد الأوروبي). لتحليل الذكاء الاصطناعي تُرسل صور المستندات إلى Claude (Anthropic).", "privacyText": "مرحلة الاختبار: البيانات في قاعدة بيانات Supabase لهذا المشروع. قبل استخدام بيانات حقيقية تحقّق من مكان التخزين ومقدّمي الخدمة (Supabase وAnthropic) وعقد المعالجة – حتى ذلك الحين بيانات تجريبية فقط.", "storeQuota": "مساحة التخزين ممتلئة. يرجى تصدير المستندات القديمة وحذفها.", "pickWhy": "هذا المتصفح لا يتيح الكاميرا واختيار الملفات (غالبًا المتصفحات المدمجة في التطبيقات). في Chrome أو Safari يعمل – وتبقى بياناتك نفسها.", "pickStep2": "الصقه في Chrome أو Safari وسجّل الدخول بحساب eOffis", "account": "الحساب", "logout": "تسجيل الخروج", "demoAccount": "عرض تجريبي بدون حساب – تُحذف البيانات بعد بضعة أيام."}, "ro": {"setupIntro": "Introdu o singură dată datele firmei. Tot ce salvezi este protejat în contul tău eOffis – doar tu vezi.", "privacy": "Datele tale sunt protejate în contul eOffis (Supabase, servere în UE). Pentru analiza AI, imaginile documentelor sunt trimise la Claude (Anthropic).", "privacyText": "Faza de test: datele sunt în baza Supabase a acestui proiect. Înainte de date reale verifică locul de stocare, furnizorii (Supabase, Anthropic) și contractul de prelucrare – până atunci doar date exemplu.", "storeQuota": "Spațiul este plin. Exportă și șterge documentele mai vechi.", "pickWhy": "Acest browser nu permite camera și alegerea fișierelor (adesea browserele integrate în aplicații). În Chrome sau Safari funcționează – datele rămân aceleași.", "pickStep2": "Lipește în Chrome sau Safari și conectează-te cu contul eOffis", "account": "Cont", "logout": "Deconectare", "demoAccount": "Demo fără cont – datele se șterg după câteva zile."}};
-if (window.EOFFIS_HOST) for (const l of Object.keys(HOST_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].web = Object.assign({}, I18N[l].web || {}, HOST_TEXT[l]); }
+const HOST_TEXT = {"de": {"setupIntro": "Legen Sie einmal Ihre Betriebsdaten an. Alles, was Sie speichern, liegt geschützt in Ihrem AppBüro-Konto – nur Sie sehen es.", "privacy": "Ihre Daten liegen geschützt in Ihrem AppBüro-Konto (Supabase, Server in der EU). Für die KI-Auswertung werden Belegbilder an Claude (Anthropic) übertragen.", "privacyText": "Testphase: Daten liegen in der Supabase-Datenbank dieses Projekts. Vor der Nutzung mit echten Daten Speicherort, Dienstleister (Supabase, Anthropic) und Auftragsverarbeitung prüfen – bis dahin nur Beispieldaten verwenden.", "storeQuota": "Der Speicher ist voll. Bitte ältere Belege exportieren und löschen.", "pickWhy": "Dieser Browser gibt Kamera und Dateiauswahl nicht frei (oft in Apps eingebaute Browser). In Chrome oder Safari funktioniert es – Ihre Daten bleiben dieselben.", "pickStep2": "In Chrome oder Safari einfügen und mit Ihrem AppBüro-Konto anmelden", "account": "Konto", "logout": "Abmelden", "demoAccount": "Demo ohne Konto – Daten werden nach einigen Tagen gelöscht."}, "tr": {"setupIntro": "İşletme bilgilerini bir kez gir. Kaydettiğin her şey AppBüro hesabında korunur – yalnızca sen görürsün.", "privacy": "Verilerin AppBüro hesabında korunur (Supabase, AB sunucuları). Yapay zekâ analizi için belge görüntüleri Claude’a (Anthropic) gönderilir.", "privacyText": "Test aşaması: Veriler bu projenin Supabase veritabanında. Gerçek verilerle kullanmadan önce depolama yerini, hizmet sağlayıcıları (Supabase, Anthropic) ve veri işleme sözleşmesini kontrol et – o zamana kadar yalnızca örnek veriler kullan.", "storeQuota": "Depolama dolu. Lütfen eski belgeleri dışa aktarıp sil.", "pickWhy": "Bu tarayıcı kamerayı ve dosya seçimini açmıyor (genellikle uygulama içi tarayıcılar). Chrome veya Safari’de çalışır – verilerin aynı kalır.", "pickStep2": "Chrome veya Safari’ye yapıştır ve AppBüro hesabınla giriş yap", "account": "Hesap", "logout": "Çıkış yap", "demoAccount": "Hesapsız demo – veriler birkaç gün sonra silinir."}, "pl": {"setupIntro": "Podaj raz dane firmy. Wszystko, co zapiszesz, jest chronione na Twoim koncie AppBüro – widzisz to tylko Ty.", "privacy": "Twoje dane są chronione na koncie AppBüro (Supabase, serwery w UE). Do analizy AI obrazy dokumentów są przesyłane do Claude (Anthropic).", "privacyText": "Faza testów: dane są w bazie Supabase tego projektu. Przed użyciem prawdziwych danych sprawdź miejsce przechowywania, usługodawców (Supabase, Anthropic) i umowę powierzenia – do tego czasu tylko przykładowe dane.", "storeQuota": "Pamięć jest pełna. Wyeksportuj i usuń starsze dokumenty.", "pickWhy": "Ta przeglądarka nie udostępnia aparatu ani wyboru plików (często przeglądarki wbudowane w aplikacje). W Chrome lub Safari działa – dane pozostają te same.", "pickStep2": "Wklej w Chrome lub Safari i zaloguj się kontem AppBüro", "account": "Konto", "logout": "Wyloguj", "demoAccount": "Demo bez konta – dane zostaną usunięte po kilku dniach."}, "ru": {"setupIntro": "Один раз укажите данные предприятия. Всё сохранённое защищено в вашем аккаунте AppBüro – видите только вы.", "privacy": "Ваши данные защищены в аккаунте AppBüro (Supabase, серверы в ЕС). Для анализа ИИ изображения документов передаются в Claude (Anthropic).", "privacyText": "Тестовый этап: данные хранятся в базе Supabase этого проекта. Перед работой с реальными данными проверьте место хранения, поставщиков (Supabase, Anthropic) и договор обработки – до этого только примеры.", "storeQuota": "Хранилище заполнено. Экспортируйте и удалите старые документы.", "pickWhy": "Этот браузер не даёт доступ к камере и выбору файлов (часто встроенные в приложения браузеры). В Chrome или Safari работает – данные остаются теми же.", "pickStep2": "Вставьте в Chrome или Safari и войдите в аккаунт AppBüro", "account": "Аккаунт", "logout": "Выйти", "demoAccount": "Демо без аккаунта – данные удаляются через несколько дней."}, "ar": {"setupIntro": "أدخل بيانات منشأتك مرة واحدة. كل ما تحفظه محمي في حساب AppBüro الخاص بك – لا يراه غيرك.", "privacy": "بياناتك محمية في حساب AppBüro (Supabase، خوادم في الاتحاد الأوروبي). لتحليل الذكاء الاصطناعي تُرسل صور المستندات إلى Claude (Anthropic).", "privacyText": "مرحلة الاختبار: البيانات في قاعدة بيانات Supabase لهذا المشروع. قبل استخدام بيانات حقيقية تحقّق من مكان التخزين ومقدّمي الخدمة (Supabase وAnthropic) وعقد المعالجة – حتى ذلك الحين بيانات تجريبية فقط.", "storeQuota": "مساحة التخزين ممتلئة. يرجى تصدير المستندات القديمة وحذفها.", "pickWhy": "هذا المتصفح لا يتيح الكاميرا واختيار الملفات (غالبًا المتصفحات المدمجة في التطبيقات). في Chrome أو Safari يعمل – وتبقى بياناتك نفسها.", "pickStep2": "الصقه في Chrome أو Safari وسجّل الدخول بحساب AppBüro", "account": "الحساب", "logout": "تسجيل الخروج", "demoAccount": "عرض تجريبي بدون حساب – تُحذف البيانات بعد بضعة أيام."}, "ro": {"setupIntro": "Introdu o singură dată datele firmei. Tot ce salvezi este protejat în contul tău AppBüro – doar tu vezi.", "privacy": "Datele tale sunt protejate în contul AppBüro (Supabase, servere în UE). Pentru analiza AI, imaginile documentelor sunt trimise la Claude (Anthropic).", "privacyText": "Faza de test: datele sunt în baza Supabase a acestui proiect. Înainte de date reale verifică locul de stocare, furnizorii (Supabase, Anthropic) și contractul de prelucrare – până atunci doar date exemplu.", "storeQuota": "Spațiul este plin. Exportă și șterge documentele mai vechi.", "pickWhy": "Acest browser nu permite camera și alegerea fișierelor (adesea browserele integrate în aplicații). În Chrome sau Safari funcționează – datele rămân aceleași.", "pickStep2": "Lipește în Chrome sau Safari și conectează-te cu contul AppBüro", "account": "Cont", "logout": "Deconectare", "demoAccount": "Demo fără cont – datele se șterg după câteva zile."}};
+if (window.APPBUERO_HOST) for (const l of Object.keys(HOST_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].web = Object.assign({}, I18N[l].web || {}, HOST_TEXT[l]); }
 function t(key, vars) {
   const get = (d) => key.split('.').reduce((o, k) => (o && o[k] !== undefined ? o[k] : undefined), d);
   let s = get(I18N[lang]);
@@ -348,7 +348,7 @@ const COLS = ['docs', 'pages', 'tasks', 'invoices', 'replies', 'meta'];
 const store = {
   db: null, uid: null, space: 'main', mode: 'local', mem: {},
   base() { return this.db.doc(`data/users/${this.uid}/${this.space}`); },
-  lsKey(col) { return `eoffis.${this.space}.${col}`; },
+  lsKey(col) { return `appbuero.${this.space}.${col}`; },
   lsRead(col) { try { return JSON.parse(localStorage.getItem(this.lsKey(col)) || '{}'); } catch { return this.mem[this.lsKey(col)] || {}; } },
   lsWrite(col, map) { this.mem[this.lsKey(col)] = map; try { localStorage.setItem(this.lsKey(col), JSON.stringify(map)); } catch { /* Speicher voll oder gesperrt – bleibt im Arbeitsspeicher */ if (!this.full) { this.full = true; setTimeout(() => { try { render(); } catch {} }, 0); } } },
   async getProfile() {
@@ -537,8 +537,8 @@ async function saveFile(filename, data) {
 function aiError(e) {
   const c = e && e.code;
   if (c === 'not_granted' || c === 'sampling_disabled' || c === 'not_declared' || c === 'capability_disabled') return t('web.aiDeclined');
-  if (c === 'rate_limited') return window.EOFFIS_HOST && e.message ? e.message : t('web.aiRate');
-  if (window.EOFFIS_HOST && (c === 'not_configured' || c === 'busy') && e.message) return e.message;
+  if (c === 'rate_limited') return window.APPBUERO_HOST && e.message ? e.message : t('web.aiRate');
+  if (window.APPBUERO_HOST && (c === 'not_configured' || c === 'busy') && e.message) return e.message;
   if (c === 'blank') return t('blank.scan');
   if (c === 'invalid_json') return t('web.aiJson');
   return t('web.aiFail');
@@ -586,7 +586,7 @@ async function boot() {
       if (db && id) { store.db = db; store.uid = id; store.mode = 'db'; }
     }
   } catch (e) { console.warn(e); }
-  try { const sp = localStorage.getItem('eoffis.space'); if (sp === 'demo') store.space = 'demo'; } catch {}
+  try { const sp = localStorage.getItem('appbuero.space'); if (sp === 'demo') store.space = 'demo'; } catch {}
   await reloadAll().catch((e) => { console.error(e); S.loadError = true; });
   // Früher automatisch angelegte Beispielunterlagen entfernen – jeder sieht nur seine eigenen Unterlagen
   if (!S.loadError) { try { if (await purgeExamples()) await reloadAll(); } catch (e) { console.error(e); } }
@@ -597,21 +597,21 @@ async function boot() {
   render();
   takeShared();
 }
-/* „Teilen an eOffis“ (29.11.2026): Fotos/PDFs aus WhatsApp, Mail oder Galerie. Der Service Worker (sw.js) legt sie kurz
-   im Zwischenspeicher „eoffis-share“ ab und öffnet die App mit ?shared=1; hier werden sie wie „Datei importieren“ übernommen. */
+/* „Teilen an AppBüro“ (29.11.2026): Fotos/PDFs aus WhatsApp, Mail oder Galerie. Der Service Worker (sw.js) legt sie kurz
+   im Zwischenspeicher „appbuero-share“ ab und öffnet die App mit ?shared=1; hier werden sie wie „Datei importieren“ übernommen. */
 async function takeShared() {
   if (!/[?&]shared=1/.test(location.search) || !S.profile || S.loadError || typeof caches === 'undefined') return;
   try { history.replaceState(null, '', location.pathname + location.hash); } catch {}
   let files = [];
   try {
-    const c = await caches.open('eoffis-share');
+    const c = await caches.open('appbuero-share');
     for (const req of await c.keys()) {
       const res = await c.match(req); if (!res) continue;
       const blob = await res.blob();
       const name = decodeURIComponent(res.headers.get('x-name') || '') || 'Geteilt';
       files.push(new File([blob], name, { type: blob.type || res.headers.get('content-type') || '' }));
     }
-    await caches.delete('eoffis-share');
+    await caches.delete('appbuero-share');
   } catch (e) { console.warn(e); }
   files = files.filter((f) => f.size > 0).slice(0, 20);
   if (!files.length) return toast(t('scan.sharedNone'));
@@ -665,7 +665,7 @@ function renderTop() {
   const gear = S.loaded && S.view !== 'setup' && S.view !== 'more' && ROOTS.has(S.view) ? `<button class="gear" data-a="openSearch" aria-label="${esc(t('common.search'))}">${ico('search')}</button>` : '';
   const lg = S.loaded ? langButton() : '';
   $('#top').innerHTML = (showBack ? `<button class="back" data-a="back" aria-label="${esc(t('common.back'))}">←</button>` : '') +
-    (S.view === 'home' || S.view === 'setup' ? `<span class="brand">eOffis</span><h1 class="muted" style="font-size:1rem;font-weight:600">${esc(title)}</h1>` : `<h1>${esc(title)}</h1>`) + plus + gear + lg;
+    (S.view === 'home' || S.view === 'setup' ? `<span class="brand">AppBüro</span><h1 class="muted" style="font-size:1rem;font-weight:600">${esc(title)}</h1>` : `<h1>${esc(title)}</h1>`) + plus + gear + lg;
 }
 function renderTabs() {
   const tabs = $('#tabs');
@@ -874,7 +874,7 @@ async function askDocs() {
   S.ask = { q, busy: true }; render();
   try {
     const idx = askIndex();
-    const prompt = `Du bist die Suche von eOffis, der digitalen Ablage eines kleinen Betriebs. Heute ist ${todayISO()}. ${companyLine()}
+    const prompt = `Du bist die Suche von AppBüro, der digitalen Ablage eines kleinen Betriebs. Heute ist ${todayISO()}. ${companyLine()}
 Unten steht je Zeile eine Unterlage des Betriebs: ID | Titel | Absender | Art | Ordner | Datum | Betrag | Fälligkeit | bezahlt | Vertragsnummer | Vertragsende | kündbar bis | archiviert | Kurzbeschreibung | Textanfang.
 Beantworte die Frage des Nutzers NUR mit diesen Unterlagen. Erfinde nichts. Steht die Antwort nicht darin, sag das ehrlich und schlage vor, die Unterlage zu scannen.
 Antworte kurz (1–3 Sätze) auf ${LANG_NAMES[lang] || 'Deutsch'}; auf Deutsch den Nutzer immer mit „Sie“ ansprechen. Daten als TT.MM.JJJJ. Keine Rechts- oder Steuerberatung.
@@ -1154,7 +1154,7 @@ async function importFiles(files) {
 /* Die Claude-App für Android gibt Datei-Auswahl und Kamera nicht an Links weiter (Diagnose 05.11.2026:
    Auswahl wird sofort abgebrochen, Kamera „NotAllowedError“). Dann Ausweg anzeigen: im Browser öffnen oder Bild einfügen. */
 const ARTIFACT_URL = 'https://claude.ai/artifact/Cm3MSFWDmSbfqy6Sh6ULi1';
-const SITE_URL = window.EOFFIS_HOST ? window.EOFFIS_HOST.siteUrl : ARTIFACT_URL;
+const SITE_URL = window.APPBUERO_HOST ? window.APPBUERO_HOST.siteUrl : ARTIFACT_URL;
 const UA = navigator.userAgent || '';
 const IN_CLAUDE_ANDROID = /Android/.test(UA) && /Claude\//.test(UA) && /; wv\)/.test(UA);
 function pickerHelp() {
@@ -1488,7 +1488,7 @@ async function analyzeDoc(id) {
   S.docUi = { analyzing: true }; render();
   try {
     const inp = await aiInputFor(d);
-    const prompt = `Du bist der Dokumentassistent von eOffis für kleine Betriebe in Deutschland. Heute ist ${todayISO()}. ${companyLine()}
+    const prompt = `Du bist der Dokumentassistent von AppBüro für kleine Betriebe in Deutschland. Heute ist ${todayISO()}. ${companyLine()}
 ${inp.text}
 Lies das Dokument genau. Erfinde nichts: Unbekanntes ist null. Bei Fotos: Ziffern, Beträge und Daten, die du nicht sicher erkennst (unscharf, verdeckt, abgeschnitten, Spiegelung, zu dunkel), NIE raten – dann null und in "unreadable_parts" nennen.
 "legibility": "good", wenn alle wichtigen Angaben sicher lesbar sind; "partial", wenn wichtige Angaben (Betrag, Datum oder Frist, Absender, Rechnungs-/Aktenzeichen) ganz oder teilweise nicht sicher lesbar sind oder ein Teil des Blatts fehlt; "poor", wenn der Großteil nicht lesbar ist. "unreadable_parts": ein kurzer Satz auf ${LANG_NAMES[lang]}, was nicht sicher lesbar ist und warum (z. B. „Der Gesamtbetrag ist durch eine Spiegelung verdeckt.“), sonst "".
@@ -1646,9 +1646,9 @@ function taskFromDate(d, x) {
 }
 function gcalLink(x) {
   if (x.due_time) { const d = x.due_date.replace(/-/g, ''), [hh, mm] = x.due_time.split(':'), eh = String(Math.min(23, +hh + 1)).padStart(2, '0');
-    return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('eOffis: ' + x.title)}&dates=${d}T${hh}${mm}00/${d}T${eh}${mm}00&ctz=Europe/Berlin&details=${encodeURIComponent(t('tasks.kind_' + x.kind))}`; }
+    return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('AppBüro: ' + x.title)}&dates=${d}T${hh}${mm}00/${d}T${eh}${mm}00&ctz=Europe/Berlin&details=${encodeURIComponent(t('tasks.kind_' + x.kind))}`; }
   const a = x.due_date.replace(/-/g, ''), b = addDays(x.due_date, 1).replace(/-/g, '');
-  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('eOffis: ' + x.title)}&dates=${a}/${b}&details=${encodeURIComponent(t('tasks.kind_' + x.kind))}`;
+  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('AppBüro: ' + x.title)}&dates=${a}/${b}&details=${encodeURIComponent(t('tasks.kind_' + x.kind))}`;
 }
 function calOfferCard(st) {
   const tasks = (st.calIds || []).map((id) => S.tasks.find((x) => x.id === id)).filter((x) => x && x.due_date);
@@ -2027,20 +2027,20 @@ function icsEscape(v) { return String(v || '').replace(/\\/g, '\\\\').replace(/;
 function icsFold(line) { const out = []; let l = line; while (l.length > 74) { out.push(l.slice(0, 74)); l = ' ' + l.slice(74); } out.push(l); return out.join('\r\n'); }
 function buildIcs(ids, fixedDays) {
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//eOffis//Fristen//DE', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:eOffis Fristen'];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//AppBüro//Fristen//DE', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:AppBüro Fristen'];
   for (const x of S.tasks.filter((k) => k.status !== 'done' && k.due_date && (!ids || ids.includes(k.id)))) {
     const d = x.due_date.replace(/-/g, ''), e = addDays(x.due_date, 1).replace(/-/g, '');
     if (x.due_time) {
       // Termin mit Uhrzeit (z. B. per Sprache): 1 Stunde, Erinnerung 24 Stunden und 1 Stunde vorher (Ortszeit des Handys)
       const [hh, mm] = x.due_time.split(':').map(Number), endH = Math.min(23, hh + 1);
-      lines.push('BEGIN:VEVENT', `UID:${x.id}@eoffis`, `DTSTAMP:${stamp}`, `DTSTART:${d}T${String(hh).padStart(2, '0')}${String(mm).padStart(2, '0')}00`, `DTEND:${d}T${String(endH).padStart(2, '0')}${String(endH === hh ? 59 : mm).padStart(2, '0')}00`,
-        icsFold(`SUMMARY:${icsEscape('eOffis: ' + x.title)}`), icsFold(`DESCRIPTION:${icsEscape(t('tasks.kind_' + x.kind) + (x.notes ? ' – ' + x.notes : ''))}`));
+      lines.push('BEGIN:VEVENT', `UID:${x.id}@appbuero`, `DTSTAMP:${stamp}`, `DTSTART:${d}T${String(hh).padStart(2, '0')}${String(mm).padStart(2, '0')}00`, `DTEND:${d}T${String(endH).padStart(2, '0')}${String(endH === hh ? 59 : mm).padStart(2, '0')}00`,
+        icsFold(`SUMMARY:${icsEscape('AppBüro: ' + x.title)}`), icsFold(`DESCRIPTION:${icsEscape(t('tasks.kind_' + x.kind) + (x.notes ? ' – ' + x.notes : ''))}`));
       for (const trig of ['-P1D', '-PT1H']) lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `TRIGGER:${trig}`, icsFold(`DESCRIPTION:${icsEscape(x.title)}`), 'END:VALARM');
       lines.push('END:VEVENT');
       continue;
     }
-    lines.push('BEGIN:VEVENT', `UID:${x.id}@eoffis`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${e}`,
-      icsFold(`SUMMARY:${icsEscape('eOffis: ' + x.title)}`), icsFold(`DESCRIPTION:${icsEscape(t('tasks.kind_' + x.kind) + (x.notes ? ' – ' + x.notes : ''))}`), 'TRANSP:TRANSPARENT');
+    lines.push('BEGIN:VEVENT', `UID:${x.id}@appbuero`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${e}`,
+      icsFold(`SUMMARY:${icsEscape('AppBüro: ' + x.title)}`), icsFold(`DESCRIPTION:${icsEscape(t('tasks.kind_' + x.kind) + (x.notes ? ' – ' + x.notes : ''))}`), 'TRANSP:TRANSPARENT');
     for (const n of [...new Set(fixedDays || offsetsFor(x.kind))].sort((a, b) => b - a)) {
       // Ganztägiger Termin beginnt 00:00 – Erinnerung jeweils um 9 Uhr am Tag „n Tage vorher“
       const trig = n === 0 ? 'PT9H' : n === 1 ? '-PT15H' : `-P${n - 1}DT15H`;
@@ -2140,7 +2140,7 @@ function ibanValid(iban) {
   for (const c of r) for (const d of /[A-Z]/.test(c) ? String(c.charCodeAt(0) - 55) : c) n = (n * 10 + Number(d)) % 97;
   return n === 1;
 }
-/** Überweisungs-QR-Code (EPC/GiroCode) – nur Daten, eOffis überweist nichts. null, wenn Angaben fehlen oder nicht SEPA/Euro. */
+/** Überweisungs-QR-Code (EPC/GiroCode) – nur Daten, AppBüro überweist nichts. null, wenn Angaben fehlen oder nicht SEPA/Euro. */
 const SEPA_CC = new Set('AD AT BE BG CH CY CZ DE DK EE ES FI FR GB GI GR HR HU IE IS IT LI LT LU LV MC MT NL NO PL PT RO SE SI SK SM VA'.split(' '));
 function girocode(d) {
   const iban = String(d.iban || '').replace(/\s+/g, '').toUpperCase();
@@ -2304,7 +2304,7 @@ async function zugferdPdf(s) {
   const opts = { mimeType: 'text/xml', description: 'Factur-X/ZUGFeRD-Rechnungsdaten (EN 16931)', creationDate: new Date(), modificationDate: new Date() };
   if (PDFLib.AFRelationship) opts.afRelationship = PDFLib.AFRelationship.Alternative;
   await doc.attach(xml, 'factur-x.xml', opts);
-  doc.setTitle(`Rechnung ${s.number}`); doc.setAuthor(s.company.name); doc.setSubject('Rechnung'); doc.setProducer('eOffis');
+  doc.setTitle(`Rechnung ${s.number}`); doc.setAuthor(s.company.name); doc.setSubject('Rechnung'); doc.setProducer('AppBüro');
   return new Blob([await doc.save()], { type: 'application/pdf' });
 }
 const normName = (v) => String(v || '').toLocaleLowerCase('de-DE').replace(/[^\p{L}\p{N}]/gu, '');
@@ -2372,7 +2372,7 @@ async function exportZip() {
     zip.file('Uebersicht.csv', '﻿' + rows.join('\r\n'));
     const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
     S.exBusy = false; render();
-    await saveFile(`eOffis_Steuerberater_${todayISO()}.zip`, blob);
+    await saveFile(`AppBuero_Steuerberater_${todayISO()}.zip`, blob);
   } catch (e) { console.error(e); S.exBusy = false; render(); toast(t('web.saveFailed', { msg: errText(e) })); }
 }
 
@@ -2433,7 +2433,7 @@ VIEWS.settings = {
     const ind = S.setInd || p.industry || 'sonstiges';
     const rc = remCfg();
     const offs = (key, opts) => `<div class="chips">${opts.map((n) => chip(n === 0 ? t('tasks.today') : `${n}`, rc[key].includes(n), `data-a="remSet" data-k="${key}" data-v="${n}"`)).join('')}</div>`;
-    const H = window.EOFFIS_HOST;
+    const H = window.APPBUERO_HOST;
     const acct = H ? `<div class="sec-h">${esc(t('web.account'))}</div><div class="card"><p class="small">${esc(H.isDemo() ? t('web.demoAccount') : (H.email() || ''))}</p><button class="btn sec" data-a="logout">${esc(t('web.logout'))}</button></div>` : '';
     return `${acct}<div class="sec-h">${esc(t('settings.language'))}</div><div class="card"><div class="chips">${LANGS.map((l) => chip(t('lang.' + l), lang === l, `data-a="setLang" data-v="${l}"`)).join('')}</div></div>
       <div class="sec-h">${esc(t('web.remTitle'))}</div><div class="card">
@@ -2482,7 +2482,7 @@ async function wipeSpace() {
   for (const c of COLS) for (const x of await store.all(c)) await store.del(c, x.id);
 }
 async function switchSpace(space) {
-  store.space = space; try { localStorage.setItem('eoffis.space', space); } catch {}
+  store.space = space; try { localStorage.setItem('appbuero.space', space); } catch {}
   S.scan = null; S.docUi = null; S.replyUi = null; S.invDraft = null; S.exSel = null; S.bank = null; S.accM = null; S.accSel = null; ACC_SECRET = null;
   S.loaded = false; render();
   await reloadAll().catch(() => { S.loadError = true; });
@@ -2530,17 +2530,17 @@ document.addEventListener('click', async (e) => {
       const name = val('s_name').trim(); if (!name) return fieldErr('s_name', t('hz.nameMiss'));
       return guard(async () => {
         const p = { company_name: name, industry: S.setupInd || 'sonstiges', language: lang, tax_advisor_email: val('s_mail').trim() || null, bundesland: BUNDESLAENDER.includes(val('s_bl')) ? val('s_bl') : null, address: '', tax_number: '', vat_id: '', iban: '', invoice_prefix: 'RE-', next_invoice_no: 1, dauerfrist: false, created_at: nowIso() };
-        // G4 (04.12.2026): Rechnungen aus Online-Konten – nur Wege ohne Passwort; „per E-Mail“ zeigt danach die eigene eOffis-Adresse mit Anleitung
+        // G4 (04.12.2026): Rechnungen aus Online-Konten – nur Wege ohne Passwort; „per E-Mail“ zeigt danach die eigene AppBüro-Adresse mit Anleitung
         const oi = S.setupOi === 'mail' && typeof pfHost === 'function' && pfHost() && store.space !== 'demo';
         if (oi) p.online_invoices = 'mail';
         await store.setProfile(p); S.profile = p; if (oi) go('postfach', { setup: 1 }); else go('home'); takeShared();
       });
     }
     case 'enterDemo': return switchSpace('demo');
-    case 'leaveDemo': if (window.EOFFIS_HOST && window.EOFFIS_HOST.isDemo()) return window.EOFFIS_HOST.logout(); return switchSpace('main');
+    case 'leaveDemo': if (window.APPBUERO_HOST && window.APPBUERO_HOST.isDemo()) return window.APPBUERO_HOST.logout(); return switchSpace('main');
     case 'resetDemo': if (!(await ask(t('web.demoReset') + '?', t('web.demoReset'), true))) return; S.loaded = false; render(); await wipeSpace(); await reloadAll(); S.loaded = true; toast(t('web.demoResetDone')); S.stack = []; return go(S.profile ? 'home' : 'setup');
     case 'copyLink': return copy(SITE_URL);
-    case 'logout': return window.EOFFIS_HOST && window.EOFFIS_HOST.logout();
+    case 'logout': return window.APPBUERO_HOST && window.APPBUERO_HOST.logout();
     case 'showMore': S.lim = Object.assign({}, S.lim, { [v]: lim(v) + PAGE }); return render();
     case 'docFilter': S.filters.f = v; S.params = {}; S.lim = null; return render();
     case 'openList': { const fo = v.startsWith('f:') ? v.slice(2) : null; S.lim = null;
@@ -2596,15 +2596,15 @@ document.addEventListener('click', async (e) => {
     case 'exAll': { const tab = S.exTab || 'prebook'; const here = S.docs.filter((x) => x.page_count && (tab === 'prebook' ? x.tax_flag !== 'deadline' : x.tax_flag === 'deadline')); here.forEach((x) => (a.checked ? S.exSel.add(x.id) : S.exSel.delete(x.id))); return render(); }
     case 'exOne': a.checked ? S.exSel.add(v) : S.exSel.delete(v); return render();
     case 'exZip': return exportZip();
-    case 'exPdf': return guard(async () => { S.exBusy = true; render(); try { const docs = S.docs.filter((x) => S.exSel.has(x.id) && x.page_count && x.tax_flag !== 'deadline'); const blob = await sortedPdf(docs); S.exBusy = false; render(); await saveFile(`eOffis_Belege_sortiert_${todayISO()}.pdf`, blob); } finally { S.exBusy = false; render(); } });
+    case 'exPdf': return guard(async () => { S.exBusy = true; render(); try { const docs = S.docs.filter((x) => S.exSel.has(x.id) && x.page_count && x.tax_flag !== 'deadline'); const blob = await sortedPdf(docs); S.exBusy = false; render(); await saveFile(`AppBuero_Belege_sortiert_${todayISO()}.pdf`, blob); } finally { S.exBusy = false; render(); } });
     case 'exTab': S.exTab = v; return render();
     case 'fwPdf': { const docs = S.docs.filter((x) => S.exSel.has(x.id) && x.tax_flag === 'deadline' && x.page_count); for (const x of docs) { const pages = (await store.where('pages', 'docId', x.id)).sort((p1, p2) => p1.idx - p2.idx); if (x.file_kind === 'xml') await saveFile(`${safeName(x.title)}.xml`, (pages[0] && pages[0].xml) || ''); else await saveFile(`${safeName(x.title)}.pdf`, pagesToPdf(pages)); } return; }
     case 'fwText': return copy(forwardText(S.docs.filter((x) => S.exSel.has(x.id) && x.tax_flag === 'deadline')));
     case 'taskCycle': return guard(async () => { const x = S.tasks.find((k) => k.id === v); const nx = { open: 'in_progress', in_progress: 'done', done: 'open' }[x.status] || 'open'; const saved = await saveVersioned('tasks', Object.assign({}, x, { status: nx }), t('tasks.status_' + nx)); S.tasks[S.tasks.findIndex((k) => k.id === v)] = saved; await spawnNext(saved); render(); });
     case 'taskSeg': S.showDone = v === 'done'; return render();
-    case 'calAdd': { const ids = (S.docUi && S.docUi.calIds) || []; if (!ids.length) return; return saveFile(`eOffis_Fristen_${(d && (d.sender || d.title) || 'Beleg').replace(/[^A-Za-z0-9ÄÖÜäöüß_-]+/g, '_').slice(0, 40)}.ics`, buildIcs(ids, [7, 1])).then(() => toast(t('web.calDone'))); }
+    case 'calAdd': { const ids = (S.docUi && S.docUi.calIds) || []; if (!ids.length) return; return saveFile(`AppBuero_Fristen_${(d && (d.sender || d.title) || 'Beleg').replace(/[^A-Za-z0-9ÄÖÜäöüß_-]+/g, '_').slice(0, 40)}.ics`, buildIcs(ids, [7, 1])).then(() => toast(t('web.calDone'))); }
     case 'calNo': if (S.docUi) S.docUi.calDismissed = true; return render();
-    case 'icsExport': return saveFile(`eOffis_Fristen_${todayISO()}.ics`, buildIcs());
+    case 'icsExport': return saveFile(`AppBuero_Fristen_${todayISO()}.ics`, buildIcs());
     case 'remInApp': return guard(async () => { S.profile = Object.assign({}, S.profile, { reminders: Object.assign(remCfg(), { inApp: a.checked }) }); await store.setProfile(S.profile); render(); });
     case 'remSet': return guard(async () => { const rc = remCfg(); const n = +v; const k = a.dataset.k; const list = rc[k].includes(n) ? rc[k].filter((x) => x !== n) : rc[k].concat([n]); if (!list.length) return; rc[k] = list.sort((x, y) => y - x); S.profile = Object.assign({}, S.profile, { reminders: rc }); await store.setProfile(S.profile); render(); });
     case 'docStep': S.docUi = Object.assign({}, S.docUi, { step: +v }); render(); window.scrollTo(0, 0); return;
@@ -2632,7 +2632,7 @@ document.addEventListener('click', async (e) => {
 
 
 /* =================== Buchhaltung: ablegen, übertragen, an Steuerberater (Paket 1, 08.11.2026) ===================
-   eOffis ist kein Buchhaltungsprogramm: Buchhaltungsbelege (Rechnung, Quittung, Lieferschein, Kontoauszug, Gutschrift)
+   AppBüro ist kein Buchhaltungsprogramm: Buchhaltungsbelege (Rechnung, Quittung, Lieferschein, Kontoauszug, Gutschrift)
    werden erkannt und entweder an das Buchhaltungsprogramm des Betriebs übertragen (Lexware Office, DATEV, sevDesk, andere)
    oder im Ordner „Buchhaltung“ abgelegt (Jahr / Monat / Belegart, auf Wunsch zusätzlich in einem PC-Ordner). */
 const ACC_TYPES = ['rechnung', 'quittung', 'lieferschein', 'kontoauszug', 'gutschrift'];
@@ -2652,7 +2652,7 @@ const ACC_TEXT = {
     prog_lexware: 'Lexware Office', prog_datev: 'DATEV', prog_sevdesk: 'sevDesk', prog_other: 'Anderes Programm',
     pickProgram: 'Welches Buchhaltungsprogramm nutzen Sie?', lexXl: 'Nutzen Sie Lexware Office im Tarif XL?',
     lexXlH: 'Nur im Tarif XL gibt es die Schnittstelle (API) für die direkte Übertragung und den Belegempfang per E-Mail.', yes: 'Ja', no: 'Nein',
-    lexKey: 'API-Schlüssel von Lexware Office', lexKeyH: 'In Lexware Office: Einstellungen → Erweiterungen → Public API → Schlüssel erzeugen (nur Administrator, Tarif XL). Der Schlüssel wird geschützt in Ihrem eOffis-Konto gespeichert.',
+    lexKey: 'API-Schlüssel von Lexware Office', lexKeyH: 'In Lexware Office: Einstellungen → Erweiterungen → Public API → Schlüssel erzeugen (nur Administrator, Tarif XL). Der Schlüssel wird geschützt in Ihrem AppBüro-Konto gespeichert.',
     lexKeyOpen: 'Lexware-Seite öffnen', lexUseMail: 'Ohne Schlüssel: per E-Mail an den Lexware-Belegempfang',
     lexApp: 'Ohne Tarif XL übertragen Sie Belege über die Lexware-App: „Teilen“ tippen und „Lexware Office“ wählen. Die App muss auf dem Handy installiert sein.',
     addrDatev: 'Ihre DATEV-Upload-Mail-Adresse', addrDatevH: 'Einrichten in DATEV Unternehmen online: Belege → Einstellungen → Upload Mail → „Jetzt einrichten“. Senden geht nur von der dort hinterlegten Absenderadresse (PDF, bis 20 MB).',
@@ -2680,7 +2680,7 @@ const ACC_TEXT = {
     linkAsk: 'Gehört zu {{kind}} „{{title}}“ vom {{date}}?', linkYes: 'Ja, verknüpfen', linkNo: 'Nein', linked: 'Verknüpft mit: {{list}}',
     linkedNote: 'Verknüpfte Lieferscheine werden beim Übertragen der Rechnung mitgeschickt.', unlink: 'Verknüpfung lösen',
     oldInvoices: 'Frühere Ausgangsrechnungen', oldInvoicesH: 'Nur noch zum Ansehen und Herunterladen',
-    movedNote: 'Rechnungen schreiben, Mahnungen, Kontoabgleich und DATEV-Export erledigt jetzt Ihr Buchhaltungsprogramm. eOffis legt Belege ab und überträgt sie dorthin.',
+    movedNote: 'Rechnungen schreiben, Mahnungen, Kontoabgleich und DATEV-Export erledigt jetzt Ihr Buchhaltungsprogramm. AppBüro legt Belege ab und überträgt sie dorthin.',
     hubAcc: 'Buchhaltung', hubAccH: 'Belege ablegen und übertragen',
   },
   tr: {
@@ -2694,7 +2694,7 @@ const ACC_TEXT = {
     prog_lexware: 'Lexware Office', prog_datev: 'DATEV', prog_sevdesk: 'sevDesk', prog_other: 'Başka program',
     pickProgram: 'Hangi muhasebe programını kullanıyorsun?', lexXl: 'Lexware Office’i XL tarifesinde mi kullanıyorsun?',
     lexXlH: 'Doğrudan aktarım için arayüz (API) ve e-postayla belge alımı yalnızca XL tarifesinde var.', yes: 'Evet', no: 'Hayır',
-    lexKey: 'Lexware Office API anahtarı', lexKeyH: 'Lexware Office’te: Ayarlar → Eklentiler → Public API → anahtar oluştur (yalnızca yönetici, XL tarifesi). Anahtar eOffis hesabında korunarak saklanır.',
+    lexKey: 'Lexware Office API anahtarı', lexKeyH: 'Lexware Office’te: Ayarlar → Eklentiler → Public API → anahtar oluştur (yalnızca yönetici, XL tarifesi). Anahtar AppBüro hesabında korunarak saklanır.',
     lexKeyOpen: 'Lexware sayfasını aç', lexUseMail: 'Anahtarsız: Lexware belge alım adresine e-postayla',
     lexApp: 'XL tarifesi olmadan belgeleri Lexware uygulamasıyla aktarırsın: „Paylaş“a dokun ve „Lexware Office“i seç. Uygulama telefonda yüklü olmalı.',
     addrDatev: 'DATEV Upload Mail adresin', addrDatevH: 'DATEV Unternehmen online’da kur: Belege → Einstellungen → Upload Mail → „Jetzt einrichten“. Yalnızca orada kayıtlı gönderen adresinden gönderebilirsin (PDF, en fazla 20 MB).',
@@ -2722,7 +2722,7 @@ const ACC_TEXT = {
     linkAsk: '{{date}} tarihli {{kind}} „{{title}}“ ile ilgili mi?', linkYes: 'Evet, bağla', linkNo: 'Hayır', linked: 'Bağlı: {{list}}',
     linkedNote: 'Bağlı irsaliyeler fatura aktarılırken birlikte gönderilir.', unlink: 'Bağlantıyı kaldır',
     oldInvoices: 'Eski giden faturalar', oldInvoicesH: 'Yalnızca görüntüleme ve indirme',
-    movedNote: 'Fatura yazma, ihtarlar, hesap eşleştirme ve DATEV dışa aktarımı artık muhasebe programının işi. eOffis belgeleri kaydeder ve oraya aktarır.',
+    movedNote: 'Fatura yazma, ihtarlar, hesap eşleştirme ve DATEV dışa aktarımı artık muhasebe programının işi. AppBüro belgeleri kaydeder ve oraya aktarır.',
     hubAcc: 'Muhasebe', hubAccH: 'Belgeleri kaydet ve aktar',
   },
   pl: {
@@ -2736,7 +2736,7 @@ const ACC_TEXT = {
     prog_lexware: 'Lexware Office', prog_datev: 'DATEV', prog_sevdesk: 'sevDesk', prog_other: 'Inny program',
     pickProgram: 'Z jakiego programu księgowego korzystasz?', lexXl: 'Czy korzystasz z Lexware Office w taryfie XL?',
     lexXlH: 'Interfejs (API) do bezpośredniego przekazywania i odbiór dokumentów e-mailem są tylko w taryfie XL.', yes: 'Tak', no: 'Nie',
-    lexKey: 'Klucz API Lexware Office', lexKeyH: 'W Lexware Office: Ustawienia → Rozszerzenia → Public API → utwórz klucz (tylko administrator, taryfa XL). Klucz jest bezpiecznie zapisany na Twoim koncie eOffis.',
+    lexKey: 'Klucz API Lexware Office', lexKeyH: 'W Lexware Office: Ustawienia → Rozszerzenia → Public API → utwórz klucz (tylko administrator, taryfa XL). Klucz jest bezpiecznie zapisany na Twoim koncie AppBüro.',
     lexKeyOpen: 'Otwórz stronę Lexware', lexUseMail: 'Bez klucza: e-mailem na adres odbioru dokumentów Lexware',
     lexApp: 'Bez taryfy XL przekazujesz dokumenty przez aplikację Lexware: dotknij „Udostępnij” i wybierz „Lexware Office”. Aplikacja musi być zainstalowana w telefonie.',
     addrDatev: 'Twój adres DATEV Upload Mail', addrDatevH: 'Ustaw w DATEV Unternehmen online: Belege → Einstellungen → Upload Mail → „Jetzt einrichten”. Wysyłać można tylko z zapisanego tam adresu nadawcy (PDF, do 20 MB).',
@@ -2764,7 +2764,7 @@ const ACC_TEXT = {
     linkAsk: 'Należy do: {{kind}} „{{title}}” z dnia {{date}}?', linkYes: 'Tak, połącz', linkNo: 'Nie', linked: 'Połączono z: {{list}}',
     linkedNote: 'Połączone dowody dostawy są wysyłane razem z fakturą.', unlink: 'Usuń połączenie',
     oldInvoices: 'Wcześniejsze faktury wychodzące', oldInvoicesH: 'Tylko do podglądu i pobrania',
-    movedNote: 'Wystawianie faktur, upomnienia, uzgadnianie konta i eksport DATEV robi teraz Twój program księgowy. eOffis zapisuje dokumenty i tam je przekazuje.',
+    movedNote: 'Wystawianie faktur, upomnienia, uzgadnianie konta i eksport DATEV robi teraz Twój program księgowy. AppBüro zapisuje dokumenty i tam je przekazuje.',
     hubAcc: 'Księgowość', hubAccH: 'Zapisywanie i przekazywanie dokumentów',
   },
   ru: {
@@ -2778,7 +2778,7 @@ const ACC_TEXT = {
     prog_lexware: 'Lexware Office', prog_datev: 'DATEV', prog_sevdesk: 'sevDesk', prog_other: 'Другая программа',
     pickProgram: 'Какую бухгалтерскую программу вы используете?', lexXl: 'Вы пользуетесь Lexware Office по тарифу XL?',
     lexXlH: 'Интерфейс (API) для прямой передачи и приём документов по e-mail есть только в тарифе XL.', yes: 'Да', no: 'Нет',
-    lexKey: 'API-ключ Lexware Office', lexKeyH: 'В Lexware Office: Настройки → Расширения → Public API → создать ключ (только администратор, тариф XL). Ключ надёжно хранится в вашем аккаунте eOffis.',
+    lexKey: 'API-ключ Lexware Office', lexKeyH: 'В Lexware Office: Настройки → Расширения → Public API → создать ключ (только администратор, тариф XL). Ключ надёжно хранится в вашем аккаунте AppBüro.',
     lexKeyOpen: 'Открыть страницу Lexware', lexUseMail: 'Без ключа: по e-mail на адрес приёма документов Lexware',
     lexApp: 'Без тарифа XL документы передаются через приложение Lexware: нажмите «Поделиться» и выберите «Lexware Office». Приложение должно быть установлено на телефоне.',
     addrDatev: 'Ваш адрес DATEV Upload Mail', addrDatevH: 'Настройка в DATEV Unternehmen online: Belege → Einstellungen → Upload Mail → «Jetzt einrichten». Отправлять можно только с указанного там адреса (PDF, до 20 МБ).',
@@ -2806,7 +2806,7 @@ const ACC_TEXT = {
     linkAsk: 'Относится к: {{kind}} «{{title}}» от {{date}}?', linkYes: 'Да, связать', linkNo: 'Нет', linked: 'Связано с: {{list}}',
     linkedNote: 'Связанные накладные отправляются вместе со счётом.', unlink: 'Убрать связь',
     oldInvoices: 'Прежние исходящие счета', oldInvoicesH: 'Только просмотр и скачивание',
-    movedNote: 'Выставление счетов, напоминания об оплате, сверка счёта и экспорт DATEV теперь делает ваша бухгалтерская программа. eOffis сохраняет документы и передаёт их туда.',
+    movedNote: 'Выставление счетов, напоминания об оплате, сверка счёта и экспорт DATEV теперь делает ваша бухгалтерская программа. AppBüro сохраняет документы и передаёт их туда.',
     hubAcc: 'Бухгалтерия', hubAccH: 'Сохранять и передавать документы',
   },
   ar: {
@@ -2820,7 +2820,7 @@ const ACC_TEXT = {
     prog_lexware: 'Lexware Office', prog_datev: 'DATEV', prog_sevdesk: 'sevDesk', prog_other: 'برنامج آخر',
     pickProgram: 'أي برنامج محاسبة تستخدم؟', lexXl: 'هل تستخدم Lexware Office بباقة XL؟',
     lexXlH: 'واجهة النقل المباشر (API) واستلام المستندات بالبريد الإلكتروني متوفرة فقط في باقة XL.', yes: 'نعم', no: 'لا',
-    lexKey: 'مفتاح API لـ Lexware Office', lexKeyH: 'في Lexware Office: الإعدادات ← الإضافات ← Public API ← إنشاء مفتاح (للمسؤول فقط، باقة XL). يُحفظ المفتاح بأمان في حساب eOffis.',
+    lexKey: 'مفتاح API لـ Lexware Office', lexKeyH: 'في Lexware Office: الإعدادات ← الإضافات ← Public API ← إنشاء مفتاح (للمسؤول فقط، باقة XL). يُحفظ المفتاح بأمان في حساب AppBüro.',
     lexKeyOpen: 'فتح صفحة Lexware', lexUseMail: 'بدون مفتاح: بالبريد إلى عنوان استلام المستندات في Lexware',
     lexApp: 'بدون باقة XL تنقل المستندات عبر تطبيق Lexware: اضغط „مشاركة“ واختر „Lexware Office“. يجب أن يكون التطبيق مثبتًا على الهاتف.',
     addrDatev: 'عنوان DATEV Upload Mail الخاص بك', addrDatevH: 'الإعداد في DATEV Unternehmen online: Belege ← Einstellungen ← Upload Mail ← „Jetzt einrichten“. الإرسال ممكن فقط من عنوان المرسل المسجّل هناك (PDF حتى 20 ميغابايت).',
@@ -2848,7 +2848,7 @@ const ACC_TEXT = {
     linkAsk: 'هل ينتمي إلى {{kind}} „{{title}}“ بتاريخ {{date}}؟', linkYes: 'نعم، اربط', linkNo: 'لا', linked: 'مرتبط بـ: {{list}}',
     linkedNote: 'تُرسل إيصالات التسليم المرتبطة مع الفاتورة.', unlink: 'إلغاء الربط',
     oldInvoices: 'فواتير صادرة سابقة', oldInvoicesH: 'للعرض والتنزيل فقط',
-    movedNote: 'كتابة الفواتير والتذكيرات ومطابقة الحساب وتصدير DATEV صارت من مهام برنامج المحاسبة. يحفظ eOffis المستندات وينقلها إليه.',
+    movedNote: 'كتابة الفواتير والتذكيرات ومطابقة الحساب وتصدير DATEV صارت من مهام برنامج المحاسبة. يحفظ AppBüro المستندات وينقلها إليه.',
     hubAcc: 'المحاسبة', hubAccH: 'حفظ المستندات ونقلها',
   },
   ro: {
@@ -2862,7 +2862,7 @@ const ACC_TEXT = {
     prog_lexware: 'Lexware Office', prog_datev: 'DATEV', prog_sevdesk: 'sevDesk', prog_other: 'Alt program',
     pickProgram: 'Ce program de contabilitate folosești?', lexXl: 'Folosești Lexware Office cu tariful XL?',
     lexXlH: 'Interfața (API) pentru transmitere directă și primirea documentelor pe e-mail există doar în tariful XL.', yes: 'Da', no: 'Nu',
-    lexKey: 'Cheia API Lexware Office', lexKeyH: 'În Lexware Office: Setări → Extensii → Public API → generează cheia (doar administrator, tarif XL). Cheia este păstrată protejat în contul tău eOffis.',
+    lexKey: 'Cheia API Lexware Office', lexKeyH: 'În Lexware Office: Setări → Extensii → Public API → generează cheia (doar administrator, tarif XL). Cheia este păstrată protejat în contul tău AppBüro.',
     lexKeyOpen: 'Deschide pagina Lexware', lexUseMail: 'Fără cheie: pe e-mail la adresa de primire documente Lexware',
     lexApp: 'Fără tariful XL transmiți documentele prin aplicația Lexware: atinge „Partajează” și alege „Lexware Office”. Aplicația trebuie să fie instalată pe telefon.',
     addrDatev: 'Adresa ta DATEV Upload Mail', addrDatevH: 'Configurare în DATEV Unternehmen online: Belege → Einstellungen → Upload Mail → „Jetzt einrichten”. Trimiterea merge doar de la adresa expeditorului înregistrată acolo (PDF, până la 20 MB).',
@@ -2890,7 +2890,7 @@ const ACC_TEXT = {
     linkAsk: 'Aparține de {{kind}} „{{title}}” din {{date}}?', linkYes: 'Da, leagă', linkNo: 'Nu', linked: 'Legat de: {{list}}',
     linkedNote: 'Avizele legate se trimit împreună cu factura.', unlink: 'Anulează legătura',
     oldInvoices: 'Facturi emise anterior', oldInvoicesH: 'Doar pentru vizualizare și descărcare',
-    movedNote: 'Emiterea facturilor, somațiile, potrivirea extraselor și exportul DATEV le face acum programul tău de contabilitate. eOffis salvează documentele și le transmite acolo.',
+    movedNote: 'Emiterea facturilor, somațiile, potrivirea extraselor și exportul DATEV le face acum programul tău de contabilitate. AppBüro salvează documentele și le transmite acolo.',
     hubAcc: 'Contabilitate', hubAccH: 'Salvează și transmite documente',
   },
 };
@@ -3063,12 +3063,40 @@ async function fileFolder(d, folder) {
 /* ---------- PC-Ordner (Chrome/Edge am PC: File System Access) ---------- */
 const pcSupported = () => typeof window.showDirectoryPicker === 'function';
 function idb() {
-  return new Promise((res, rej) => { const r = indexedDB.open('eoffis-fs', 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  return new Promise((res, rej) => {
+    let fresh = false;
+    const r = indexedDB.open('appbuero-fs', 1);
+    r.onupgradeneeded = () => { fresh = true; r.result.createObjectStore('h'); };
+    r.onsuccess = () => (fresh ? idbMoveOld(r.result).then(() => res(r.result)) : res(r.result));
+    r.onerror = () => rej(r.error);
+  });
+}
+/* Übergang Umbenennung (10.12.2026, entfällt mit dem Umzug auf appbuero.de): den gewählten PC-Ordner aus dem
+   Speicher unter dem früheren App-Namen übernehmen, damit niemand den Ordner neu wählen muss. */
+function idbMoveOld(db) {
+  return new Promise((done) => {
+    let old;
+    try { old = indexedDB.open('eoffis-fs', 1); } catch { return done(); }
+    let existed = true;
+    old.onupgradeneeded = () => { existed = false; };
+    old.onerror = () => done();
+    old.onsuccess = () => {
+      const o = old.result, finish = () => { o.close(); try { indexedDB.deleteDatabase('eoffis-fs'); } catch { /* egal */ } done(); };
+      if (!existed || !o.objectStoreNames.contains('h')) return finish();
+      const q = o.transaction('h').objectStore('h').get('accDir');
+      q.onsuccess = () => {
+        if (!q.result) return finish();
+        const tx = db.transaction('h', 'readwrite'); tx.objectStore('h').put(q.result, 'accDir');
+        tx.oncomplete = finish; tx.onerror = () => { o.close(); done(); };
+      };
+      q.onerror = () => { o.close(); done(); };
+    };
+  });
 }
 async function idbGet(k) { const db = await idb(); return new Promise((res) => { const q = db.transaction('h').objectStore('h').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); }
 async function idbSet(k, v) { const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction('h', 'readwrite'); tx.objectStore('h').put(v, k); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
 async function pcPick() {
-  const h = await window.showDirectoryPicker({ id: 'eoffis-buchhaltung', mode: 'readwrite' });
+  const h = await window.showDirectoryPicker({ id: 'appbuero-buchhaltung', mode: 'readwrite' });
   await idbSet('accDir', h); S.pcName = h.name; return h;
 }
 async function pcHandle(interactive) {
@@ -3107,20 +3135,20 @@ async function accSecret() {
   if (ACC_SECRET.lexKey && accKeyServer()) { try { await accKeySave(ACC_SECRET.lexKey); } catch (e) { console.warn('Lexware-Schlüssel bleibt vorerst lokal', e); } }
   return ACC_SECRET;
 }
-/* Lexware-Schlüssel: in der Web-App nur verschlüsselt auf dem Server (eoffis-api), im Konto steht nur „gespeichert“ + letzte 4 Zeichen */
-const accKeyServer = () => !!(window.EOFFIS_HOST && window.EOFFIS_HOST.fn);
+/* Lexware-Schlüssel: in der Web-App nur verschlüsselt auf dem Server (appbuero-api), im Konto steht nur „gespeichert“ + letzte 4 Zeichen */
+const accKeyServer = () => !!(window.APPBUERO_HOST && window.APPBUERO_HOST.fn);
 const accHasKey = (sec) => !!(sec && (sec.lexKeySet || sec.lexKey));
 async function accKeySave(k) {
   const sec = await accSecret();
   if (accKeyServer()) {
-    const r = await window.EOFFIS_HOST.fn('eoffis-api', { action: 'lexware_key_set', key: k });
+    const r = await window.APPBUERO_HOST.fn('appbuero-api', { action: 'lexware_key_set', key: k });
     delete sec.lexKey; sec.lexKeySet = true; sec.lexKeyHint = (r && r.hint) || '…' + k.slice(-4);
   } else sec.lexKey = k;
   await store.put('meta', sec);
 }
 async function accKeyDelete() {
   const sec = await accSecret();
-  if (accKeyServer()) await window.EOFFIS_HOST.fn('eoffis-api', { action: 'lexware_key_delete' });
+  if (accKeyServer()) await window.APPBUERO_HOST.fn('appbuero-api', { action: 'lexware_key_delete' });
   delete sec.lexKey; delete sec.lexKeySet; delete sec.lexKeyHint;
   await store.put('meta', sec);
 }
@@ -3257,14 +3285,14 @@ async function accMarkSent(via) {
 const blobToB64 = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
 async function accApi() {
   const M = S.accM; if (!M || !M.files) return;
-  const host = window.EOFFIS_HOST;
+  const host = window.APPBUERO_HOST;
   if (!host || !host.fn) { M.err = t('acc.apiMissing'); return accModal(); }
   M.busy = t('acc.apiBusy'); M.err = null; accModal();
   try {
     const sec = await accSecret();
     for (const f of M.files) {
       // Der Server nimmt den verschlüsselt gespeicherten Schlüssel; nur ein noch nicht übertragener Alt-Schlüssel wird mitgeschickt
-      const r = await host.fn('eoffis-api', Object.assign({ action: 'lexware_upload', filename: f.name, mime: f.type, data: await blobToB64(f) }, sec.lexKey ? { key: sec.lexKey } : {}));
+      const r = await host.fn('appbuero-api', Object.assign({ action: 'lexware_upload', filename: f.name, mime: f.type, data: await blobToB64(f) }, sec.lexKey ? { key: sec.lexKey } : {}));
       if (!r || !r.id) throw Object.assign(new Error((r && r.error) || '–'), { code: r && r.code });
     }
     M.busy = null;
@@ -3415,9 +3443,9 @@ const HEU_TEXT = {
     voiceUnderstand: 'Übernehmen', voiceThinking: 'Wird verstanden …', fTitle: 'Was?', fDate: 'Datum', fTime: 'Uhrzeit (optional)', fKind: 'Art',
     saveTask: 'Speichern', saved: 'Gespeichert: {{title}} am {{date}}', toCal: 'In Handy-Kalender eintragen', toCalTimed: 'Erinnerung 24 Stunden und 1 Stunde vorher.',
     toCalDay: 'Erinnerung 1 Woche und 1 Tag vorher.', toGoogle: 'In Google Kalender', voiceAgain: 'Noch einen Termin', notUnderstood: 'Datum nicht erkannt – bitte Datum eintragen.',
-    pushTitle: 'Tägliche Erinnerung am Morgen', pushText: 'eOffis meldet sich jeden Morgen mit Ihren Fristen, Terminen und offenen Antworten.', pushOn: 'Erinnerungen einschalten',
-    pushIos: 'Auf dem iPhone: in Safari unten auf „Teilen“ → „Zum Home-Bildschirm“ tippen, eOffis über das neue Symbol öffnen und hier einschalten.',
-    pushDenied: 'Benachrichtigungen sind blockiert. Bitte in den Einstellungen des Handys für eOffis erlauben.', pushOk: 'Tägliche Erinnerung ist eingeschaltet.', pushOff: 'Ausschalten',
+    pushTitle: 'Tägliche Erinnerung am Morgen', pushText: 'AppBüro meldet sich jeden Morgen mit Ihren Fristen, Terminen und offenen Antworten.', pushOn: 'Erinnerungen einschalten',
+    pushIos: 'Auf dem iPhone: in Safari unten auf „Teilen“ → „Zum Home-Bildschirm“ tippen, AppBüro über das neue Symbol öffnen und hier einschalten.',
+    pushDenied: 'Benachrichtigungen sind blockiert. Bitte in den Einstellungen des Handys für AppBüro erlauben.', pushOk: 'Tägliche Erinnerung ist eingeschaltet.', pushOff: 'Ausschalten',
     pushLater: 'Später', pushUnsupported: 'Dieses Gerät oder dieser Browser unterstützt keine Benachrichtigungen.', pushMissing: 'Die Erinnerung ist auf dem Server noch nicht eingerichtet.',
     pushTest: 'Test-Benachrichtigung senden', pushTestOk: 'Test gesendet – sie sollte gleich erscheinen.', pushIsOn: 'Eingeschaltet auf diesem Gerät', pushHow: 'jeden Morgen gegen 7 Uhr',
     langTitle: 'Sprache der App', vzTitle: 'Vorauszahlungen erkannt', vzTake: 'Als Fristen anlegen (vierteljährlich)', vzDone: '{{count}} Vorauszahlungs-Fristen angelegt',
@@ -3433,9 +3461,9 @@ const HEU_TEXT = {
     voiceUnderstand: 'Uygula', voiceThinking: 'Anlaşılıyor …', fTitle: 'Ne?', fDate: 'Tarih', fTime: 'Saat (isteğe bağlı)', fKind: 'Tür',
     saveTask: 'Kaydet', saved: 'Kaydedildi: {{title}} – {{date}}', toCal: 'Telefon takvimine ekle', toCalTimed: '24 saat ve 1 saat önce hatırlatma.',
     toCalDay: '1 hafta ve 1 gün önce hatırlatma.', toGoogle: 'Google Takvim’e', voiceAgain: 'Bir termin daha', notUnderstood: 'Tarih anlaşılamadı – lütfen tarihi gir.',
-    pushTitle: 'Her sabah hatırlatma', pushText: 'eOffis her sabah sürelerini, terminlerini ve bekleyen cevapları bildirir.', pushOn: 'Hatırlatmaları aç',
-    pushIos: 'iPhone’da: Safari’de alttaki „Paylaş“ → „Ana Ekrana Ekle“, eOffis’i yeni simgeden aç ve burada aç.',
-    pushDenied: 'Bildirimler engellenmiş. Lütfen telefon ayarlarından eOffis için izin ver.', pushOk: 'Her sabah hatırlatma açık.', pushOff: 'Kapat',
+    pushTitle: 'Her sabah hatırlatma', pushText: 'AppBüro her sabah sürelerini, terminlerini ve bekleyen cevapları bildirir.', pushOn: 'Hatırlatmaları aç',
+    pushIos: 'iPhone’da: Safari’de alttaki „Paylaş“ → „Ana Ekrana Ekle“, AppBüro’yu yeni simgeden aç ve burada aç.',
+    pushDenied: 'Bildirimler engellenmiş. Lütfen telefon ayarlarından AppBüro için izin ver.', pushOk: 'Her sabah hatırlatma açık.', pushOff: 'Kapat',
     pushLater: 'Sonra', pushUnsupported: 'Bu cihaz veya tarayıcı bildirimleri desteklemiyor.', pushMissing: 'Hatırlatma sunucuda henüz kurulmadı.',
     pushTest: 'Test bildirimi gönder', pushTestOk: 'Test gönderildi – birazdan görünmeli.', pushIsOn: 'Bu cihazda açık', pushHow: 'her sabah saat 7 civarı',
     langTitle: 'Uygulama dili', vzTitle: 'Ön ödemeler tanındı', vzTake: 'Süre olarak ekle (üç ayda bir)', vzDone: '{{count}} ön ödeme süresi eklendi',
@@ -3451,9 +3479,9 @@ const HEU_TEXT = {
     voiceUnderstand: 'Zastosuj', voiceThinking: 'Analizuję …', fTitle: 'Co?', fDate: 'Data', fTime: 'Godzina (opcjonalnie)', fKind: 'Rodzaj',
     saveTask: 'Zapisz', saved: 'Zapisano: {{title}} – {{date}}', toCal: 'Dodaj do kalendarza telefonu', toCalTimed: 'Przypomnienie 24 godziny i 1 godzinę wcześniej.',
     toCalDay: 'Przypomnienie tydzień i dzień wcześniej.', toGoogle: 'Do Kalendarza Google', voiceAgain: 'Kolejny termin', notUnderstood: 'Nie rozpoznano daty – wpisz datę.',
-    pushTitle: 'Codzienne przypomnienie rano', pushText: 'eOffis co rano przypomina o terminach, spotkaniach i oczekujących odpowiedziach.', pushOn: 'Włącz przypomnienia',
-    pushIos: 'Na iPhonie: w Safari dotknij „Udostępnij” → „Do ekranu początkowego”, otwórz eOffis z nowej ikony i włącz tutaj.',
-    pushDenied: 'Powiadomienia są zablokowane. Zezwól na nie dla eOffis w ustawieniach telefonu.', pushOk: 'Codzienne przypomnienie jest włączone.', pushOff: 'Wyłącz',
+    pushTitle: 'Codzienne przypomnienie rano', pushText: 'AppBüro co rano przypomina o terminach, spotkaniach i oczekujących odpowiedziach.', pushOn: 'Włącz przypomnienia',
+    pushIos: 'Na iPhonie: w Safari dotknij „Udostępnij” → „Do ekranu początkowego”, otwórz AppBüro z nowej ikony i włącz tutaj.',
+    pushDenied: 'Powiadomienia są zablokowane. Zezwól na nie dla AppBüro w ustawieniach telefonu.', pushOk: 'Codzienne przypomnienie jest włączone.', pushOff: 'Wyłącz',
     pushLater: 'Później', pushUnsupported: 'To urządzenie lub przeglądarka nie obsługuje powiadomień.', pushMissing: 'Przypomnienie nie jest jeszcze skonfigurowane na serwerze.',
     pushTest: 'Wyślij powiadomienie testowe', pushTestOk: 'Test wysłany – zaraz się pojawi.', pushIsOn: 'Włączone na tym urządzeniu', pushHow: 'codziennie rano około 7:00',
     langTitle: 'Język aplikacji', vzTitle: 'Rozpoznano zaliczki', vzTake: 'Dodaj jako terminy (co kwartał)', vzDone: 'Dodano terminy zaliczek: {{count}}',
@@ -3469,9 +3497,9 @@ const HEU_TEXT = {
     voiceUnderstand: 'Применить', voiceThinking: 'Распознаю …', fTitle: 'Что?', fDate: 'Дата', fTime: 'Время (необязательно)', fKind: 'Вид',
     saveTask: 'Сохранить', saved: 'Сохранено: {{title}} – {{date}}', toCal: 'В календарь телефона', toCalTimed: 'Напоминание за 24 часа и за 1 час.',
     toCalDay: 'Напоминание за неделю и за день.', toGoogle: 'В Google Календарь', voiceAgain: 'Ещё одна встреча', notUnderstood: 'Дата не распознана – укажите дату.',
-    pushTitle: 'Ежедневное утреннее напоминание', pushText: 'Каждое утро eOffis сообщает о сроках, встречах и ожидающих ответах.', pushOn: 'Включить напоминания',
-    pushIos: 'На iPhone: в Safari нажмите «Поделиться» → «На экран «Домой»», откройте eOffis с нового значка и включите здесь.',
-    pushDenied: 'Уведомления заблокированы. Разрешите их для eOffis в настройках телефона.', pushOk: 'Ежедневное напоминание включено.', pushOff: 'Выключить',
+    pushTitle: 'Ежедневное утреннее напоминание', pushText: 'Каждое утро AppBüro сообщает о сроках, встречах и ожидающих ответах.', pushOn: 'Включить напоминания',
+    pushIos: 'На iPhone: в Safari нажмите «Поделиться» → «На экран «Домой»», откройте AppBüro с нового значка и включите здесь.',
+    pushDenied: 'Уведомления заблокированы. Разрешите их для AppBüro в настройках телефона.', pushOk: 'Ежедневное напоминание включено.', pushOff: 'Выключить',
     pushLater: 'Позже', pushUnsupported: 'Это устройство или браузер не поддерживает уведомления.', pushMissing: 'Напоминание ещё не настроено на сервере.',
     pushTest: 'Отправить тестовое уведомление', pushTestOk: 'Тест отправлен – сейчас появится.', pushIsOn: 'Включено на этом устройстве', pushHow: 'каждое утро около 7:00',
     langTitle: 'Язык приложения', vzTitle: 'Распознаны авансовые платежи', vzTake: 'Добавить как сроки (ежеквартально)', vzDone: 'Добавлено сроков авансов: {{count}}',
@@ -3487,9 +3515,9 @@ const HEU_TEXT = {
     voiceUnderstand: 'تطبيق', voiceThinking: 'جارٍ الفهم …', fTitle: 'ماذا؟', fDate: 'التاريخ', fTime: 'الوقت (اختياري)', fKind: 'النوع',
     saveTask: 'حفظ', saved: 'تم الحفظ: {{title}} – {{date}}', toCal: 'إضافة إلى تقويم الهاتف', toCalTimed: 'تذكير قبل 24 ساعة وقبل ساعة.',
     toCalDay: 'تذكير قبل أسبوع وقبل يوم.', toGoogle: 'إلى تقويم Google', voiceAgain: 'موعد آخر', notUnderstood: 'لم يُفهم التاريخ – يرجى إدخاله.',
-    pushTitle: 'تذكير يومي صباحًا', pushText: 'يذكّرك eOffis كل صباح بالمهل والمواعيد والردود المنتظرة.', pushOn: 'تشغيل التذكيرات',
-    pushIos: 'على iPhone: في Safari اضغط „مشاركة“ ← „إضافة إلى الشاشة الرئيسية“، افتح eOffis من الأيقونة الجديدة ثم فعّل هنا.',
-    pushDenied: 'الإشعارات محظورة. يرجى السماح بها لـ eOffis في إعدادات الهاتف.', pushOk: 'التذكير اليومي مفعّل.', pushOff: 'إيقاف',
+    pushTitle: 'تذكير يومي صباحًا', pushText: 'يذكّرك AppBüro كل صباح بالمهل والمواعيد والردود المنتظرة.', pushOn: 'تشغيل التذكيرات',
+    pushIos: 'على iPhone: في Safari اضغط „مشاركة“ ← „إضافة إلى الشاشة الرئيسية“، افتح AppBüro من الأيقونة الجديدة ثم فعّل هنا.',
+    pushDenied: 'الإشعارات محظورة. يرجى السماح بها لـ AppBüro في إعدادات الهاتف.', pushOk: 'التذكير اليومي مفعّل.', pushOff: 'إيقاف',
     pushLater: 'لاحقًا', pushUnsupported: 'هذا الجهاز أو المتصفح لا يدعم الإشعارات.', pushMissing: 'التذكير غير مُعدّ على الخادم بعد.',
     pushTest: 'إرسال إشعار تجريبي', pushTestOk: 'أُرسل الاختبار – سيظهر بعد قليل.', pushIsOn: 'مفعّل على هذا الجهاز', pushHow: 'كل صباح نحو الساعة 7',
     langTitle: 'لغة التطبيق', vzTitle: 'تم التعرّف على دفعات مسبقة', vzTake: 'إضافة كمهل (كل ربع سنة)', vzDone: 'أُضيفت {{count}} مهلة للدفعات المسبقة',
@@ -3505,9 +3533,9 @@ const HEU_TEXT = {
     voiceUnderstand: 'Preia', voiceThinking: 'Se interpretează …', fTitle: 'Ce?', fDate: 'Data', fTime: 'Ora (opțional)', fKind: 'Tip',
     saveTask: 'Salvează', saved: 'Salvat: {{title}} – {{date}}', toCal: 'Adaugă în calendarul telefonului', toCalTimed: 'Memento cu 24 de ore și cu 1 oră înainte.',
     toCalDay: 'Memento cu o săptămână și o zi înainte.', toGoogle: 'În Google Calendar', voiceAgain: 'Încă o programare', notUnderstood: 'Data nu a fost recunoscută – introdu data.',
-    pushTitle: 'Memento zilnic dimineața', pushText: 'În fiecare dimineață eOffis îți amintește termenele, programările și răspunsurile în așteptare.', pushOn: 'Pornește mementourile',
-    pushIos: 'Pe iPhone: în Safari atinge „Partajează” → „Adaugă pe ecranul principal”, deschide eOffis din noua pictogramă și pornește aici.',
-    pushDenied: 'Notificările sunt blocate. Permite-le pentru eOffis în setările telefonului.', pushOk: 'Mementoul zilnic este pornit.', pushOff: 'Oprește',
+    pushTitle: 'Memento zilnic dimineața', pushText: 'În fiecare dimineață AppBüro îți amintește termenele, programările și răspunsurile în așteptare.', pushOn: 'Pornește mementourile',
+    pushIos: 'Pe iPhone: în Safari atinge „Partajează” → „Adaugă pe ecranul principal”, deschide AppBüro din noua pictogramă și pornește aici.',
+    pushDenied: 'Notificările sunt blocate. Permite-le pentru AppBüro în setările telefonului.', pushOk: 'Mementoul zilnic este pornit.', pushOff: 'Oprește',
     pushLater: 'Mai târziu', pushUnsupported: 'Acest dispozitiv sau browser nu acceptă notificări.', pushMissing: 'Mementoul nu este încă configurat pe server.',
     pushTest: 'Trimite notificare de test', pushTestOk: 'Test trimis – ar trebui să apară imediat.', pushIsOn: 'Pornit pe acest dispozitiv', pushHow: 'în fiecare dimineață pe la ora 7',
     langTitle: 'Limba aplicației', vzTitle: 'Plăți anticipate recunoscute', vzTake: 'Adaugă ca termene (trimestrial)', vzDone: '{{count}} termene de plată anticipată adăugate',
@@ -3671,7 +3699,7 @@ async function voiceSave() {
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 function pushState() {
-  const H = window.EOFFIS_HOST, P = H && H.push;
+  const H = window.APPBUERO_HOST, P = H && H.push;
   if (!P || !P.supported()) return isIOS() && !isStandalone() ? 'ios' : 'unsupported';
   if (P.permission() === 'denied') return 'denied';
   return P.enabledHere() ? 'on' : 'off';
@@ -3690,7 +3718,7 @@ function pushCard(inSettings) {
     ${!inSettings && st !== 'on' ? `<button class="btn sm ghost" data-a="pushLater">${esc(t('heu.pushLater'))}</button>` : ''}</div>`;
 }
 async function pushOn() {
-  const H = window.EOFFIS_HOST;
+  const H = window.APPBUERO_HOST;
   try { await H.push.enable(lang, store.space); toast(t('heu.pushOk')); }
   catch (e) {
     console.warn(e);
@@ -3735,7 +3763,7 @@ document.addEventListener('click', async (e) => {
   const A = a.dataset.a, v = a.dataset.v, V = S.voice;
   switch (A) {
     case 'langOpen': return langModal();
-    case 'langPick': $('#layer').innerHTML = ''; return guard(async () => { setLang(v); if (S.profile) { S.profile = Object.assign({}, S.profile, { language: v }); await store.setProfile(S.profile); } render(); const H = window.EOFFIS_HOST; if (H && H.push) H.push.updateLang(v, store.space).catch(() => {}); });
+    case 'langPick': $('#layer').innerHTML = ''; return guard(async () => { setLang(v); if (S.profile) { S.profile = Object.assign({}, S.profile, { language: v }); await store.setProfile(S.profile); } render(); const H = window.APPBUERO_HOST; if (H && H.push) H.push.updateLang(v, store.space).catch(() => {}); });
     case 'todayMore': S.todayAll = !S.todayAll; return render();
     case 'voiceOpen': S.voice = { text: '' }; voiceModal(); if (SR()) voiceListen(); return;
     case 'voiceListen': return voiceListen();
@@ -3743,12 +3771,12 @@ document.addEventListener('click', async (e) => {
     case 'voiceParse': try { if (REC) REC.abort(); } catch {} V.listening = false; return voiceParse();
     case 'voiceKind': V.parsed.title = val('v_title'); V.parsed._date = val('v_date'); V.parsed._time = val('v_time'); V.parsed.kind = v; voiceModal(); $('#v_title').value = V.parsed.title; $('#v_date').value = V.parsed._date; $('#v_time').value = V.parsed._time; return;
     case 'voiceSave': return guard(voiceSave);
-    case 'voiceCal': { const x = S.tasks.find((k) => k.id === V.saved); if (x) await saveFile(`eOffis_${safeName(x.title).slice(0, 40)}.ics`, buildIcs([x.id], x.due_time ? null : [7, 1])); return; }
+    case 'voiceCal': { const x = S.tasks.find((k) => k.id === V.saved); if (x) await saveFile(`AppBuero_${safeName(x.title).slice(0, 40)}.ics`, buildIcs([x.id], x.due_time ? null : [7, 1])); return; }
     case 'voiceAgain': S.voice = { text: '' }; voiceModal(); if (SR()) voiceListen(); return;
     case 'voiceClose': try { if (REC) REC.abort(); } catch {} S.voice = null; return voiceModal();
     case 'pushOn': return pushOn();
-    case 'pushOff': return guard(async () => { await window.EOFFIS_HOST.push.disable(); render(); });
-    case 'pushTest': return guard(async () => { await window.EOFFIS_HOST.push.test(lang); toast(t('heu.pushTestOk')); });
+    case 'pushOff': return guard(async () => { await window.APPBUERO_HOST.push.disable(); render(); });
+    case 'pushTest': return guard(async () => { await window.APPBUERO_HOST.push.test(lang); toast(t('heu.pushTestOk')); });
     case 'pushLater': return guard(async () => { S.profile = Object.assign({}, S.profile, { push_later: todayISO() }); await store.setProfile(S.profile); render(); });
     case 'vzTake': return guard(async () => { await vzTake(getDoc(S.params.id)); render(); });
   }
@@ -3757,18 +3785,18 @@ document.addEventListener('click', async (e) => {
 /* =================== Paket 3 (08.11.2026): Verfahrensdokumentation, Verträge & Versicherungen, Firmenunterlagen-Paket, Freigabe-Link =================== */
 const UNT_TEXT = {
   de: {
-    vdTitle: 'Verfahrensdokumentation (GoBD)', vdH: 'Pflicht für jeden Betrieb: beschreibt, wie Belege bei Ihnen ankommen, geprüft, digitalisiert und aufbewahrt werden. eOffis erstellt sie aus Ihren Antworten.',
+    vdTitle: 'Verfahrensdokumentation (GoBD)', vdH: 'Pflicht für jeden Betrieb: beschreibt, wie Belege bei Ihnen ankommen, geprüft, digitalisiert und aufbewahrt werden. AppBüro erstellt sie aus Ihren Antworten.',
     vdBasic: 'Einfach (2–3 Seiten)', vdBasicH: 'Für Einzelunternehmen und kleine Betriebe', vdFull: 'Vollständig (4 Teile)', vdFullH: 'Mit Organisation, Technik, Kontrollen und Betrieb',
     vdStep: 'Frage {{n}} von {{count}}', vdBack: 'Zurück', vdNext: 'Weiter', vdMake: 'Verfahrensdokumentation erstellen', vdDone: 'Verfahrensdokumentation erstellt und unter „Firma & Stammdaten“ abgelegt.',
     vdNote: 'Muster auf Grundlage Ihrer Angaben – bitte mit Ihrem Steuerberater abstimmen. Keine Rechts- oder Steuerberatung.', vdOpen: 'Verfahrensdokumentation öffnen', vdRedo: 'Neu erstellen / aktualisieren',
     vdTask: 'Verfahrensdokumentation prüfen und aktualisieren', vdHave: 'Erstellt am {{date}} ({{kind}})', vdMissing: 'fehlt – jetzt erstellen', vdOther: 'Sonstiges (eintragen)',
     q_owner: 'Rechtsform und verantwortliche Person', q_ownerH: 'z. B. Einzelunternehmen, Inhaber Max Muster', q_staff: 'Wer legt die Belege ab und prüft sie?', q_staffH: 'Name(n) und Aufgabe',
     q_software: 'Buchhaltungsprogramm und Steuerberater', q_softwareH: 'z. B. Lexware Office; Steuerkanzlei Muster, Köln', q_inbound: 'Wie kommen Belege bei Ihnen an?',
-    q_scan: 'Werden Papierbelege mit eOffis gescannt?', q_original: 'Was passiert danach mit dem Papier-Original?', q_when: 'Wann wird gescannt?', q_check: 'Wer prüft die Scans auf Lesbarkeit und Vollständigkeit?',
-    q_cash: 'Bargeld und Kasse', q_bank: 'Geschäftskonto (Bank) und Kontoauszüge', q_bankH: 'z. B. Sparkasse, Kontoauszüge als PDF', q_backup: 'Zusätzliche Datensicherung', q_access: 'Wer hat Zugriff auf das eOffis-Konto?',
+    q_scan: 'Werden Papierbelege mit AppBüro gescannt?', q_original: 'Was passiert danach mit dem Papier-Original?', q_when: 'Wann wird gescannt?', q_check: 'Wer prüft die Scans auf Lesbarkeit und Vollständigkeit?',
+    q_cash: 'Bargeld und Kasse', q_bank: 'Geschäftskonto (Bank) und Kontoauszüge', q_bankH: 'z. B. Sparkasse, Kontoauszüge als PDF', q_backup: 'Zusätzliche Datensicherung', q_access: 'Wer hat Zugriff auf das AppBüro-Konto?',
     q_org: 'Mitarbeiter und Zuständigkeiten', q_orgH: 'z. B. Frau A: Eingangspost; Herr B: Kasse', q_hw: 'Eingesetzte Geräte', q_hwH: 'z. B. iPhone 15, Büro-PC Windows 11, Drucker', q_ics: 'Interne Kontrollen',
     q_change: 'Wie werden Änderungen an den Abläufen festgehalten?',
-    ctrTitle: 'Verträge & Versicherungen', ctrYear: 'Kosten im Jahr: {{sum}}', ctrNone: 'Noch keine Verträge. Scannen Sie einen Vertrag oder eine Versicherungspolice – eOffis liest Laufzeit, Kündigungsfrist und Kosten.',
+    ctrTitle: 'Verträge & Versicherungen', ctrYear: 'Kosten im Jahr: {{sum}}', ctrNone: 'Noch keine Verträge. Scannen Sie einen Vertrag oder eine Versicherungspolice – AppBüro liest Laufzeit, Kündigungsfrist und Kosten.',
     ctrCancelBy: 'kündbar bis {{date}}', ctrEnds: 'endet {{date}}', ctrAuto: 'verlängert sich automatisch', ctrEdit: 'Vertragsdaten bearbeiten', ctrCancel: 'Kündigung schreiben',
     ctrParty: 'Vertragspartner', ctrNo: 'Vertrags-/Policennummer', ctrStart: 'Beginn', ctrEnd: 'Ende', ctrCancelDate: 'Kündigung muss zugehen bis', ctrNotice: 'Kündigungsfrist',
     ctrNoticeH: 'z. B. 3 Monate zum Ende der Laufzeit', ctrRenew: 'Verlängert sich automatisch', ctrCost: 'Kosten', ctrInterval: 'Zahlweise', ctrCoverage: 'Leistung / Versicherungsschutz (kurz)',
@@ -3784,18 +3812,18 @@ const UNT_TEXT = {
     shMsg: 'Guten Tag,\nhier die Belege von {{company}} zum Herunterladen (gültig bis {{date}}):\n{{link}}\nDen Code teile ich Ihnen separat mit.\nMit freundlichen Grüßen',
   },
   tr: {
-    vdTitle: 'Süreç dokümantasyonu (GoBD)', vdH: 'Her işletme için zorunlu: belgelerin nasıl geldiğini, kontrol edildiğini, dijitalleştirildiğini ve saklandığını anlatır. eOffis bunu cevaplarından hazırlar.',
+    vdTitle: 'Süreç dokümantasyonu (GoBD)', vdH: 'Her işletme için zorunlu: belgelerin nasıl geldiğini, kontrol edildiğini, dijitalleştirildiğini ve saklandığını anlatır. AppBüro bunu cevaplarından hazırlar.',
     vdBasic: 'Basit (2–3 sayfa)', vdBasicH: 'Şahıs şirketleri ve küçük işletmeler için', vdFull: 'Tam (4 bölüm)', vdFullH: 'Organizasyon, teknik, kontroller ve işletim ile',
     vdStep: 'Soru {{n}} / {{count}}', vdBack: 'Geri', vdNext: 'İleri', vdMake: 'Süreç dokümantasyonunu oluştur', vdDone: 'Süreç dokümantasyonu oluşturuldu ve „Firma ve temel bilgiler“ klasörüne kaydedildi.',
     vdNote: 'Verdiğin bilgilere dayalı örnek – lütfen muhasebecinle kontrol et. Hukuki veya vergi danışmanlığı değildir.', vdOpen: 'Süreç dokümantasyonunu aç', vdRedo: 'Yeniden oluştur / güncelle',
     vdTask: 'Süreç dokümantasyonunu kontrol et ve güncelle', vdHave: '{{date}} tarihinde oluşturuldu ({{kind}})', vdMissing: 'eksik – şimdi oluştur', vdOther: 'Diğer (yaz)',
     q_owner: 'Şirket türü ve sorumlu kişi', q_ownerH: 'ör. şahıs şirketi, sahibi Max Muster', q_staff: 'Belgeleri kim dosyalıyor ve kontrol ediyor?', q_staffH: 'İsim(ler) ve görev',
     q_software: 'Muhasebe programı ve muhasebeci', q_softwareH: 'ör. Lexware Office; Muster muhasebe bürosu, Köln', q_inbound: 'Belgeler sana nasıl geliyor?',
-    q_scan: 'Kâğıt belgeler eOffis ile taranıyor mu?', q_original: 'Sonra kâğıt asıl belgeye ne oluyor?', q_when: 'Ne zaman taranıyor?', q_check: 'Taramaların okunaklı ve eksiksiz olduğunu kim kontrol ediyor?',
-    q_cash: 'Nakit ve kasa', q_bank: 'İşletme hesabı (banka) ve hesap dökümleri', q_bankH: 'ör. Sparkasse, dökümler PDF olarak', q_backup: 'Ek veri yedekleme', q_access: 'eOffis hesabına kimin erişimi var?',
+    q_scan: 'Kâğıt belgeler AppBüro ile taranıyor mu?', q_original: 'Sonra kâğıt asıl belgeye ne oluyor?', q_when: 'Ne zaman taranıyor?', q_check: 'Taramaların okunaklı ve eksiksiz olduğunu kim kontrol ediyor?',
+    q_cash: 'Nakit ve kasa', q_bank: 'İşletme hesabı (banka) ve hesap dökümleri', q_bankH: 'ör. Sparkasse, dökümler PDF olarak', q_backup: 'Ek veri yedekleme', q_access: 'AppBüro hesabına kimin erişimi var?',
     q_org: 'Çalışanlar ve görevler', q_orgH: 'ör. A Hanım: gelen posta; B Bey: kasa', q_hw: 'Kullanılan cihazlar', q_hwH: 'ör. iPhone 15, ofis PC Windows 11, yazıcı', q_ics: 'İç kontroller',
     q_change: 'Süreçlerdeki değişiklikler nasıl kayda geçiriliyor?',
-    ctrTitle: 'Sözleşmeler ve sigortalar', ctrYear: 'Yıllık maliyet: {{sum}}', ctrNone: 'Henüz sözleşme yok. Bir sözleşme veya sigorta poliçesi tara – eOffis süreyi, iptal süresini ve maliyeti okur.',
+    ctrTitle: 'Sözleşmeler ve sigortalar', ctrYear: 'Yıllık maliyet: {{sum}}', ctrNone: 'Henüz sözleşme yok. Bir sözleşme veya sigorta poliçesi tara – AppBüro süreyi, iptal süresini ve maliyeti okur.',
     ctrCancelBy: '{{date}} tarihine kadar iptal edilebilir', ctrEnds: '{{date}} tarihinde biter', ctrAuto: 'otomatik uzar', ctrEdit: 'Sözleşme bilgilerini düzenle', ctrCancel: 'İptal mektubu yaz',
     ctrParty: 'Sözleşme tarafı', ctrNo: 'Sözleşme/poliçe numarası', ctrStart: 'Başlangıç', ctrEnd: 'Bitiş', ctrCancelDate: 'İptalin ulaşması gereken son tarih', ctrNotice: 'İptal süresi',
     ctrNoticeH: 'ör. süre sonundan 3 ay önce', ctrRenew: 'Otomatik uzar', ctrCost: 'Maliyet', ctrInterval: 'Ödeme şekli', ctrCoverage: 'Hizmet / sigorta kapsamı (kısa)',
@@ -3811,18 +3839,18 @@ const UNT_TEXT = {
     shMsg: 'Guten Tag,\nhier die Belege von {{company}} zum Herunterladen (gültig bis {{date}}):\n{{link}}\nDen Code teile ich Ihnen separat mit.\nMit freundlichen Grüßen',
   },
   pl: {
-    vdTitle: 'Dokumentacja procedur (GoBD)', vdH: 'Obowiązkowa dla każdej firmy: opisuje, jak dokumenty trafiają do Ciebie, są sprawdzane, digitalizowane i przechowywane. eOffis tworzy ją z Twoich odpowiedzi.',
+    vdTitle: 'Dokumentacja procedur (GoBD)', vdH: 'Obowiązkowa dla każdej firmy: opisuje, jak dokumenty trafiają do Ciebie, są sprawdzane, digitalizowane i przechowywane. AppBüro tworzy ją z Twoich odpowiedzi.',
     vdBasic: 'Prosta (2–3 strony)', vdBasicH: 'Dla jednoosobowych i małych firm', vdFull: 'Pełna (4 części)', vdFullH: 'Z organizacją, techniką, kontrolą i eksploatacją',
     vdStep: 'Pytanie {{n}} z {{count}}', vdBack: 'Wstecz', vdNext: 'Dalej', vdMake: 'Utwórz dokumentację procedur', vdDone: 'Dokumentację utworzono i zapisano w „Firma i dane podstawowe”.',
     vdNote: 'Wzór na podstawie Twoich odpowiedzi – uzgodnij go z doradcą podatkowym. To nie jest porada prawna ani podatkowa.', vdOpen: 'Otwórz dokumentację', vdRedo: 'Utwórz ponownie / zaktualizuj',
     vdTask: 'Sprawdź i zaktualizuj dokumentację procedur', vdHave: 'Utworzono {{date}} ({{kind}})', vdMissing: 'brak – utwórz teraz', vdOther: 'Inne (wpisz)',
     q_owner: 'Forma prawna i osoba odpowiedzialna', q_ownerH: 'np. jednoosobowa firma, właściciel Max Muster', q_staff: 'Kto archiwizuje i sprawdza dokumenty?', q_staffH: 'Imię i zadanie',
     q_software: 'Program księgowy i doradca podatkowy', q_softwareH: 'np. Lexware Office; kancelaria Muster, Kolonia', q_inbound: 'Jak trafiają do Ciebie dokumenty?',
-    q_scan: 'Czy papierowe dokumenty są skanowane w eOffis?', q_original: 'Co dzieje się potem z oryginałem?', q_when: 'Kiedy skanujesz?', q_check: 'Kto sprawdza czytelność i kompletność skanów?',
-    q_cash: 'Gotówka i kasa', q_bank: 'Konto firmowe (bank) i wyciągi', q_bankH: 'np. Sparkasse, wyciągi w PDF', q_backup: 'Dodatkowa kopia zapasowa', q_access: 'Kto ma dostęp do konta eOffis?',
+    q_scan: 'Czy papierowe dokumenty są skanowane w AppBüro?', q_original: 'Co dzieje się potem z oryginałem?', q_when: 'Kiedy skanujesz?', q_check: 'Kto sprawdza czytelność i kompletność skanów?',
+    q_cash: 'Gotówka i kasa', q_bank: 'Konto firmowe (bank) i wyciągi', q_bankH: 'np. Sparkasse, wyciągi w PDF', q_backup: 'Dodatkowa kopia zapasowa', q_access: 'Kto ma dostęp do konta AppBüro?',
     q_org: 'Pracownicy i zadania', q_orgH: 'np. Pani A: poczta przychodząca; Pan B: kasa', q_hw: 'Używane urządzenia', q_hwH: 'np. iPhone 15, PC biurowy Windows 11, drukarka', q_ics: 'Kontrole wewnętrzne',
     q_change: 'Jak dokumentowane są zmiany procedur?',
-    ctrTitle: 'Umowy i ubezpieczenia', ctrYear: 'Koszt roczny: {{sum}}', ctrNone: 'Brak umów. Zeskanuj umowę lub polisę – eOffis odczyta okres, termin wypowiedzenia i koszty.',
+    ctrTitle: 'Umowy i ubezpieczenia', ctrYear: 'Koszt roczny: {{sum}}', ctrNone: 'Brak umów. Zeskanuj umowę lub polisę – AppBüro odczyta okres, termin wypowiedzenia i koszty.',
     ctrCancelBy: 'do wypowiedzenia do {{date}}', ctrEnds: 'kończy się {{date}}', ctrAuto: 'przedłuża się automatycznie', ctrEdit: 'Edytuj dane umowy', ctrCancel: 'Napisz wypowiedzenie',
     ctrParty: 'Strona umowy', ctrNo: 'Numer umowy/polisy', ctrStart: 'Początek', ctrEnd: 'Koniec', ctrCancelDate: 'Wypowiedzenie musi dotrzeć do', ctrNotice: 'Okres wypowiedzenia',
     ctrNoticeH: 'np. 3 miesiące przed końcem okresu', ctrRenew: 'Przedłuża się automatycznie', ctrCost: 'Koszt', ctrInterval: 'Płatność', ctrCoverage: 'Świadczenie / zakres ochrony (krótko)',
@@ -3838,18 +3866,18 @@ const UNT_TEXT = {
     shMsg: 'Guten Tag,\nhier die Belege von {{company}} zum Herunterladen (gültig bis {{date}}):\n{{link}}\nDen Code teile ich Ihnen separat mit.\nMit freundlichen Grüßen',
   },
   ru: {
-    vdTitle: 'Описание процедур (GoBD)', vdH: 'Обязательно для каждого предприятия: описывает, как документы поступают, проверяются, оцифровываются и хранятся. eOffis составит его по вашим ответам.',
+    vdTitle: 'Описание процедур (GoBD)', vdH: 'Обязательно для каждого предприятия: описывает, как документы поступают, проверяются, оцифровываются и хранятся. AppBüro составит его по вашим ответам.',
     vdBasic: 'Простое (2–3 страницы)', vdBasicH: 'Для ИП и малых предприятий', vdFull: 'Полное (4 части)', vdFullH: 'С организацией, техникой, контролем и эксплуатацией',
     vdStep: 'Вопрос {{n}} из {{count}}', vdBack: 'Назад', vdNext: 'Далее', vdMake: 'Создать описание процедур', vdDone: 'Описание создано и сохранено в «Фирма и основные данные».',
     vdNote: 'Образец по вашим данным – согласуйте с налоговым консультантом. Не является юридической или налоговой консультацией.', vdOpen: 'Открыть описание', vdRedo: 'Создать заново / обновить',
     vdTask: 'Проверить и обновить описание процедур', vdHave: 'Создано {{date}} ({{kind}})', vdMissing: 'нет – создать сейчас', vdOther: 'Другое (ввести)',
     q_owner: 'Правовая форма и ответственное лицо', q_ownerH: 'напр. ИП, владелец Max Muster', q_staff: 'Кто раскладывает и проверяет документы?', q_staffH: 'Имя и задача',
     q_software: 'Бухгалтерская программа и налоговый консультант', q_softwareH: 'напр. Lexware Office; бюро Muster, Кёльн', q_inbound: 'Как к вам поступают документы?',
-    q_scan: 'Бумажные документы сканируются в eOffis?', q_original: 'Что потом происходит с бумажным оригиналом?', q_when: 'Когда сканируется?', q_check: 'Кто проверяет читаемость и полноту сканов?',
-    q_cash: 'Наличные и касса', q_bank: 'Бизнес-счёт (банк) и выписки', q_bankH: 'напр. Sparkasse, выписки в PDF', q_backup: 'Дополнительное резервное копирование', q_access: 'У кого есть доступ к аккаунту eOffis?',
+    q_scan: 'Бумажные документы сканируются в AppBüro?', q_original: 'Что потом происходит с бумажным оригиналом?', q_when: 'Когда сканируется?', q_check: 'Кто проверяет читаемость и полноту сканов?',
+    q_cash: 'Наличные и касса', q_bank: 'Бизнес-счёт (банк) и выписки', q_bankH: 'напр. Sparkasse, выписки в PDF', q_backup: 'Дополнительное резервное копирование', q_access: 'У кого есть доступ к аккаунту AppBüro?',
     q_org: 'Сотрудники и обязанности', q_orgH: 'напр. г-жа A: входящая почта; г-н B: касса', q_hw: 'Используемые устройства', q_hwH: 'напр. iPhone 15, офисный ПК Windows 11, принтер', q_ics: 'Внутренний контроль',
     q_change: 'Как фиксируются изменения процедур?',
-    ctrTitle: 'Договоры и страховки', ctrYear: 'Расходы в год: {{sum}}', ctrNone: 'Договоров пока нет. Отсканируйте договор или полис – eOffis прочитает срок, срок расторжения и стоимость.',
+    ctrTitle: 'Договоры и страховки', ctrYear: 'Расходы в год: {{sum}}', ctrNone: 'Договоров пока нет. Отсканируйте договор или полис – AppBüro прочитает срок, срок расторжения и стоимость.',
     ctrCancelBy: 'расторгнуть до {{date}}', ctrEnds: 'заканчивается {{date}}', ctrAuto: 'продлевается автоматически', ctrEdit: 'Изменить данные договора', ctrCancel: 'Написать расторжение',
     ctrParty: 'Контрагент', ctrNo: 'Номер договора/полиса', ctrStart: 'Начало', ctrEnd: 'Окончание', ctrCancelDate: 'Расторжение должно поступить до', ctrNotice: 'Срок расторжения',
     ctrNoticeH: 'напр. 3 месяца до окончания срока', ctrRenew: 'Продлевается автоматически', ctrCost: 'Стоимость', ctrInterval: 'Оплата', ctrCoverage: 'Услуга / страховое покрытие (кратко)',
@@ -3865,18 +3893,18 @@ const UNT_TEXT = {
     shMsg: 'Guten Tag,\nhier die Belege von {{company}} zum Herunterladen (gültig bis {{date}}):\n{{link}}\nDen Code teile ich Ihnen separat mit.\nMit freundlichen Grüßen',
   },
   ar: {
-    vdTitle: 'توثيق الإجراءات (GoBD)', vdH: 'إلزامي لكل منشأة: يصف كيف تصل المستندات وكيف تُراجع وتُرقمن وتُحفظ. ينشئه eOffis من إجاباتك.',
+    vdTitle: 'توثيق الإجراءات (GoBD)', vdH: 'إلزامي لكل منشأة: يصف كيف تصل المستندات وكيف تُراجع وتُرقمن وتُحفظ. ينشئه AppBüro من إجاباتك.',
     vdBasic: 'مبسّط (2–3 صفحات)', vdBasicH: 'للمنشآت الفردية والصغيرة', vdFull: 'كامل (4 أجزاء)', vdFullH: 'مع التنظيم والتقنية والرقابة والتشغيل',
     vdStep: 'السؤال {{n}} من {{count}}', vdBack: 'رجوع', vdNext: 'التالي', vdMake: 'إنشاء توثيق الإجراءات', vdDone: 'تم إنشاء التوثيق وحفظه في „المنشأة والبيانات الأساسية“.',
     vdNote: 'نموذج مبني على إجاباتك – يرجى مراجعته مع المستشار الضريبي. ليس استشارة قانونية أو ضريبية.', vdOpen: 'فتح التوثيق', vdRedo: 'إنشاء من جديد / تحديث',
     vdTask: 'مراجعة وتحديث توثيق الإجراءات', vdHave: 'أُنشئ في {{date}} ({{kind}})', vdMissing: 'ناقص – أنشئه الآن', vdOther: 'أخرى (اكتب)',
     q_owner: 'الشكل القانوني والشخص المسؤول', q_ownerH: 'مثلًا منشأة فردية، المالك Max Muster', q_staff: 'من يحفظ المستندات ويراجعها؟', q_staffH: 'الاسم والمهمة',
     q_software: 'برنامج المحاسبة والمستشار الضريبي', q_softwareH: 'مثلًا Lexware Office؛ مكتب Muster، كولونيا', q_inbound: 'كيف تصلك المستندات؟',
-    q_scan: 'هل تُمسح المستندات الورقية بـ eOffis؟', q_original: 'ماذا يحدث بعد ذلك للأصل الورقي؟', q_when: 'متى يتم المسح؟', q_check: 'من يراجع وضوح المسح واكتماله؟',
-    q_cash: 'النقد والصندوق', q_bank: 'الحساب التجاري (البنك) وكشوف الحساب', q_bankH: 'مثلًا Sparkasse، كشوف بصيغة PDF', q_backup: 'نسخ احتياطي إضافي', q_access: 'من لديه وصول إلى حساب eOffis؟',
+    q_scan: 'هل تُمسح المستندات الورقية بـ AppBüro؟', q_original: 'ماذا يحدث بعد ذلك للأصل الورقي؟', q_when: 'متى يتم المسح؟', q_check: 'من يراجع وضوح المسح واكتماله؟',
+    q_cash: 'النقد والصندوق', q_bank: 'الحساب التجاري (البنك) وكشوف الحساب', q_bankH: 'مثلًا Sparkasse، كشوف بصيغة PDF', q_backup: 'نسخ احتياطي إضافي', q_access: 'من لديه وصول إلى حساب AppBüro؟',
     q_org: 'الموظفون والمسؤوليات', q_orgH: 'مثلًا السيدة A: البريد الوارد؛ السيد B: الصندوق', q_hw: 'الأجهزة المستخدمة', q_hwH: 'مثلًا iPhone 15، حاسوب المكتب Windows 11، طابعة', q_ics: 'الرقابة الداخلية',
     q_change: 'كيف تُوثّق التغييرات على الإجراءات؟',
-    ctrTitle: 'العقود والتأمينات', ctrYear: 'التكلفة السنوية: {{sum}}', ctrNone: 'لا توجد عقود بعد. امسح عقدًا أو وثيقة تأمين – يقرأ eOffis المدة ومهلة الإلغاء والتكلفة.',
+    ctrTitle: 'العقود والتأمينات', ctrYear: 'التكلفة السنوية: {{sum}}', ctrNone: 'لا توجد عقود بعد. امسح عقدًا أو وثيقة تأمين – يقرأ AppBüro المدة ومهلة الإلغاء والتكلفة.',
     ctrCancelBy: 'قابل للإلغاء حتى {{date}}', ctrEnds: 'ينتهي في {{date}}', ctrAuto: 'يتجدد تلقائيًا', ctrEdit: 'تعديل بيانات العقد', ctrCancel: 'كتابة خطاب إلغاء',
     ctrParty: 'الطرف المتعاقد', ctrNo: 'رقم العقد/الوثيقة', ctrStart: 'البداية', ctrEnd: 'النهاية', ctrCancelDate: 'يجب أن يصل الإلغاء حتى', ctrNotice: 'مهلة الإلغاء',
     ctrNoticeH: 'مثلًا 3 أشهر قبل نهاية المدة', ctrRenew: 'يتجدد تلقائيًا', ctrCost: 'التكلفة', ctrInterval: 'طريقة الدفع', ctrCoverage: 'الخدمة / التغطية التأمينية (باختصار)',
@@ -3892,18 +3920,18 @@ const UNT_TEXT = {
     shMsg: 'Guten Tag,\nhier die Belege von {{company}} zum Herunterladen (gültig bis {{date}}):\n{{link}}\nDen Code teile ich Ihnen separat mit.\nMit freundlichen Grüßen',
   },
   ro: {
-    vdTitle: 'Documentația procedurilor (GoBD)', vdH: 'Obligatorie pentru orice firmă: descrie cum ajung documentele, cum sunt verificate, digitalizate și păstrate. eOffis o creează din răspunsurile tale.',
+    vdTitle: 'Documentația procedurilor (GoBD)', vdH: 'Obligatorie pentru orice firmă: descrie cum ajung documentele, cum sunt verificate, digitalizate și păstrate. AppBüro o creează din răspunsurile tale.',
     vdBasic: 'Simplă (2–3 pagini)', vdBasicH: 'Pentru PFA și firme mici', vdFull: 'Completă (4 părți)', vdFullH: 'Cu organizare, tehnică, control și operare',
     vdStep: 'Întrebarea {{n}} din {{count}}', vdBack: 'Înapoi', vdNext: 'Mai departe', vdMake: 'Creează documentația', vdDone: 'Documentația a fost creată și salvată în „Firmă și date de bază”.',
     vdNote: 'Model pe baza datelor tale – stabilește-l cu consultantul fiscal. Nu este consultanță juridică sau fiscală.', vdOpen: 'Deschide documentația', vdRedo: 'Creează din nou / actualizează',
     vdTask: 'Verifică și actualizează documentația procedurilor', vdHave: 'Creată pe {{date}} ({{kind}})', vdMissing: 'lipsește – creează acum', vdOther: 'Altele (scrie)',
     q_owner: 'Forma juridică și persoana responsabilă', q_ownerH: 'ex. întreprindere individuală, proprietar Max Muster', q_staff: 'Cine arhivează și verifică documentele?', q_staffH: 'Nume și sarcină',
     q_software: 'Programul de contabilitate și consultantul fiscal', q_softwareH: 'ex. Lexware Office; cabinet Muster, Köln', q_inbound: 'Cum ajung documentele la tine?',
-    q_scan: 'Documentele pe hârtie sunt scanate cu eOffis?', q_original: 'Ce se întâmplă apoi cu originalul pe hârtie?', q_when: 'Când se scanează?', q_check: 'Cine verifică lizibilitatea și completitudinea scanărilor?',
-    q_cash: 'Numerar și casă', q_bank: 'Cont de firmă (bancă) și extrase', q_bankH: 'ex. Sparkasse, extrase ca PDF', q_backup: 'Copie de siguranță suplimentară', q_access: 'Cine are acces la contul eOffis?',
+    q_scan: 'Documentele pe hârtie sunt scanate cu AppBüro?', q_original: 'Ce se întâmplă apoi cu originalul pe hârtie?', q_when: 'Când se scanează?', q_check: 'Cine verifică lizibilitatea și completitudinea scanărilor?',
+    q_cash: 'Numerar și casă', q_bank: 'Cont de firmă (bancă) și extrase', q_bankH: 'ex. Sparkasse, extrase ca PDF', q_backup: 'Copie de siguranță suplimentară', q_access: 'Cine are acces la contul AppBüro?',
     q_org: 'Angajați și responsabilități', q_orgH: 'ex. dna A: corespondență; dl B: casă', q_hw: 'Dispozitive folosite', q_hwH: 'ex. iPhone 15, PC birou Windows 11, imprimantă', q_ics: 'Controale interne',
     q_change: 'Cum se consemnează modificările procedurilor?',
-    ctrTitle: 'Contracte și asigurări', ctrYear: 'Cost anual: {{sum}}', ctrNone: 'Încă nu există contracte. Scanează un contract sau o poliță – eOffis citește durata, termenul de reziliere și costul.',
+    ctrTitle: 'Contracte și asigurări', ctrYear: 'Cost anual: {{sum}}', ctrNone: 'Încă nu există contracte. Scanează un contract sau o poliță – AppBüro citește durata, termenul de reziliere și costul.',
     ctrCancelBy: 'se poate rezilia până la {{date}}', ctrEnds: 'se termină pe {{date}}', ctrAuto: 'se prelungește automat', ctrEdit: 'Editează datele contractului', ctrCancel: 'Scrie rezilierea',
     ctrParty: 'Partener contractual', ctrNo: 'Număr contract/poliță', ctrStart: 'Început', ctrEnd: 'Sfârșit', ctrCancelDate: 'Rezilierea trebuie să ajungă până la', ctrNotice: 'Termen de reziliere',
     ctrNoticeH: 'ex. 3 luni înainte de sfârșitul perioadei', ctrRenew: 'Se prelungește automat', ctrCost: 'Cost', ctrInterval: 'Mod de plată', ctrCoverage: 'Prestație / acoperire (scurt)',
@@ -3930,20 +3958,20 @@ const VD_Q = [
   { k: 'staff', type: 'text', help: 'q_staffH' },
   { k: 'software', type: 'text', help: 'q_softwareH', pre: () => { const P = (S.profile && S.profile.acc) || {}; return P.program ? progName(P) : ''; } },
   { k: 'inbound', type: 'multi', opts: ['Papier per Post', 'E-Mail mit PDF-Anhang', 'E-Rechnung (XRechnung/ZUGFeRD)', 'Kassenbons/Quittungen', 'Download aus Online-Portalen'] },
-  { k: 'scan', type: 'one', opts: ['Ja, alle Papierbelege werden mit eOffis (Handy-Kamera) gescannt', 'Teilweise', 'Nein'] },
+  { k: 'scan', type: 'one', opts: ['Ja, alle Papierbelege werden mit AppBüro (Handy-Kamera) gescannt', 'Teilweise', 'Nein'] },
   { k: 'original', type: 'one', opts: ['Original wird zusätzlich in Papier aufbewahrt', 'Original wird nach Prüfung des Scans vernichtet (ersetzendes Scannen)'] },
   { k: 'when', type: 'one', opts: ['Sofort bei Eingang', 'Täglich', 'Wöchentlich'] },
   { k: 'check', type: 'text', help: 'q_staffH' },
   { k: 'cash', type: 'one', opts: ['Kein Bargeld', 'Elektronische Registrierkasse mit TSE', 'Offene Ladenkasse mit Kassenbuch'] },
   { k: 'bank', type: 'text', help: 'q_bankH' },
-  { k: 'backup', type: 'multi', opts: ['eOffis-Konto (Server in der EU)', 'Zusätzlich PC-Ordner (Jahr/Monat/Belegart)', 'Externe Festplatte', 'Cloud-Speicher'] },
+  { k: 'backup', type: 'multi', opts: ['AppBüro-Konto (Server in der EU)', 'Zusätzlich PC-Ordner (Jahr/Monat/Belegart)', 'Externe Festplatte', 'Cloud-Speicher'] },
   { k: 'access', type: 'text', help: 'q_staffH' },
 ];
 const VD_FULL = [
   { k: 'org', type: 'text', help: 'q_orgH' },
   { k: 'hw', type: 'text', help: 'q_hwH' },
   { k: 'ics', type: 'multi', opts: ['Vier-Augen-Prinzip bei Zahlungen', 'Freigabe von Rechnungen vor Zahlung', 'Monatlicher Abgleich mit dem Kontoauszug', 'Belegnummern/Vollständigkeitskontrolle'] },
-  { k: 'change', type: 'one', opts: ['Neue Version dieser Dokumentation mit Datum (jährliche Prüfung)', 'Änderungsprotokoll in eOffis'] },
+  { k: 'change', type: 'one', opts: ['Neue Version dieser Dokumentation mit Datum (jährliche Prüfung)', 'Änderungsprotokoll in AppBüro'] },
 ];
 const vdQuestions = (kind) => (kind === 'full' ? VD_Q.concat(VD_FULL) : VD_Q);
 const vdDoc = () => S.docs.filter((d) => d.generated === 'vdoc' && !d.archived).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))[0] || null;
@@ -3997,24 +4025,24 @@ function vdSections(A, kind) {
   const S2 = ['2. Anwenderdokumentation (Ablauf)', [
     `Belegeingang: ${vdVal(A, 'inbound')}.`,
     `Zuständig für Ablage und Prüfung: ${vdVal(A, 'staff')}.`,
-    scanned ? `Digitalisierung: ${vdVal(A, 'scan')}. Zeitpunkt: ${vdVal(A, 'when')}. Jede Seite wird mit der Handy-Kamera aufgenommen, auf DIN A4 zugeschnitten und als Bild-PDF in eOffis gespeichert. Für jedes Dokument speichert eOffis eine Prüfsumme (SHA-256) und ein Änderungsprotokoll.` : `Digitalisierung: ${vdVal(A, 'scan')}.`,
+    scanned ? `Digitalisierung: ${vdVal(A, 'scan')}. Zeitpunkt: ${vdVal(A, 'when')}. Jede Seite wird mit der Handy-Kamera aufgenommen, auf DIN A4 zugeschnitten und als Bild-PDF in AppBüro gespeichert. Für jedes Dokument speichert AppBüro eine Prüfsumme (SHA-256) und ein Änderungsprotokoll.` : `Digitalisierung: ${vdVal(A, 'scan')}.`,
     `Kontrolle der Scans auf Lesbarkeit und Vollständigkeit durch: ${vdVal(A, 'check')}. Unleserliche Scans werden sofort wiederholt.`,
     `Papier-Original: ${vdVal(A, 'original')}.${destroy ? ' Vernichtet wird erst nach der Kontrolle des Scans; Originale, deren Aufbewahrung gesetzlich vorgeschrieben ist (z. B. Zollbelege, notarielle Urkunden), werden nicht vernichtet.' : ''}`,
     'E-Rechnungen (XRechnung/ZUGFeRD) werden im empfangenen Format unverändert gespeichert; die maschinenlesbaren Daten bleiben erhalten.',
     'Ordnung: Buchhaltungsbelege liegen im Ordner „Buchhaltung“ nach Jahr, Monat und Belegart (Rechnungen, Quittungen, Lieferscheine, Kontoauszüge, Gutschriften); andere Unterlagen in eigenen Ordnern (Firma, Finanzamt, Bank, Versicherungen, Personal, Behörden, Mietverträge).',
-    `Weitergabe an die Buchführung: Belege werden aus eOffis an ${vdVal(A, 'software', 'das Buchhaltungsprogramm')} übertragen bzw. monatlich an die Steuerberatung gesendet; eOffis vermerkt Datum und Empfänger jeder Übertragung.`,
+    `Weitergabe an die Buchführung: Belege werden aus AppBüro an ${vdVal(A, 'software', 'das Buchhaltungsprogramm')} übertragen bzw. monatlich an die Steuerberatung gesendet; AppBüro vermerkt Datum und Empfänger jeder Übertragung.`,
     `Kasse: ${vdVal(A, 'cash')}.`,
     `Bank: ${vdVal(A, 'bank')}.`,
   ]];
   const S3 = ['3. Technische Systemdokumentation', [
-    'eOffis (Web-App im Browser, auch als Startbildschirm-App). Daten im eOffis-Konto auf Servern in Frankfurt am Main (EU); Zugriff nur nach Anmeldung, Datenbank mit Zeilensicherheit je Konto.',
+    'AppBüro (Web-App im Browser, auch als Startbildschirm-App). Daten im AppBüro-Konto auf Servern in Frankfurt am Main (EU); Zugriff nur nach Anmeldung, Datenbank mit Zeilensicherheit je Konto.',
     'Belegauswertung mit KI (Amazon Web Services, Rechenzentren in der EU) nur zum Vorschlagen von Angaben; alle Angaben werden vom Betrieb geprüft.',
     kind === 'full' ? `Eingesetzte Geräte: ${vdVal(A, 'hw')}.` : '',
     `Datensicherung: ${vdVal(A, 'backup')}.`,
     `Zugriffsberechtigte: ${vdVal(A, 'access')}.`,
   ].filter(Boolean)];
   const S4 = ['4. Betriebsdokumentation', [
-    'Aufbewahrung: Rechnungen und Buchungsbelege 8 Jahre, Bücher, Jahresabschlüsse und Arbeitsanweisungen 10 Jahre, Handels- und Geschäftsbriefe 6 Jahre (§ 147 AO, § 257 HGB, Stand 2026). Archivierte Belege werden in eOffis gesperrt und nicht verändert.',
+    'Aufbewahrung: Rechnungen und Buchungsbelege 8 Jahre, Bücher, Jahresabschlüsse und Arbeitsanweisungen 10 Jahre, Handels- und Geschäftsbriefe 6 Jahre (§ 147 AO, § 257 HGB, Stand 2026). Archivierte Belege werden in AppBüro gesperrt und nicht verändert.',
     kind === 'full' ? `Organisation und Zuständigkeiten: ${vdVal(A, 'org')}.` : '',
     kind === 'full' ? `Internes Kontrollsystem: ${vdVal(A, 'ics')}.` : '',
     kind === 'full' ? `Änderungen der Verfahren: ${vdVal(A, 'change')}.` : 'Diese Dokumentation wird jährlich geprüft und bei Änderungen der Abläufe aktualisiert; frühere Fassungen bleiben aufbewahrt.',
@@ -4033,7 +4061,7 @@ function vdPdf(A, kind, createdIso) {
   line('Verfahrensdokumentation nach GoBD', 16, true, 3);
   line(`${p.company_name || ''} · ${kind === 'full' ? 'vollständige Fassung' : 'vereinfachte Fassung für kleine Betriebe'} · Stand ${fmtDate(createdIso)}`, 10, false, 6);
   for (const [head, paras] of vdSections(A, kind)) { line(head, 12.5, true, 2); for (const t2 of paras) line(t2, 10, false, 2.5); y += 3; }
-  line('Hinweis: Muster auf Grundlage der Angaben des Betriebs, erstellt mit eOffis. Bitte mit der Steuerberatung abstimmen. Keine Rechts- oder Steuerberatung.', 8.5, false, 4);
+  line('Hinweis: Muster auf Grundlage der Angaben des Betriebs, erstellt mit AppBüro. Bitte mit der Steuerberatung abstimmen. Keine Rechts- oder Steuerberatung.', 8.5, false, 4);
   line('Unterschrift / Datum: ______________________________', 10, false, 0);
   return pdf.output('blob');
 }
@@ -4159,7 +4187,7 @@ async function pkMake() {
 /* =================== 20. Freigabe-Link für den Steuerberater (verschlüsselt, mit Code, befristet) =================== */
 // Ablauf: ZIP im Browser bauen → mit AES-GCM verschlüsseln (Schlüssel aus Zufallswert im Link + 8-stelligem Code, PBKDF2; Server sperrt nach 5 falschen Codes)
 // → nur der verschlüsselte Inhalt geht an den Server (Supabase Storage). Ohne Link UND Code kann niemand – auch nicht der Server – die Belege lesen.
-const SHARE_PAGE = (window.EOFFIS_HOST ? window.EOFFIS_HOST.siteUrl.replace(/index\.html$/, '') : '') + 'freigabe.html';
+const SHARE_PAGE = (window.APPBUERO_HOST ? window.APPBUERO_HOST.siteUrl.replace(/index\.html$/, '') : '') + 'freigabe.html';
 const b64url = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 async function shareKey(secretB64u, code, salt) {
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(secretB64u + ':' + code), 'PBKDF2', false, ['deriveKey']);
@@ -4173,7 +4201,7 @@ function shareCodeNew() {
 }
 const shareCodeShow = (c) => (/^[A-Z0-9]{8}$/.test(c) ? c.slice(0, 4) + '-' + c.slice(4) : c);
 async function shareCreate(ids, days, mode) {
-  const H = window.EOFFIS_HOST;
+  const H = window.APPBUERO_HOST;
   if (!H || !H.share) throw Object.assign(new Error(t('unt.shMissing')), { code: 'not_configured' });
   const docs = ids.map(getDoc).filter(Boolean);
   const file = mode === 'nf' ? await nfZip(docs) : await advisorZip(docs);
@@ -4209,7 +4237,7 @@ function shModal() {
     <button class="btn ghost" data-a="shClose">${esc(t('common.close'))}</button></div></div>`;
 }
 async function shareListHtml() {
-  const H = window.EOFFIS_HOST;
+  const H = window.APPBUERO_HOST;
   if (!H || !H.share) return '';
   let rows = [];
   try { rows = await H.share.list(); } catch { return ''; }
@@ -4256,7 +4284,7 @@ document.addEventListener('click', async (e) => {
     case 'shCopyCode': return copy(shareCodeShow(S.sh.result.code));
     case 'shShare': { const R = S.sh.result; try { await navigator.share({ title: 'Belege', text: t(S.sh.mode === 'nf' ? 'nf.shMsg' : 'unt.shMsg', { company: (S.profile && S.profile.company_name) || '', date: fmtDate(R.expires), link: R.link }) }); } catch (err) { if (!err || err.name !== 'AbortError') toast(errText(err)); } return; }
     case 'shClose': S.sh = null; return shModal();
-    case 'shRevoke': return guard(async () => { await window.EOFFIS_HOST.share.revoke(v); toast(t('unt.shRevoked')); render(); });
+    case 'shRevoke': return guard(async () => { await window.APPBUERO_HOST.share.revoke(v); toast(t('unt.shRevoked')); render(); });
   }
 });
 
@@ -4265,7 +4293,7 @@ document.addEventListener('click', async (e) => {
   const accAfter = VIEWS.acc.after;
   VIEWS.acc.after = function () {
     if (accAfter) accAfter.apply(this, arguments);
-    if (!window.EOFFIS_HOST || !window.EOFFIS_HOST.share) return;
+    if (!window.APPBUERO_HOST || !window.APPBUERO_HOST.share) return;
     const app = document.getElementById('main');
     if (!app || document.getElementById('shList')) return;
     const box = document.createElement('div'); box.id = 'shList'; app.appendChild(box);
@@ -4351,12 +4379,12 @@ async function ctrRollover() {
 
 /* =================== Design 2026 (08.11.2026): Navigationsleiste, große Titel, Start mit Begrüßung und Überblick, Willkommensseite =================== */
 const DS_TEXT = {
-  de: { gM: 'Guten Morgen', gD: 'Guten Tag', gE: 'Guten Abend', sDue: 'Fristen in 7 Tagen', sRev: 'Zu prüfen', sAcc: 'Nicht übertragen', wT: 'Willkommen bei eOffis', wS: 'Ihr digitaler Büroassistent – eingerichtet in einer Minute.', w1: 'Post fotografieren – die KI erklärt sie', w2: 'Keine Frist mehr verpassen', w3: 'Belege an Buchhaltung und Steuerberater', allDone: 'Alles erledigt' },
-  tr: { gM: 'Günaydın', gD: 'İyi günler', gE: 'İyi akşamlar', sDue: '7 gün içinde süreler', sRev: 'Kontrol edilecek', sAcc: 'Aktarılmadı', wT: 'eOffis’e hoş geldin', wS: 'Dijital büro asistanın – bir dakikada hazır.', w1: 'Postayı fotoğrafla – yapay zekâ açıklasın', w2: 'Hiçbir süreyi kaçırma', w3: 'Belgeler muhasebeye ve muhasebeciye', allDone: 'Hepsi tamam' },
-  pl: { gM: 'Dzień dobry', gD: 'Dzień dobry', gE: 'Dobry wieczór', sDue: 'Terminy w 7 dni', sRev: 'Do sprawdzenia', sAcc: 'Nieprzekazane', wT: 'Witaj w eOffis', wS: 'Twój cyfrowy asystent biurowy – gotowy w minutę.', w1: 'Zrób zdjęcie poczty – AI ją wyjaśni', w2: 'Nie przegap żadnego terminu', w3: 'Dokumenty do księgowości i doradcy', allDone: 'Wszystko zrobione' },
-  ru: { gM: 'Доброе утро', gD: 'Добрый день', gE: 'Добрый вечер', sDue: 'Сроки за 7 дней', sRev: 'На проверку', sAcc: 'Не передано', wT: 'Добро пожаловать в eOffis', wS: 'Ваш цифровой офисный помощник – настройка за минуту.', w1: 'Сфотографируйте почту – ИИ объяснит', w2: 'Ни одного пропущенного срока', w3: 'Документы в бухгалтерию и консультанту', allDone: 'Всё сделано' },
-  ar: { gM: 'صباح الخير', gD: 'نهارك سعيد', gE: 'مساء الخير', sDue: 'مواعيد خلال 7 أيام', sRev: 'للمراجعة', sAcc: 'لم تُنقل', wT: 'مرحبًا بك في eOffis', wS: 'مساعدك المكتبي الرقمي – جاهز خلال دقيقة.', w1: 'صوّر البريد – ويشرحه الذكاء الاصطناعي', w2: 'لن يفوتك أي موعد', w3: 'المستندات إلى المحاسبة والمستشار', allDone: 'كل شيء منجز' },
-  ro: { gM: 'Bună dimineața', gD: 'Bună ziua', gE: 'Bună seara', sDue: 'Termene în 7 zile', sRev: 'De verificat', sAcc: 'Netransferate', wT: 'Bun venit la eOffis', wS: 'Asistentul tău digital de birou – gata într-un minut.', w1: 'Fotografiază poșta – AI o explică', w2: 'Niciun termen ratat', w3: 'Documente la contabilitate și consultant', allDone: 'Totul rezolvat' },
+  de: { gM: 'Guten Morgen', gD: 'Guten Tag', gE: 'Guten Abend', sDue: 'Fristen in 7 Tagen', sRev: 'Zu prüfen', sAcc: 'Nicht übertragen', wT: 'Willkommen bei AppBüro', wS: 'Ihr digitaler Büroassistent – eingerichtet in einer Minute.', w1: 'Post fotografieren – die KI erklärt sie', w2: 'Keine Frist mehr verpassen', w3: 'Belege an Buchhaltung und Steuerberater', allDone: 'Alles erledigt' },
+  tr: { gM: 'Günaydın', gD: 'İyi günler', gE: 'İyi akşamlar', sDue: '7 gün içinde süreler', sRev: 'Kontrol edilecek', sAcc: 'Aktarılmadı', wT: 'AppBüro’ya hoş geldin', wS: 'Dijital büro asistanın – bir dakikada hazır.', w1: 'Postayı fotoğrafla – yapay zekâ açıklasın', w2: 'Hiçbir süreyi kaçırma', w3: 'Belgeler muhasebeye ve muhasebeciye', allDone: 'Hepsi tamam' },
+  pl: { gM: 'Dzień dobry', gD: 'Dzień dobry', gE: 'Dobry wieczór', sDue: 'Terminy w 7 dni', sRev: 'Do sprawdzenia', sAcc: 'Nieprzekazane', wT: 'Witaj w AppBüro', wS: 'Twój cyfrowy asystent biurowy – gotowy w minutę.', w1: 'Zrób zdjęcie poczty – AI ją wyjaśni', w2: 'Nie przegap żadnego terminu', w3: 'Dokumenty do księgowości i doradcy', allDone: 'Wszystko zrobione' },
+  ru: { gM: 'Доброе утро', gD: 'Добрый день', gE: 'Добрый вечер', sDue: 'Сроки за 7 дней', sRev: 'На проверку', sAcc: 'Не передано', wT: 'Добро пожаловать в AppBüro', wS: 'Ваш цифровой офисный помощник – настройка за минуту.', w1: 'Сфотографируйте почту – ИИ объяснит', w2: 'Ни одного пропущенного срока', w3: 'Документы в бухгалтерию и консультанту', allDone: 'Всё сделано' },
+  ar: { gM: 'صباح الخير', gD: 'نهارك سعيد', gE: 'مساء الخير', sDue: 'مواعيد خلال 7 أيام', sRev: 'للمراجعة', sAcc: 'لم تُنقل', wT: 'مرحبًا بك في AppBüro', wS: 'مساعدك المكتبي الرقمي – جاهز خلال دقيقة.', w1: 'صوّر البريد – ويشرحه الذكاء الاصطناعي', w2: 'لن يفوتك أي موعد', w3: 'المستندات إلى المحاسبة والمستشار', allDone: 'كل شيء منجز' },
+  ro: { gM: 'Bună dimineața', gD: 'Bună ziua', gE: 'Bună seara', sDue: 'Termene în 7 zile', sRev: 'De verificat', sAcc: 'Netransferate', wT: 'Bun venit la AppBüro', wS: 'Asistentul tău digital de birou – gata într-un minut.', w1: 'Fotografiază poșta – AI o explică', w2: 'Niciun termen ratat', w3: 'Documente la contabilitate și consultant', allDone: 'Totul rezolvat' },
 };
 for (const l of Object.keys(DS_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].ds = Object.assign({}, I18N[l].ds || {}, DS_TEXT[l]); }
 ICON.chevL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
@@ -4376,7 +4404,7 @@ renderTop = function () {
   const lg = S.loaded ? langButton().replace('<span class="ln">', `<span class="lc" aria-hidden="true">${esc(lang)}</span><span class="ln">`) : '';
   const big = LARGE_TITLE.has(S.view) && !showBack || S.view === 'doc';
   $('#top').innerHTML = (showBack ? `<button class="back" data-a="back" aria-label="${esc(t('common.back'))}">${ICON.chevL}</button>` : '') +
-    (S.view === 'home' || S.view === 'setup' ? `<span class="brand"><img src="${APP_ICON}" alt="">eOffis</span>`
+    (S.view === 'home' || S.view === 'setup' ? `<span class="brand"><img src="${APP_ICON}" alt="">AppBüro</span>`
       : `<h1 class="${big ? 'lt-hide' : ''}">${esc(title)}</h1>`) + plus + gear + lg;
 };
 // Große Titel auf den Hauptseiten (wie Mail, Dateien, Einstellungen)
@@ -4412,17 +4440,17 @@ for (const k of LARGE_TITLE) {
   };
 }
 
-/* =================== Paket B (08.11.2026): Probezeit, Speicher, Konto sichern, „eOffis weiter nutzen“ =================== */
-// Ablauf (05.12.2026, für alle gleich): 35 Tage Test (Hinweis ab Tag 28) → 30 Tage nur lesen + „Alles herunterladen“ → Löschung (außer Anfrage „eOffis weiter nutzen“).
-// Die Regeln selbst stehen in der Datenbank (supabase/schema.sql: eoffis_plan, eoffis_account); hier nur Anzeige und Hinweise.
+/* =================== Paket B (08.11.2026): Probezeit, Speicher, Konto sichern, „AppBüro weiter nutzen“ =================== */
+// Ablauf (05.12.2026, für alle gleich): 35 Tage Test (Hinweis ab Tag 28) → 30 Tage nur lesen + „Alles herunterladen“ → Löschung (außer Anfrage „AppBüro weiter nutzen“).
+// Die Regeln selbst stehen in der Datenbank (supabase/schema.sql: appbuero_plan, appbuero_account); hier nur Anzeige und Hinweise.
 const KTO_TEXT = {
   de: {
-    trialLeft: 'Kostenloser Test · noch {{n}} Tage', trialLeft1: 'Kostenloser Test · noch 1 Tag', secure: 'Konto sichern', anonDel: 'Ihr Testzugang wird in {{n}} Tagen gelöscht ({{date}}). Möchten Sie eOffis weiter nutzen? Dann sichern Sie jetzt Ihr Konto – alles bleibt erhalten.', anonDel1: 'Ihr Testzugang wird morgen gelöscht. Möchten Sie eOffis weiter nutzen? Sichern Sie heute Ihr Konto – alles bleibt erhalten.', anonDel0: 'Ihr Testzugang wird heute gelöscht. Sichern Sie jetzt Ihr Konto, damit alles erhalten bleibt.',
+    trialLeft: 'Kostenloser Test · noch {{n}} Tage', trialLeft1: 'Kostenloser Test · noch 1 Tag', secure: 'Konto sichern', anonDel: 'Ihr Testzugang wird in {{n}} Tagen gelöscht ({{date}}). Möchten Sie AppBüro weiter nutzen? Dann sichern Sie jetzt Ihr Konto – alles bleibt erhalten.', anonDel1: 'Ihr Testzugang wird morgen gelöscht. Möchten Sie AppBüro weiter nutzen? Sichern Sie heute Ihr Konto – alles bleibt erhalten.', anonDel0: 'Ihr Testzugang wird heute gelöscht. Sichern Sie jetzt Ihr Konto, damit alles erhalten bleibt.',
     
     
     quotaWarn: 'Speicher zu {{p}} % belegt ({{used}} von {{max}} MB)', quotaMore: 'Mehr Speicher',
-    secureTitle: 'Unterlagen sichern', secureText: 'Mit Ihrer E-Mail-Adresse erinnern wir Sie an Fristen, Ihre Unterlagen bleiben gesichert und Sie können eOffis auch auf anderen Geräten nutzen. Alles, was Sie bisher gescannt haben, bleibt erhalten.',
-    secureFrist: 'eOffis hat eine Frist erkannt. Sollen wir Sie per E-Mail daran erinnern?',
+    secureTitle: 'Unterlagen sichern', secureText: 'Mit Ihrer E-Mail-Adresse erinnern wir Sie an Fristen, Ihre Unterlagen bleiben gesichert und Sie können AppBüro auch auf anderen Geräten nutzen. Alles, was Sie bisher gescannt haben, bleibt erhalten.',
+    secureFrist: 'AppBüro hat eine Frist erkannt. Sollen wir Sie per E-Mail daran erinnern?',
     secureAi: 'Ohne E-Mail sind 5 KI-Auswertungen pro Tag möglich. Mit Ihrer E-Mail-Adresse nutzen Sie den vollen Umfang.',
     emailLabel: 'E-Mail-Adresse', sendLink: 'Bestätigungslink senden', or: 'oder',
     linkSent: 'Fast geschafft: Wir haben einen Link an {{mail}} geschickt. Nach dem Bestätigen ist Ihr Konto gesichert.',
@@ -4440,12 +4468,12 @@ const KTO_TEXT = {
     quotaAnon: 'Ohne E-Mail stehen 20 MB zur Verfügung. Mit Ihrer E-Mail-Adresse bekommen Sie 200 MB.', quotaFree: 'Platz freimachen', 
   },
   tr: {
-    trialLeft: 'Ücretsiz deneme · {{n}} gün kaldı', trialLeft1: 'Ücretsiz deneme · 1 gün kaldı', secure: 'Hesabı güvenceye al', anonDel: 'Deneme erişimin {{n}} gün içinde silinecek ({{date}}). eOffis’i kullanmaya devam etmek ister misin? Hesabını şimdi güvenceye al – her şey korunur.', anonDel1: 'Deneme erişimin yarın silinecek. eOffis’i kullanmaya devam etmek ister misin? Hesabını bugün güvenceye al – her şey korunur.', anonDel0: 'Deneme erişimin bugün silinecek. Her şeyin korunması için hesabını şimdi güvenceye al.',
+    trialLeft: 'Ücretsiz deneme · {{n}} gün kaldı', trialLeft1: 'Ücretsiz deneme · 1 gün kaldı', secure: 'Hesabı güvenceye al', anonDel: 'Deneme erişimin {{n}} gün içinde silinecek ({{date}}). AppBüro’yu kullanmaya devam etmek ister misin? Hesabını şimdi güvenceye al – her şey korunur.', anonDel1: 'Deneme erişimin yarın silinecek. AppBüro’yu kullanmaya devam etmek ister misin? Hesabını bugün güvenceye al – her şey korunur.', anonDel0: 'Deneme erişimin bugün silinecek. Her şeyin korunması için hesabını şimdi güvenceye al.',
     
     
     quotaWarn: 'Depolama %{{p}} dolu ({{used}} / {{max}} MB)', quotaMore: 'Daha fazla alan',
-    secureTitle: 'Belgelerini güvenceye al', secureText: 'E-posta adresinle sana süreleri hatırlatırız, belgelerin güvende kalır ve eOffis’i başka cihazlarda da kullanabilirsin. Şimdiye kadar taradığın her şey korunur.',
-    secureFrist: 'eOffis bir süre tespit etti. Sana e-postayla hatırlatalım mı?',
+    secureTitle: 'Belgelerini güvenceye al', secureText: 'E-posta adresinle sana süreleri hatırlatırız, belgelerin güvende kalır ve AppBüro’yu başka cihazlarda da kullanabilirsin. Şimdiye kadar taradığın her şey korunur.',
+    secureFrist: 'AppBüro bir süre tespit etti. Sana e-postayla hatırlatalım mı?',
     secureAi: 'E-posta olmadan günde 5 yapay zekâ değerlendirmesi mümkün. E-posta adresinle tüm kapsamı kullanırsın.',
     emailLabel: 'E-posta adresi', sendLink: 'Onay bağlantısı gönder', or: 'veya',
     linkSent: 'Neredeyse tamam: {{mail}} adresine bir bağlantı gönderdik. Onayladıktan sonra hesabın güvende.',
@@ -4463,12 +4491,12 @@ const KTO_TEXT = {
     quotaAnon: 'E-posta olmadan 20 MB kullanılabilir. E-posta adresinle 200 MB alırsın.', quotaFree: 'Yer aç', 
   },
   pl: {
-    trialLeft: 'Bezpłatny test · zostało {{n}} dni', trialLeft1: 'Bezpłatny test · został 1 dzień', secure: 'Zabezpiecz konto', anonDel: 'Dostęp testowy zostanie usunięty za {{n}} dni ({{date}}). Chcesz dalej korzystać z eOffis? Zabezpiecz teraz konto – wszystko zostanie zachowane.', anonDel1: 'Dostęp testowy zostanie jutro usunięty. Chcesz dalej korzystać z eOffis? Zabezpiecz dziś konto – wszystko zostanie zachowane.', anonDel0: 'Dostęp testowy zostanie dziś usunięty. Zabezpiecz teraz konto, aby wszystko zachować.',
+    trialLeft: 'Bezpłatny test · zostało {{n}} dni', trialLeft1: 'Bezpłatny test · został 1 dzień', secure: 'Zabezpiecz konto', anonDel: 'Dostęp testowy zostanie usunięty za {{n}} dni ({{date}}). Chcesz dalej korzystać z AppBüro? Zabezpiecz teraz konto – wszystko zostanie zachowane.', anonDel1: 'Dostęp testowy zostanie jutro usunięty. Chcesz dalej korzystać z AppBüro? Zabezpiecz dziś konto – wszystko zostanie zachowane.', anonDel0: 'Dostęp testowy zostanie dziś usunięty. Zabezpiecz teraz konto, aby wszystko zachować.',
     
     
     quotaWarn: 'Pamięć zajęta w {{p}} % ({{used}} z {{max}} MB)', quotaMore: 'Więcej miejsca',
-    secureTitle: 'Zabezpiecz dokumenty', secureText: 'Dzięki adresowi e-mail przypomnimy Ci o terminach, Twoje dokumenty pozostaną bezpieczne i możesz używać eOffis także na innych urządzeniach. Wszystko, co już zeskanowałeś, zostaje.',
-    secureFrist: 'eOffis rozpoznał termin. Przypomnieć Ci o nim e-mailem?',
+    secureTitle: 'Zabezpiecz dokumenty', secureText: 'Dzięki adresowi e-mail przypomnimy Ci o terminach, Twoje dokumenty pozostaną bezpieczne i możesz używać AppBüro także na innych urządzeniach. Wszystko, co już zeskanowałeś, zostaje.',
+    secureFrist: 'AppBüro rozpoznał termin. Przypomnieć Ci o nim e-mailem?',
     secureAi: 'Bez e-maila możliwych jest 5 analiz AI dziennie. Z adresem e-mail korzystasz z pełnego zakresu.',
     emailLabel: 'Adres e-mail', sendLink: 'Wyślij link potwierdzający', or: 'lub',
     linkSent: 'Prawie gotowe: wysłaliśmy link na {{mail}}. Po potwierdzeniu Twoje konto jest zabezpieczone.',
@@ -4486,12 +4514,12 @@ const KTO_TEXT = {
     quotaAnon: 'Bez e-maila dostępne jest 20 MB. Z adresem e-mail otrzymasz 200 MB.', quotaFree: 'Zwolnij miejsce', 
   },
   ru: {
-    trialLeft: 'Бесплатный тест · осталось {{n}} дн.', trialLeft1: 'Бесплатный тест · остался 1 день', secure: 'Сохранить аккаунт', anonDel: 'Тестовый доступ будет удалён через {{n}} дн. ({{date}}). Хотите и дальше пользоваться eOffis? Сохраните аккаунт сейчас – всё останется.', anonDel1: 'Тестовый доступ будет удалён завтра. Хотите и дальше пользоваться eOffis? Сохраните аккаунт сегодня – всё останется.', anonDel0: 'Тестовый доступ будет удалён сегодня. Сохраните аккаунт сейчас, чтобы всё осталось.',
+    trialLeft: 'Бесплатный тест · осталось {{n}} дн.', trialLeft1: 'Бесплатный тест · остался 1 день', secure: 'Сохранить аккаунт', anonDel: 'Тестовый доступ будет удалён через {{n}} дн. ({{date}}). Хотите и дальше пользоваться AppBüro? Сохраните аккаунт сейчас – всё останется.', anonDel1: 'Тестовый доступ будет удалён завтра. Хотите и дальше пользоваться AppBüro? Сохраните аккаунт сегодня – всё останется.', anonDel0: 'Тестовый доступ будет удалён сегодня. Сохраните аккаунт сейчас, чтобы всё осталось.',
     
     
     quotaWarn: 'Память занята на {{p}} % ({{used}} из {{max}} МБ)', quotaMore: 'Больше памяти',
-    secureTitle: 'Сохраните документы', secureText: 'С вашим e-mail мы напомним о сроках, документы будут в безопасности, и eOffis можно использовать на других устройствах. Всё, что вы уже отсканировали, сохранится.',
-    secureFrist: 'eOffis нашёл срок. Напомнить вам о нём по e-mail?',
+    secureTitle: 'Сохраните документы', secureText: 'С вашим e-mail мы напомним о сроках, документы будут в безопасности, и AppBüro можно использовать на других устройствах. Всё, что вы уже отсканировали, сохранится.',
+    secureFrist: 'AppBüro нашёл срок. Напомнить вам о нём по e-mail?',
     secureAi: 'Без e-mail доступно 5 ИИ-анализов в день. С e-mail – полный объём.',
     emailLabel: 'Адрес e-mail', sendLink: 'Отправить ссылку', or: 'или',
     linkSent: 'Почти готово: мы отправили ссылку на {{mail}}. После подтверждения аккаунт сохранён.',
@@ -4509,12 +4537,12 @@ const KTO_TEXT = {
     quotaAnon: 'Без e-mail доступно 20 МБ. С e-mail вы получите 200 МБ.', quotaFree: 'Освободить место', 
   },
   ar: {
-    trialLeft: 'تجربة مجانية · متبقٍ {{n}} يومًا', trialLeft1: 'تجربة مجانية · متبقٍ يوم واحد', secure: 'تأمين الحساب', anonDel: 'سيُحذف وصولك التجريبي خلال {{n}} أيام ({{date}}). هل تريد مواصلة استخدام eOffis؟ أمّن حسابك الآن – وسيُحفظ كل شيء.', anonDel1: 'سيُحذف وصولك التجريبي غدًا. هل تريد مواصلة استخدام eOffis؟ أمّن حسابك اليوم – وسيُحفظ كل شيء.', anonDel0: 'سيُحذف وصولك التجريبي اليوم. أمّن حسابك الآن ليُحفظ كل شيء.',
+    trialLeft: 'تجربة مجانية · متبقٍ {{n}} يومًا', trialLeft1: 'تجربة مجانية · متبقٍ يوم واحد', secure: 'تأمين الحساب', anonDel: 'سيُحذف وصولك التجريبي خلال {{n}} أيام ({{date}}). هل تريد مواصلة استخدام AppBüro؟ أمّن حسابك الآن – وسيُحفظ كل شيء.', anonDel1: 'سيُحذف وصولك التجريبي غدًا. هل تريد مواصلة استخدام AppBüro؟ أمّن حسابك اليوم – وسيُحفظ كل شيء.', anonDel0: 'سيُحذف وصولك التجريبي اليوم. أمّن حسابك الآن ليُحفظ كل شيء.',
     
     
     quotaWarn: 'التخزين ممتلئ بنسبة {{p}} % ({{used}} من {{max}} ميغابايت)', quotaMore: 'مساحة أكبر',
-    secureTitle: 'تأمين مستنداتك', secureText: 'مع بريدك الإلكتروني نذكّرك بالمواعيد، وتبقى مستنداتك محفوظة ويمكنك استخدام eOffis على أجهزة أخرى. كل ما مسحته يبقى محفوظًا.',
-    secureFrist: 'اكتشف eOffis موعدًا نهائيًا. هل نذكّرك به عبر البريد الإلكتروني؟',
+    secureTitle: 'تأمين مستنداتك', secureText: 'مع بريدك الإلكتروني نذكّرك بالمواعيد، وتبقى مستنداتك محفوظة ويمكنك استخدام AppBüro على أجهزة أخرى. كل ما مسحته يبقى محفوظًا.',
+    secureFrist: 'اكتشف AppBüro موعدًا نهائيًا. هل نذكّرك به عبر البريد الإلكتروني؟',
     secureAi: 'بدون بريد إلكتروني: 5 تحليلات ذكاء اصطناعي يوميًا. مع بريدك تحصل على الاستخدام الكامل.',
     emailLabel: 'البريد الإلكتروني', sendLink: 'إرسال رابط التأكيد', or: 'أو',
     linkSent: 'اقتربنا: أرسلنا رابطًا إلى {{mail}}. بعد التأكيد يصبح حسابك مؤمَّنًا.',
@@ -4532,12 +4560,12 @@ const KTO_TEXT = {
     quotaAnon: 'بدون بريد إلكتروني تتوفر 20 ميغابايت. مع بريدك تحصل على 200 ميغابايت.', quotaFree: 'إفراغ مساحة', 
   },
   ro: {
-    trialLeft: 'Test gratuit · mai ai {{n}} zile', trialLeft1: 'Test gratuit · mai ai 1 zi', secure: 'Securizează contul', anonDel: 'Accesul de test va fi șters în {{n}} zile ({{date}}). Vrei să folosești în continuare eOffis? Securizează acum contul – totul rămâne păstrat.', anonDel1: 'Accesul de test va fi șters mâine. Vrei să folosești în continuare eOffis? Securizează astăzi contul – totul rămâne păstrat.', anonDel0: 'Accesul de test va fi șters astăzi. Securizează acum contul ca să păstrezi totul.',
+    trialLeft: 'Test gratuit · mai ai {{n}} zile', trialLeft1: 'Test gratuit · mai ai 1 zi', secure: 'Securizează contul', anonDel: 'Accesul de test va fi șters în {{n}} zile ({{date}}). Vrei să folosești în continuare AppBüro? Securizează acum contul – totul rămâne păstrat.', anonDel1: 'Accesul de test va fi șters mâine. Vrei să folosești în continuare AppBüro? Securizează astăzi contul – totul rămâne păstrat.', anonDel0: 'Accesul de test va fi șters astăzi. Securizează acum contul ca să păstrezi totul.',
     
     
     quotaWarn: 'Spațiu ocupat {{p}} % ({{used}} din {{max}} MB)', quotaMore: 'Mai mult spațiu',
-    secureTitle: 'Securizează documentele', secureText: 'Cu adresa ta de e-mail îți amintim de termene, documentele rămân în siguranță și poți folosi eOffis și pe alte dispozitive. Tot ce ai scanat rămâne păstrat.',
-    secureFrist: 'eOffis a găsit un termen. Să îți amintim prin e-mail?',
+    secureTitle: 'Securizează documentele', secureText: 'Cu adresa ta de e-mail îți amintim de termene, documentele rămân în siguranță și poți folosi AppBüro și pe alte dispozitive. Tot ce ai scanat rămâne păstrat.',
+    secureFrist: 'AppBüro a găsit un termen. Să îți amintim prin e-mail?',
     secureAi: 'Fără e-mail sunt posibile 5 analize AI pe zi. Cu adresa de e-mail folosești totul.',
     emailLabel: 'Adresă de e-mail', sendLink: 'Trimite link de confirmare', or: 'sau',
     linkSent: 'Aproape gata: am trimis un link la {{mail}}. După confirmare, contul tău este securizat.',
@@ -4557,7 +4585,7 @@ const KTO_TEXT = {
 };
 for (const l of Object.keys(KTO_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].kto = Object.assign({}, I18N[l].kto || {}, KTO_TEXT[l]); }
 
-const KH = () => (window.EOFFIS_HOST && window.EOFFIS_HOST.account ? window.EOFFIS_HOST : null);
+const KH = () => (window.APPBUERO_HOST && window.APPBUERO_HOST.account ? window.APPBUERO_HOST : null);
 const ktoMb = (b) => Math.max(0, Math.round((Number(b) || 0) / 1048576));
 const ktoDays = (iso) => Math.max(0, Math.ceil((new Date(iso) - Date.now()) / 86400000));
 const ktoState = () => (S.acct && S.acct.state) || 'unknown';
@@ -4593,7 +4621,7 @@ const ktoSafeRender = () => { const el = document.activeElement; if (S.loaded &&
   const put = store.put.bind(store);
   store.put = async function () { const r = await put(...arguments); if (KH()) kontoRefreshSoon(); return r; };
 }
-window.addEventListener('eoffis-account', async () => { await kontoRefresh(); ktoSafeRender(); });
+window.addEventListener('appbuero-account', async () => { await kontoRefresh(); ktoSafeRender(); });
 
 /* ---------- Hinweise oben ---------- */
 {
@@ -4612,7 +4640,7 @@ window.addEventListener('eoffis-account', async () => { await kontoRefresh(); kt
     } else if (st === 'readonly' || st === 'expired') {
       h = `<div class="banner warn kto-b kto-ro"><span>${esc(t('kto.roBanner', { date: fmtDate(A.delete_at) }))}</span><button class="btn sm" data-go="abo">${esc(t('kto.aboBtn'))}</button>${ktoAnon() ? `<button class="btn sm sec" data-a="ktoSecure">${esc(t('kto.secure'))}</button>` : ''}</div>` + h;
     } else if (warn) {
-      // ab Tag 28 auf jeder Seite: ohne E-Mail „Konto sichern“, mit E-Mail „eOffis weiter nutzen“
+      // ab Tag 28 auf jeder Seite: ohne E-Mail „Konto sichern“, mit E-Mail „AppBüro weiter nutzen“
       const n = ktoDays(A.trial_end), msg = n <= 0 ? t('wn.soon0') : n === 1 ? t('wn.soon1') : t('wn.soon', { n, date: fmtDate(A.trial_end) });
       h = `<div class="banner warn kto-b kto-soon"><span>${esc(msg + (ktoAnon() ? ' ' + t('wn.secureAdd') : ''))}</span>${ktoAnon() ? `<button class="btn sm" data-a="ktoSecure">${esc(t('kto.secure'))}</button>` : `<button class="btn sm" data-go="abo">${esc(t('kto.aboBtn'))}</button>`}</div>` + h;
     } else if (st === 'trial' && ktoAnon() && (S.view === 'home' || S.view === 'more')) {
@@ -4630,7 +4658,7 @@ window.addEventListener('eoffis-account', async () => { await kontoRefresh(); kt
 /* ---------- Konto sichern (E-Mail oder Apple/Google) – Daten bleiben erhalten ---------- */
 function ktoSecure(reason) {
   const H = KH(); if (!H) return;
-  if (reason) ktoLS('eoffis.askMail', String(Date.now()));
+  if (reason) ktoLS('appbuero.askMail', String(Date.now()));
   const why = reason === 'frist' ? t('kto.secureFrist') : reason === 'ai' ? t('kto.secureAi') : reason === 'quota' ? t('kto.quotaAnon') : reason === 'abo' ? t('kto.aboNeedMail') : '';
   const prov = H.account.providers || [];
   const sent = S.hzOther ? null : S.ktoSent || (H.pendingEmail && H.pendingEmail()) || null; // Herztest EO-CL-18: auch nach Neuladen zeigen, dass die Bestätigung unterwegs ist
@@ -4646,14 +4674,14 @@ function ktoSecure(reason) {
     <button class="btn ghost" data-a="ktoLater">${esc(sent ? t('common.close') : t('kto.later'))}</button></div></div>`;
   const m = $('#kto_mail'); if (m) m.focus();
 }
-// Im passenden Moment fragen: wenn eOffis die erste Frist erkannt hat (höchstens alle 3 Tage, nie während eines Dialogs)
+// Im passenden Moment fragen: wenn AppBüro die erste Frist erkannt hat (höchstens alle 3 Tage, nie während eines Dialogs)
 function ktoMaybeAsk() {
   if (!ktoAnon() || ktoRO() || S.ktoAsked || !S.loaded || $('#layer').innerHTML) return;
-  const last = Number(ktoLS('eoffis.askMail') || 0); if (Date.now() - last < 3 * 86400000) return;
+  const last = Number(ktoLS('appbuero.askMail') || 0); if (Date.now() - last < 3 * 86400000) return;
   if (S.view === 'doc' && S.params && S.tasks.some((x) => x.document_id === S.params.id && x.due_date)) { S.ktoAsked = true; setTimeout(() => ktoSecure('frist'), 600); }
 }
 
-/* ---------- Seite „eOffis weiter nutzen“: VIEWS.abo steht in weiter.js ---------- */
+/* ---------- Seite „AppBüro weiter nutzen“: VIEWS.abo steht in weiter.js ---------- */
 
 /* ---------- Nur lesen / Speicher voll: verständlich erklären statt Fehlermeldung ---------- */
 function ktoBlocked(code) {
@@ -4712,7 +4740,7 @@ document.addEventListener('click', (e) => {
   };
 }
 
-/* ---------- Start: ?abo=1 aus Nachricht/E-Mail öffnet „eOffis weiter nutzen“; danach im passenden Moment nach der E-Mail fragen ---------- */
+/* ---------- Start: ?abo=1 aus Nachricht/E-Mail öffnet „AppBüro weiter nutzen“; danach im passenden Moment nach der E-Mail fragen ---------- */
 {
   const orig = render;
   let opened = false;
@@ -4743,7 +4771,7 @@ document.addEventListener('click', async (e) => {
       a.disabled = true;
       try {
         await H.account.linkEmail(mail); S.ktoSent = mail; S.hzOther = false;
-        // Wollte der Testzugang „eOffis weiter nutzen“ anfragen: Anfrage jetzt gleich mit absenden (Herztest EO-CL-18)
+        // Wollte der Testzugang „AppBüro weiter nutzen“ anfragen: Anfrage jetzt gleich mit absenden (Herztest EO-CL-18)
         if (S.hzAboWant) { S.hzAboWant = false; try { const r = await H.account.aboRequest(); if (r) S.acct = r; S.ktoAboDone = true; } catch (x2) { console.warn(x2); } $('#layer').innerHTML = ''; render(); toast(t('hz.reqPending', { mail })); return; }
         ktoSecure();
       }
@@ -4761,12 +4789,12 @@ document.addEventListener('click', async (e) => {
 
 /* ---------- Kontoanzeige oben rechts (20.11.2026): Testzugang oder eigenes Konto auf einen Blick, Abmelden mit Schutz ---------- */
 const KTO_ACC = {
-  de: { accTest: 'Testzugang', accTitle: 'Ihr Konto', accAnon: 'Sie nutzen eOffis ohne Konto (Testzugang nur auf diesem Gerät). Sichern Sie Ihr Konto mit Ihrer E-Mail-Adresse, damit Ihre Unterlagen nicht verloren gehen.', accMail: 'Angemeldet als {{mail}}', accWarn: 'Achtung: Ihr Testzugang ist nicht gesichert. Nach dem Abmelden kommen Sie nicht mehr an Ihre Unterlagen. Wirklich abmelden?', accYes: 'Trotzdem abmelden', accLogin: 'Ich habe schon ein Konto – anmelden', accSafe: '✓ Konto gesichert – Ihre Unterlagen sind mit Ihrer E-Mail-Adresse verbunden.' },
-  tr: { accTest: 'Deneme', accTitle: 'Hesabın', accAnon: 'eOffis’i hesapsız kullanıyorsun (deneme yalnızca bu cihazda). Belgelerin kaybolmasın diye hesabını e-posta adresinle güvenceye al.', accMail: '{{mail}} olarak giriş yapıldı', accWarn: 'Dikkat: Deneme erişimin güvencede değil. Çıkış yaptıktan sonra belgelerine ulaşamazsın. Gerçekten çıkış yapılsın mı?', accYes: 'Yine de çıkış yap', accLogin: 'Zaten hesabım var – giriş yap', accSafe: '✓ Hesap güvende – belgelerin e-posta adresine bağlı.' },
-  pl: { accTest: 'Test', accTitle: 'Twoje konto', accAnon: 'Korzystasz z eOffis bez konta (test tylko na tym urządzeniu). Zabezpiecz konto adresem e-mail, aby nie stracić dokumentów.', accMail: 'Zalogowano jako {{mail}}', accWarn: 'Uwaga: Twój dostęp testowy nie jest zabezpieczony. Po wylogowaniu stracisz dostęp do dokumentów. Na pewno wylogować?', accYes: 'Mimo to wyloguj', accLogin: 'Mam już konto – zaloguj', accSafe: '✓ Konto zabezpieczone – dokumenty są powiązane z Twoim adresem e-mail.' },
-  ru: { accTest: 'Тест', accTitle: 'Ваш аккаунт', accAnon: 'Вы пользуетесь eOffis без аккаунта (тест только на этом устройстве). Сохраните аккаунт с e-mail, чтобы не потерять документы.', accMail: 'Вход выполнен: {{mail}}', accWarn: 'Внимание: тестовый доступ не сохранён. После выхода документы будут недоступны. Всё равно выйти?', accYes: 'Всё равно выйти', accLogin: 'У меня уже есть аккаунт – войти', accSafe: '✓ Аккаунт сохранён – документы привязаны к вашему e-mail.' },
-  ar: { accTest: 'تجربة', accTitle: 'حسابك', accAnon: 'أنت تستخدم eOffis بدون حساب (تجربة على هذا الجهاز فقط). احفظ حسابك ببريدك الإلكتروني حتى لا تضيع مستنداتك.', accMail: 'تم تسجيل الدخول باسم {{mail}}', accWarn: 'تنبيه: وصولك التجريبي غير محفوظ. بعد تسجيل الخروج لن تصل إلى مستنداتك. هل تريد الخروج فعلًا؟', accYes: 'الخروج رغم ذلك', accLogin: 'لدي حساب بالفعل – تسجيل الدخول', accSafe: '✓ الحساب محفوظ – مستنداتك مرتبطة ببريدك الإلكتروني.' },
-  ro: { accTest: 'Test', accTitle: 'Contul tău', accAnon: 'Folosești eOffis fără cont (test doar pe acest dispozitiv). Asigură-ți contul cu adresa de e-mail ca să nu pierzi documentele.', accMail: 'Conectat ca {{mail}}', accWarn: 'Atenție: accesul de test nu este asigurat. După deconectare nu mai ajungi la documente. Sigur te deconectezi?', accYes: 'Deconectează oricum', accLogin: 'Am deja cont – conectare', accSafe: '✓ Cont asigurat – documentele sunt legate de adresa ta de e-mail.' },
+  de: { accTest: 'Testzugang', accTitle: 'Ihr Konto', accAnon: 'Sie nutzen AppBüro ohne Konto (Testzugang nur auf diesem Gerät). Sichern Sie Ihr Konto mit Ihrer E-Mail-Adresse, damit Ihre Unterlagen nicht verloren gehen.', accMail: 'Angemeldet als {{mail}}', accWarn: 'Achtung: Ihr Testzugang ist nicht gesichert. Nach dem Abmelden kommen Sie nicht mehr an Ihre Unterlagen. Wirklich abmelden?', accYes: 'Trotzdem abmelden', accLogin: 'Ich habe schon ein Konto – anmelden', accSafe: '✓ Konto gesichert – Ihre Unterlagen sind mit Ihrer E-Mail-Adresse verbunden.' },
+  tr: { accTest: 'Deneme', accTitle: 'Hesabın', accAnon: 'AppBüro’yu hesapsız kullanıyorsun (deneme yalnızca bu cihazda). Belgelerin kaybolmasın diye hesabını e-posta adresinle güvenceye al.', accMail: '{{mail}} olarak giriş yapıldı', accWarn: 'Dikkat: Deneme erişimin güvencede değil. Çıkış yaptıktan sonra belgelerine ulaşamazsın. Gerçekten çıkış yapılsın mı?', accYes: 'Yine de çıkış yap', accLogin: 'Zaten hesabım var – giriş yap', accSafe: '✓ Hesap güvende – belgelerin e-posta adresine bağlı.' },
+  pl: { accTest: 'Test', accTitle: 'Twoje konto', accAnon: 'Korzystasz z AppBüro bez konta (test tylko na tym urządzeniu). Zabezpiecz konto adresem e-mail, aby nie stracić dokumentów.', accMail: 'Zalogowano jako {{mail}}', accWarn: 'Uwaga: Twój dostęp testowy nie jest zabezpieczony. Po wylogowaniu stracisz dostęp do dokumentów. Na pewno wylogować?', accYes: 'Mimo to wyloguj', accLogin: 'Mam już konto – zaloguj', accSafe: '✓ Konto zabezpieczone – dokumenty są powiązane z Twoim adresem e-mail.' },
+  ru: { accTest: 'Тест', accTitle: 'Ваш аккаунт', accAnon: 'Вы пользуетесь AppBüro без аккаунта (тест только на этом устройстве). Сохраните аккаунт с e-mail, чтобы не потерять документы.', accMail: 'Вход выполнен: {{mail}}', accWarn: 'Внимание: тестовый доступ не сохранён. После выхода документы будут недоступны. Всё равно выйти?', accYes: 'Всё равно выйти', accLogin: 'У меня уже есть аккаунт – войти', accSafe: '✓ Аккаунт сохранён – документы привязаны к вашему e-mail.' },
+  ar: { accTest: 'تجربة', accTitle: 'حسابك', accAnon: 'أنت تستخدم AppBüro بدون حساب (تجربة على هذا الجهاز فقط). احفظ حسابك ببريدك الإلكتروني حتى لا تضيع مستنداتك.', accMail: 'تم تسجيل الدخول باسم {{mail}}', accWarn: 'تنبيه: وصولك التجريبي غير محفوظ. بعد تسجيل الخروج لن تصل إلى مستنداتك. هل تريد الخروج فعلًا؟', accYes: 'الخروج رغم ذلك', accLogin: 'لدي حساب بالفعل – تسجيل الدخول', accSafe: '✓ الحساب محفوظ – مستنداتك مرتبطة ببريدك الإلكتروني.' },
+  ro: { accTest: 'Test', accTitle: 'Contul tău', accAnon: 'Folosești AppBüro fără cont (test doar pe acest dispozitiv). Asigură-ți contul cu adresa de e-mail ca să nu pierzi documentele.', accMail: 'Conectat ca {{mail}}', accWarn: 'Atenție: accesul de test nu este asigurat. După deconectare nu mai ajungi la documente. Sigur te deconectezi?', accYes: 'Deconectează oricum', accLogin: 'Am deja cont – conectare', accSafe: '✓ Cont asigurat – documentele sunt legate de adresa ta de e-mail.' },
 };
 for (const l of Object.keys(KTO_ACC)) { I18N[l] = I18N[l] || {}; I18N[l].kto = Object.assign({}, I18N[l].kto || {}, KTO_ACC[l]); }
 const KTO_USER_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
@@ -4821,46 +4849,46 @@ const KTO_DEL = {
     delText: 'Damit werden Ihr Konto und alle Unterlagen sofort und endgültig gelöscht. Das lässt sich nicht rückgängig machen.',
     delAck: 'Ich habe meine Unterlagen heruntergeladen oder muss sie nicht mehr aufbewahren.', delWord: 'LÖSCHEN', delType: 'Zur Bestätigung bitte {{w}} eingeben:',
     delGo: 'Endgültig löschen', cancel: 'Abbrechen', delFail: 'Löschen hat nicht geklappt: {{msg}}', delDone: 'Ihr Konto und alle Unterlagen wurden gelöscht.',
-    readme: 'eOffis – alle Ihre Unterlagen, Stand {{date}}\r\n\r\nUnterlagen/  Ihre Schreiben und Belege als PDF bzw. E-Rechnung (XML), nach Ordner und Jahr sortiert\r\nUebersicht.csv  Liste aller Unterlagen (öffnen mit Excel, Numbers oder LibreOffice)\r\nDaten/eoffis_daten.json  alle Daten (Fristen, Inventar, Pflichten, Verträge, Einstellungen) zum Weiterverwenden\r\n\r\n{{ret}}\r\n\r\nHinweis: Keine Rechtsberatung. Fragen zur Aufbewahrung klären Sie bitte mit Ihrem Steuerberater.' },
+    readme: 'AppBüro – alle Ihre Unterlagen, Stand {{date}}\r\n\r\nUnterlagen/  Ihre Schreiben und Belege als PDF bzw. E-Rechnung (XML), nach Ordner und Jahr sortiert\r\nUebersicht.csv  Liste aller Unterlagen (öffnen mit Excel, Numbers oder LibreOffice)\r\nDaten/appbuero_daten.json  alle Daten (Fristen, Inventar, Pflichten, Verträge, Einstellungen) zum Weiterverwenden\r\n\r\n{{ret}}\r\n\r\nHinweis: Keine Rechtsberatung. Fragen zur Aufbewahrung klären Sie bitte mit Ihrem Steuerberater.' },
   tr: { dlAll: 'Her şeyi indir', dlBusy: 'Paketiniz hazırlanıyor …', dlTitle: 'Tüm belgeleri indir',
     retention: 'Yasal saklama yükümlülüğü (Almanya): Faturalar ve muhasebe belgeleri genellikle 8 yıl, defterler, yıllık mali tablolar ve bazı diğer belgeler 10 yıl saklanmalıdır (§ 147 AO, § 257 HGB). Saklama sizin sorumluluğunuzdadır – bu yüzden her şeyi indirip güvenli bir yerde saklayın.',
     dlText: 'Tüm belgeleri PDF olarak (klasör ve yıla göre), bir tablo halinde genel bakışı ve tüm verileri (süreler, envanter, yükümlülükler, sözleşmeler) içeren bir ZIP dosyası alırsınız.',
     delBtn: 'Hesabı ve tüm belgeleri sil', delTitle: 'Hesabı kalıcı olarak sil', delText: 'Hesabınız ve tüm belgeleriniz hemen ve kalıcı olarak silinir. Bu geri alınamaz.',
     delAck: 'Belgelerimi indirdim veya artık saklamam gerekmiyor.', delWord: 'SİL', delType: 'Onaylamak için {{w}} yazın:',
     delGo: 'Kalıcı olarak sil', cancel: 'Vazgeç', delFail: 'Silme başarısız: {{msg}}', delDone: 'Hesabınız ve tüm belgeleriniz silindi.',
-    readme: 'eOffis – tüm belgeleriniz, tarih {{date}}\r\n\r\nUnterlagen/  Belgeleriniz PDF veya e-fatura (XML) olarak, klasör ve yıla göre\r\nUebersicht.csv  Tüm belgelerin listesi\r\nDaten/eoffis_daten.json  Tüm veriler\r\n\r\n{{ret}}\r\n\r\nNot: Hukuki danışmanlık değildir.' },
+    readme: 'AppBüro – tüm belgeleriniz, tarih {{date}}\r\n\r\nUnterlagen/  Belgeleriniz PDF veya e-fatura (XML) olarak, klasör ve yıla göre\r\nUebersicht.csv  Tüm belgelerin listesi\r\nDaten/appbuero_daten.json  Tüm veriler\r\n\r\n{{ret}}\r\n\r\nNot: Hukuki danışmanlık değildir.' },
   pl: { dlAll: 'Pobierz wszystko', dlBusy: 'Paczka jest przygotowywana …', dlTitle: 'Pobierz wszystkie dokumenty',
     retention: 'Ustawowy obowiązek przechowywania (Niemcy): faktury i dowody księgowe zwykle 8 lat, księgi, sprawozdania roczne i niektóre inne dokumenty 10 lat (§ 147 AO, § 257 HGB). Za przechowywanie odpowiadają Państwo – dlatego proszę pobrać wszystko i bezpiecznie przechowywać.',
     dlText: 'Otrzymają Państwo plik ZIP ze wszystkimi dokumentami w PDF (wg folderu i roku), zestawieniem w tabeli i wszystkimi danymi (terminy, inwentarz, obowiązki, umowy).',
     delBtn: 'Usuń konto i wszystkie dokumenty', delTitle: 'Trwale usuń konto', delText: 'Konto i wszystkie dokumenty zostaną natychmiast i trwale usunięte. Tego nie można cofnąć.',
     delAck: 'Pobrałem/-am dokumenty lub nie muszę ich już przechowywać.', delWord: 'USUŃ', delType: 'Aby potwierdzić, wpisz {{w}}:',
     delGo: 'Usuń trwale', cancel: 'Anuluj', delFail: 'Usuwanie nie powiodło się: {{msg}}', delDone: 'Konto i wszystkie dokumenty zostały usunięte.',
-    readme: 'eOffis – wszystkie dokumenty, stan {{date}}\r\n\r\nUnterlagen/  dokumenty jako PDF lub e-faktura (XML), wg folderu i roku\r\nUebersicht.csv  lista wszystkich dokumentów\r\nDaten/eoffis_daten.json  wszystkie dane\r\n\r\n{{ret}}\r\n\r\nUwaga: to nie jest porada prawna.' },
+    readme: 'AppBüro – wszystkie dokumenty, stan {{date}}\r\n\r\nUnterlagen/  dokumenty jako PDF lub e-faktura (XML), wg folderu i roku\r\nUebersicht.csv  lista wszystkich dokumentów\r\nDaten/appbuero_daten.json  wszystkie dane\r\n\r\n{{ret}}\r\n\r\nUwaga: to nie jest porada prawna.' },
   ru: { dlAll: 'Скачать всё', dlBusy: 'Пакет создаётся …', dlTitle: 'Скачать все документы',
     retention: 'Законная обязанность хранения (Германия): счета и бухгалтерские документы, как правило, 8 лет, книги, годовые отчёты и некоторые другие документы 10 лет (§ 147 AO, § 257 HGB). За хранение отвечаете вы – поэтому скачайте всё и надёжно сохраните.',
     dlText: 'Вы получите ZIP-файл со всеми документами в PDF (по папкам и годам), обзором в виде таблицы и всеми данными (сроки, инвентарь, обязанности, договоры).',
     delBtn: 'Удалить аккаунт и все документы', delTitle: 'Удалить аккаунт навсегда', delText: 'Ваш аккаунт и все документы будут удалены сразу и навсегда. Отменить это нельзя.',
     delAck: 'Я скачал(а) документы или мне больше не нужно их хранить.', delWord: 'УДАЛИТЬ', delType: 'Для подтверждения введите {{w}}:',
     delGo: 'Удалить навсегда', cancel: 'Отмена', delFail: 'Не удалось удалить: {{msg}}', delDone: 'Ваш аккаунт и все документы удалены.',
-    readme: 'eOffis – все ваши документы, на {{date}}\r\n\r\nUnterlagen/  документы в PDF или e-счёт (XML), по папкам и годам\r\nUebersicht.csv  список всех документов\r\nDaten/eoffis_daten.json  все данные\r\n\r\n{{ret}}\r\n\r\nПримечание: это не юридическая консультация.' },
+    readme: 'AppBüro – все ваши документы, на {{date}}\r\n\r\nUnterlagen/  документы в PDF или e-счёт (XML), по папкам и годам\r\nUebersicht.csv  список всех документов\r\nDaten/appbuero_daten.json  все данные\r\n\r\n{{ret}}\r\n\r\nПримечание: это не юридическая консультация.' },
   ar: { dlAll: 'تنزيل الكل', dlBusy: 'جارٍ إعداد الملف …', dlTitle: 'تنزيل جميع المستندات',
     retention: 'واجب الحفظ القانوني (ألمانيا): تُحفظ الفواتير ومستندات المحاسبة عادةً 8 سنوات، والدفاتر والحسابات الختامية وبعض المستندات الأخرى 10 سنوات (§ 147 AO، § 257 HGB). الحفظ مسؤوليتك – لذلك نزّل كل شيء واحفظه بأمان.',
     dlText: 'ستحصل على ملف ZIP يضم جميع المستندات بصيغة PDF (حسب المجلد والسنة) وجدولًا عامًا وجميع البيانات (المواعيد، الجرد، الالتزامات، العقود).',
     delBtn: 'حذف الحساب وجميع المستندات', delTitle: 'حذف الحساب نهائيًا', delText: 'سيُحذف حسابك وجميع مستنداتك فورًا ونهائيًا. لا يمكن التراجع عن ذلك.',
     delAck: 'لقد نزّلت مستنداتي أو لم أعد ملزمًا بحفظها.', delWord: 'حذف', delType: 'للتأكيد اكتب {{w}}:',
     delGo: 'حذف نهائي', cancel: 'إلغاء', delFail: 'تعذّر الحذف: {{msg}}', delDone: 'تم حذف حسابك وجميع المستندات.',
-    readme: 'eOffis – جميع مستنداتك، بتاريخ {{date}}\r\n\r\nUnterlagen/  المستندات بصيغة PDF أو فاتورة إلكترونية (XML)\r\nUebersicht.csv  قائمة بجميع المستندات\r\nDaten/eoffis_daten.json  جميع البيانات\r\n\r\n{{ret}}\r\n\r\nملاحظة: ليست استشارة قانونية.' },
+    readme: 'AppBüro – جميع مستنداتك، بتاريخ {{date}}\r\n\r\nUnterlagen/  المستندات بصيغة PDF أو فاتورة إلكترونية (XML)\r\nUebersicht.csv  قائمة بجميع المستندات\r\nDaten/appbuero_daten.json  جميع البيانات\r\n\r\n{{ret}}\r\n\r\nملاحظة: ليست استشارة قانونية.' },
   ro: { dlAll: 'Descărcați tot', dlBusy: 'Pachetul se pregătește …', dlTitle: 'Descărcați toate documentele',
     retention: 'Obligația legală de păstrare (Germania): facturile și documentele contabile de regulă 8 ani, registrele, situațiile anuale și alte documente 10 ani (§ 147 AO, § 257 HGB). Păstrarea este responsabilitatea dumneavoastră – de aceea descărcați tot și păstrați în siguranță.',
     dlText: 'Primiți un fișier ZIP cu toate documentele în PDF (pe dosare și ani), o listă sub formă de tabel și toate datele (termene, inventar, obligații, contracte).',
     delBtn: 'Ștergeți contul și toate documentele', delTitle: 'Ștergeți definitiv contul', delText: 'Contul și toate documentele vor fi șterse imediat și definitiv. Acest lucru nu poate fi anulat.',
     delAck: 'Am descărcat documentele sau nu mai trebuie să le păstrez.', delWord: 'ȘTERGE', delType: 'Pentru confirmare, introduceți {{w}}:',
     delGo: 'Ștergeți definitiv', cancel: 'Anulare', delFail: 'Ștergerea nu a reușit: {{msg}}', delDone: 'Contul și toate documentele au fost șterse.',
-    readme: 'eOffis – toate documentele, la {{date}}\r\n\r\nUnterlagen/  documentele ca PDF sau e-factură (XML), pe dosare și ani\r\nUebersicht.csv  lista tuturor documentelor\r\nDaten/eoffis_daten.json  toate datele\r\n\r\n{{ret}}\r\n\r\nNotă: nu reprezintă consultanță juridică.' },
+    readme: 'AppBüro – toate documentele, la {{date}}\r\n\r\nUnterlagen/  documentele ca PDF sau e-factură (XML), pe dosare și ani\r\nUebersicht.csv  lista tuturor documentelor\r\nDaten/appbuero_daten.json  toate datele\r\n\r\n{{ret}}\r\n\r\nNotă: nu reprezintă consultanță juridică.' },
 };
 for (const l of Object.keys(KTO_DEL)) { I18N[l] = I18N[l] || {}; I18N[l].kto = Object.assign({}, I18N[l].kto || {}, KTO_DEL[l]); }
 
-/** Alles als ZIP: Unterlagen/<Ordner>/<Jahr>/…, Uebersicht.csv, Daten/eoffis_daten.json, LIESMICH.txt */
+/** Alles als ZIP: Unterlagen/<Ordner>/<Jahr>/…, Uebersicht.csv, Daten/appbuero_daten.json, LIESMICH.txt */
 async function ktoExportAll() {
   if (S.ktoDl) return; S.ktoDl = true; toast(t('kto.dlBusy'));
   try {
@@ -4888,10 +4916,10 @@ async function ktoExportAll() {
       rows.push([i + 1, t('docs.folder_' + d.folder), file, d.title, d.doc_type, d.sender, d.invoice_number, nf(d.amount_net), nf(d.vat_amount), nf(d.amount_gross), (d.amount_gross != null || d.amount_net != null ? normCur(d.currency) || 'EUR' : ''), fmtDate(d.due_date), d.paid ? 'ja' : 'nein', fmtDate(d.created_at), d.archived ? 'ja' : 'nein', d.sha256].map(cell).join(';'));
     }
     zip.file('Uebersicht.csv', '﻿' + rows.join('\r\n'));
-    zip.file('Daten/eoffis_daten.json', JSON.stringify(data, null, 1));
+    zip.file('Daten/appbuero_daten.json', JSON.stringify(data, null, 1));
     zip.file('LIESMICH.txt', t('kto.readme', { date: fmtDate(todayISO()), ret: t('kto.retention') }));
     const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
-    await saveFile(`eOffis_Alles_${todayISO()}.zip`, blob);
+    await saveFile(`AppBuero_Alles_${todayISO()}.zip`, blob);
   } catch (e) { console.error(e); toast(t('web.saveFailed', { msg: errText(e) })); }
   finally { S.ktoDl = false; }
 }
@@ -4928,11 +4956,11 @@ async function ktoDelGo(btn) {
   if (word !== t('kto.delWord').toLocaleUpperCase() && word !== 'LÖSCHEN') { err.textContent = t('kto.delType', { w: t('kto.delWord') }); $('#kto_word').focus(); return; }
   btn.disabled = true;
   try {
-    await H.fn('eoffis-api', { action: 'account_delete', confirm: 'LÖSCHEN', retention_ack: true });
+    await H.fn('appbuero-api', { action: 'account_delete', confirm: 'LÖSCHEN', retention_ack: true });
   } catch (x) { err.textContent = t('kto.delFail', { msg: errText(x) }); btn.disabled = false; return; }
   // Gelöscht: Abmelden kann scheitern, weil das Konto schon weg ist – dann Anmeldedaten im Browser trotzdem entfernen
   $('#layer').innerHTML = ''; toast(t('kto.delDone'));
-  try { await H.logout(); } catch (e) { console.warn(e); try { localStorage.removeItem('eoffis.auth'); } catch { /* egal */ } location.reload(); }
+  try { await H.logout(); } catch (e) { console.warn(e); try { localStorage.removeItem('appbuero.auth'); } catch { /* egal */ } location.reload(); }
 }
 // Archiv-Hinweis oben: zusätzlich „Alles herunterladen“
 {
@@ -4988,7 +5016,7 @@ document.addEventListener('click', (e) => {
 const INV_TEXT = {
   de: {
     hub: 'Betriebs-Akte', invT: 'Inventar', invH: 'Geräte und Anschaffungen – automatisch aus Ihren Rechnungen',
-    invNone: 'Noch nichts im Inventar. Scannen Sie eine Rechnung über ein Gerät oder eine Anschaffung – eOffis trägt es hier automatisch ein.',
+    invNone: 'Noch nichts im Inventar. Scannen Sie eine Rechnung über ein Gerät oder eine Anschaffung – AppBüro trägt es hier automatisch ein.',
     invSum: '{{count}} Gegenstände · Anschaffungswert {{sum}}', invTaken: 'Ins Inventar übernommen', invOpen: 'Inventar öffnen', invUndo: 'Entfernen',
     invAsk: 'Möchten Sie an dieser Stelle alle früheren Rechnungen, Lieferscheine, Belege … hochladen, damit Ihre Inventarliste vervollständigt wird?',
     invAskYes: 'Ja, jetzt hochladen', invAskLater: 'Später', invAskNever: 'Nicht mehr fragen',
@@ -5008,7 +5036,7 @@ const INV_TEXT = {
   },
   tr: {
     hub: 'İşletme dosyası', invT: 'Envanter', invH: 'Cihazlar ve alımlar – faturalarından otomatik',
-    invNone: 'Envanterde henüz bir şey yok. Bir cihaz veya alım faturası tara – eOffis buraya otomatik ekler.',
+    invNone: 'Envanterde henüz bir şey yok. Bir cihaz veya alım faturası tara – AppBüro buraya otomatik ekler.',
     invSum: '{{count}} kalem · alış değeri {{sum}}', invTaken: 'Envantere eklendi', invOpen: 'Envanteri aç', invUndo: 'Kaldır',
     invAsk: 'Envanter listenin tamamlanması için şimdi tüm eski faturaları, irsaliyeleri, belgeleri … yüklemek ister misin?',
     invAskYes: 'Evet, şimdi yükle', invAskLater: 'Sonra', invAskNever: 'Bir daha sorma',
@@ -5028,7 +5056,7 @@ const INV_TEXT = {
   },
   pl: {
     hub: 'Akta firmy', invT: 'Inwentarz', invH: 'Urządzenia i zakupy – automatycznie z Twoich faktur',
-    invNone: 'Inwentarz jest jeszcze pusty. Zeskanuj fakturę za urządzenie lub zakup – eOffis wpisze je tu automatycznie.',
+    invNone: 'Inwentarz jest jeszcze pusty. Zeskanuj fakturę za urządzenie lub zakup – AppBüro wpisze je tu automatycznie.',
     invSum: '{{count}} pozycji · wartość zakupu {{sum}}', invTaken: 'Dodano do inwentarza', invOpen: 'Otwórz inwentarz', invUndo: 'Usuń',
     invAsk: 'Czy chcesz teraz wgrać wszystkie wcześniejsze faktury, dowody dostawy, paragony …, aby uzupełnić listę inwentarza?',
     invAskYes: 'Tak, wgraj teraz', invAskLater: 'Później', invAskNever: 'Nie pytaj więcej',
@@ -5048,7 +5076,7 @@ const INV_TEXT = {
   },
   ru: {
     hub: 'Дело предприятия', invT: 'Инвентарь', invH: 'Оборудование и покупки – автоматически из ваших счетов',
-    invNone: 'В инвентаре пока пусто. Отсканируйте счёт за оборудование или покупку – eOffis внесёт его сюда автоматически.',
+    invNone: 'В инвентаре пока пусто. Отсканируйте счёт за оборудование или покупку – AppBüro внесёт его сюда автоматически.',
     invSum: '{{count}} позиций · стоимость покупки {{sum}}', invTaken: 'Добавлено в инвентарь', invOpen: 'Открыть инвентарь', invUndo: 'Удалить',
     invAsk: 'Хотите сейчас загрузить все прежние счета, накладные, чеки …, чтобы дополнить список инвентаря?',
     invAskYes: 'Да, загрузить сейчас', invAskLater: 'Позже', invAskNever: 'Больше не спрашивать',
@@ -5068,7 +5096,7 @@ const INV_TEXT = {
   },
   ar: {
     hub: 'ملف المنشأة', invT: 'الجرد', invH: 'الأجهزة والمشتريات – تلقائيًا من فواتيرك',
-    invNone: 'لا يوجد شيء في الجرد بعد. امسح فاتورة جهاز أو مشترى – وسيضيفه eOffis هنا تلقائيًا.',
+    invNone: 'لا يوجد شيء في الجرد بعد. امسح فاتورة جهاز أو مشترى – وسيضيفه AppBüro هنا تلقائيًا.',
     invSum: '{{count}} عنصر · قيمة الشراء {{sum}}', invTaken: 'أُضيف إلى الجرد', invOpen: 'فتح الجرد', invUndo: 'إزالة',
     invAsk: 'هل تريد الآن تحميل كل الفواتير وإيصالات التسليم والمستندات السابقة … لاستكمال قائمة الجرد؟',
     invAskYes: 'نعم، حمّل الآن', invAskLater: 'لاحقًا', invAskNever: 'لا تسأل مرة أخرى',
@@ -5088,7 +5116,7 @@ const INV_TEXT = {
   },
   ro: {
     hub: 'Dosarul firmei', invT: 'Inventar', invH: 'Aparate și achiziții – automat din facturile tale',
-    invNone: 'Inventarul este încă gol. Scanează o factură pentru un aparat sau o achiziție – eOffis o trece aici automat.',
+    invNone: 'Inventarul este încă gol. Scanează o factură pentru un aparat sau o achiziție – AppBüro o trece aici automat.',
     invSum: '{{count}} obiecte · valoare de achiziție {{sum}}', invTaken: 'Adăugat în inventar', invOpen: 'Deschide inventarul', invUndo: 'Elimină',
     invAsk: 'Vrei să încarci acum toate facturile, avizele, bonurile … anterioare, ca lista de inventar să fie completă?',
     invAskYes: 'Da, încarcă acum', invAskLater: 'Mai târziu', invAskNever: 'Nu mai întreba',
@@ -5416,7 +5444,7 @@ document.addEventListener('click', async (e) => {
     case 'baAssetSave': return guard(baAssetSave);
     case 'baAssetDel': return guard(async () => { if (await baAssetDel(S.params.id)) back(); });
     case 'baInvUndo': return guard(async () => { if (await baAssetDel(v)) render(); });
-    case 'baCsv': return saveFile(`eOffis_Inventar_${todayISO()}.csv`, invCsv());
+    case 'baCsv': return saveFile(`AppBuero_Inventar_${todayISO()}.csv`, invCsv());
     case 'baBulkMore': return guard(async () => {
       const B = S.bulk = Object.assign(S.bulk || {}, { running: true, n: 0, total: 0, done: false, ok: 0, dup: 0, fail: [], assets: 0, aiStop: false });
       const ids = S.docs.filter((d) => d.bulk && !d.analyzed_at && d.file_kind !== 'xml').map((d) => d.id); B.total = ids.length; render();
@@ -5438,7 +5466,7 @@ document.addEventListener('click', async (e) => {
 const DUT_TEXT = {
   de: {
     dutT: 'Pflichten-Kalender', dutH: 'Pflichten Ihrer Branche mit Terminen und Nachweisen', allBiz: 'Alle Betriebe',
-    introT: 'Welche Pflichten hat Ihr Betrieb?', introH: 'eOffis holt die passende Pflichtenliste für Ihre Branche, legt die Termine unter „Fristen“ an und hebt zu jeder Pflicht den Nachweis auf.', start: 'Jetzt einrichten', homeClose: 'Ausblenden',
+    introT: 'Welche Pflichten hat Ihr Betrieb?', introH: 'AppBüro holt die passende Pflichtenliste für Ihre Branche, legt die Termine unter „Fristen“ an und hebt zu jeder Pflicht den Nachweis auf.', start: 'Jetzt einrichten', homeClose: 'Ausblenden',
     indT: 'Welche Branche(n) hat Ihr Betrieb?', indH: 'Mehrere möglich. Passt nichts, gelten die allgemeinen Pflichten aller Betriebe.', search: 'Branche suchen …', noHits: 'Nichts gefunden für „{{q}}“. Fehlt Ihre Branche? Unten vorschlagen.',
     missing: 'Meine Branche fehlt', missingH: 'Wie heißt Ihre Branche? Wir ergänzen sie.', send: 'Vorschlag senden', sent: 'Danke! Ihr Vorschlag ist angekommen.',
     factsT: 'Ein paar Angaben zu Ihrem Betrieb', emp: 'Mitarbeiter (ohne Inhaber)',
@@ -5446,13 +5474,13 @@ const DUT_TEXT = {
     f_ships_goods: 'Ware mit Verpackung an Kunden (auch Versand)', f_sells_by_weight: 'Verkauf nach Gewicht (Waage)', f_buys_precious_metals: 'Ankauf von Gold, Schmuck oder Uhren',
     f_handles_client_money: 'Nimmt Gelder von Kunden entgegen (z. B. Kautionen)', f_wohnimmobilienverwalter: 'Verwaltung von Wohnungen (WEG oder Miete)', f_has_grease_trap: 'Fettabscheider vorhanden',
     next: 'Weiter', loading: 'Pflichtenliste wird geladen …', fail: 'Die Pflichtenliste ist gerade nicht erreichbar. Bitte später erneut versuchen.',
-    listT: 'Ihre Pflichtenliste', listMsg: 'eOffis arbeitet für Ihren Betrieb nach dieser Pflichtenliste: {{names}} – {{count}} Punkte.',
+    listT: 'Ihre Pflichtenliste', listMsg: 'AppBüro arbeitet für Ihren Betrieb nach dieser Pflichtenliste: {{names}} – {{count}} Punkte.',
     applies: 'Trifft auf Ihren Betrieb zu', maybe: 'Trifft evtl. zu – bitte prüfen und ankreuzen, wenn es passt',
     moreQ: 'Möchten Sie noch weitere Punkte hinzufügen?', yes: 'Ja', no: 'Nein, weiter', customT: 'Eigener Punkt', cTitle: 'Was ist zu tun?', cRecur: 'Wie oft?',
     cDue: 'Nächster Termin (TT.MM.JJJJ, optional)', cProof: 'Welcher Nachweis? (optional)', cAdd: 'Hinzufügen', cAdded: '„{{title}}“ hinzugefügt.', cMiss: 'Bitte beschreiben, was zu tun ist.',
     r_once: 'einmalig', r_monthly: 'monatlich', r_quarterly: 'vierteljährlich', r_halfyearly: 'halbjährlich', r_yearly: 'jährlich', r_every: 'alle {{n}} Monate', r_event: 'bei Anlass',
-    foot: 'Hinweis: Die Pflichtenlisten sind eine Hilfe von eOffis und nicht rechtlich geprüft. eOffis übernimmt keine Haftung für Vollständigkeit und Richtigkeit. Die Pflichten Ihres Betriebs liegen in Ihrer Verantwortung. Lassen Sie die Liste am besten von Ihrem Steuerberater oder Ihrer Kammer (IHK, Handwerkskammer) prüfen.',
-    ackT: 'Wichtiger Hinweis', ack: 'eOffis übernimmt keine Haftung für die Vollständigkeit und Richtigkeit der Pflichtenliste. eOffis dient nur zur Hilfe und ersetzt keine Rechtsberatung. Die Pflichten Ihres Betriebs liegen in Ihrer Verantwortung.',
+    foot: 'Hinweis: Die Pflichtenlisten sind eine Hilfe von AppBüro und nicht rechtlich geprüft. AppBüro übernimmt keine Haftung für Vollständigkeit und Richtigkeit. Die Pflichten Ihres Betriebs liegen in Ihrer Verantwortung. Lassen Sie die Liste am besten von Ihrem Steuerberater oder Ihrer Kammer (IHK, Handwerkskammer) prüfen.',
+    ackT: 'Wichtiger Hinweis', ack: 'AppBüro übernimmt keine Haftung für die Vollständigkeit und Richtigkeit der Pflichtenliste. AppBüro dient nur zur Hilfe und ersetzt keine Rechtsberatung. Die Pflichten Ihres Betriebs liegen in Ihrer Verantwortung.',
     ackOk: 'Verstanden', make: 'Pflichten-Kalender anlegen', made: 'Pflichten-Kalender angelegt: {{count}} Punkte. Die Termine stehen auch unter „Fristen“.',
     based: 'Nach Pflichtenliste: {{names}}', change: 'Branche oder Angaben ändern', addOwn: 'Eigenen Punkt hinzufügen', upcoming: 'Anstehend', event: 'Bei Anlass', doneOnce: 'Erledigt', off: 'Trifft nicht zu',
     proofs: '{{count}} Nachweis(e)', noProof: 'noch kein Nachweis', upd: '{{count}} neue Punkte in Ihrer Pflichtenliste', review: 'Prüfen', updated: 'aktualisiert',
@@ -5464,7 +5492,7 @@ const DUT_TEXT = {
   },
   tr: {
     dutT: 'Yükümlülük takvimi', dutH: 'Sektörünün yükümlülükleri, tarihler ve belgelerle', allBiz: 'Tüm işletmeler',
-    introT: 'İşletmenin hangi yükümlülükleri var?', introH: 'eOffis sektörüne uygun yükümlülük listesini getirir, tarihleri „Süreler“e ekler ve her yükümlülüğün kanıtını saklar.', start: 'Şimdi kur', homeClose: 'Gizle',
+    introT: 'İşletmenin hangi yükümlülükleri var?', introH: 'AppBüro sektörüne uygun yükümlülük listesini getirir, tarihleri „Süreler“e ekler ve her yükümlülüğün kanıtını saklar.', start: 'Şimdi kur', homeClose: 'Gizle',
     indT: 'İşletmen hangi sektör(ler)de?', indH: 'Birden fazla seçilebilir. Hiçbiri uymuyorsa tüm işletmeler için genel yükümlülükler geçerlidir.', search: 'Sektör ara …', noHits: '„{{q}}“ için bir şey bulunamadı. Sektörünüz yok mu? Aşağıdan önerin.',
     missing: 'Sektörüm yok', missingH: 'Sektörünün adı ne? Ekleyeceğiz.', send: 'Öneriyi gönder', sent: 'Teşekkürler! Önerin ulaştı.',
     factsT: 'İşletmen hakkında birkaç bilgi', emp: 'Çalışan sayısı (sahibi hariç)',
@@ -5472,13 +5500,13 @@ const DUT_TEXT = {
     f_ships_goods: 'Müşteriye ambalajlı mal (kargo dahil)', f_sells_by_weight: 'Tartıyla satış (terazi)', f_buys_precious_metals: 'Altın, mücevher veya saat alımı',
     f_handles_client_money: 'Müşterilerden para alır (ör. depozito)', f_wohnimmobilienverwalter: 'Konut yönetimi (WEG veya kira)', f_has_grease_trap: 'Yağ ayırıcı var',
     next: 'İleri', loading: 'Yükümlülük listesi yükleniyor …', fail: 'Yükümlülük listesine şu an ulaşılamıyor. Lütfen daha sonra tekrar dene.',
-    listT: 'Yükümlülük listen', listMsg: 'eOffis işletmen için şu yükümlülük listesine göre çalışıyor: {{names}} – {{count}} madde.',
+    listT: 'Yükümlülük listen', listMsg: 'AppBüro işletmen için şu yükümlülük listesine göre çalışıyor: {{names}} – {{count}} madde.',
     applies: 'İşletmen için geçerli', maybe: 'Belki geçerli – lütfen kontrol et, uyuyorsa işaretle',
     moreQ: 'Başka madde eklemek ister misin?', yes: 'Evet', no: 'Hayır, devam', customT: 'Kendi maddem', cTitle: 'Ne yapılmalı?', cRecur: 'Ne sıklıkla?',
     cDue: 'Sonraki tarih (GG.AA.YYYY, isteğe bağlı)', cProof: 'Hangi kanıt? (isteğe bağlı)', cAdd: 'Ekle', cAdded: '„{{title}}“ eklendi.', cMiss: 'Lütfen ne yapılması gerektiğini yaz.',
     r_once: 'tek seferlik', r_monthly: 'aylık', r_quarterly: 'üç aylık', r_halfyearly: 'altı aylık', r_yearly: 'yıllık', r_every: 'her {{n}} ayda bir', r_event: 'gerektiğinde',
-    foot: 'Not: Yükümlülük listeleri eOffis’in bir yardımıdır ve hukuken kontrol edilmemiştir. eOffis eksiksizlik ve doğruluk için sorumluluk kabul etmez. İşletmenizin yükümlülükleri sizin sorumluluğunuzdadır. Listeyi en iyisi mali müşavirinize veya odanıza (IHK, Handwerkskammer) kontrol ettirin.',
-    ackT: 'Önemli not', ack: 'eOffis yükümlülük listesinin eksiksizliği ve doğruluğu için sorumluluk kabul etmez. eOffis yalnızca yardımcı olur ve hukuki danışmanlığın yerini tutmaz. İşletmenin yükümlülükleri senin sorumluluğundadır.',
+    foot: 'Not: Yükümlülük listeleri AppBüro’nun bir yardımıdır ve hukuken kontrol edilmemiştir. AppBüro eksiksizlik ve doğruluk için sorumluluk kabul etmez. İşletmenizin yükümlülükleri sizin sorumluluğunuzdadır. Listeyi en iyisi mali müşavirinize veya odanıza (IHK, Handwerkskammer) kontrol ettirin.',
+    ackT: 'Önemli not', ack: 'AppBüro yükümlülük listesinin eksiksizliği ve doğruluğu için sorumluluk kabul etmez. AppBüro yalnızca yardımcı olur ve hukuki danışmanlığın yerini tutmaz. İşletmenin yükümlülükleri senin sorumluluğundadır.',
     ackOk: 'Anladım', make: 'Yükümlülük takvimini oluştur', made: 'Yükümlülük takvimi oluşturuldu: {{count}} madde. Tarihler „Süreler“de de görünür.',
     based: 'Yükümlülük listesi: {{names}}', change: 'Sektörü veya bilgileri değiştir', addOwn: 'Kendi maddeni ekle', upcoming: 'Yaklaşan', event: 'Gerektiğinde', doneOnce: 'Tamamlandı', off: 'Geçerli değil',
     proofs: '{{count}} kanıt', noProof: 'henüz kanıt yok', upd: 'Yükümlülük listende {{count}} yeni madde', review: 'Kontrol et', updated: 'güncellendi',
@@ -5490,7 +5518,7 @@ const DUT_TEXT = {
   },
   pl: {
     dutT: 'Kalendarz obowiązków', dutH: 'Obowiązki Twojej branży z terminami i dowodami', allBiz: 'Wszystkie firmy',
-    introT: 'Jakie obowiązki ma Twoja firma?', introH: 'eOffis pobiera listę obowiązków dla Twojej branży, wpisuje terminy w „Terminy” i przechowuje dowód do każdego obowiązku.', start: 'Skonfiguruj teraz', homeClose: 'Ukryj',
+    introT: 'Jakie obowiązki ma Twoja firma?', introH: 'AppBüro pobiera listę obowiązków dla Twojej branży, wpisuje terminy w „Terminy” i przechowuje dowód do każdego obowiązku.', start: 'Skonfiguruj teraz', homeClose: 'Ukryj',
     indT: 'W jakiej branży (branżach) działa Twoja firma?', indH: 'Można wybrać kilka. Jeśli nic nie pasuje, obowiązują ogólne obowiązki wszystkich firm.', search: 'Szukaj branży …', noHits: 'Nic nie znaleziono dla „{{q}}“. Brak Twojej branży? Zaproponuj poniżej.',
     missing: 'Brak mojej branży', missingH: 'Jak nazywa się Twoja branża? Uzupełnimy ją.', send: 'Wyślij propozycję', sent: 'Dziękujemy! Propozycja dotarła.',
     factsT: 'Kilka informacji o Twojej firmie', emp: 'Pracownicy (bez właściciela)',
@@ -5498,13 +5526,13 @@ const DUT_TEXT = {
     f_ships_goods: 'Towar w opakowaniu dla klientów (także wysyłka)', f_sells_by_weight: 'Sprzedaż na wagę', f_buys_precious_metals: 'Skup złota, biżuterii lub zegarków',
     f_handles_client_money: 'Przyjmuje pieniądze klientów (np. kaucje)', f_wohnimmobilienverwalter: 'Zarządzanie mieszkaniami (WEG lub najem)', f_has_grease_trap: 'Separator tłuszczu',
     next: 'Dalej', loading: 'Ładowanie listy obowiązków …', fail: 'Lista obowiązków jest teraz niedostępna. Spróbuj później.',
-    listT: 'Twoja lista obowiązków', listMsg: 'eOffis pracuje dla Twojej firmy według tej listy obowiązków: {{names}} – {{count}} punktów.',
+    listT: 'Twoja lista obowiązków', listMsg: 'AppBüro pracuje dla Twojej firmy według tej listy obowiązków: {{names}} – {{count}} punktów.',
     applies: 'Dotyczy Twojej firmy', maybe: 'Może dotyczyć – sprawdź i zaznacz, jeśli pasuje',
     moreQ: 'Czy chcesz dodać kolejne punkty?', yes: 'Tak', no: 'Nie, dalej', customT: 'Własny punkt', cTitle: 'Co trzeba zrobić?', cRecur: 'Jak często?',
     cDue: 'Następny termin (DD.MM.RRRR, opcjonalnie)', cProof: 'Jaki dowód? (opcjonalnie)', cAdd: 'Dodaj', cAdded: 'Dodano „{{title}}”.', cMiss: 'Opisz, co trzeba zrobić.',
     r_once: 'jednorazowo', r_monthly: 'co miesiąc', r_quarterly: 'co kwartał', r_halfyearly: 'co pół roku', r_yearly: 'co roku', r_every: 'co {{n}} mies.', r_event: 'w razie potrzeby',
-    foot: 'Uwaga: listy obowiązków są pomocą eOffis i nie zostały sprawdzone prawnie. eOffis nie ponosi odpowiedzialności za ich kompletność i poprawność. Za obowiązki firmy odpowiada jej właściciel. Najlepiej zlecić sprawdzenie listy doradcy podatkowemu lub izbie (IHK, Handwerkskammer).',
-    ackT: 'Ważna informacja', ack: 'eOffis nie ponosi odpowiedzialności za kompletność i poprawność listy obowiązków. eOffis służy jedynie pomocą i nie zastępuje porady prawnej. Za obowiązki firmy odpowiadasz Ty.',
+    foot: 'Uwaga: listy obowiązków są pomocą AppBüro i nie zostały sprawdzone prawnie. AppBüro nie ponosi odpowiedzialności za ich kompletność i poprawność. Za obowiązki firmy odpowiada jej właściciel. Najlepiej zlecić sprawdzenie listy doradcy podatkowemu lub izbie (IHK, Handwerkskammer).',
+    ackT: 'Ważna informacja', ack: 'AppBüro nie ponosi odpowiedzialności za kompletność i poprawność listy obowiązków. AppBüro służy jedynie pomocą i nie zastępuje porady prawnej. Za obowiązki firmy odpowiadasz Ty.',
     ackOk: 'Rozumiem', make: 'Utwórz kalendarz obowiązków', made: 'Utworzono kalendarz obowiązków: {{count}} punktów. Terminy są też w „Terminy”.',
     based: 'Według listy: {{names}}', change: 'Zmień branżę lub dane', addOwn: 'Dodaj własny punkt', upcoming: 'Nadchodzące', event: 'W razie potrzeby', doneOnce: 'Załatwione', off: 'Nie dotyczy',
     proofs: 'Dowody: {{count}}', noProof: 'brak dowodu', upd: '{{count}} nowych punktów na Twojej liście', review: 'Sprawdź', updated: 'zaktualizowano',
@@ -5516,7 +5544,7 @@ const DUT_TEXT = {
   },
   ru: {
     dutT: 'Календарь обязанностей', dutH: 'Обязанности вашей отрасли со сроками и подтверждениями', allBiz: 'Все предприятия',
-    introT: 'Какие обязанности у вашего предприятия?', introH: 'eOffis загружает список обязанностей для вашей отрасли, вносит сроки в «Сроки» и хранит подтверждение по каждой обязанности.', start: 'Настроить сейчас', homeClose: 'Скрыть',
+    introT: 'Какие обязанности у вашего предприятия?', introH: 'AppBüro загружает список обязанностей для вашей отрасли, вносит сроки в «Сроки» и хранит подтверждение по каждой обязанности.', start: 'Настроить сейчас', homeClose: 'Скрыть',
     indT: 'В какой отрасли (отраслях) работает предприятие?', indH: 'Можно выбрать несколько. Если ничего не подходит, действуют общие обязанности всех предприятий.', search: 'Найти отрасль …', noHits: 'По запросу «{{q}}» ничего не найдено. Нет вашей отрасли? Предложите ниже.',
     missing: 'Моей отрасли нет', missingH: 'Как называется ваша отрасль? Мы добавим её.', send: 'Отправить предложение', sent: 'Спасибо! Предложение получено.',
     factsT: 'Немного о вашем предприятии', emp: 'Сотрудники (без владельца)',
@@ -5524,13 +5552,13 @@ const DUT_TEXT = {
     f_ships_goods: 'Товар в упаковке для клиентов (в т. ч. доставка)', f_sells_by_weight: 'Продажа на вес (весы)', f_buys_precious_metals: 'Скупка золота, украшений или часов',
     f_handles_client_money: 'Принимает деньги клиентов (напр. залоги)', f_wohnimmobilienverwalter: 'Управление квартирами (WEG или аренда)', f_has_grease_trap: 'Есть жироуловитель',
     next: 'Далее', loading: 'Загрузка списка обязанностей …', fail: 'Список обязанностей сейчас недоступен. Попробуйте позже.',
-    listT: 'Ваш список обязанностей', listMsg: 'eOffis работает для вашего предприятия по этому списку обязанностей: {{names}} – {{count}} пунктов.',
+    listT: 'Ваш список обязанностей', listMsg: 'AppBüro работает для вашего предприятия по этому списку обязанностей: {{names}} – {{count}} пунктов.',
     applies: 'Относится к вашему предприятию', maybe: 'Возможно относится – проверьте и отметьте, если подходит',
     moreQ: 'Хотите добавить ещё пункты?', yes: 'Да', no: 'Нет, далее', customT: 'Свой пункт', cTitle: 'Что нужно сделать?', cRecur: 'Как часто?',
     cDue: 'Следующий срок (ДД.ММ.ГГГГ, необязательно)', cProof: 'Какое подтверждение? (необязательно)', cAdd: 'Добавить', cAdded: '«{{title}}» добавлено.', cMiss: 'Опишите, что нужно сделать.',
     r_once: 'однократно', r_monthly: 'ежемесячно', r_quarterly: 'ежеквартально', r_halfyearly: 'раз в полгода', r_yearly: 'ежегодно', r_every: 'каждые {{n}} мес.', r_event: 'по случаю',
-    foot: 'Примечание: списки обязанностей — это помощь eOffis, они не проверены юристами. eOffis не несёт ответственности за их полноту и правильность. Ответственность за обязанности предприятия лежит на вас. Лучше всего попросите налогового консультанта или палату (IHK, Handwerkskammer) проверить список.',
-    ackT: 'Важное примечание', ack: 'eOffis не несёт ответственности за полноту и правильность списка обязанностей. eOffis служит только помощью и не заменяет юридическую консультацию. Ответственность за обязанности предприятия лежит на вас.',
+    foot: 'Примечание: списки обязанностей — это помощь AppBüro, они не проверены юристами. AppBüro не несёт ответственности за их полноту и правильность. Ответственность за обязанности предприятия лежит на вас. Лучше всего попросите налогового консультанта или палату (IHK, Handwerkskammer) проверить список.',
+    ackT: 'Важное примечание', ack: 'AppBüro не несёт ответственности за полноту и правильность списка обязанностей. AppBüro служит только помощью и не заменяет юридическую консультацию. Ответственность за обязанности предприятия лежит на вас.',
     ackOk: 'Понятно', make: 'Создать календарь обязанностей', made: 'Календарь обязанностей создан: {{count}} пунктов. Сроки также в разделе «Сроки».',
     based: 'По списку: {{names}}', change: 'Изменить отрасль или данные', addOwn: 'Добавить свой пункт', upcoming: 'Предстоящие', event: 'По случаю', doneOnce: 'Выполнено', off: 'Не относится',
     proofs: 'Подтверждений: {{count}}', noProof: 'подтверждения нет', upd: 'В вашем списке {{count}} новых пунктов', review: 'Проверить', updated: 'обновлено',
@@ -5542,7 +5570,7 @@ const DUT_TEXT = {
   },
   ar: {
     dutT: 'تقويم الالتزامات', dutH: 'التزامات قطاعك مع المواعيد والإثباتات', allBiz: 'كل المنشآت',
-    introT: 'ما الالتزامات التي على منشأتك؟', introH: 'يجلب eOffis قائمة الالتزامات المناسبة لقطاعك، ويضيف المواعيد إلى „المواعيد“، ويحفظ إثبات كل التزام.', start: 'الإعداد الآن', homeClose: 'إخفاء',
+    introT: 'ما الالتزامات التي على منشأتك؟', introH: 'يجلب AppBüro قائمة الالتزامات المناسبة لقطاعك، ويضيف المواعيد إلى „المواعيد“، ويحفظ إثبات كل التزام.', start: 'الإعداد الآن', homeClose: 'إخفاء',
     indT: 'ما قطاع (قطاعات) منشأتك؟', indH: 'يمكن اختيار أكثر من واحد. إن لم يناسب شيء، تسري الالتزامات العامة لكل المنشآت.', search: 'ابحث عن قطاع …', noHits: 'لم يُعثر على شيء لـ «{{q}}». مجالك غير موجود؟ اقترحه أدناه.',
     missing: 'قطاعي غير موجود', missingH: 'ما اسم قطاعك؟ سنضيفه.', send: 'إرسال الاقتراح', sent: 'شكرًا! وصل اقتراحك.',
     factsT: 'بعض المعلومات عن منشأتك', emp: 'عدد الموظفين (بدون المالك)',
@@ -5550,13 +5578,13 @@ const DUT_TEXT = {
     f_ships_goods: 'بضائع مغلّفة للعملاء (بما في ذلك الشحن)', f_sells_by_weight: 'البيع بالوزن (ميزان)', f_buys_precious_metals: 'شراء الذهب أو المجوهرات أو الساعات',
     f_handles_client_money: 'يستلم أموال العملاء (مثل التأمينات)', f_wohnimmobilienverwalter: 'إدارة الشقق (WEG أو إيجار)', f_has_grease_trap: 'يوجد فاصل دهون',
     next: 'التالي', loading: 'جارٍ تحميل قائمة الالتزامات …', fail: 'قائمة الالتزامات غير متاحة حاليًا. يرجى المحاولة لاحقًا.',
-    listT: 'قائمة التزاماتك', listMsg: 'يعمل eOffis لمنشأتك وفق قائمة الالتزامات هذه: {{names}} – {{count}} بندًا.',
+    listT: 'قائمة التزاماتك', listMsg: 'يعمل AppBüro لمنشأتك وفق قائمة الالتزامات هذه: {{names}} – {{count}} بندًا.',
     applies: 'ينطبق على منشأتك', maybe: 'قد ينطبق – يرجى التحقق ووضع علامة إن كان مناسبًا',
     moreQ: 'هل تريد إضافة بنود أخرى؟', yes: 'نعم', no: 'لا، تابع', customT: 'بند خاص', cTitle: 'ما المطلوب فعله؟', cRecur: 'كم مرة؟',
     cDue: 'الموعد التالي (يوم.شهر.سنة، اختياري)', cProof: 'ما الإثبات؟ (اختياري)', cAdd: 'إضافة', cAdded: 'تمت إضافة „{{title}}“.', cMiss: 'يرجى وصف ما يجب فعله.',
     r_once: 'مرة واحدة', r_monthly: 'شهريًا', r_quarterly: 'كل ثلاثة أشهر', r_halfyearly: 'كل ستة أشهر', r_yearly: 'سنويًا', r_every: 'كل {{n}} شهرًا', r_event: 'عند الحاجة',
-    foot: 'ملاحظة: قوائم الالتزامات مساعدة من eOffis ولم تُراجَع قانونيًا. لا يتحمّل eOffis أي مسؤولية عن اكتمالها وصحتها. التزامات منشأتك تقع على مسؤوليتك. يُفضَّل أن يراجع القائمة مستشارك الضريبي أو الغرفة المختصة (IHK، Handwerkskammer).',
-    ackT: 'ملاحظة مهمة', ack: 'لا يتحمّل eOffis أي مسؤولية عن اكتمال قائمة الالتزامات وصحتها. eOffis للمساعدة فقط ولا يحل محل الاستشارة القانونية. التزامات منشأتك تقع على مسؤوليتك.',
+    foot: 'ملاحظة: قوائم الالتزامات مساعدة من AppBüro ولم تُراجَع قانونيًا. لا يتحمّل AppBüro أي مسؤولية عن اكتمالها وصحتها. التزامات منشأتك تقع على مسؤوليتك. يُفضَّل أن يراجع القائمة مستشارك الضريبي أو الغرفة المختصة (IHK، Handwerkskammer).',
+    ackT: 'ملاحظة مهمة', ack: 'لا يتحمّل AppBüro أي مسؤولية عن اكتمال قائمة الالتزامات وصحتها. AppBüro للمساعدة فقط ولا يحل محل الاستشارة القانونية. التزامات منشأتك تقع على مسؤوليتك.',
     ackOk: 'فهمت', make: 'إنشاء تقويم الالتزامات', made: 'تم إنشاء تقويم الالتزامات: {{count}} بندًا. المواعيد موجودة أيضًا في „المواعيد“.',
     based: 'وفق القائمة: {{names}}', change: 'تغيير القطاع أو البيانات', addOwn: 'إضافة بند خاص', upcoming: 'قادم', event: 'عند الحاجة', doneOnce: 'منجز', off: 'لا ينطبق',
     proofs: '{{count}} إثبات', noProof: 'لا يوجد إثبات بعد', upd: '{{count}} بند جديد في قائمة التزاماتك', review: 'مراجعة', updated: 'محدَّث',
@@ -5568,7 +5596,7 @@ const DUT_TEXT = {
   },
   ro: {
     dutT: 'Calendarul obligațiilor', dutH: 'Obligațiile domeniului tău cu termene și dovezi', allBiz: 'Toate firmele',
-    introT: 'Ce obligații are firma ta?', introH: 'eOffis aduce lista de obligații potrivită domeniului tău, trece termenele la „Termene” și păstrează dovada pentru fiecare obligație.', start: 'Configurează acum', homeClose: 'Ascunde',
+    introT: 'Ce obligații are firma ta?', introH: 'AppBüro aduce lista de obligații potrivită domeniului tău, trece termenele la „Termene” și păstrează dovada pentru fiecare obligație.', start: 'Configurează acum', homeClose: 'Ascunde',
     indT: 'În ce domeniu (domenii) lucrează firma ta?', indH: 'Poți alege mai multe. Dacă nu se potrivește nimic, se aplică obligațiile generale ale tuturor firmelor.', search: 'Caută domeniul …', noHits: 'Nimic găsit pentru „{{q}}”. Lipsește domeniul dvs.? Propuneți mai jos.',
     missing: 'Domeniul meu lipsește', missingH: 'Cum se numește domeniul tău? Îl vom adăuga.', send: 'Trimite propunerea', sent: 'Mulțumim! Propunerea a ajuns.',
     factsT: 'Câteva date despre firma ta', emp: 'Angajați (fără proprietar)',
@@ -5576,13 +5604,13 @@ const DUT_TEXT = {
     f_ships_goods: 'Marfă ambalată pentru clienți (și expediere)', f_sells_by_weight: 'Vânzare la greutate (cântar)', f_buys_precious_metals: 'Cumpărare de aur, bijuterii sau ceasuri',
     f_handles_client_money: 'Primește bani de la clienți (de ex. garanții)', f_wohnimmobilienverwalter: 'Administrare de locuințe (WEG sau închiriere)', f_has_grease_trap: 'Separator de grăsimi',
     next: 'Mai departe', loading: 'Se încarcă lista de obligații …', fail: 'Lista de obligații nu este disponibilă acum. Încearcă mai târziu.',
-    listT: 'Lista ta de obligații', listMsg: 'eOffis lucrează pentru firma ta după această listă de obligații: {{names}} – {{count}} puncte.',
+    listT: 'Lista ta de obligații', listMsg: 'AppBüro lucrează pentru firma ta după această listă de obligații: {{names}} – {{count}} puncte.',
     applies: 'Se aplică firmei tale', maybe: 'Se poate aplica – verifică și bifează dacă se potrivește',
     moreQ: 'Vrei să adaugi și alte puncte?', yes: 'Da', no: 'Nu, mai departe', customT: 'Punct propriu', cTitle: 'Ce trebuie făcut?', cRecur: 'Cât de des?',
     cDue: 'Termenul următor (ZZ.LL.AAAA, opțional)', cProof: 'Ce dovadă? (opțional)', cAdd: 'Adaugă', cAdded: '„{{title}}” adăugat.', cMiss: 'Descrie ce trebuie făcut.',
     r_once: 'o singură dată', r_monthly: 'lunar', r_quarterly: 'trimestrial', r_halfyearly: 'semestrial', r_yearly: 'anual', r_every: 'la fiecare {{n}} luni', r_event: 'la nevoie',
-    foot: 'Notă: listele de obligații sunt un ajutor oferit de eOffis și nu sunt verificate juridic. eOffis nu își asumă răspunderea pentru completitudinea și corectitudinea lor. Obligațiile firmei sunt responsabilitatea dumneavoastră. Cel mai bine, cereți consultantului fiscal sau camerei (IHK, Handwerkskammer) să verifice lista.',
-    ackT: 'Notă importantă', ack: 'eOffis nu își asumă răspunderea pentru completitudinea și corectitudinea listei de obligații. eOffis este doar un ajutor și nu înlocuiește consultanța juridică. Obligațiile firmei tale sunt responsabilitatea ta.',
+    foot: 'Notă: listele de obligații sunt un ajutor oferit de AppBüro și nu sunt verificate juridic. AppBüro nu își asumă răspunderea pentru completitudinea și corectitudinea lor. Obligațiile firmei sunt responsabilitatea dumneavoastră. Cel mai bine, cereți consultantului fiscal sau camerei (IHK, Handwerkskammer) să verifice lista.',
+    ackT: 'Notă importantă', ack: 'AppBüro nu își asumă răspunderea pentru completitudinea și corectitudinea listei de obligații. AppBüro este doar un ajutor și nu înlocuiește consultanța juridică. Obligațiile firmei tale sunt responsabilitatea ta.',
     ackOk: 'Am înțeles', make: 'Creează calendarul obligațiilor', made: 'Calendarul obligațiilor a fost creat: {{count}} puncte. Termenele apar și la „Termene”.',
     based: 'După lista: {{names}}', change: 'Schimbă domeniul sau datele', addOwn: 'Adaugă un punct propriu', upcoming: 'Urmează', event: 'La nevoie', doneOnce: 'Rezolvat', off: 'Nu se aplică',
     proofs: '{{count}} dovadă/dovezi', noProof: 'încă fără dovadă', upd: '{{count}} puncte noi în lista ta', review: 'Verifică', updated: 'actualizat',
@@ -5599,7 +5627,7 @@ S.duties = [];
 const DUT_FACTS = [['has_cash_register', null], ['has_vehicle', null], ['has_minijob', null], ['kapitalgesellschaft', null], ['ships_goods', ['einzelhandel']], ['sells_by_weight', ['einzelhandel']],
   ['buys_precious_metals', ['juwelier']], ['handles_client_money', ['immobilienmakler']], ['wohnimmobilienverwalter', ['immobilienmakler']], ['has_grease_trap', ['gastro']]];
 const DUT_RECUR = [['once', 'once'], ['monthly', 'monthly'], ['quarterly', 'quarterly'], ['halfyearly', 'halfyearly'], ['yearly', 'yearly'], ['every24', 'every_n_months'], ['event', 'event']];
-const DH = () => (window.EOFFIS_HOST && window.EOFFIS_HOST.duties) || null;
+const DH = () => (window.APPBUERO_HOST && window.APPBUERO_HOST.duties) || null;
 const dutSetup = () => (S.profile && S.profile.duty_setup && S.profile.duty_setup.ack_at ? S.profile.duty_setup : null);
 const dutTitle = (d) => baTx(d.title) || '–';
 const recurLabel = (d) => (d.recur === 'every_n_months' ? t('dut.r_every', { n: d.every_months || 12 }) : t('dut.r_' + d.recur));
@@ -6017,7 +6045,7 @@ VIEWS.notfall = {
   render() {
     const inM = nfDocs(), sug = nfSuggest();
     const row = (d, add) => `<div class="cell noicon" style="cursor:default"><span class="cx"><span class="ct">${esc(d.title)}</span><span class="cs" style="display:block">${esc(t('docs.folder_' + d.folder))}</span></span><button class="btn sm ${add ? 'sec' : 'ghost'}" data-a="nfToggle" data-v="${esc(d.id)}">${esc(add ? t('nf.add') : t('nf.remove'))}</button></div>`;
-    const canShare = !!(window.EOFFIS_HOST && window.EOFFIS_HOST.share);
+    const canShare = !!(window.APPBUERO_HOST && window.APPBUERO_HOST.share);
     return `<p class="muted">${esc(t('nf.intro'))}</p>
       <div class="sec-h">${esc(tn('nf.inN', inM.length))}</div>
       ${inM.length ? `<div class="group">${inM.map((d) => row(d, false)).join('')}</div>` : `<p class="small muted">${esc(t('nf.empty'))}</p>`}
@@ -6047,9 +6075,9 @@ document.addEventListener('click', async (e) => {
 
 
 /* =================== Unterlagen beilegen + Mail vorbereiten (29.11.2026) =================== */
-// 1) Verlangt ein Schreiben Unterlagen (Mietvertrag, Gehaltsabrechnung …), sucht eOffis sie in der Ablage und bereitet die
+// 1) Verlangt ein Schreiben Unterlagen (Mietvertrag, Gehaltsabrechnung …), sucht AppBüro sie in der Ablage und bereitet die
 //    Antwort-Mail mit Anhängen vor. 2) Auftrag in der Frage-Suche (auch per Sprache): „Schick den Mietvertrag an meinen Steuerberater“.
-// Gesendet wird NIE von eOffis: die Mail-App des Nutzers öffnet sich mit allem, der Nutzer drückt selbst auf „Senden“.
+// Gesendet wird NIE von AppBüro: die Mail-App des Nutzers öffnet sich mit allem, der Nutzer drückt selbst auf „Senden“.
 const MAIL_RE = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[a-z]{2,}$/i;
 function reqDocsClean(list) {
   if (!Array.isArray(list)) return [];
@@ -6342,12 +6370,12 @@ function d3DateBlock(iso) {
 }
 
 /* =================== F1 Beleg-Postfach (02.12.2026) =================== */
-// Rechnungen, die per E-Mail kommen, an die eigene eOffis-Adresse weiterleiten (einmal als automatische Regel im eigenen Postfach).
-// Der Server (eoffis-api, Brevo „Inbound parsing“) legt Anhänge im privaten Speicher ab; hier werden sie mit einem Tipp wie
-// „Datei importieren“ übernommen (dann KI-Auswertung wie beim Scan) und danach auf dem Server gelöscht. eOffis sendet selbst nichts.
+// Rechnungen, die per E-Mail kommen, an die eigene AppBüro-Adresse weiterleiten (einmal als automatische Regel im eigenen Postfach).
+// Der Server (appbuero-api, Brevo „Inbound parsing“) legt Anhänge im privaten Speicher ab; hier werden sie mit einem Tipp wie
+// „Datei importieren“ übernommen (dann KI-Auswertung wie beim Scan) und danach auf dem Server gelöscht. AppBüro sendet selbst nichts.
 const PF = { list: null, addr: '', busy: false, loaded: false };
 // Herztest EO-CL-01/09: nur mit E-Mail-Konto (im Testzugang ohne E-Mail gibt es keine Adresse – weder im Menü, in der Einrichtung noch über ?go=postfach)
-const pfHost = () => { const H = window.EOFFIS_HOST; return H && H.inbox && !(H.isDemo && H.isDemo()) ? H.inbox : null; };
+const pfHost = () => { const H = window.APPBUERO_HOST; return H && H.inbox && !(H.isDemo && H.isDemo()) ? H.inbox : null; };
 /** Mail-Text lesbar machen (03.12.2026): Brevo liefert HTML-Mails teils als maskiertes HTML („&lt;html&gt;…“) → Klartext, Links bleiben sichtbar.
  *  Linear (Zerlegen an Tags, keine verschachtelten Suchmuster), damit auch riesige oder kaputte Mails nicht hängen. */
 const MAIL_ENT = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'", nbsp: ' ' };
@@ -6393,7 +6421,7 @@ async function pfRefresh() {
 VIEWS.postfach = {
   title: () => t('pf.title'),
   render() {
-    if (store.space === 'demo' || !pfHost()) return `<div class="card"><p>${esc(t('pf.demo'))}</p>${window.EOFFIS_HOST && window.EOFFIS_HOST.isDemo() ? `<button class="btn" data-a="ktoSecure">${esc(t('kto.secure'))}</button>` : ''}</div>`;
+    if (store.space === 'demo' || !pfHost()) return `<div class="card"><p>${esc(t('pf.demo'))}</p>${window.APPBUERO_HOST && window.APPBUERO_HOST.isDemo() ? `<button class="btn" data-a="ktoSecure">${esc(t('kto.secure'))}</button>` : ''}</div>`;
     const L = PF.list || [];
     const prov = ['gmail', 'outlook', 'ionos', 'webde', 'iphone'];
     const fromSetup = S.params && S.params.setup;
@@ -6477,171 +6505,171 @@ document.addEventListener('click', async (e) => {
   }
 });
 
-/* =================== Testphase, geführte Einrichtung, „eOffis weiter nutzen“, „An Steuerbüro übergeben“ (05.12.2026) ===================
-   Entscheidungen Dogan 05.12.2026 (Vertriebskonzept Teil A): nie „Abo“; Knopf „eOffis weiter nutzen“; Preise Start/Komplett netto + brutto
+/* =================== Testphase, geführte Einrichtung, „AppBüro weiter nutzen“, „An Steuerbüro übergeben“ (05.12.2026) ===================
+   Entscheidungen Dogan 05.12.2026 (Vertriebskonzept Teil A): nie „Abo“; Knopf „AppBüro weiter nutzen“; Preise Start/Komplett netto + brutto
    mit Einführungsangebot bis zu EINEM festen Datum (EO_PRICES.introUntil); kein Bezahlsystem → nur „Unverbindlich anfragen“.
    Die Lösch- und Lesefristen kommen weiter allein vom Server (S.acct.delete_at) – die Texte passen sich der geltenden Regel an. */
 const EO_PRICES = { introUntil: '2027-03-31', vat: 0.19, start: { intro: 14.9, reg: 19.9 }, komplett: { intro: 29.9, reg: 39.9 } };
 const WN_TEXT = {
   de: {
-    smSent: 'Fast geschafft: Wir haben einen Bestätigungslink an {{mail}} geschickt. Sie können eOffis schon jetzt nutzen.',
-    smTaken: 'Für {{mail}} gibt es schon ein eOffis-Konto. Ihr Test läuft jetzt ohne E-Mail. Möchten Sie sich lieber in Ihrem Konto anmelden?',
+    smSent: 'Fast geschafft: Wir haben einen Bestätigungslink an {{mail}} geschickt. Sie können AppBüro schon jetzt nutzen.',
+    smTaken: 'Für {{mail}} gibt es schon ein AppBüro-Konto. Ihr Test läuft jetzt ohne E-Mail. Möchten Sie sich lieber in Ihrem Konto anmelden?',
     smLogin: 'Zu meinem Konto', smStay: 'Hier weiter testen',
     smFail: 'Ihre E-Mail-Adresse konnte gerade nicht eingetragen werden. Sie können sie jederzeit unter „Konto sichern“ nachtragen.',
     step1: 'Schritt 1 von 3: Ihr Betrieb · 2: Ihre Pflichten · 3: Erster Brief',
-    step2: 'Schritt 2 von 3: Wählen Sie, was auf Ihren Betrieb zutrifft. eOffis trägt die Termine für Sie ein.',
-    step3: 'Schritt 3 von 3: Fotografieren Sie jetzt einen Brief von Amt, Bank oder Lieferant. eOffis erklärt ihn in Ihrer Sprache und trägt Fristen ein.',
+    step2: 'Schritt 2 von 3: Wählen Sie, was auf Ihren Betrieb zutrifft. AppBüro trägt die Termine für Sie ein.',
+    step3: 'Schritt 3 von 3: Fotografieren Sie jetzt einen Brief von Amt, Bank oder Lieferant. AppBüro erklärt ihn in Ihrer Sprache und trägt Fristen ein.',
     step3Done: '✓ {{count}} Pflichten eingetragen, nächste Frist am {{date}}.', hide: 'Ausblenden',
     w4: 'Nie wieder Dokumente in Ordnern durchwühlen', w4s: 'Alle Firmenunterlagen mit einem Klick – dank geordneter Ablage', langHint: 'Briefe auf Wunsch in Ihrer Sprache übersetzt',
     soon: 'Noch {{n}} Tage Test (bis {{date}}).', soon1: 'Ihr Test endet morgen.', soon0: 'Ihr Test endet heute.', secureAdd: 'Sichern Sie Ihr Konto, damit nichts verloren geht.',
     roBanner: 'Ihr Test ist beendet. Bis {{date}} können Sie alles ansehen und herunterladen, danach wird es gelöscht.',
     roText: 'Ihr Test ist beendet. Scannen und Ändern sind gesperrt. Bis {{date}} können Sie alles ansehen und mit „Alles herunterladen“ sichern. Danach werden Ihre Unterlagen gelöscht.',
-    roAi: 'Ihr Test ist beendet. Neue Auswertungen gibt es wieder mit „eOffis weiter nutzen“.',
-    go: 'eOffis weiter nutzen', sub: 'Ihr digitales Büro – monatlich kündbar',
+    roAi: 'Ihr Test ist beendet. Neue Auswertungen gibt es wieder mit „AppBüro weiter nutzen“.',
+    go: 'AppBüro weiter nutzen', sub: 'Ihr digitales Büro – monatlich kündbar',
     intro: 'Einführungsangebot bis {{date}}: Wer bis dahin startet, behält diesen Preis dauerhaft.',
-    net: 'netto / Monat', gross: '{{p}} inkl. 19 % USt', chosen: 'gewählt', all: 'Alle Leistungen', claimS: 'Verstehen und nichts verpassen', claimK: 'eOffis erledigt mit',
+    net: 'netto / Monat', gross: '{{p}} inkl. 19 % USt', chosen: 'gewählt', all: 'Alle Leistungen', claimS: 'Verstehen und nichts verpassen', claimK: 'AppBüro erledigt mit',
     year: 'Bei jährlicher Zahlung schenken wir Ihnen 2 Monate. Alle Unterlagen, Fristen und Einstellungen bleiben erhalten.',
     reqSoon: 'Die Online-Bezahlung wird gerade eingerichtet. Tippen Sie auf „Unverbindlich anfragen“ – wir schalten Ihr Konto frei und melden uns per E-Mail.',
-    req: 'Unverbindlich anfragen', done: 'Danke! Ihre Anfrage ist eingegangen. Wir melden uns in Kürze.', active: 'eOffis ist für Sie freigeschaltet. Danke!', stActive: 'Freigeschaltet',
+    req: 'Unverbindlich anfragen', done: 'Danke! Ihre Anfrage ist eingegangen. Wir melden uns in Kürze.', active: 'AppBüro ist für Sie freigeschaltet. Danke!', stActive: 'Freigeschaltet',
     needMail: 'Damit wir Sie erreichen können, sichern Sie bitte zuerst Ihr Konto mit Ihrer E-Mail-Adresse.',
-    quotaSoon: 'Mehr Speicher gibt es mit dem Paket Komplett. Tippen Sie dazu auf „eOffis weiter nutzen“.',
+    quotaSoon: 'Mehr Speicher gibt es mit dem Paket Komplett. Tippen Sie dazu auf „AppBüro weiter nutzen“.',
     hoBtn: 'An Steuerbüro übergeben', hoOpen: '{{count}} Belege noch nicht übergeben', hoTarget: 'Ziel: {{to}}', hoChange: 'Ziel ändern', hoQ: 'Wohin sollen Ihre Belege gehen?',
-    hoNote: 'eOffis merkt sich Ihre Wahl. Gesendet wird über Ihre eigene Mail-App. Ändern können Sie das Ziel jederzeit.', hoSel: 'Ausgewählte an Steuerbüro übergeben',
+    hoNote: 'AppBüro merkt sich Ihre Wahl. Gesendet wird über Ihre eigene Mail-App. Ändern können Sie das Ziel jederzeit.', hoSel: 'Ausgewählte an Steuerbüro übergeben',
     t_datev: 'DATEV Unternehmen online', t_datevS: 'per Upload-Mail', t_lexware: 'Lexware Office', t_lexwareS: 'direkt oder per Belegempfang', t_sevdesk: 'sevDesk', t_sevdeskS: 'per Autobox',
     t_zip: 'ZIP-Datei an Ihr Steuerbüro', t_zipS: 'alle Belege mit Übersicht per E-Mail', t_other: 'Anderes Programm', t_otherS: 'mit eigener Beleg-Adresse',
   },
   tr: {
-    smSent: 'Neredeyse tamam: {{mail}} adresine bir onay bağlantısı gönderdik. eOffis’i şimdiden kullanabilirsiniz.',
-    smTaken: '{{mail}} için zaten bir eOffis hesabı var. Denemeniz şimdi e-postasız devam ediyor. Bunun yerine hesabınıza giriş yapmak ister misiniz?',
+    smSent: 'Neredeyse tamam: {{mail}} adresine bir onay bağlantısı gönderdik. AppBüro’yu şimdiden kullanabilirsiniz.',
+    smTaken: '{{mail}} için zaten bir AppBüro hesabı var. Denemeniz şimdi e-postasız devam ediyor. Bunun yerine hesabınıza giriş yapmak ister misiniz?',
     smLogin: 'Hesabıma git', smStay: 'Burada denemeye devam et',
     smFail: 'E-posta adresiniz şu anda eklenemedi. İstediğiniz zaman „Hesabı güvenceye al“ altından ekleyebilirsiniz.',
     step1: 'Adım 1/3: İşletmeniz · 2: Yükümlülükleriniz · 3: İlk mektup',
-    step2: 'Adım 2/3: İşletmeniz için geçerli olanları seçin. eOffis tarihleri sizin için girer.',
-    step3: 'Adım 3/3: Şimdi resmi daireden, bankadan veya tedarikçiden gelen bir mektubu fotoğraflayın. eOffis onu dilinizde açıklar ve süreleri girer.',
+    step2: 'Adım 2/3: İşletmeniz için geçerli olanları seçin. AppBüro tarihleri sizin için girer.',
+    step3: 'Adım 3/3: Şimdi resmi daireden, bankadan veya tedarikçiden gelen bir mektubu fotoğraflayın. AppBüro onu dilinizde açıklar ve süreleri girer.',
     step3Done: '✓ {{count}} yükümlülük eklendi, sonraki süre {{date}}.', hide: 'Gizle',
     w4: 'Klasörlerde belge aramaya son', w4s: 'Tüm şirket belgeleri tek tıkla – düzenli arşiv sayesinde', langHint: 'Mektuplar istenirse sizin dilinize çevrilir',
     soon: 'Denemenin bitmesine {{n}} gün ({{date}} tarihine kadar).', soon1: 'Denemeniz yarın bitiyor.', soon0: 'Denemeniz bugün bitiyor.', secureAdd: 'Hiçbir şey kaybolmasın diye hesabınızı güvenceye alın.',
     roBanner: 'Denemeniz bitti. {{date}} tarihine kadar her şeyi görüntüleyip indirebilirsiniz, sonra silinir.',
     roText: 'Denemeniz bitti. Tarama ve değiştirme kapalı. {{date}} tarihine kadar her şeyi görüntüleyebilir ve „Her şeyi indir“ ile kaydedebilirsiniz. Sonra belgeleriniz silinir.',
-    roAi: 'Denemeniz bitti. Yeni analizler „eOffis’i kullanmaya devam et“ ile tekrar mümkün.',
-    go: 'eOffis’i kullanmaya devam et', sub: 'Dijital ofisiniz – aylık iptal edilebilir',
+    roAi: 'Denemeniz bitti. Yeni analizler „AppBüro’yu kullanmaya devam et“ ile tekrar mümkün.',
+    go: 'AppBüro’yu kullanmaya devam et', sub: 'Dijital ofisiniz – aylık iptal edilebilir',
     intro: '{{date}} tarihine kadar tanıtım fiyatı: O zamana kadar başlayan bu fiyatı kalıcı olarak korur.',
-    net: 'net / ay', gross: 'KDV %19 dahil {{p}}', chosen: 'seçildi', all: 'Tüm hizmetler', claimS: 'Anlamak ve hiçbir şeyi kaçırmamak', claimK: 'eOffis işinizi birlikte yapar',
+    net: 'net / ay', gross: 'KDV %19 dahil {{p}}', chosen: 'seçildi', all: 'Tüm hizmetler', claimS: 'Anlamak ve hiçbir şeyi kaçırmamak', claimK: 'AppBüro işinizi birlikte yapar',
     year: 'Yıllık ödemede 2 ay hediye. Tüm belgeler, süreler ve ayarlar korunur.',
     reqSoon: 'Çevrimiçi ödeme şu anda kuruluyor. „Bağlayıcı olmadan sor“a dokunun – hesabınızı açar ve e-posta ile size döneriz.',
-    req: 'Bağlayıcı olmadan sor', done: 'Teşekkürler! Talebiniz alındı. Kısa süre içinde size döneceğiz.', active: 'eOffis sizin için açıldı. Teşekkürler!', stActive: 'Açıldı',
+    req: 'Bağlayıcı olmadan sor', done: 'Teşekkürler! Talebiniz alındı. Kısa süre içinde size döneceğiz.', active: 'AppBüro sizin için açıldı. Teşekkürler!', stActive: 'Açıldı',
     needMail: 'Size ulaşabilmemiz için lütfen önce hesabınızı e-posta adresinizle güvenceye alın.',
-    quotaSoon: 'Daha fazla depolama Komplett paketinde var. Bunun için „eOffis’i kullanmaya devam et“e dokunun.',
+    quotaSoon: 'Daha fazla depolama Komplett paketinde var. Bunun için „AppBüro’yu kullanmaya devam et“e dokunun.',
     hoBtn: 'Mali müşavire teslim et', hoOpen: '{{count}} belge henüz teslim edilmedi', hoTarget: 'Hedef: {{to}}', hoChange: 'Hedefi değiştir', hoQ: 'Belgeleriniz nereye gitsin?',
-    hoNote: 'eOffis seçiminizi hatırlar. Gönderim kendi e-posta uygulamanızla yapılır. Hedefi istediğiniz zaman değiştirebilirsiniz.', hoSel: 'Seçilenleri mali müşavire teslim et',
+    hoNote: 'AppBüro seçiminizi hatırlar. Gönderim kendi e-posta uygulamanızla yapılır. Hedefi istediğiniz zaman değiştirebilirsiniz.', hoSel: 'Seçilenleri mali müşavire teslim et',
     t_datev: 'DATEV Unternehmen online', t_datevS: 'Upload-Mail ile', t_lexware: 'Lexware Office', t_lexwareS: 'doğrudan veya belge alımı ile', t_sevdesk: 'sevDesk', t_sevdeskS: 'Autobox ile',
     t_zip: 'Mali müşavire ZIP dosyası', t_zipS: 'tüm belgeler özetle e-posta ile', t_other: 'Başka program', t_otherS: 'kendi belge adresiyle',
   },
   pl: {
-    smSent: 'Prawie gotowe: wysłaliśmy link potwierdzający na {{mail}}. Już teraz mogą Państwo korzystać z eOffis.',
-    smTaken: 'Dla {{mail}} istnieje już konto eOffis. Test działa teraz bez e-maila. Czy wolą Państwo zalogować się na swoje konto?',
+    smSent: 'Prawie gotowe: wysłaliśmy link potwierdzający na {{mail}}. Już teraz mogą Państwo korzystać z AppBüro.',
+    smTaken: 'Dla {{mail}} istnieje już konto AppBüro. Test działa teraz bez e-maila. Czy wolą Państwo zalogować się na swoje konto?',
     smLogin: 'Do mojego konta', smStay: 'Testuj dalej tutaj',
     smFail: 'Nie udało się teraz dodać adresu e-mail. Można go dodać w każdej chwili w „Zabezpiecz konto”.',
     step1: 'Krok 1 z 3: Firma · 2: Obowiązki · 3: Pierwszy list',
-    step2: 'Krok 2 z 3: Proszę wybrać, co dotyczy firmy. eOffis wpisze terminy.',
-    step3: 'Krok 3 z 3: Proszę teraz sfotografować list z urzędu, banku lub od dostawcy. eOffis wyjaśni go w Państwa języku i wpisze terminy.',
+    step2: 'Krok 2 z 3: Proszę wybrać, co dotyczy firmy. AppBüro wpisze terminy.',
+    step3: 'Krok 3 z 3: Proszę teraz sfotografować list z urzędu, banku lub od dostawcy. AppBüro wyjaśni go w Państwa języku i wpisze terminy.',
     step3Done: '✓ Dodano obowiązki: {{count}}, następny termin {{date}}.', hide: 'Ukryj',
     w4: 'Koniec z przeszukiwaniem segregatorów', w4s: 'Wszystkie dokumenty firmy jednym kliknięciem – dzięki uporządkowanemu archiwum', langHint: 'Listy na życzenie przetłumaczone na Państwa język',
     soon: 'Jeszcze {{n}} dni testu (do {{date}}).', soon1: 'Test kończy się jutro.', soon0: 'Test kończy się dzisiaj.', secureAdd: 'Proszę zabezpieczyć konto, aby nic nie przepadło.',
     roBanner: 'Test zakończony. Do {{date}} można wszystko przeglądać i pobrać, potem dane zostaną usunięte.',
     roText: 'Test zakończony. Skanowanie i zmiany są zablokowane. Do {{date}} można wszystko przeglądać i zapisać przez „Pobierz wszystko”. Potem dokumenty zostaną usunięte.',
-    roAi: 'Test zakończony. Nowe analizy znów z „Korzystaj dalej z eOffis”.',
-    go: 'Korzystaj dalej z eOffis', sub: 'Twoje cyfrowe biuro – z miesięcznym wypowiedzeniem',
+    roAi: 'Test zakończony. Nowe analizy znów z „Korzystaj dalej z AppBüro”.',
+    go: 'Korzystaj dalej z AppBüro', sub: 'Twoje cyfrowe biuro – z miesięcznym wypowiedzeniem',
     intro: 'Oferta wprowadzająca do {{date}}: kto zacznie do tego dnia, zachowuje tę cenę na stałe.',
-    net: 'netto / miesiąc', gross: '{{p}} z 19% VAT', chosen: 'wybrano', all: 'Wszystkie usługi', claimS: 'Rozumieć i niczego nie przegapić', claimK: 'eOffis załatwia razem z Tobą',
+    net: 'netto / miesiąc', gross: '{{p}} z 19% VAT', chosen: 'wybrano', all: 'Wszystkie usługi', claimS: 'Rozumieć i niczego nie przegapić', claimK: 'AppBüro załatwia razem z Tobą',
     year: 'Przy płatności rocznej 2 miesiące gratis. Wszystkie dokumenty, terminy i ustawienia zostają.',
     reqSoon: 'Płatność online jest właśnie uruchamiana. Proszę dotknąć „Zapytaj niezobowiązująco” – odblokujemy konto i odezwiemy się mailowo.',
-    req: 'Zapytaj niezobowiązująco', done: 'Dziękujemy! Zapytanie dotarło. Wkrótce się odezwiemy.', active: 'eOffis jest odblokowany. Dziękujemy!', stActive: 'Odblokowane',
+    req: 'Zapytaj niezobowiązująco', done: 'Dziękujemy! Zapytanie dotarło. Wkrótce się odezwiemy.', active: 'AppBüro jest odblokowany. Dziękujemy!', stActive: 'Odblokowane',
     needMail: 'Abyśmy mogli się skontaktować, proszę najpierw zabezpieczyć konto adresem e-mail.',
-    quotaSoon: 'Więcej miejsca jest w pakiecie Komplett. Proszę dotknąć „Korzystaj dalej z eOffis”.',
+    quotaSoon: 'Więcej miejsca jest w pakiecie Komplett. Proszę dotknąć „Korzystaj dalej z AppBüro”.',
     hoBtn: 'Przekaż do biura rachunkowego', hoOpen: 'Nieprzekazane dokumenty: {{count}}', hoTarget: 'Cel: {{to}}', hoChange: 'Zmień cel', hoQ: 'Dokąd mają trafić dokumenty?',
-    hoNote: 'eOffis zapamięta wybór. Wysyłka przez Państwa aplikację pocztową. Cel można zmienić w każdej chwili.', hoSel: 'Przekaż wybrane do biura rachunkowego',
+    hoNote: 'AppBüro zapamięta wybór. Wysyłka przez Państwa aplikację pocztową. Cel można zmienić w każdej chwili.', hoSel: 'Przekaż wybrane do biura rachunkowego',
     t_datev: 'DATEV Unternehmen online', t_datevS: 'przez Upload-Mail', t_lexware: 'Lexware Office', t_lexwareS: 'bezpośrednio lub przez odbiór dokumentów', t_sevdesk: 'sevDesk', t_sevdeskS: 'przez Autobox',
     t_zip: 'Plik ZIP do biura rachunkowego', t_zipS: 'wszystkie dokumenty z zestawieniem mailem', t_other: 'Inny program', t_otherS: 'z własnym adresem na dokumenty',
   },
   ru: {
-    smSent: 'Почти готово: мы отправили ссылку для подтверждения на {{mail}}. Вы уже можете пользоваться eOffis.',
-    smTaken: 'Для {{mail}} уже есть аккаунт eOffis. Ваш тест сейчас работает без e-mail. Хотите лучше войти в свой аккаунт?',
+    smSent: 'Почти готово: мы отправили ссылку для подтверждения на {{mail}}. Вы уже можете пользоваться AppBüro.',
+    smTaken: 'Для {{mail}} уже есть аккаунт AppBüro. Ваш тест сейчас работает без e-mail. Хотите лучше войти в свой аккаунт?',
     smLogin: 'В мой аккаунт', smStay: 'Продолжить тест здесь',
     smFail: 'Не удалось добавить ваш e-mail. Вы можете сделать это в любое время в разделе «Сохранить аккаунт».',
     step1: 'Шаг 1 из 3: Ваше предприятие · 2: Обязанности · 3: Первое письмо',
-    step2: 'Шаг 2 из 3: Выберите, что относится к вашему предприятию. eOffis внесёт сроки.',
-    step3: 'Шаг 3 из 3: Сфотографируйте письмо от ведомства, банка или поставщика. eOffis объяснит его на вашем языке и внесёт сроки.',
+    step2: 'Шаг 2 из 3: Выберите, что относится к вашему предприятию. AppBüro внесёт сроки.',
+    step3: 'Шаг 3 из 3: Сфотографируйте письмо от ведомства, банка или поставщика. AppBüro объяснит его на вашем языке и внесёт сроки.',
     step3Done: '✓ Обязанностей внесено: {{count}}, следующий срок {{date}}.', hide: 'Скрыть',
     w4: 'Больше не нужно рыться в папках', w4s: 'Все документы фирмы в один клик – благодаря упорядоченному архиву', langHint: 'Письма по желанию переводятся на ваш язык',
     soon: 'Ещё {{n}} дн. теста (до {{date}}).', soon1: 'Ваш тест заканчивается завтра.', soon0: 'Ваш тест заканчивается сегодня.', secureAdd: 'Сохраните аккаунт, чтобы ничего не потерять.',
     roBanner: 'Ваш тест закончился. До {{date}} всё можно просматривать и скачать, затем данные будут удалены.',
     roText: 'Ваш тест закончился. Сканирование и изменения закрыты. До {{date}} всё можно просматривать и сохранить через «Скачать всё». Затем документы будут удалены.',
-    roAi: 'Ваш тест закончился. Новые анализы снова доступны через «Продолжить с eOffis».',
-    go: 'Продолжить с eOffis', sub: 'Ваш цифровой офис – отмена ежемесячно',
+    roAi: 'Ваш тест закончился. Новые анализы снова доступны через «Продолжить с AppBüro».',
+    go: 'Продолжить с AppBüro', sub: 'Ваш цифровой офис – отмена ежемесячно',
     intro: 'Вводное предложение до {{date}}: кто начнёт до этой даты, сохраняет цену навсегда.',
-    net: 'нетто / месяц', gross: '{{p}} с НДС 19 %', chosen: 'выбрано', all: 'Все услуги', claimS: 'Понимать и ничего не пропускать', claimK: 'eOffis делает вместе с вами',
+    net: 'нетто / месяц', gross: '{{p}} с НДС 19 %', chosen: 'выбрано', all: 'Все услуги', claimS: 'Понимать и ничего не пропускать', claimK: 'AppBüro делает вместе с вами',
     year: 'При оплате за год 2 месяца в подарок. Все документы, сроки и настройки сохраняются.',
     reqSoon: 'Онлайн-оплата сейчас настраивается. Нажмите «Запросить без обязательств» – мы откроем доступ и напишем вам.',
-    req: 'Запросить без обязательств', done: 'Спасибо! Запрос получен. Мы скоро свяжемся с вами.', active: 'eOffis для вас открыт. Спасибо!', stActive: 'Открыт',
+    req: 'Запросить без обязательств', done: 'Спасибо! Запрос получен. Мы скоро свяжемся с вами.', active: 'AppBüro для вас открыт. Спасибо!', stActive: 'Открыт',
     needMail: 'Чтобы мы могли с вами связаться, сначала сохраните аккаунт с вашим e-mail.',
-    quotaSoon: 'Больше места – в пакете Komplett. Нажмите «Продолжить с eOffis».',
+    quotaSoon: 'Больше места – в пакете Komplett. Нажмите «Продолжить с AppBüro».',
     hoBtn: 'Передать в налоговое бюро', hoOpen: 'Не передано документов: {{count}}', hoTarget: 'Цель: {{to}}', hoChange: 'Изменить цель', hoQ: 'Куда отправлять документы?',
-    hoNote: 'eOffis запомнит выбор. Отправка через ваше почтовое приложение. Цель можно изменить в любое время.', hoSel: 'Передать выбранные в налоговое бюро',
+    hoNote: 'AppBüro запомнит выбор. Отправка через ваше почтовое приложение. Цель можно изменить в любое время.', hoSel: 'Передать выбранные в налоговое бюро',
     t_datev: 'DATEV Unternehmen online', t_datevS: 'через Upload-Mail', t_lexware: 'Lexware Office', t_lexwareS: 'напрямую или через приём документов', t_sevdesk: 'sevDesk', t_sevdeskS: 'через Autobox',
     t_zip: 'ZIP-файл в налоговое бюро', t_zipS: 'все документы с обзором по e-mail', t_other: 'Другая программа', t_otherS: 'со своим адресом для документов',
   },
   ar: {
-    smSent: 'اقتربنا: أرسلنا رابط تأكيد إلى {{mail}}. يمكنك استخدام eOffis الآن.',
-    smTaken: 'يوجد بالفعل حساب eOffis للعنوان {{mail}}. تجربتك تعمل الآن بدون بريد إلكتروني. هل تفضّل تسجيل الدخول إلى حسابك؟',
+    smSent: 'اقتربنا: أرسلنا رابط تأكيد إلى {{mail}}. يمكنك استخدام AppBüro الآن.',
+    smTaken: 'يوجد بالفعل حساب AppBüro للعنوان {{mail}}. تجربتك تعمل الآن بدون بريد إلكتروني. هل تفضّل تسجيل الدخول إلى حسابك؟',
     smLogin: 'إلى حسابي', smStay: 'متابعة التجربة هنا',
     smFail: 'تعذّر إضافة بريدك الإلكتروني الآن. يمكنك إضافته في أي وقت من «تأمين الحساب».',
     step1: 'الخطوة 1 من 3: منشأتك · 2: التزاماتك · 3: أول رسالة',
-    step2: 'الخطوة 2 من 3: اختر ما ينطبق على منشأتك. يضيف eOffis المواعيد لك.',
-    step3: 'الخطوة 3 من 3: صوّر الآن رسالة من جهة رسمية أو بنك أو مورّد. يشرحها eOffis بلغتك ويضيف المواعيد.',
+    step2: 'الخطوة 2 من 3: اختر ما ينطبق على منشأتك. يضيف AppBüro المواعيد لك.',
+    step3: 'الخطوة 3 من 3: صوّر الآن رسالة من جهة رسمية أو بنك أو مورّد. يشرحها AppBüro بلغتك ويضيف المواعيد.',
     step3Done: '✓ أُضيف {{count}} التزامًا، الموعد التالي {{date}}.', hide: 'إخفاء',
     w4: 'لا مزيد من البحث في الملفات', w4s: 'كل مستندات الشركة بنقرة واحدة – بفضل أرشفة منظمة', langHint: 'الرسائل تُترجم إلى لغتك عند الطلب',
     soon: 'متبقٍ {{n}} أيام من التجربة (حتى {{date}}).', soon1: 'تنتهي تجربتك غدًا.', soon0: 'تنتهي تجربتك اليوم.', secureAdd: 'أمّن حسابك حتى لا يضيع شيء.',
     roBanner: 'انتهت تجربتك. حتى {{date}} يمكنك عرض كل شيء وتنزيله، ثم يُحذف.',
     roText: 'انتهت تجربتك. المسح والتعديل مقفلان. حتى {{date}} يمكنك عرض كل شيء وحفظه عبر «تنزيل الكل». بعد ذلك تُحذف مستنداتك.',
-    roAi: 'انتهت تجربتك. التحليلات الجديدة متاحة مجددًا عبر «مواصلة استخدام eOffis».',
-    go: 'مواصلة استخدام eOffis', sub: 'مكتبك الرقمي – قابل للإلغاء شهريًا',
+    roAi: 'انتهت تجربتك. التحليلات الجديدة متاحة مجددًا عبر «مواصلة استخدام AppBüro».',
+    go: 'مواصلة استخدام AppBüro', sub: 'مكتبك الرقمي – قابل للإلغاء شهريًا',
     intro: 'عرض تعريفي حتى {{date}}: من يبدأ قبل ذلك يحتفظ بهذا السعر دائمًا.',
-    net: 'صافٍ / شهريًا', gross: '{{p}} شاملًا ضريبة 19 %', chosen: 'مختار', all: 'كل الخدمات', claimS: 'افهم ولا تفوّت شيئًا', claimK: 'eOffis ينجز معك',
+    net: 'صافٍ / شهريًا', gross: '{{p}} شاملًا ضريبة 19 %', chosen: 'مختار', all: 'كل الخدمات', claimS: 'افهم ولا تفوّت شيئًا', claimK: 'AppBüro ينجز معك',
     year: 'عند الدفع السنوي نهديك شهرين. تبقى كل المستندات والمواعيد والإعدادات.',
     reqSoon: 'الدفع الإلكتروني قيد الإعداد. اضغط «استفسار دون التزام» – سنفعّل حسابك ونراسلك بالبريد.',
-    req: 'استفسار دون التزام', done: 'شكرًا! وصل طلبك. سنتواصل معك قريبًا.', active: 'تم تفعيل eOffis لك. شكرًا!', stActive: 'مفعّل',
+    req: 'استفسار دون التزام', done: 'شكرًا! وصل طلبك. سنتواصل معك قريبًا.', active: 'تم تفعيل AppBüro لك. شكرًا!', stActive: 'مفعّل',
     needMail: 'حتى نتمكن من التواصل معك، أمّن حسابك أولًا ببريدك الإلكتروني.',
-    quotaSoon: 'مساحة أكبر متاحة في باقة Komplett. اضغط «مواصلة استخدام eOffis».',
+    quotaSoon: 'مساحة أكبر متاحة في باقة Komplett. اضغط «مواصلة استخدام AppBüro».',
     hoBtn: 'التسليم إلى مكتب الضرائب', hoOpen: '{{count}} مستندات لم تُسلَّم بعد', hoTarget: 'الوجهة: {{to}}', hoChange: 'تغيير الوجهة', hoQ: 'إلى أين تُرسل مستنداتك؟',
-    hoNote: 'يتذكّر eOffis اختيارك. الإرسال عبر تطبيق البريد الخاص بك. يمكنك تغيير الوجهة في أي وقت.', hoSel: 'تسليم المحدّد إلى مكتب الضرائب',
+    hoNote: 'يتذكّر AppBüro اختيارك. الإرسال عبر تطبيق البريد الخاص بك. يمكنك تغيير الوجهة في أي وقت.', hoSel: 'تسليم المحدّد إلى مكتب الضرائب',
     t_datev: 'DATEV Unternehmen online', t_datevS: 'عبر Upload-Mail', t_lexware: 'Lexware Office', t_lexwareS: 'مباشرة أو عبر استقبال المستندات', t_sevdesk: 'sevDesk', t_sevdeskS: 'عبر Autobox',
     t_zip: 'ملف ZIP إلى مكتب الضرائب', t_zipS: 'كل المستندات مع ملخص بالبريد', t_other: 'برنامج آخر', t_otherS: 'بعنوان مستندات خاص',
   },
   ro: {
-    smSent: 'Aproape gata: am trimis un link de confirmare la {{mail}}. Puteți folosi eOffis chiar acum.',
-    smTaken: 'Pentru {{mail}} există deja un cont eOffis. Testul continuă acum fără e-mail. Preferați să vă conectați la contul dumneavoastră?',
+    smSent: 'Aproape gata: am trimis un link de confirmare la {{mail}}. Puteți folosi AppBüro chiar acum.',
+    smTaken: 'Pentru {{mail}} există deja un cont AppBüro. Testul continuă acum fără e-mail. Preferați să vă conectați la contul dumneavoastră?',
     smLogin: 'La contul meu', smStay: 'Continui testul aici',
     smFail: 'Adresa de e-mail nu a putut fi adăugată acum. O puteți adăuga oricând la „Securizează contul”.',
     step1: 'Pasul 1 din 3: Firma · 2: Obligațiile · 3: Prima scrisoare',
-    step2: 'Pasul 2 din 3: Alegeți ce se aplică firmei. eOffis trece termenele pentru dumneavoastră.',
-    step3: 'Pasul 3 din 3: Fotografiați acum o scrisoare de la autorități, bancă sau furnizor. eOffis o explică în limba dumneavoastră și trece termenele.',
+    step2: 'Pasul 2 din 3: Alegeți ce se aplică firmei. AppBüro trece termenele pentru dumneavoastră.',
+    step3: 'Pasul 3 din 3: Fotografiați acum o scrisoare de la autorități, bancă sau furnizor. AppBüro o explică în limba dumneavoastră și trece termenele.',
     step3Done: '✓ {{count}} obligații adăugate, următorul termen {{date}}.', hide: 'Ascunde',
     w4: 'Gata cu căutatul prin dosare', w4s: 'Toate documentele firmei cu un clic – datorită arhivării ordonate', langHint: 'Scrisori traduse la cerere în limba dumneavoastră',
     soon: 'Încă {{n}} zile de test (până la {{date}}).', soon1: 'Testul se încheie mâine.', soon0: 'Testul se încheie astăzi.', secureAdd: 'Securizați contul ca să nu se piardă nimic.',
     roBanner: 'Testul s-a încheiat. Până la {{date}} puteți vedea și descărca totul, apoi se șterge.',
     roText: 'Testul s-a încheiat. Scanarea și modificările sunt blocate. Până la {{date}} puteți vedea totul și salva cu „Descărcați tot”. Apoi documentele vor fi șterse.',
-    roAi: 'Testul s-a încheiat. Analize noi din nou cu „Folosiți eOffis în continuare”.',
-    go: 'Folosiți eOffis în continuare', sub: 'Biroul dumneavoastră digital – reziliabil lunar',
+    roAi: 'Testul s-a încheiat. Analize noi din nou cu „Folosiți AppBüro în continuare”.',
+    go: 'Folosiți AppBüro în continuare', sub: 'Biroul dumneavoastră digital – reziliabil lunar',
     intro: 'Ofertă de lansare până la {{date}}: cine începe până atunci păstrează acest preț permanent.',
-    net: 'net / lună', gross: '{{p}} cu TVA 19 %', chosen: 'ales', all: 'Toate serviciile', claimS: 'Înțelegeți și nu ratați nimic', claimK: 'eOffis rezolvă împreună cu dumneavoastră',
+    net: 'net / lună', gross: '{{p}} cu TVA 19 %', chosen: 'ales', all: 'Toate serviciile', claimS: 'Înțelegeți și nu ratați nimic', claimK: 'AppBüro rezolvă împreună cu dumneavoastră',
     year: 'La plata anuală vă oferim 2 luni gratuit. Toate documentele, termenele și setările rămân.',
     reqSoon: 'Plata online este în curs de configurare. Atingeți „Întrebați fără obligații” – vă activăm contul și vă scriem pe e-mail.',
-    req: 'Întrebați fără obligații', done: 'Mulțumim! Cererea a fost primită. Revenim în curând.', active: 'eOffis este activat pentru dumneavoastră. Mulțumim!', stActive: 'Activat',
+    req: 'Întrebați fără obligații', done: 'Mulțumim! Cererea a fost primită. Revenim în curând.', active: 'AppBüro este activat pentru dumneavoastră. Mulțumim!', stActive: 'Activat',
     needMail: 'Ca să vă putem contacta, securizați mai întâi contul cu adresa de e-mail.',
-    quotaSoon: 'Mai mult spațiu există în pachetul Komplett. Atingeți „Folosiți eOffis în continuare”.',
+    quotaSoon: 'Mai mult spațiu există în pachetul Komplett. Atingeți „Folosiți AppBüro în continuare”.',
     hoBtn: 'Predați la biroul fiscal', hoOpen: '{{count}} documente încă nepredate', hoTarget: 'Destinație: {{to}}', hoChange: 'Schimbați destinația', hoQ: 'Unde să meargă documentele?',
-    hoNote: 'eOffis reține alegerea. Trimiterea se face prin aplicația dumneavoastră de e-mail. Destinația se poate schimba oricând.', hoSel: 'Predați selecția la biroul fiscal',
+    hoNote: 'AppBüro reține alegerea. Trimiterea se face prin aplicația dumneavoastră de e-mail. Destinația se poate schimba oricând.', hoSel: 'Predați selecția la biroul fiscal',
     t_datev: 'DATEV Unternehmen online', t_datevS: 'prin Upload-Mail', t_lexware: 'Lexware Office', t_lexwareS: 'direct sau prin recepția documentelor', t_sevdesk: 'sevDesk', t_sevdeskS: 'prin Autobox',
     t_zip: 'Fișier ZIP la biroul fiscal', t_zipS: 'toate documentele cu rezumat pe e-mail', t_other: 'Alt program', t_otherS: 'cu adresă proprie pentru documente',
   },
@@ -6656,7 +6684,7 @@ const WN_LISTS = {
       'Inventar mit Erinnerung vor Ende der Garantie', 'E-Rechnungen empfangen und lesen', 'Belege als ZIP ans Steuerbüro, „Alles herunterladen“', '30 KI-Auswertungen im Monat'],
     k: ['Alles aus Start', 'Antworten auf Briefe vorbereiten', 'Beleg-Postfach', 'Belege direkt an DATEV, Lexware oder sevDesk', 'Notfall-Mappe', 'Mehr KI-Auswertungen und Support-Vorrang'],
     kAll: ['Antworten vorbereiten: verlangte Unterlagen werden erkannt und beigelegt – senden per Mail oder als fertiger Brief', 'Aufträge per Sprache, z. B. „Schick den Mietvertrag an meinen Steuerberater“',
-      'Beleg-Postfach: Rechnungen per E-Mail weiterleiten, eOffis legt sie ab', 'Belege direkt an DATEV, Lexware oder sevDesk, sicherer Freigabe-Link für das Steuerbüro', 'Notfall-Mappe: alles Wichtige für den Ernstfall, geschützt mit Link und Code',
+      'Beleg-Postfach: Rechnungen per E-Mail weiterleiten, AppBüro legt sie ab', 'Belege direkt an DATEV, Lexware oder sevDesk, sicherer Freigabe-Link für das Steuerbüro', 'Notfall-Mappe: alles Wichtige für den Ernstfall, geschützt mit Link und Code',
       'Verfahrensdokumentation (GoBD) und Firmen-Checkliste für die Betriebsprüfung', '150 KI-Auswertungen im Monat und mehr Speicher', 'Support-Vorrang', 'Demnächst: Team-Zugang'],
   },
   tr: {
@@ -6667,7 +6695,7 @@ const WN_LISTS = {
       'Garanti bitmeden hatırlatmalı envanter', 'E-faturaları al ve oku', 'Belgeleri ZIP olarak mali müşavire, „Her şeyi indir“', 'Ayda 30 yapay zekâ analizi'],
     k: ['Start’taki her şey', 'Mektuplara cevap hazırlama', 'Belge posta kutusu', 'Belgeler doğrudan DATEV, Lexware veya sevDesk’e', 'Acil durum dosyası', 'Daha fazla analiz ve öncelikli destek'],
     kAll: ['Cevap hazırlama: istenen belgeler tanınır ve eklenir – e-posta ile veya hazır mektup olarak gönderin', 'Sesle görevler, örn. „Kira sözleşmesini mali müşavirime gönder“',
-      'Belge posta kutusu: faturaları e-posta ile iletin, eOffis arşivler', 'Belgeler doğrudan DATEV, Lexware veya sevDesk’e, mali müşavir için güvenli paylaşım bağlantısı', 'Acil durum dosyası: önemli her şey, bağlantı ve kodla korumalı',
+      'Belge posta kutusu: faturaları e-posta ile iletin, AppBüro arşivler', 'Belgeler doğrudan DATEV, Lexware veya sevDesk’e, mali müşavir için güvenli paylaşım bağlantısı', 'Acil durum dosyası: önemli her şey, bağlantı ve kodla korumalı',
       'Usul dokümantasyonu (GoBD) ve vergi denetimi için şirket kontrol listesi', 'Ayda 150 yapay zekâ analizi ve daha fazla depolama', 'Öncelikli destek', 'Yakında: ekip erişimi'],
   },
   pl: {
@@ -6678,7 +6706,7 @@ const WN_LISTS = {
       'Inwentarz z przypomnieniem przed końcem gwarancji', 'Odbiór i odczyt e-faktur', 'Dokumenty jako ZIP do biura rachunkowego, „Pobierz wszystko”', '30 analiz AI miesięcznie'],
     k: ['Wszystko ze Start', 'Przygotowanie odpowiedzi na listy', 'Skrzynka na dokumenty', 'Dokumenty bezpośrednio do DATEV, Lexware lub sevDesk', 'Teczka awaryjna', 'Więcej analiz AI i priorytetowe wsparcie'],
     kAll: ['Przygotowanie odpowiedzi: wymagane dokumenty są rozpoznawane i dołączane – wysyłka mailem lub jako gotowy list', 'Zlecenia głosowe, np. „Wyślij umowę najmu do mojego doradcy podatkowego”',
-      'Skrzynka na dokumenty: faktury przekazywane mailem, eOffis je archiwizuje', 'Dokumenty bezpośrednio do DATEV, Lexware lub sevDesk, bezpieczny link dla biura rachunkowego', 'Teczka awaryjna: wszystko ważne na wypadek awarii, chronione linkiem i kodem',
+      'Skrzynka na dokumenty: faktury przekazywane mailem, AppBüro je archiwizuje', 'Dokumenty bezpośrednio do DATEV, Lexware lub sevDesk, bezpieczny link dla biura rachunkowego', 'Teczka awaryjna: wszystko ważne na wypadek awarii, chronione linkiem i kodem',
       'Dokumentacja procedur (GoBD) i lista kontrolna na kontrolę podatkową', '150 analiz AI miesięcznie i więcej miejsca', 'Priorytetowe wsparcie', 'Wkrótce: dostęp dla zespołu'],
   },
   ru: {
@@ -6689,7 +6717,7 @@ const WN_LISTS = {
       'Инвентарь с напоминанием до конца гарантии', 'Приём и чтение электронных счетов', 'Документы ZIP-файлом в налоговое бюро, «Скачать всё»', '30 анализов ИИ в месяц'],
     k: ['Всё из Start', 'Подготовка ответов на письма', 'Почтовый ящик для документов', 'Документы напрямую в DATEV, Lexware или sevDesk', 'Папка на экстренный случай', 'Больше анализов ИИ и приоритетная поддержка'],
     kAll: ['Подготовка ответов: нужные документы распознаются и прикладываются – отправка по e-mail или готовым письмом', 'Поручения голосом, напр. «Отправь договор аренды моему налоговому консультанту»',
-      'Почтовый ящик: пересылайте счета по e-mail, eOffis их сохранит', 'Документы напрямую в DATEV, Lexware или sevDesk, защищённая ссылка для налогового бюро', 'Папка на экстренный случай: всё важное, защищено ссылкой и кодом',
+      'Почтовый ящик: пересылайте счета по e-mail, AppBüro их сохранит', 'Документы напрямую в DATEV, Lexware или sevDesk, защищённая ссылка для налогового бюро', 'Папка на экстренный случай: всё важное, защищено ссылкой и кодом',
       'Документация процедур (GoBD) и чек-лист для налоговой проверки', '150 анализов ИИ в месяц и больше места', 'Приоритетная поддержка', 'Скоро: доступ для команды'],
   },
   ar: {
@@ -6700,7 +6728,7 @@ const WN_LISTS = {
       'جرد مع تذكير قبل انتهاء الضمان', 'استلام الفواتير الإلكترونية وقراءتها', 'المستندات كملف ZIP لمكتب الضرائب، «تنزيل الكل»', '30 تحليلًا بالذكاء الاصطناعي شهريًا'],
     k: ['كل ما في Start', 'تحضير الردود على الرسائل', 'صندوق بريد المستندات', 'المستندات مباشرة إلى DATEV أو Lexware أو sevDesk', 'ملف الطوارئ', 'تحليلات أكثر ودعم بأولوية'],
     kAll: ['تحضير الردود: التعرّف على المستندات المطلوبة وإرفاقها – الإرسال بالبريد أو كرسالة جاهزة', 'مهام بالصوت، مثل «أرسل عقد الإيجار إلى مستشاري الضريبي»',
-      'صندوق بريد المستندات: أعد توجيه الفواتير بالبريد، ويؤرشفها eOffis', 'المستندات مباشرة إلى DATEV أو Lexware أو sevDesk، رابط مشاركة آمن لمكتب الضرائب', 'ملف الطوارئ: كل ما هو مهم، محمي برابط ورمز',
+      'صندوق بريد المستندات: أعد توجيه الفواتير بالبريد، ويؤرشفها AppBüro', 'المستندات مباشرة إلى DATEV أو Lexware أو sevDesk، رابط مشاركة آمن لمكتب الضرائب', 'ملف الطوارئ: كل ما هو مهم، محمي برابط ورمز',
       'توثيق الإجراءات (GoBD) وقائمة تحقق للتدقيق الضريبي', '150 تحليلًا شهريًا ومساحة أكبر', 'دعم بأولوية', 'قريبًا: وصول الفريق'],
   },
   ro: {
@@ -6711,7 +6739,7 @@ const WN_LISTS = {
       'Inventar cu memento înainte de sfârșitul garanției', 'Primirea și citirea facturilor electronice', 'Documente ca ZIP la biroul fiscal, „Descărcați tot”', '30 de analize AI pe lună'],
     k: ['Tot din Start', 'Pregătirea răspunsurilor la scrisori', 'Căsuță pentru documente', 'Documente direct la DATEV, Lexware sau sevDesk', 'Dosarul de urgență', 'Mai multe analize AI și suport prioritar'],
     kAll: ['Pregătirea răspunsurilor: documentele cerute sunt recunoscute și atașate – trimitere pe e-mail sau ca scrisoare gata făcută', 'Comenzi vocale, de ex. „Trimite contractul de închiriere consultantului meu fiscal”',
-      'Căsuță pentru documente: redirecționați facturile pe e-mail, eOffis le arhivează', 'Documente direct la DATEV, Lexware sau sevDesk, link sigur pentru biroul fiscal', 'Dosarul de urgență: tot ce e important, protejat cu link și cod',
+      'Căsuță pentru documente: redirecționați facturile pe e-mail, AppBüro le arhivează', 'Documente direct la DATEV, Lexware sau sevDesk, link sigur pentru biroul fiscal', 'Dosarul de urgență: tot ce e important, protejat cu link și cod',
       'Documentația procedurilor (GoBD) și lista de verificare pentru controlul fiscal', '150 de analize AI pe lună și mai mult spațiu', 'Suport prioritar', 'În curând: acces pentru echipă'],
   },
 };
@@ -6727,7 +6755,7 @@ const wnRound = (n) => Math.round(n * 100) / 100;
 const wnIntro = () => todayISO() <= EO_PRICES.introUntil;
 const wnEur = (n) => money(wnRound(n), 'EUR');
 
-/* ---------- Seite „eOffis weiter nutzen“ (ersetzt die bisherige Abo-Seite, Adresse ?abo=1 bleibt gültig) ---------- */
+/* ---------- Seite „AppBüro weiter nutzen“ (ersetzt die bisherige Abo-Seite, Adresse ?abo=1 bleibt gültig) ---------- */
 VIEWS.abo = {
   title: () => t('wn.go'),
   render() {
@@ -6772,13 +6800,13 @@ document.addEventListener('click', (e) => {
 /* ---------- Start mit E-Mail: Ergebnis des Anhängens zeigen (Bestätigungslink / Adresse schon vergeben) ---------- */
 function wnStartMail() {
   if (!S.loaded || $('#layer').innerHTML) return;
-  let r = null; try { r = JSON.parse(localStorage.getItem('eoffis.startMailRes') || 'null'); localStorage.removeItem('eoffis.startMailRes'); } catch { r = null; }
+  let r = null; try { r = JSON.parse(localStorage.getItem('appbuero.startMailRes') || 'null'); localStorage.removeItem('appbuero.startMailRes'); } catch { r = null; }
   if (!r || !r.mail) return;
   if (r.res === 'sent') { S.ktoSent = r.mail; toast(t('wn.smSent', { mail: r.mail })); return; }
   if (r.res === 'taken') return showModal(`<p>${esc(t('wn.smTaken', { mail: r.mail }))}</p><button class="btn" data-a="logout" data-sure="1">${esc(t('wn.smLogin'))}</button><button class="btn sec" data-a="ktoClose">${esc(t('wn.smStay'))}</button>`);
   toast(t('wn.smFail'));
 }
-window.addEventListener('eoffis-startmail', () => setTimeout(wnStartMail, 300));
+window.addEventListener('appbuero-startmail', () => setTimeout(wnStartMail, 300));
 
 /* ---------- Geführte Einrichtung: 1 Betrieb → 2 Pflichten (Branche vorgewählt) → 3 erster Brief ---------- */
 const wnLS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* egal */ } return null; };
@@ -6794,19 +6822,19 @@ const wnRealDocs = () => S.docs.some((d) => !d.example);
     return `<div class="banner wn-step">${esc(t('wn.step1'))}</div>` + h;
   };
   // Nach „Los geht’s“ direkt in die Pflichten (wenn die App Pflichtenlisten hat)
-  // (eoffis.onbOff: nur für ältere automatische Tests, die direkt auf „Start“ erwarten)
-  document.addEventListener('click', (e) => { if (e.target.closest('[data-a="setupSave"]') && !S.profile && wnLS('eoffis.onbOff') !== '1') S.wnOnb = 'pending'; }, true);
+  // (appbuero.onbOff: nur für ältere automatische Tests, die direkt auf „Start“ erwarten)
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-a="setupSave"]') && !S.profile && wnLS('appbuero.onbOff') !== '1') S.wnOnb = 'pending'; }, true);
   const homeRender = VIEWS.home.render;
   VIEWS.home.render = function () {
     let h = homeRender.apply(this, arguments);
     if (S.wnOnb === 'pending' && S.profile) {
       S.wnOnb = null;
-      if (typeof dwStart === 'function' && typeof DH === 'function' && DH() && !dutSetup()) { S.wnOnb = 'duties'; wnLS('eoffis.onbScan', '1'); setTimeout(() => dwStart(false), 0); return h; }
-      wnLS('eoffis.onbScan', '1');
+      if (typeof dwStart === 'function' && typeof DH === 'function' && DH() && !dutSetup()) { S.wnOnb = 'duties'; wnLS('appbuero.onbScan', '1'); setTimeout(() => dwStart(false), 0); return h; }
+      wnLS('appbuero.onbScan', '1');
     }
     if (S.wnOnb === 'duties') S.wnOnb = null; // aus den Pflichten zurück → weiter mit Schritt 3
-    if (wnLS('eoffis.onbScan') !== '1') return h;
-    if (wnRealDocs()) { wnLS('eoffis.onbScan', null); return h; }
+    if (wnLS('appbuero.onbScan') !== '1') return h;
+    if (wnRealDocs()) { wnLS('appbuero.onbScan', null); return h; }
     const act = (S.duties || []).filter((d) => d.active !== false), next = act.map((d) => d.next_due).filter(Boolean).sort()[0];
     const done = act.length && next ? `${esc(t('wn.step3Done', { count: act.length, date: fmtDate(next) }))}<br>` : '';
     const box = `<div class="banner wn-step3" role="status">${done}${esc(t('wn.step3'))} <button class="btn sm ghost" data-a="wnOnbHide" style="width:auto;margin:6px 0 0">${esc(t('wn.hide'))}</button></div>`;
@@ -6823,7 +6851,7 @@ const wnRealDocs = () => S.docs.some((d) => !d.example);
     return r;
   };
 }
-document.addEventListener('click', (e) => { if (e.target.closest('[data-a="wnOnbHide"]')) { wnLS('eoffis.onbScan', null); render(); } });
+document.addEventListener('click', (e) => { if (e.target.closest('[data-a="wnOnbHide"]')) { wnLS('appbuero.onbScan', null); render(); } });
 
 /* ---------- „An Steuerbüro übergeben“: ein Knopf, Ziel beim ersten Mal wählen (DATEV, Lexware, sevDesk, ZIP, anderes Programm) ---------- */
 const WN_TARGETS = ['datev', 'lexware', 'sevdesk', 'zip', 'other'];
@@ -6878,7 +6906,7 @@ document.addEventListener('click', (e) => {
   return undefined;
 });
 
-/* „Mehr“: Eintrag „eOffis weiter nutzen“ direkt unter der Betriebskarte (Handytest Dogan 05.12.2026) */
+/* „Mehr“: Eintrag „AppBüro weiter nutzen“ direkt unter der Betriebskarte (Handytest Dogan 05.12.2026) */
 (function () {
   const r = VIEWS.more.render;
   VIEWS.more.render = function () {
@@ -6893,42 +6921,42 @@ document.addEventListener('click', (e) => {
 /* Blindtest 07.12.2026 (EO-BT-07): fehlende Übersetzungen für alle Sprachen ergänzt (vorher fiel die App auf Deutsch zurück).
    Bewusst deutsch bleiben: Namen der Bundesländer, Briefe/Mails an deutsche Stellen (mail.body, unt.shMsg, unt.pkStamp), Produktnamen.
    Neue Texte immer in allen 6 Sprachen anlegen – tests/i18n_audit.js schlägt sonst fehl. */
-const LANG_FILL = {"tr": {"tasks": {"kind_hygiene": "Hijyen","kind_personnel": "Personel","kind_permit": "İzin / Ruhsat","recur": "Tekrarla","recur_none": "Asla","recur_monthly": "Aylık","recur_quarterly": "Üç ayda bir","recur_yearly": "Yıllık","nextCreated": "Sonraki tarih oluşturuldu: {{date}}","tapStatus": "Durumu değiştir"},"web": {"setupTitle": "İşletmeyi ayarla","start": "Başlayalım","demoOn": "Deneme modu: ayrı örnek veriler. Gerçek verileriniz etkilenmez.","demoLeave": "Denemeden çık","demoReset": "Tüm deneme verilerini sil","demoResetDone": "Deneme verileri silindi.","localMode": "Bu görünüm hesaba kaydedemez. Veriler yalnızca bu tarayıcıda kalır.","noAi": "Yapay zekâ bu görünümde kullanılamıyor.","aiDeclined": "Yapay zekâ kullanımına izin verilmedi. Sayfayı bir sonraki açışınızda izin verebilirsiniz.","aiRate": "Şu anda çok fazla yapay zekâ isteği var. Lütfen bir dakika sonra tekrar dokunun.","aiFail": "Yapay zekâ yanıt veremedi. Lütfen tekrar deneyin.","aiJson": "Yapay zekâ yanıtı eksikti. Lütfen tekrar deneyin.","thinking": "Yapay zekâ düşünüyor …","cropTitle": "A4’e kırp","cropHint": "Sarı çerçeveyi kâğıdın üzerine kaydırın, boyutu kaydırıcıyla ayarlayın.","frameSize": "Çerçeve boyutu","useCrop": "Kırpmayı kullan","useFull": "Fotoğrafın tamamını kullan","downloadPdf": "PDF indir","downloadXml": "XML indir","copyText": "Metni kopyala","copied": "Panoya kopyalandı.","mailApp": "E-posta uygulamasında aç","mailNote": "E-posta uygulaması açılmazsa: „Metni kopyala“ ya dokunun ve e-postanıza yapıştırın.","pagesSent": "Yapay zekâ ilk {{count}} sayfayı okuyor.","saveFailed": "Kaydedilemedi: {{msg}}","downloadDeclined": "İndirme iptal edildi.","downloadUnavailable": "Bu görünümde indirme yapılamıyor.","pageOf": "Sayfa {{n}} / {{count}}","example": "Örnek","loadingStore": "Veriler yükleniyor …","storeSlow": "Veriler şu anda yüklenemiyor. Lütfen internet bağlantınızı kontrol edin.","pdfRender": "PDF okunuyor …","pdfFail": "Bu PDF dosyası okunamadı.","history": "Değişiklik kaydı","created": "oluşturuldu","changed": "değiştirildi","pages": "Sayfa","advisorMailHint": "ZIP dosyasını indirin ve {{mail}} adresine bir e-postaya ekleyin.","zipDone": "ZIP oluşturuldu.","demoTitle": "Denemeyi başlat","demoIntro": "Kendi belgelerinizi eklemeden önce eOffis’i örnek verilerle inceleyin.","toTasks": "Son tarihlere git","toastSaved": "Kaydedildi.","toastTaken": "Son tarih olarak eklendi.","finalized": "{{date}} tarihinde kesinleştirildi","invoiceNo": "Fatura numarası","exportCount": "{{count}} belge seçildi","xmlNote": "E-fatura (XML) – içerik metin olarak yapay zekâya verilir.","camera": "Fotoğraf çek","retake": "Başka fotoğraf","test": "Deneme sürümü","docs_one": "{{count}} belge","docs_other": "{{count}} belge","nextDeadline": "Sonraki son tarih","noDeadline": "Açık son tarih yok","recent": "Son belgeler","reminders": "Şimdi hatırlat","open": "Açık","done": "Tamamlandı","more": "Daha fazla","step1": "Özet","step2": "Yapılması gerekenler","step3": "Yanıt","step4": "Dosyala","next": "İleri","makeTask": "Görev olarak ekle","taskMade": "Görev oluşturuldu","noTodo": "Yapılması gereken bir şey bulunamadı.","suggestNone": "Yanıt vermek gerekmiyor. Yine de bir yazı oluşturabilirsiniz.","yesWrite": "Evet, taslak yaz","noNeed": "Hayır, gerek yok","otherKind": "Başka tür yazı","checked": "Bilgiler kontrol edildi","editFields": "Bilgileri düzenle","fileDone": "Tamamlandı ve dosyala","filed": "Dosyalandı.","erech": "E-fatura","erechIntro": "XRechnung (XML) veya ZUGFeRD/Factur-X (içinde XML olan PDF) yükleyin. eOffis fatura bilgilerini doğrudan dosyadan okur – yapay zekâ ve elle yazma olmadan.","erechPick": "E-fatura seç","erechNone": "Bu dosyada e-fatura (XRechnung/ZUGFeRD) bulunamadı.","erechTake": "Arşive ekle","erechTaken": "E-fatura eklendi.","positions": "Kalemler","seller": "Faturayı düzenleyen","buyer": "Fatura alıcısı","format": "Biçim","issueDate": "Fatura tarihi","dueDate": "Vade tarihi","remTitle": "Hatırlatmalar","remInApp": "Hatırlatmaları ana sayfada göster","remContract": "Sözleşmeler ve fesihler (kaç gün önce)","remSkonto": "Erken ödeme indirimi (kaç gün önce)","remOther": "Diğer son tarihler (kaç gün önce)","icsExport": "Son tarihleri telefon takvimine aktar","icsHint": "Tüm açık son tarihleri içeren bir takvim dosyası (.ics) indirir. Dosyayı telefonda açın – takviminiz, eOffis kapalıyken bile ayarlanan zamanlarda size hatırlatır.","tabPrebook": "Ön muhasebe","tabDeadline": "Süre uzatma yazısı","forward": "İlet","forwardText": "E-posta metnini kopyala","forwardHint": "PDF’i indirin ve kopyalanan metinle mali müşavirinize gönderin.","infoTitle": "Yasal bilgiler","info_mindest_t": "Asgari ücret","info_mindest": "01.01.2026’dan beri yasal asgari ücret saat başına 13,90 €, 01.01.2027’den itibaren 14,60 €. Mini iş sınırı da her seferinde yükselir.","info_erech_t": "E-fatura zorunluluğu","info_erech": "01.01.2025’ten beri tüm işletmeler e-fatura alabilmek zorunda. Düzenleme zorunluluğu 2027’den itibaren (önceki yıl cirosu 800.000 € üzeri), 2028’den itibaren herkes için geçerli.","info_kasse_t": "Kasalar ve fişler","info_kasse": "Elektronik kasaların TSE’ye ihtiyacı var, her satış için fiş verilmeli (fiş verme zorunluluğu). 2025’ten beri elektronik kasalar vergi dairesine bildirilmek zorunda. Genel kasa zorunluluğu planlanıyor, ancak henüz karara bağlanmadı.","info_aufb_t": "Saklama","info_aufb": "Faturalar ve muhasebe belgeleri 8 yıl, defterler ve yıl sonu bilançoları 10 yıl, ticari yazışmalar 6 yıl.","info_frist_t": "Hafta sonuna denk gelen son tarihler","info_frist": "Bir vergi son tarihi hafta sonuna veya resmî tatile denk gelirse, bir sonraki iş günü geçerlidir. Ayarlarda eyaletinizi belirtirseniz, eyaletinizin tatilleri de hesaba katılır.","infoStand": "Durum: Kasım 2026 · genel bilgi, hukuki veya vergi danışmanlığı değildir.","contracts": "Sözleşmeler","street": "Sokak ve kapı numarası","zip": "Posta kodu","city": "Şehir","buyerMail": "Müşterinin e-postası","buyerRef": "Alıcı referansı / Leitweg-ID","buyerRefPh": "ör. sipariş numarası veya Leitweg-ID","dates": "Tarihler","note": "Faturadaki not","recalc": "Toplamları güncelle","sellerMail": "İşletmenin e-postası","contactPhone": "İlgili kişi ve telefon","missingBase": "Fatura için eksik","missingE": "XRechnung/ZUGFeRD için eksik","eReady": "XRechnung ve ZUGFeRD için tüm bilgiler mevcut","confirmFinal": "Alıcıyı, kalemleri ve tutarları kontrol ettim.","eNote": "EN 16931’e göre XML (XRechnung 3.0 / ZUGFeRD). Resmî kurumlara göndermeden önce bir doğrulayıcıyla kontrol edin; PDF, PDF/A-3 olarak sertifikalı değildir.","eNotReady": "XRechnung/ZUGFeRD kullanılamıyor: Kesinleştirme sırasında zorunlu bilgiler eksikti (ör. e-posta, ilgili kişi, alıcı referansı).","dun1": "Ödeme hatırlatması","dunN": "{{n}}. ihtar","dunUntil": "Ödeme süresi","dunCreate": "İhtar yazısı oluştur","dunNotDue": "Henüz vadesi gelmedi – ihtar ancak vade tarihinden sonra mümkün.","contact": "İlgili kişi","phone": "Telefon","companyMail": "Faturalar için e-posta","datevIntro": "Kesinleştirilmiş giden faturalarınızdan bir DATEV kayıt paketi (EXTF, Format 700) oluşturur. Hesap eşleştirmesini mali müşavirinizle belirleyin.","datevProfile": "Danışman ve hesap bilgileri","datevAdvisorL": "Danışman numarası","datevClientL": "Müşteri numarası","datevYear": "Mali yıl","datevLen": "Hesap numarası uzunluğu","datevR7": "Gelir hesabı %7","datevR19": "Gelir hesabı %19","datevSaveP": "Hesap eşleştirmesini kaydet","datevBatch": "Paket oluştur","from": "Başlangıç","to": "Bitiş","datevApply": "Dönemi uygula","datevDebtorL": "Borçlu hesabı","datevTaxDate": "Vergi dönemi (tarih)","datevNoInv": "Bu dönemde kesinleştirilmiş fatura yok.","datevExport": "Kayıt paketini indir","datevHistory": "Dışa aktarma geçmişi","datevNote": "Karakter seti Windows-1252, her mali yıl için bir paket. İçe aktarmayı mali müşaviriniz DATEV’de kontrol eder.","datevAdvisor": "Danışman numarası: 4–7 rakam (1001’den itibaren)","datevClient": "Müşteri numarası: 1–5 rakam","datevAccounts": "Gelir hesapları tam olarak hesap numarası uzunluğunda olmalı","datevRange": "Dönem mali yıl içinde olmalı","datevDebtor": "Borçlu hesabı {{n}} haneli olmalı","datevNumber": "Fatura numarası DATEV’in kabul etmediği karakterler içeriyor","datevNone": "Kayıt yok","datevChar": "„{{ch}}“ karakterine DATEV karakter setinde izin verilmiyor.","assign": "Kendim eşleştireyim","assignDo": "Eşleştirmeyi uygula","uploadMissing": "Eksik belgeyi tara","pastStatements": "Kayıtlı hesap ekstreleri","sortedPdf": "Hepsi tek PDF (sıralı)","sortedHint": "Seçilen tüm belgeleri klasör ve tarihe göre sıralanmış tek bir PDF’te toplar – yazdırmak veya e-postayla göndermek için.","photoOrFile": "Galeriden veya kameradan fotoğraf","cameraHint": "Kamera açılmazsa „Galeriden veya kameradan fotoğraf“ seçeneğini kullanın – orada da „Fotoğraf çek“i seçebilirsiniz.","imageFail": "Bu resim açılamadı. Lütfen JPG/PNG olarak kullanın veya yeniden fotoğraf çekin.","numberBusy": "Fatura numarası şu anda başka bir cihazda veriliyor. Lütfen birazdan tekrar dokunun.","numberTaken": "{{number}} numarası zaten kullanılıyor – lütfen tekrar kesinleştirin.","ruleTitle": "Kendi vergi kuralı","ruleHint": "Yukarıda olmayan tarihler için – ör. üç aylık KDV beyannamesi veya belediye harçları.","ruleFirst": "İlk ay (1–12)","ruleDay": "Ayın günü","ruleOffset": "Kaç ay sonra vadesi gelir","ruleWeekend": "Hafta sonu/tatil → sonraki iş günü","ruleHolidays": "Kendi tatil günleri (ör. eyalet tatilleri)","rulePreview": "Tarihleri göster","cancelBy": "Fesih bildiriminin ulaşması gereken son tarih","contractEnd": "Sözleşme bitişi","contract": "Sözleşme","contractNo": "Sözleşme / müşteri numarası","contractTerms": "Sözleşme koşulları","checksTitle": "Fatura kontrolü (§ 14 UStG)","checksNote": "Zorunlu bilgilerin yapay zekâ ile kontrolü – hukuken bağlayıcı bir onay değildir.","st_present": "mevcut","st_missing": "eksik","st_unclear": "belirsiz","discount": "Erken ödeme indirimi","discountUntil": "son tarih","service": "Hizmet alındı mı?","svc_yes": "Evet","svc_no": "Hayır","svc_unknown": "Henüz belli değil","retainUntil": "En az şu tarihe kadar saklayın","archiveNotice": "Arşivlenen belgeler silinmez. Orijinal ve sağlama toplamı değişmeden kalır.","suggestedTask": "Yapılacak iş","email": "Alıcının e-postası","fullText": "Tam metin","hubMoney": "Para","hubRecords": "Belgeler","hubPlanning": "Planlama","hubQuick": "Hızlı","hubSales": "Giden faturalar","hubSalesH": "Fatura yaz, kesinleştir, ödemeler","hubPay": "Ödemeler ve hesap ekstresi","hubPayH": "Hesap ekstresini oku ve belgelerle eşleştir","hubDun": "İhtarlar","hubDunH": "Vadesi geçmiş kendi faturalarınız","hubReview": "Kontrol edilecekler","hubReviewH": "Yeni belgelere göz atın","hubArchive": "Arşiv","hubArchiveH": "Tamamlanmış ve arşivlenmiş belgeler","hubContracts": "Sözleşmeler","hubContractsH": "Süreler ve fesih tarihleri","hubDates": "Son tarihler ve görevler","hubDatesH": "Tüm tarihler bir bakışta","hubTax": "Vergi tarihleri","hubTaxH": "Düzenli vergi son tarihleri","hubExport": "Mali müşavir","hubExportH": "ZIP, toplu PDF, süre uzatma yazısı","hubDatev": "DATEV dışa aktarma","hubDatevH": "Kendi faturalarınızın kayıt paketi","hubErech": "E-fatura oku","hubErechH": "XRechnung ve ZUGFeRD aç","hubRem": "Hatırlatmalar","hubRemH": "Ön süreler ve takvim","hubSettings": "Ayarlar","hubSettingsH": "İşletme, dil, banka bilgileri","gobd": "Belgeleri değiştirmeden saklayın: eOffis orijinali sağlama toplamı ve değişiklik kaydıyla saklar. Arşivinizin bütünüyle GoBD’ye uygun olup olmadığını mali müşavirinizle netleştirin (süreç dokümantasyonu).","homeScreen": "Ana ekrana ekle","homeScreenH": "iPhone: Safari’de „Paylaş“a, ardından „Ana Ekrana Ekle“ye dokunun. Android: Chrome menüsünde „Ana ekrana ekle“."}},"pl": {"tasks": {"kind_hygiene": "Higiena","kind_personnel": "Personel","kind_permit": "Zezwolenie","recur": "Powtarzaj","recur_none": "Nigdy","recur_monthly": "Co miesiąc","recur_quarterly": "Co kwartał","recur_yearly": "Co rok","nextCreated": "Utworzono następny termin: {{date}}","tapStatus": "Zmień status"},"web": {"setupTitle": "Konfiguracja firmy","start": "Zaczynamy","demoOn": "Tryb testowy: osobne dane przykładowe. Prawdziwe dane pozostają nietknięte.","demoLeave": "Opuść test","demoReset": "Usuń wszystkie dane testowe","demoResetDone": "Dane testowe usunięte.","localMode": "W tym widoku nie można zapisywać na koncie. Dane pozostają tylko w tej przeglądarce.","noAi": "AI nie jest dostępna w tym widoku.","aiDeclined": "Nie zezwolono na użycie AI. Przy następnym otwarciu strony można na to zezwolić.","aiRate": "Obecnie zbyt wiele zapytań do AI. Proszę spróbować ponownie za minutę.","aiFail": "AI nie mogła odpowiedzieć. Proszę spróbować ponownie.","aiJson": "Odpowiedź AI była niepełna. Proszę spróbować ponownie.","thinking": "AI myśli …","cropTitle": "Przytnij do A4","cropHint": "Przesuń żółtą ramkę na kartkę, rozmiar ustaw suwakiem.","frameSize": "Rozmiar ramki","useCrop": "Użyj przycięcia","useFull": "Użyj całego zdjęcia","downloadPdf": "Pobierz PDF","downloadXml": "Pobierz XML","copyText": "Kopiuj tekst","copied": "Skopiowano do schowka.","mailApp": "Otwórz w aplikacji poczty","mailNote": "Jeśli aplikacja poczty się nie otworzy: „Kopiuj tekst“ i wklej do wiadomości.","pagesSent": "AI czyta pierwsze {{count}} stron.","saveFailed": "Nie udało się zapisać: {{msg}}","downloadDeclined": "Pobieranie przerwane.","downloadUnavailable": "W tym widoku pobieranie nie jest możliwe.","pageOf": "Strona {{n}} z {{count}}","example": "Przykład","loadingStore": "Wczytywanie danych …","storeSlow": "Nie można teraz wczytać danych. Proszę sprawdzić połączenie z internetem.","pdfRender": "Odczytywanie PDF …","pdfFail": "Nie można odczytać tego pliku PDF.","history": "Historia zmian","created": "utworzono","changed": "zmieniono","pages": "Strony","advisorMailHint": "Pobierz plik ZIP i dołącz go do wiadomości na adres {{mail}}.","zipDone": "Utworzono ZIP.","demoTitle": "Wypróbuj wersję testową","demoIntro": "Zobacz eOffis z danymi przykładowymi, zanim dodasz własne dokumenty.","toTasks": "Do terminów","toastSaved": "Zapisano.","toastTaken": "Dodano jako termin.","finalized": "Zatwierdzono {{date}}","invoiceNo": "Numer faktury","exportCount": "Wybrano dokumentów: {{count}}","xmlNote": "E-faktura (XML) – treść zostanie przekazana AI jako tekst.","camera": "Zrób zdjęcie","retake": "Kolejne zdjęcie","test": "Wersja testowa","docs_one": "{{count}} dokument","docs_other": "Dokumenty: {{count}}","nextDeadline": "Najbliższy termin","noDeadline": "Brak otwartych terminów","recent": "Ostatnie dokumenty","reminders": "Przypomnij teraz","open": "Otwarte","done": "Załatwione","more": "Więcej","step1": "Podsumowanie","step2": "Do zrobienia","step3": "Reakcja","step4": "Odłóż","next": "Dalej","makeTask": "Jako zadanie","taskMade": "Utworzono zadanie","noTodo": "Nie wykryto potrzeby działania.","suggestNone": "Odpowiedź nie jest konieczna. Mimo to można utworzyć pismo.","yesWrite": "Tak, napisz projekt","noNeed": "Nie, nie trzeba","otherKind": "Inny rodzaj pisma","checked": "Dane sprawdzone","editFields": "Edytuj dane","fileDone": "Załatwione i odłóż","filed": "Odłożono.","erech": "E-faktura","erechIntro": "Prześlij XRechnung (XML) lub ZUGFeRD/Factur-X (PDF z osadzonym XML). eOffis odczytuje dane faktury bezpośrednio z pliku – bez AI i bez przepisywania.","erechPick": "Wybierz e-fakturę","erechNone": "W tym pliku nie znaleziono e-faktury (XRechnung/ZUGFeRD).","erechTake": "Przenieś do archiwum","erechTaken": "E-faktura przeniesiona.","positions": "Pozycje","seller": "Wystawca faktury","buyer": "Odbiorca faktury","format": "Format","issueDate": "Data faktury","dueDate": "Termin płatności","remTitle": "Przypomnienia","remInApp": "Pokazuj przypomnienia na stronie startowej","remContract": "Umowy i wypowiedzenia (dni wcześniej)","remSkonto": "Skonto (dni wcześniej)","remOther": "Inne terminy (dni wcześniej)","icsExport": "Dodaj terminy do kalendarza w telefonie","icsHint": "Pobiera plik kalendarza (.ics) ze wszystkimi otwartymi terminami. Otwórz go w telefonie – kalendarz przypomni o terminach w ustawionym czasie, nawet gdy eOffis jest zamknięty.","tabPrebook": "Wstępna księgowość","tabDeadline": "Wniosek o przedłużenie terminu","forward": "Przekaż dalej","forwardText": "Kopiuj treść wiadomości","forwardHint": "Pobierz PDF i wyślij go z skopiowanym tekstem do doradcy podatkowego.","infoTitle": "Informacje prawne","info_mindest_t": "Płaca minimalna","info_mindest": "Od 01.01.2026 ustawowa płaca minimalna wynosi 13,90 € za godzinę, od 01.01.2027 – 14,60 €. Granica minijob rośnie odpowiednio.","info_erech_t": "Obowiązek e-faktur","info_erech": "Od 01.01.2025 wszystkie firmy muszą móc odbierać e-faktury. Wystawianie będzie obowiązkowe od 2027 r. (obrót w poprzednim roku powyżej 800 000 €), a od 2028 r. dla wszystkich.","info_kasse_t": "Kasy i paragony","info_kasse": "Kasy elektroniczne wymagają TSE, każda sprzedaż – paragonu (obowiązek wydawania paragonów). Od 2025 r. kasy elektroniczne trzeba zgłaszać do urzędu skarbowego. Ogólny obowiązek posiadania kasy jest planowany, ale jeszcze nie uchwalony.","info_aufb_t": "Przechowywanie","info_aufb": "Faktury i dowody księgowe 8 lat, księgi i sprawozdania roczne 10 lat, korespondencja handlowa 6 lat.","info_frist_t": "Terminy w weekend","info_frist": "Jeśli termin podatkowy wypada w weekend lub święto, obowiązuje następny dzień roboczy. Święta Twojego kraju związkowego są uwzględniane, jeśli podasz go w ustawieniach.","infoStand": "Stan: listopad 2026 · informacja ogólna, nie porada prawna ani podatkowa.","contracts": "Umowy","street": "Ulica i numer domu","zip": "Kod pocztowy","city": "Miejscowość","buyerMail": "E-mail klienta","buyerRef": "Referencja nabywcy / Leitweg-ID","buyerRefPh": "np. numer zamówienia lub Leitweg-ID","dates": "Daty","note": "Uwaga na fakturze","recalc": "Przelicz sumy","sellerMail": "E-mail firmy","contactPhone": "Osoba kontaktowa i telefon","missingBase": "Brakuje do faktury","missingE": "Brakuje do XRechnung/ZUGFeRD","eReady": "Wszystkie dane do XRechnung i ZUGFeRD są kompletne","confirmFinal": "Sprawdziłem/am odbiorcę, pozycje i kwoty.","eNote": "XML zgodny z EN 16931 (XRechnung 3.0 / ZUGFeRD). Przed wysłaniem do urzędów sprawdź walidatorem; PDF nie jest certyfikowany jako PDF/A-3.","eNotReady": "XRechnung/ZUGFeRD niedostępne: przy zatwierdzaniu brakowało danych obowiązkowych (np. e-mail, osoba kontaktowa, referencja nabywcy).","dun1": "Przypomnienie o płatności","dunN": "{{n}}. wezwanie do zapłaty","dunUntil": "Termin płatności do","dunCreate": "Utwórz wezwanie do zapłaty","dunNotDue": "Jeszcze niewymagalne – wezwanie możliwe dopiero po terminie płatności.","contact": "Osoba kontaktowa","phone": "Telefon","companyMail": "E-mail do faktur","datevIntro": "Tworzy paczkę księgowań DATEV (EXTF, format 700) z zatwierdzonych faktur sprzedaży. Przypisanie kont uzgodnij z doradcą podatkowym.","datevProfile": "Dane doradcy i kont","datevAdvisorL": "Numer doradcy","datevClientL": "Numer klienta","datevYear": "Rok obrotowy","datevLen": "Długość numeru konta","datevR7": "Konto przychodów 7%","datevR19": "Konto przychodów 19%","datevSaveP": "Zapisz przypisanie kont","datevBatch": "Utwórz paczkę","from": "Od","to": "Do","datevApply": "Zastosuj okres","datevDebtorL": "Konto dłużnika","datevTaxDate": "Okres podatkowy (data)","datevNoInv": "Brak zatwierdzonych faktur w tym okresie.","datevExport": "Pobierz paczkę księgowań","datevHistory": "Historia eksportu","datevNote": "Kodowanie Windows-1252, jedna paczka na rok obrotowy. Import sprawdza doradca podatkowy w DATEV.","datevAdvisor": "Numer doradcy: 4–7 cyfr (od 1001)","datevClient": "Numer klienta: 1–5 cyfr","datevAccounts": "Konta przychodów muszą mieć dokładnie długość numeru konta","datevRange": "Okres musi mieścić się w roku obrotowym","datevDebtor": "Konto dłużnika musi mieć {{n}} cyfr","datevNumber": "Numer faktury zawiera znaki, których DATEV nie przyjmuje","datevNone": "Brak księgowań","datevChar": "Znak „{{ch}}“ nie jest dozwolony w kodowaniu DATEV.","assign": "Przypisz samodzielnie","assignDo": "Zastosuj przypisanie","uploadMissing": "Zeskanuj brakujący dokument","pastStatements": "Zapisane wyciągi bankowe","sortedPdf": "Wszystko jako jeden PDF (posortowany)","sortedHint": "Jeden PDF ze wszystkimi wybranymi dokumentami, posortowany według folderu i daty – do wydruku lub wysłania e-mailem.","photoOrFile": "Zdjęcie z galerii lub aparatu","cameraHint": "Jeśli aparat się nie otwiera, wybierz „Zdjęcie z galerii lub aparatu“ – tam również można wybrać „Zrób zdjęcie“.","imageFail": "Nie można otworzyć tego obrazu. Użyj JPG/PNG lub zrób nowe zdjęcie.","numberBusy": "Numer faktury jest właśnie nadawany na innym urządzeniu. Proszę za chwilę spróbować ponownie.","numberTaken": "Numer {{number}} jest już zajęty – proszę zatwierdzić ponownie.","ruleTitle": "Własna reguła podatkowa","ruleHint": "Dla terminów, których brakuje powyżej – np. kwartalna deklaracja VAT lub opłaty gminne.","ruleFirst": "Pierwszy miesiąc (1–12)","ruleDay": "Dzień miesiąca","ruleOffset": "Wymagalne po ilu miesiącach","ruleWeekend": "Weekend/święto → następny dzień roboczy","ruleHolidays": "Własne święta (np. święta krajowe)","rulePreview": "Pokaż terminy","cancelBy": "Wypowiedzenie musi dotrzeć do","contractEnd": "Koniec umowy","contract": "Umowa","contractNo": "Numer umowy / klienta","contractTerms": "Warunki umowy","checksTitle": "Kontrola faktury (§ 14 UStG)","checksNote": "Kontrola danych obowiązkowych przez AI – nie jest prawnie wiążącym zatwierdzeniem.","st_present": "jest","st_missing": "brak","st_unclear": "niejasne","discount": "Skonto","discountUntil": "do","service": "Usługa otrzymana?","svc_yes": "Tak","svc_no": "Nie","svc_unknown": "Jeszcze niejasne","retainUntil": "Przechowywać co najmniej do","archiveNotice": "Zarchiwizowane dokumenty nie są usuwane. Oryginał i suma kontrolna pozostają niezmienione.","suggestedTask": "Zadanie do wykonania","email": "E-mail odbiorcy","fullText": "Pełny tekst","hubMoney": "Pieniądze","hubRecords": "Dokumenty","hubPlanning": "Planowanie","hubQuick": "Szybko","hubSales": "Faktury sprzedaży","hubSalesH": "Wystawianie, zatwierdzanie, płatności","hubPay": "Płatności i wyciąg","hubPayH": "Odczytaj wyciąg i przypisz do dokumentów","hubDun": "Wezwania do zapłaty","hubDunH": "Zaległe własne faktury","hubReview": "Do sprawdzenia","hubReviewH": "Przejrzyj nowe dokumenty","hubArchive": "Archiwum","hubArchiveH": "Załatwione i zarchiwizowane dokumenty","hubContracts": "Umowy","hubContractsH": "Okresy obowiązywania i terminy wypowiedzenia","hubDates": "Terminy i zadania","hubDatesH": "Wszystkie terminy w jednym miejscu","hubTax": "Terminy podatkowe","hubTaxH": "Powtarzające się terminy podatkowe","hubExport": "Doradca podatkowy","hubExportH": "ZIP, zbiorczy PDF, wniosek o przedłużenie","hubDatev": "Eksport DATEV","hubDatevH": "Paczka księgowań własnych faktur","hubErech": "Odczytaj e-fakturę","hubErechH": "Otwórz XRechnung i ZUGFeRD","hubRem": "Przypomnienia","hubRemH": "Wyprzedzenie i kalendarz","hubSettings": "Ustawienia","hubSettingsH": "Firma, język, dane bankowe","gobd": "Przechowuj dokumenty bez zmian: eOffis zapisuje oryginał z sumą kontrolną i historią zmian. Czy całe archiwum jest zgodne z GoBD, wyjaśnij z doradcą podatkowym (dokumentacja procesów).","homeScreen": "Na ekran główny","homeScreenH": "iPhone: w Safari dotknij „Udostępnij“, potem „Do ekranu początkowego“. Android: w menu Chrome „Dodaj do ekranu głównego“."}},"ru": {"tasks": {"kind_hygiene": "Гигиена","kind_personnel": "Персонал","kind_permit": "Разрешение","recur": "Повторять","recur_none": "Никогда","recur_monthly": "Ежемесячно","recur_quarterly": "Ежеквартально","recur_yearly": "Ежегодно","nextCreated": "Следующий срок создан: {{date}}","tapStatus": "Изменить статус"},"web": {"setupTitle": "Настройка предприятия","start": "Начать","demoOn": "Тестовый режим: отдельные примерные данные. Ваши настоящие данные не затрагиваются.","demoLeave": "Выйти из теста","demoReset": "Удалить все тестовые данные","demoResetDone": "Тестовые данные удалены.","localMode": "В этом режиме нельзя сохранять в аккаунте. Данные остаются только в этом браузере.","noAi": "ИИ недоступен в этом режиме.","aiDeclined": "Использование ИИ не разрешено. При следующем открытии страницы вы можете его разрешить.","aiRate": "Сейчас слишком много запросов к ИИ. Пожалуйста, попробуйте через минуту.","aiFail": "ИИ не смог ответить. Пожалуйста, попробуйте ещё раз.","aiJson": "Ответ ИИ был неполным. Пожалуйста, попробуйте ещё раз.","thinking": "ИИ думает …","cropTitle": "Обрезать до A4","cropHint": "Передвиньте жёлтую рамку на лист, размер настройте ползунком.","frameSize": "Размер рамки","useCrop": "Применить обрезку","useFull": "Использовать всё фото","downloadPdf": "Скачать PDF","downloadXml": "Скачать XML","copyText": "Копировать текст","copied": "Скопировано в буфер обмена.","mailApp": "Открыть в почтовом приложении","mailNote": "Если почтовое приложение не открылось: «Копировать текст» и вставьте в письмо.","pagesSent": "ИИ читает первые {{count}} страниц.","saveFailed": "Не удалось сохранить: {{msg}}","downloadDeclined": "Скачивание отменено.","downloadUnavailable": "В этом режиме скачивание невозможно.","pageOf": "Страница {{n}} из {{count}}","example": "Пример","loadingStore": "Данные загружаются …","storeSlow": "Данные сейчас не загружаются. Пожалуйста, проверьте подключение к интернету.","pdfRender": "PDF читается …","pdfFail": "Не удалось прочитать этот PDF-файл.","history": "Журнал изменений","created": "создано","changed": "изменено","pages": "Страницы","advisorMailHint": "Скачайте ZIP и приложите его к письму на адрес {{mail}}.","zipDone": "ZIP создан.","demoTitle": "Попробовать тест","demoIntro": "Посмотрите eOffis с примерными данными, прежде чем добавлять свои документы.","toTasks": "К срокам","toastSaved": "Сохранено.","toastTaken": "Добавлено как срок.","finalized": "Завершено {{date}}","invoiceNo": "Номер счёта","exportCount": "Выбрано документов: {{count}}","xmlNote": "Электронный счёт (XML) – содержимое передаётся ИИ как текст.","camera": "Сделать фото","retake": "Ещё фото","test": "Тестовая версия","docs_one": "{{count}} документ","docs_other": "Документов: {{count}}","nextDeadline": "Ближайший срок","noDeadline": "Нет открытых сроков","recent": "Последние документы","reminders": "Напомнить сейчас","open": "Открыто","done": "Выполнено","more": "Ещё","step1": "Кратко","step2": "Что нужно сделать","step3": "Ответ","step4": "В архив","next": "Далее","makeTask": "Как задачу","taskMade": "Задача создана","noTodo": "Действий не требуется.","suggestNone": "Ответ не нужен. Вы всё равно можете составить письмо.","yesWrite": "Да, написать черновик","noNeed": "Нет, не нужно","otherKind": "Другой вид письма","checked": "Данные проверены","editFields": "Изменить данные","fileDone": "Выполнено и в архив","filed": "Сохранено в архиве.","erech": "Электронный счёт","erechIntro": "Загрузите XRechnung (XML) или ZUGFeRD/Factur-X (PDF со встроенным XML). eOffis считывает данные счёта прямо из файла – без ИИ и без ручного ввода.","erechPick": "Выбрать электронный счёт","erechNone": "В этом файле не найден электронный счёт (XRechnung/ZUGFeRD).","erechTake": "Добавить в архив","erechTaken": "Электронный счёт добавлен.","positions": "Позиции","seller": "Выставитель счёта","buyer": "Получатель счёта","format": "Формат","issueDate": "Дата счёта","dueDate": "Оплатить до","remTitle": "Напоминания","remInApp": "Показывать напоминания на главной странице","remContract": "Договоры и расторжения (за сколько дней)","remSkonto": "Скидка за быструю оплату (за сколько дней)","remOther": "Другие сроки (за сколько дней)","icsExport": "Перенести сроки в календарь телефона","icsHint": "Скачивает файл календаря (.ics) со всеми открытыми сроками. Откройте его на телефоне – календарь напомнит вам в заданное время, даже если eOffis закрыт.","tabPrebook": "Предварительный учёт","tabDeadline": "Просьба о продлении срока","forward": "Переслать","forwardText": "Копировать текст письма","forwardHint": "Скачайте PDF и отправьте его вместе со скопированным текстом налоговому консультанту.","infoTitle": "Правовая информация","info_mindest_t": "Минимальная зарплата","info_mindest": "С 01.01.2026 установленная законом минимальная зарплата составляет 13,90 € в час, с 01.01.2027 – 14,60 €. Граница мини-джоба растёт соответственно.","info_erech_t": "Обязанность электронных счетов","info_erech": "С 01.01.2025 все предприятия должны уметь принимать электронные счета. Выставлять их обязательно с 2027 года (оборот за прошлый год свыше 800 000 €), а с 2028 года – всем.","info_kasse_t": "Кассы и чеки","info_kasse": "Электронным кассам нужен TSE, на каждую продажу – чек (обязанность выдачи чека). С 2025 года электронные кассы нужно регистрировать в налоговой. Общая обязанность иметь кассу планируется, но ещё не принята.","info_aufb_t": "Хранение","info_aufb": "Счета и бухгалтерские документы – 8 лет, книги и годовые отчёты – 10 лет, деловая переписка – 6 лет.","info_frist_t": "Сроки в выходные","info_frist": "Если налоговый срок выпадает на выходной или праздник, действует следующий рабочий день. Праздники вашей федеральной земли учитываются, если вы укажете её в настройках.","infoStand": "Состояние: ноябрь 2026 · общая информация, не юридическая и не налоговая консультация.","contracts": "Договоры","street": "Улица и номер дома","zip": "Индекс","city": "Город","buyerMail": "E-mail клиента","buyerRef": "Ссылка покупателя / Leitweg-ID","buyerRefPh": "напр. номер заказа или Leitweg-ID","dates": "Даты","note": "Примечание в счёте","recalc": "Обновить суммы","sellerMail": "E-mail предприятия","contactPhone": "Контактное лицо и телефон","missingBase": "Не хватает для счёта","missingE": "Не хватает для XRechnung/ZUGFeRD","eReady": "Все данные для XRechnung и ZUGFeRD есть","confirmFinal": "Я проверил(а) получателя, позиции и суммы.","eNote": "XML по EN 16931 (XRechnung 3.0 / ZUGFeRD). Перед отправкой в ведомства проверьте валидатором; PDF не сертифицирован как PDF/A-3.","eNotReady": "XRechnung/ZUGFeRD недоступны: при завершении не хватало обязательных данных (напр. e-mail, контактное лицо, ссылка покупателя).","dun1": "Напоминание об оплате","dunN": "{{n}}-е требование об оплате","dunUntil": "Срок оплаты до","dunCreate": "Составить требование об оплате","dunNotDue": "Срок оплаты ещё не наступил – требование возможно только после него.","contact": "Контактное лицо","phone": "Телефон","companyMail": "E-mail для счетов","datevIntro": "Создаёт пакет проводок DATEV (EXTF, формат 700) из ваших завершённых исходящих счетов. Распределение по счетам согласуйте с налоговым консультантом.","datevProfile": "Данные консультанта и счетов","datevAdvisorL": "Номер консультанта","datevClientL": "Номер клиента","datevYear": "Хозяйственный год","datevLen": "Длина номера счёта","datevR7": "Счёт выручки 7 %","datevR19": "Счёт выручки 19 %","datevSaveP": "Сохранить распределение по счетам","datevBatch": "Создать пакет","from": "С","to": "По","datevApply": "Применить период","datevDebtorL": "Счёт дебитора","datevTaxDate": "Налоговый период (дата)","datevNoInv": "Нет завершённых счетов за этот период.","datevExport": "Скачать пакет проводок","datevHistory": "История выгрузок","datevNote": "Кодировка Windows-1252, один пакет на хозяйственный год. Импорт в DATEV проверяет ваш налоговый консультант.","datevAdvisor": "Номер консультанта: 4–7 цифр (от 1001)","datevClient": "Номер клиента: 1–5 цифр","datevAccounts": "Счета выручки должны иметь ровно длину номера счёта","datevRange": "Период должен быть внутри хозяйственного года","datevDebtor": "Счёт дебитора должен иметь {{n}} знаков","datevNumber": "Номер счёта содержит знаки, которые DATEV не принимает","datevNone": "Нет проводок","datevChar": "Знак «{{ch}}» не допускается в кодировке DATEV.","assign": "Назначить самому","assignDo": "Применить назначение","uploadMissing": "Отсканировать недостающий документ","pastStatements": "Сохранённые выписки","sortedPdf": "Всё одним PDF (по порядку)","sortedHint": "Один PDF со всеми выбранными документами, отсортированными по папке и дате – для печати или отправки по e-mail.","photoOrFile": "Фото из галереи или камеры","cameraHint": "Если камера не открывается, выберите «Фото из галереи или камеры» – там тоже можно выбрать «Сделать фото».","imageFail": "Не удалось открыть это изображение. Используйте JPG/PNG или сфотографируйте заново.","numberBusy": "Номер счёта сейчас присваивается на другом устройстве. Пожалуйста, нажмите ещё раз через мгновение.","numberTaken": "Номер {{number}} уже занят – пожалуйста, завершите ещё раз.","ruleTitle": "Своё налоговое правило","ruleHint": "Для сроков, которых нет выше – напр. ежеквартальная декларация по НДС или муниципальные сборы.","ruleFirst": "Первый месяц (1–12)","ruleDay": "День месяца","ruleOffset": "Срок через сколько месяцев","ruleWeekend": "Выходной/праздник → следующий рабочий день","ruleHolidays": "Свои праздники (напр. праздники земли)","rulePreview": "Показать сроки","cancelBy": "Уведомление о расторжении должно поступить до","contractEnd": "Окончание договора","contract": "Договор","contractNo": "Номер договора / клиента","contractTerms": "Условия договора","checksTitle": "Проверка счёта (§ 14 UStG)","checksNote": "Проверка обязательных данных ИИ – не является юридически обязывающим подтверждением.","st_present": "есть","st_missing": "нет","st_unclear": "неясно","discount": "Скидка за быструю оплату","discountUntil": "до","service": "Услуга получена?","svc_yes": "Да","svc_no": "Нет","svc_unknown": "Пока неясно","retainUntil": "Хранить как минимум до","archiveNotice": "Архивные документы не удаляются. Оригинал и контрольная сумма остаются без изменений.","suggestedTask": "Что нужно сделать","email": "E-mail получателя","fullText": "Полный текст","hubMoney": "Деньги","hubRecords": "Документы","hubPlanning": "Планирование","hubQuick": "Быстро","hubSales": "Исходящие счета","hubSalesH": "Писать, завершать счета, платежи","hubPay": "Платежи и выписка","hubPayH": "Прочитать выписку и сопоставить с документами","hubDun": "Требования об оплате","hubDunH": "Просроченные собственные счета","hubReview": "На проверку","hubReviewH": "Просмотреть новые документы","hubArchive": "Архив","hubArchiveH": "Выполненные и архивные документы","hubContracts": "Договоры","hubContractsH": "Сроки действия и расторжения","hubDates": "Сроки и задачи","hubDatesH": "Все даты под рукой","hubTax": "Налоговые сроки","hubTaxH": "Повторяющиеся налоговые сроки","hubExport": "Налоговый консультант","hubExportH": "ZIP, общий PDF, просьба о продлении срока","hubDatev": "Выгрузка DATEV","hubDatevH": "Пакет проводок собственных счетов","hubErech": "Открыть электронный счёт","hubErechH": "Открыть XRechnung и ZUGFeRD","hubRem": "Напоминания","hubRemH": "Заблаговременность и календарь","hubSettings": "Настройки","hubSettingsH": "Предприятие, язык, банковские данные","gobd": "Храните документы без изменений: eOffis сохраняет оригинал с контрольной суммой и журналом изменений. Соответствует ли ваш архив в целом GoBD, уточните у налогового консультанта (документация процессов).","homeScreen": "На главный экран","homeScreenH": "iPhone: в Safari нажмите «Поделиться», затем «На экран «Домой»». Android: в меню Chrome «Добавить на главный экран»."}},"ar": {"tasks": {"kind_hygiene": "النظافة الصحية","kind_personnel": "الموظفون","kind_permit": "ترخيص","recur": "التكرار","recur_none": "أبدًا","recur_monthly": "شهريًا","recur_quarterly": "كل ثلاثة أشهر","recur_yearly": "سنويًا","nextCreated": "تم إنشاء الموعد التالي: {{date}}","tapStatus": "تغيير الحالة"},"web": {"setupTitle": "إعداد المنشأة","start": "لنبدأ","demoOn": "وضع التجربة: بيانات أمثلة منفصلة. بياناتك الحقيقية لا تتأثر.","demoLeave": "الخروج من التجربة","demoReset": "حذف كل بيانات التجربة","demoResetDone": "تم حذف بيانات التجربة.","localMode": "لا يمكن الحفظ في الحساب من هذا العرض. تبقى البيانات في هذا المتصفح فقط.","noAi": "الذكاء الاصطناعي غير متاح في هذا العرض.","aiDeclined": "لم يُسمح باستخدام الذكاء الاصطناعي. يمكنك السماح به عند فتح الصفحة في المرة القادمة.","aiRate": "طلبات كثيرة للذكاء الاصطناعي الآن. يرجى المحاولة بعد دقيقة.","aiFail": "لم يتمكن الذكاء الاصطناعي من الرد. يرجى المحاولة مرة أخرى.","aiJson": "كان رد الذكاء الاصطناعي غير مكتمل. يرجى المحاولة مرة أخرى.","thinking": "الذكاء الاصطناعي يفكر …","cropTitle": "القص إلى A4","cropHint": "حرّك الإطار الأصفر على الورقة، واضبط الحجم بالمنزلق.","frameSize": "حجم الإطار","useCrop": "استخدام القص","useFull": "استخدام الصورة كاملة","downloadPdf": "تنزيل PDF","downloadXml": "تنزيل XML","copyText": "نسخ النص","copied": "تم النسخ إلى الحافظة.","mailApp": "فتح في تطبيق البريد","mailNote": "إذا لم يُفتح تطبيق البريد: اضغط «نسخ النص» والصقه في رسالتك.","pagesSent": "الذكاء الاصطناعي يقرأ أول {{count}} صفحات.","saveFailed": "فشل الحفظ: {{msg}}","downloadDeclined": "تم إلغاء التنزيل.","downloadUnavailable": "التنزيل غير ممكن في هذا العرض.","pageOf": "الصفحة {{n}} من {{count}}","example": "مثال","loadingStore": "جارٍ تحميل البيانات …","storeSlow": "تعذّر تحميل البيانات الآن. يرجى التحقق من الاتصال بالإنترنت.","pdfRender": "جارٍ قراءة ملف PDF …","pdfFail": "تعذّرت قراءة ملف PDF هذا.","history": "سجل التغييرات","created": "أُنشئ","changed": "عُدّل","pages": "صفحات","advisorMailHint": "نزّل ملف ZIP وأرفقه برسالة إلى {{mail}}.","zipDone": "تم إنشاء ملف ZIP.","demoTitle": "جرّب التجربة","demoIntro": "شاهد eOffis ببيانات أمثلة قبل إضافة مستنداتك.","toTasks": "إلى المواعيد","toastSaved": "تم الحفظ.","toastTaken": "أُضيف كموعد نهائي.","finalized": "اعتُمد في {{date}}","invoiceNo": "رقم الفاتورة","exportCount": "تم اختيار {{count}} مستندات","xmlNote": "فاتورة إلكترونية (XML) – يُرسل المحتوى كنص إلى الذكاء الاصطناعي.","camera": "التقاط صورة","retake": "صورة أخرى","test": "النسخة التجريبية","docs_one": "{{count}} مستند","docs_other": "{{count}} مستندات","nextDeadline": "الموعد التالي","noDeadline": "لا توجد مواعيد مفتوحة","recent": "آخر المستندات","reminders": "ذكّرني الآن","open": "مفتوح","done": "منجز","more": "المزيد","step1": "الملخص","step2": "المطلوب فعله","step3": "الرد","step4": "الحفظ في الأرشيف","next": "التالي","makeTask": "كمهمة","taskMade": "تم إنشاء المهمة","noTodo": "لا يلزم أي إجراء.","suggestNone": "لا حاجة للرد. ومع ذلك يمكنك إنشاء رسالة.","yesWrite": "نعم، اكتب مسودة","noNeed": "لا، غير ضروري","otherKind": "نوع آخر من الرسائل","checked": "تم التحقق من البيانات","editFields": "تعديل البيانات","fileDone": "منجز والحفظ في الأرشيف","filed": "تم الحفظ في الأرشيف.","erech": "فاتورة إلكترونية","erechIntro": "حمّل XRechnung (XML) أو ZUGFeRD/Factur-X (PDF يتضمن XML). يقرأ eOffis بيانات الفاتورة مباشرة من الملف – دون ذكاء اصطناعي ودون كتابة يدوية.","erechPick": "اختيار فاتورة إلكترونية","erechNone": "لم يُعثر على فاتورة إلكترونية (XRechnung/ZUGFeRD) في هذا الملف.","erechTake": "إضافة إلى الأرشيف","erechTaken": "تمت إضافة الفاتورة الإلكترونية.","positions": "البنود","seller": "مُصدر الفاتورة","buyer": "مستلم الفاتورة","format": "الصيغة","issueDate": "تاريخ الفاتورة","dueDate": "تاريخ الاستحقاق","remTitle": "التذكيرات","remInApp": "عرض التذكيرات في الصفحة الرئيسية","remContract": "العقود والإلغاءات (قبل كم يومًا)","remSkonto": "خصم الدفع المبكر (قبل كم يومًا)","remOther": "مواعيد أخرى (قبل كم يومًا)","icsExport": "نقل المواعيد إلى تقويم الهاتف","icsHint": "ينزّل ملف تقويم (.ics) بكل المواعيد المفتوحة. افتحه على الهاتف – سيذكّرك التقويم في الأوقات المحددة حتى عندما يكون eOffis مغلقًا.","tabPrebook": "المحاسبة التمهيدية","tabDeadline": "طلب تمديد المهلة","forward": "إعادة توجيه","forwardText": "نسخ نص الرسالة","forwardHint": "نزّل ملف PDF وأرسله مع النص المنسوخ إلى مستشارك الضريبي.","infoTitle": "معلومات قانونية","info_mindest_t": "الحد الأدنى للأجور","info_mindest": "منذ 01.01.2026 الحد الأدنى القانوني للأجور 13,90 € للساعة، ومن 01.01.2027 يصبح 14,60 €. ويرتفع حد الوظائف الصغيرة (Minijob) معه.","info_erech_t": "إلزامية الفاتورة الإلكترونية","info_erech": "منذ 01.01.2025 يجب على كل المنشآت أن تستطيع استلام الفواتير الإلكترونية. يصبح إصدارها إلزاميًا من 2027 (إذا تجاوز رقم أعمال السنة السابقة 800.000 €) ومن 2028 للجميع.","info_kasse_t": "الصناديق والإيصالات","info_kasse": "تحتاج الصناديق الإلكترونية إلى وحدة TSE، وكل عملية بيع إلى إيصال (إلزامية إصدار الإيصال). منذ 2025 يجب الإبلاغ عن الصناديق الإلكترونية لمصلحة الضرائب. إلزامية عامة للصندوق مخطط لها لكن لم تُقرّ بعد.","info_aufb_t": "مدة الحفظ","info_aufb": "الفواتير ومستندات القيد 8 سنوات، الدفاتر والحسابات الختامية 10 سنوات، المراسلات التجارية 6 سنوات.","info_frist_t": "المواعيد في عطلة نهاية الأسبوع","info_frist": "إذا وقع موعد ضريبي في عطلة نهاية الأسبوع أو يوم عطلة رسمية، يسري يوم العمل التالي. تُحتسب عطلات ولايتك إذا حددتها في الإعدادات.","infoStand": "الحالة: نوفمبر 2026 · معلومات عامة، وليست استشارة قانونية أو ضريبية.","contracts": "العقود","street": "الشارع ورقم المنزل","zip": "الرمز البريدي","city": "المدينة","buyerMail": "البريد الإلكتروني للعميل","buyerRef": "مرجع المشتري / Leitweg-ID","buyerRefPh": "مثل رقم الطلب أو Leitweg-ID","dates": "التواريخ","note": "ملاحظة على الفاتورة","recalc": "تحديث المجاميع","sellerMail": "البريد الإلكتروني للمنشأة","contactPhone": "الشخص المسؤول والهاتف","missingBase": "ناقص للفاتورة","missingE": "ناقص لـ XRechnung/ZUGFeRD","eReady": "كل البيانات اللازمة لـ XRechnung و ZUGFeRD متوفرة","confirmFinal": "لقد تحققت من المستلم والبنود والمبالغ.","eNote": "XML وفق EN 16931 (XRechnung 3.0 / ZUGFeRD). تحقق منه بأداة تحقق قبل الإرسال إلى الجهات الرسمية؛ ملف PDF غير معتمد كـ PDF/A-3.","eNotReady": "XRechnung/ZUGFeRD غير متاح: كانت بيانات إلزامية ناقصة عند الاعتماد (مثل البريد الإلكتروني أو الشخص المسؤول أو مرجع المشتري).","dun1": "تذكير بالدفع","dunN": "المطالبة رقم {{n}}","dunUntil": "مهلة الدفع حتى","dunCreate": "إنشاء رسالة مطالبة","dunNotDue": "لم يحن الاستحقاق بعد – المطالبة ممكنة بعد تاريخ الاستحقاق فقط.","contact": "الشخص المسؤول","phone": "الهاتف","companyMail": "البريد الإلكتروني للفواتير","datevIntro": "ينشئ حزمة قيود DATEV (EXTF، الصيغة 700) من فواتيرك الصادرة المعتمدة. اتفق على تخصيص الحسابات مع مستشارك الضريبي.","datevProfile": "بيانات المستشار والحسابات","datevAdvisorL": "رقم المستشار","datevClientL": "رقم العميل","datevYear": "السنة المالية","datevLen": "طول رقم الحساب","datevR7": "حساب الإيرادات 7 %","datevR19": "حساب الإيرادات 19 %","datevSaveP": "حفظ تخصيص الحسابات","datevBatch": "إنشاء حزمة","from": "من","to": "إلى","datevApply": "تطبيق الفترة","datevDebtorL": "حساب المدين","datevTaxDate": "الفترة الضريبية (التاريخ)","datevNoInv": "لا توجد فواتير معتمدة في هذه الفترة.","datevExport": "تنزيل حزمة القيود","datevHistory": "سجل التصدير","datevNote": "ترميز Windows-1252، حزمة واحدة لكل سنة مالية. يتحقق مستشارك الضريبي من الاستيراد في DATEV.","datevAdvisor": "رقم المستشار: 4–7 أرقام (من 1001)","datevClient": "رقم العميل: 1–5 أرقام","datevAccounts": "يجب أن يكون طول حسابات الإيرادات مطابقًا تمامًا لطول رقم الحساب","datevRange": "يجب أن تقع الفترة ضمن السنة المالية","datevDebtor": "يحتاج حساب المدين إلى {{n}} أرقام","datevNumber": "رقم الفاتورة يحتوي على رموز لا يقبلها DATEV","datevNone": "لا توجد قيود","datevChar": "الرمز «{{ch}}» غير مسموح به في ترميز DATEV.","assign": "التخصيص بنفسي","assignDo": "تطبيق التخصيص","uploadMissing": "مسح المستند الناقص","pastStatements": "كشوف الحساب المحفوظة","sortedPdf": "الكل في ملف PDF واحد (مرتب)","sortedHint": "ملف PDF واحد بكل المستندات المختارة، مرتبة حسب المجلد والتاريخ – للطباعة أو الإرسال بالبريد.","photoOrFile": "صورة من المعرض أو الكاميرا","cameraHint": "إذا لم تُفتح الكاميرا، اختر «صورة من المعرض أو الكاميرا» – يمكنك هناك أيضًا اختيار «التقاط صورة».","imageFail": "تعذّر فتح هذه الصورة. يرجى استخدام JPG/PNG أو التصوير من جديد.","numberBusy": "يتم الآن منح رقم الفاتورة على جهاز آخر. يرجى الضغط مرة أخرى بعد لحظة.","numberTaken": "الرقم {{number}} مستخدم بالفعل – يرجى الاعتماد مرة أخرى.","ruleTitle": "قاعدة ضريبية خاصة","ruleHint": "للمواعيد غير الموجودة أعلاه – مثل الإقرار الفصلي لضريبة القيمة المضافة أو الرسوم البلدية.","ruleFirst": "الشهر الأول (1–12)","ruleDay": "اليوم من الشهر","ruleOffset": "مستحق بعد كم شهرًا","ruleWeekend": "عطلة نهاية الأسبوع/عطلة رسمية ← يوم العمل التالي","ruleHolidays": "عطلات خاصة (مثل عطلات الولاية)","rulePreview": "عرض المواعيد","cancelBy": "يجب أن يصل الإلغاء حتى","contractEnd": "نهاية العقد","contract": "العقد","contractNo": "رقم العقد / العميل","contractTerms": "شروط العقد","checksTitle": "فحص الفاتورة (§ 14 UStG)","checksNote": "فحص البيانات الإلزامية بالذكاء الاصطناعي – ليس موافقة ملزمة قانونيًا.","st_present": "موجود","st_missing": "ناقص","st_unclear": "غير واضح","discount": "خصم الدفع المبكر","discountUntil": "حتى","service": "هل تم استلام الخدمة؟","svc_yes": "نعم","svc_no": "لا","svc_unknown": "غير واضح بعد","retainUntil": "الحفظ على الأقل حتى","archiveNotice": "لا تُحذف المستندات المؤرشفة. يبقى الأصل ومجموع التحقق دون تغيير.","suggestedTask": "المطلوب فعله","email": "البريد الإلكتروني للمستلم","fullText": "النص الكامل","hubMoney": "المال","hubRecords": "المستندات","hubPlanning": "التخطيط","hubQuick": "سريع","hubSales": "الفواتير الصادرة","hubSalesH": "كتابة الفواتير واعتمادها والمدفوعات","hubPay": "المدفوعات وكشف الحساب","hubPayH": "قراءة كشف الحساب وربطه بالمستندات","hubDun": "المطالبات","hubDunH": "فواتيرك المتأخرة","hubReview": "للمراجعة","hubReviewH": "تصفح المستندات الجديدة","hubArchive": "الأرشيف","hubArchiveH": "المستندات المنجزة والمؤرشفة","hubContracts": "العقود","hubContractsH": "المدد ومواعيد الإلغاء","hubDates": "المواعيد والمهام","hubDatesH": "كل المواعيد في لمحة","hubTax": "المواعيد الضريبية","hubTaxH": "المواعيد الضريبية المتكررة","hubExport": "المستشار الضريبي","hubExportH": "ZIP، ملف PDF مجمّع، طلب تمديد المهلة","hubDatev": "تصدير DATEV","hubDatevH": "حزمة قيود فواتيرك","hubErech": "قراءة فاتورة إلكترونية","hubErechH": "فتح XRechnung و ZUGFeRD","hubRem": "التذكيرات","hubRemH": "المهل المسبقة والتقويم","hubSettings": "الإعدادات","hubSettingsH": "المنشأة، اللغة، البيانات البنكية","gobd": "احفظ المستندات دون تغيير: يحفظ eOffis الأصل مع مجموع التحقق وسجل التغييرات. هل أرشيفك ككل متوافق مع GoBD؟ وضّح ذلك مع مستشارك الضريبي (توثيق الإجراءات).","homeScreen": "إلى الشاشة الرئيسية","homeScreenH": "iPhone: في Safari اضغط «مشاركة» ثم «إضافة إلى الشاشة الرئيسية». Android: في قائمة Chrome «إضافة إلى الشاشة الرئيسية»."},"common": {"dateHint": "DD.MM.YYYY"}},"ro": {"tasks": {"kind_hygiene": "Igienă","kind_personnel": "Personal","kind_permit": "Autorizație","recur": "Repetare","recur_none": "Niciodată","recur_monthly": "Lunar","recur_quarterly": "Trimestrial","recur_yearly": "Anual","nextCreated": "Următorul termen a fost creat: {{date}}","tapStatus": "Schimbați starea"},"web": {"setupTitle": "Configurarea firmei","start": "Să începem","demoOn": "Mod de test: date exemplu separate. Datele dumneavoastră reale rămân neatinse.","demoLeave": "Ieșiți din test","demoReset": "Ștergeți toate datele de test","demoResetDone": "Datele de test au fost șterse.","localMode": "Această vizualizare nu poate salva în cont. Datele rămân doar în acest browser.","noAi": "IA nu este disponibilă în această vizualizare.","aiDeclined": "Utilizarea IA nu a fost permisă. O puteți permite la următoarea deschidere a paginii.","aiRate": "Prea multe cereri către IA acum. Vă rugăm încercați din nou peste un minut.","aiFail": "IA nu a putut răspunde. Vă rugăm încercați din nou.","aiJson": "Răspunsul IA a fost incomplet. Vă rugăm încercați din nou.","thinking": "IA se gândește …","cropTitle": "Decupare la A4","cropHint": "Mutați rama galbenă peste foaie, ajustați mărimea cu glisorul.","frameSize": "Mărimea ramei","useCrop": "Folosiți decuparea","useFull": "Folosiți toată fotografia","downloadPdf": "Descărcați PDF","downloadXml": "Descărcați XML","copyText": "Copiați textul","copied": "Copiat în clipboard.","mailApp": "Deschideți în aplicația de e-mail","mailNote": "Dacă nu se deschide nicio aplicație de e-mail: „Copiați textul“ și lipiți-l în e-mail.","pagesSent": "IA citește primele {{count}} pagini.","saveFailed": "Salvarea a eșuat: {{msg}}","downloadDeclined": "Descărcare anulată.","downloadUnavailable": "Descărcările nu sunt posibile în această vizualizare.","pageOf": "Pagina {{n}} din {{count}}","example": "Exemplu","loadingStore": "Se încarcă datele …","storeSlow": "Datele nu se pot încărca acum. Vă rugăm verificați conexiunea la internet.","pdfRender": "Se citește PDF-ul …","pdfFail": "Acest fișier PDF nu a putut fi citit.","history": "Istoricul modificărilor","created": "creat","changed": "modificat","pages": "Pagini","advisorMailHint": "Descărcați ZIP-ul și atașați-l la un e-mail către {{mail}}.","zipDone": "ZIP creat.","demoTitle": "Încercați testul","demoIntro": "Vedeți eOffis cu date exemplu înainte de a adăuga propriile documente.","toTasks": "La termene","toastSaved": "Salvat.","toastTaken": "Adăugat ca termen.","finalized": "Finalizat la {{date}}","invoiceNo": "Număr factură","exportCount": "{{count}} documente selectate","xmlNote": "Factură electronică (XML) – conținutul este trimis ca text către IA.","camera": "Faceți o fotografie","retake": "Altă fotografie","test": "Versiune de test","docs_one": "{{count}} document","docs_other": "{{count}} documente","nextDeadline": "Următorul termen","noDeadline": "Niciun termen deschis","recent": "Ultimele documente","reminders": "Amintiți-mi acum","open": "Deschis","done": "Rezolvat","more": "Mai mult","step1": "Rezumat","step2": "De făcut","step3": "Reacție","step4": "Arhivare","next": "Mai departe","makeTask": "Ca sarcină","taskMade": "Sarcină creată","noTodo": "Nu este nevoie de nicio acțiune.","suggestNone": "Nu este nevoie de răspuns. Puteți totuși crea o scrisoare.","yesWrite": "Da, scrieți o ciornă","noNeed": "Nu, nu e nevoie","otherKind": "Alt tip de scrisoare","checked": "Date verificate","editFields": "Editați datele","fileDone": "Rezolvat și arhivat","filed": "Arhivat.","erech": "Factură electronică","erechIntro": "Încărcați XRechnung (XML) sau ZUGFeRD/Factur-X (PDF cu XML încorporat). eOffis citește datele facturii direct din fișier – fără IA și fără tastare.","erechPick": "Alegeți factura electronică","erechNone": "În acest fișier nu a fost găsită nicio factură electronică (XRechnung/ZUGFeRD).","erechTake": "Adăugați în arhivă","erechTaken": "Factura electronică a fost adăugată.","positions": "Poziții","seller": "Emitentul facturii","buyer": "Destinatarul facturii","format": "Format","issueDate": "Data facturii","dueDate": "Scadentă la","remTitle": "Mementouri","remInApp": "Afișați mementourile pe pagina de start","remContract": "Contracte și rezilieri (cu câte zile înainte)","remSkonto": "Discount pentru plată rapidă (cu câte zile înainte)","remOther": "Alte termene (cu câte zile înainte)","icsExport": "Adăugați termenele în calendarul telefonului","icsHint": "Descarcă un fișier de calendar (.ics) cu toate termenele deschise. Deschideți-l pe telefon – calendarul vă amintește la momentele setate, chiar dacă eOffis este închis.","tabPrebook": "Precontabilitate","tabDeadline": "Cerere de prelungire a termenului","forward": "Redirecționați","forwardText": "Copiați textul e-mailului","forwardHint": "Descărcați PDF-ul și trimiteți-l cu textul copiat consultantului fiscal.","infoTitle": "Informații legale","info_mindest_t": "Salariul minim","info_mindest": "Din 01.01.2026 salariul minim legal este de 13,90 € pe oră, din 01.01.2027 de 14,60 €. Limita minijob crește corespunzător.","info_erech_t": "Obligația facturii electronice","info_erech": "Din 01.01.2025 toate firmele trebuie să poată primi facturi electronice. Emiterea devine obligatorie din 2027 (cifră de afaceri din anul anterior peste 800.000 €) și din 2028 pentru toți.","info_kasse_t": "Case de marcat și bonuri","info_kasse": "Casele de marcat electronice au nevoie de TSE, fiecare vânzare de un bon (obligația de emitere a bonului). Din 2025 casele electronice trebuie declarate la fisc. O obligație generală de casă de marcat este planificată, dar încă nu a fost adoptată.","info_aufb_t": "Păstrare","info_aufb": "Facturi și documente contabile 8 ani, registre și situații anuale 10 ani, corespondență comercială 6 ani.","info_frist_t": "Termene în weekend","info_frist": "Dacă un termen fiscal cade în weekend sau într-o zi de sărbătoare, se aplică următoarea zi lucrătoare. Sărbătorile landului dumneavoastră sunt luate în calcul dacă îl indicați în setări.","infoStand": "Stare: noiembrie 2026 · informație generală, nu consultanță juridică sau fiscală.","contracts": "Contracte","street": "Stradă și număr","zip": "Cod poștal","city": "Localitate","buyerMail": "E-mailul clientului","buyerRef": "Referința cumpărătorului / Leitweg-ID","buyerRefPh": "de ex. numărul comenzii sau Leitweg-ID","dates": "Date","note": "Mențiune pe factură","recalc": "Actualizați totalurile","sellerMail": "E-mailul firmei","contactPhone": "Persoană de contact și telefon","missingBase": "Lipsește pentru factură","missingE": "Lipsește pentru XRechnung/ZUGFeRD","eReady": "Toate datele pentru XRechnung și ZUGFeRD sunt complete","confirmFinal": "Am verificat destinatarul, pozițiile și sumele.","eNote": "XML conform EN 16931 (XRechnung 3.0 / ZUGFeRD). Verificați cu un validator înainte de a trimite autorităților; PDF-ul nu este certificat PDF/A-3.","eNotReady": "XRechnung/ZUGFeRD indisponibil: la finalizare lipseau date obligatorii (de ex. e-mail, persoană de contact, referința cumpărătorului).","dun1": "Memento de plată","dunN": "Somația nr. {{n}}","dunUntil": "Termen de plată până la","dunCreate": "Creați somația","dunNotDue": "Încă nu este scadentă – somația este posibilă doar după scadență.","contact": "Persoană de contact","phone": "Telefon","companyMail": "E-mail pentru facturi","datevIntro": "Creează un pachet de înregistrări DATEV (EXTF, format 700) din facturile emise finalizate. Alocarea conturilor o stabiliți cu consultantul fiscal.","datevProfile": "Date consultant și conturi","datevAdvisorL": "Număr consultant","datevClientL": "Număr client","datevYear": "An financiar","datevLen": "Lungimea contului","datevR7": "Cont venituri 7 %","datevR19": "Cont venituri 19 %","datevSaveP": "Salvați alocarea conturilor","datevBatch": "Creați pachetul","from": "De la","to": "Până la","datevApply": "Aplicați perioada","datevDebtorL": "Cont debitor","datevTaxDate": "Perioada fiscală (data)","datevNoInv": "Nicio factură finalizată în această perioadă.","datevExport": "Descărcați pachetul de înregistrări","datevHistory": "Istoricul exporturilor","datevNote": "Set de caractere Windows-1252, un pachet pe an financiar. Importul îl verifică consultantul fiscal în DATEV.","datevAdvisor": "Număr consultant: 4–7 cifre (de la 1001)","datevClient": "Număr client: 1–5 cifre","datevAccounts": "Conturile de venituri trebuie să aibă exact lungimea contului","datevRange": "Perioada trebuie să fie în anul financiar","datevDebtor": "Contul debitor are nevoie de {{n}} cifre","datevNumber": "Numărul facturii conține caractere pe care DATEV nu le acceptă","datevNone": "Nicio înregistrare","datevChar": "Caracterul „{{ch}}“ nu este permis în setul de caractere DATEV.","assign": "Aloc singur","assignDo": "Aplicați alocarea","uploadMissing": "Scanați documentul lipsă","pastStatements": "Extrase de cont salvate","sortedPdf": "Toate într-un PDF (sortat)","sortedHint": "Un PDF cu toate documentele selectate, sortate după dosar și dată – pentru tipărire sau e-mail.","photoOrFile": "Fotografie din galerie sau cameră","cameraHint": "Dacă nu se deschide camera, alegeți „Fotografie din galerie sau cameră“ – și acolo puteți alege „Faceți o fotografie“.","imageFail": "Această imagine nu a putut fi deschisă. Folosiți JPG/PNG sau fotografiați din nou.","numberBusy": "Numărul facturii este atribuit chiar acum pe alt dispozitiv. Vă rugăm atingeți din nou peste o clipă.","numberTaken": "Numărul {{number}} este deja folosit – vă rugăm finalizați din nou.","ruleTitle": "Regulă fiscală proprie","ruleHint": "Pentru termene care lipsesc mai sus – de ex. declarația trimestrială de TVA sau taxe locale.","ruleFirst": "Prima lună (1–12)","ruleDay": "Ziua din lună","ruleOffset": "Scadent după câte luni","ruleWeekend": "Weekend/sărbătoare → următoarea zi lucrătoare","ruleHolidays": "Sărbători proprii (de ex. sărbători ale landului)","rulePreview": "Afișați termenele","cancelBy": "Rezilierea trebuie să ajungă până la","contractEnd": "Sfârșitul contractului","contract": "Contract","contractNo": "Număr contract / client","contractTerms": "Condiții contractuale","checksTitle": "Verificarea facturii (§ 14 UStG)","checksNote": "Verificarea datelor obligatorii de către IA – nu este o aprobare obligatorie juridic.","st_present": "există","st_missing": "lipsește","st_unclear": "neclar","discount": "Discount pentru plată rapidă","discountUntil": "până la","service": "Serviciul a fost primit?","svc_yes": "Da","svc_no": "Nu","svc_unknown": "Încă neclar","retainUntil": "Păstrați cel puțin până la","archiveNotice": "Documentele arhivate nu se șterg. Originalul și suma de control rămân neschimbate.","suggestedTask": "De făcut","email": "E-mailul destinatarului","fullText": "Text complet","hubMoney": "Bani","hubRecords": "Documente","hubPlanning": "Planificare","hubQuick": "Rapid","hubSales": "Facturi emise","hubSalesH": "Scrieți, finalizați facturi, plăți","hubPay": "Plăți și extras de cont","hubPayH": "Citiți extrasul și alocați-l documentelor","hubDun": "Somații","hubDunH": "Facturi proprii restante","hubReview": "De verificat","hubReviewH": "Parcurgeți documentele noi","hubArchive": "Arhivă","hubArchiveH": "Documente rezolvate și arhivate","hubContracts": "Contracte","hubContractsH": "Durate și termene de reziliere","hubDates": "Termene și sarcini","hubDatesH": "Toate datele dintr-o privire","hubTax": "Termene fiscale","hubTaxH": "Termene fiscale recurente","hubExport": "Consultant fiscal","hubExportH": "ZIP, PDF colectiv, cerere de prelungire","hubDatev": "Export DATEV","hubDatevH": "Pachet de înregistrări din facturile proprii","hubErech": "Citiți factura electronică","hubErechH": "Deschideți XRechnung și ZUGFeRD","hubRem": "Mementouri","hubRemH": "Timp de avans și calendar","hubSettings": "Setări","hubSettingsH": "Firmă, limbă, date bancare","gobd": "Păstrați documentele nemodificate: eOffis salvează originalul cu sumă de control și istoric al modificărilor. Dacă arhiva dumneavoastră este în întregime conformă GoBD, clarificați cu consultantul fiscal (documentarea procedurilor).","homeScreen": "Pe ecranul de start","homeScreenH": "iPhone: în Safari atingeți „Partajare“, apoi „Adaugă pe ecranul principal“. Android: în meniul Chrome „Adaugă pe ecranul de pornire“."}}};
+const LANG_FILL = {"tr": {"tasks": {"kind_hygiene": "Hijyen","kind_personnel": "Personel","kind_permit": "İzin / Ruhsat","recur": "Tekrarla","recur_none": "Asla","recur_monthly": "Aylık","recur_quarterly": "Üç ayda bir","recur_yearly": "Yıllık","nextCreated": "Sonraki tarih oluşturuldu: {{date}}","tapStatus": "Durumu değiştir"},"web": {"setupTitle": "İşletmeyi ayarla","start": "Başlayalım","demoOn": "Deneme modu: ayrı örnek veriler. Gerçek verileriniz etkilenmez.","demoLeave": "Denemeden çık","demoReset": "Tüm deneme verilerini sil","demoResetDone": "Deneme verileri silindi.","localMode": "Bu görünüm hesaba kaydedemez. Veriler yalnızca bu tarayıcıda kalır.","noAi": "Yapay zekâ bu görünümde kullanılamıyor.","aiDeclined": "Yapay zekâ kullanımına izin verilmedi. Sayfayı bir sonraki açışınızda izin verebilirsiniz.","aiRate": "Şu anda çok fazla yapay zekâ isteği var. Lütfen bir dakika sonra tekrar dokunun.","aiFail": "Yapay zekâ yanıt veremedi. Lütfen tekrar deneyin.","aiJson": "Yapay zekâ yanıtı eksikti. Lütfen tekrar deneyin.","thinking": "Yapay zekâ düşünüyor …","cropTitle": "A4’e kırp","cropHint": "Sarı çerçeveyi kâğıdın üzerine kaydırın, boyutu kaydırıcıyla ayarlayın.","frameSize": "Çerçeve boyutu","useCrop": "Kırpmayı kullan","useFull": "Fotoğrafın tamamını kullan","downloadPdf": "PDF indir","downloadXml": "XML indir","copyText": "Metni kopyala","copied": "Panoya kopyalandı.","mailApp": "E-posta uygulamasında aç","mailNote": "E-posta uygulaması açılmazsa: „Metni kopyala“ ya dokunun ve e-postanıza yapıştırın.","pagesSent": "Yapay zekâ ilk {{count}} sayfayı okuyor.","saveFailed": "Kaydedilemedi: {{msg}}","downloadDeclined": "İndirme iptal edildi.","downloadUnavailable": "Bu görünümde indirme yapılamıyor.","pageOf": "Sayfa {{n}} / {{count}}","example": "Örnek","loadingStore": "Veriler yükleniyor …","storeSlow": "Veriler şu anda yüklenemiyor. Lütfen internet bağlantınızı kontrol edin.","pdfRender": "PDF okunuyor …","pdfFail": "Bu PDF dosyası okunamadı.","history": "Değişiklik kaydı","created": "oluşturuldu","changed": "değiştirildi","pages": "Sayfa","advisorMailHint": "ZIP dosyasını indirin ve {{mail}} adresine bir e-postaya ekleyin.","zipDone": "ZIP oluşturuldu.","demoTitle": "Denemeyi başlat","demoIntro": "Kendi belgelerinizi eklemeden önce AppBüro’yu örnek verilerle inceleyin.","toTasks": "Son tarihlere git","toastSaved": "Kaydedildi.","toastTaken": "Son tarih olarak eklendi.","finalized": "{{date}} tarihinde kesinleştirildi","invoiceNo": "Fatura numarası","exportCount": "{{count}} belge seçildi","xmlNote": "E-fatura (XML) – içerik metin olarak yapay zekâya verilir.","camera": "Fotoğraf çek","retake": "Başka fotoğraf","test": "Deneme sürümü","docs_one": "{{count}} belge","docs_other": "{{count}} belge","nextDeadline": "Sonraki son tarih","noDeadline": "Açık son tarih yok","recent": "Son belgeler","reminders": "Şimdi hatırlat","open": "Açık","done": "Tamamlandı","more": "Daha fazla","step1": "Özet","step2": "Yapılması gerekenler","step3": "Yanıt","step4": "Dosyala","next": "İleri","makeTask": "Görev olarak ekle","taskMade": "Görev oluşturuldu","noTodo": "Yapılması gereken bir şey bulunamadı.","suggestNone": "Yanıt vermek gerekmiyor. Yine de bir yazı oluşturabilirsiniz.","yesWrite": "Evet, taslak yaz","noNeed": "Hayır, gerek yok","otherKind": "Başka tür yazı","checked": "Bilgiler kontrol edildi","editFields": "Bilgileri düzenle","fileDone": "Tamamlandı ve dosyala","filed": "Dosyalandı.","erech": "E-fatura","erechIntro": "XRechnung (XML) veya ZUGFeRD/Factur-X (içinde XML olan PDF) yükleyin. AppBüro fatura bilgilerini doğrudan dosyadan okur – yapay zekâ ve elle yazma olmadan.","erechPick": "E-fatura seç","erechNone": "Bu dosyada e-fatura (XRechnung/ZUGFeRD) bulunamadı.","erechTake": "Arşive ekle","erechTaken": "E-fatura eklendi.","positions": "Kalemler","seller": "Faturayı düzenleyen","buyer": "Fatura alıcısı","format": "Biçim","issueDate": "Fatura tarihi","dueDate": "Vade tarihi","remTitle": "Hatırlatmalar","remInApp": "Hatırlatmaları ana sayfada göster","remContract": "Sözleşmeler ve fesihler (kaç gün önce)","remSkonto": "Erken ödeme indirimi (kaç gün önce)","remOther": "Diğer son tarihler (kaç gün önce)","icsExport": "Son tarihleri telefon takvimine aktar","icsHint": "Tüm açık son tarihleri içeren bir takvim dosyası (.ics) indirir. Dosyayı telefonda açın – takviminiz, AppBüro kapalıyken bile ayarlanan zamanlarda size hatırlatır.","tabPrebook": "Ön muhasebe","tabDeadline": "Süre uzatma yazısı","forward": "İlet","forwardText": "E-posta metnini kopyala","forwardHint": "PDF’i indirin ve kopyalanan metinle mali müşavirinize gönderin.","infoTitle": "Yasal bilgiler","info_mindest_t": "Asgari ücret","info_mindest": "01.01.2026’dan beri yasal asgari ücret saat başına 13,90 €, 01.01.2027’den itibaren 14,60 €. Mini iş sınırı da her seferinde yükselir.","info_erech_t": "E-fatura zorunluluğu","info_erech": "01.01.2025’ten beri tüm işletmeler e-fatura alabilmek zorunda. Düzenleme zorunluluğu 2027’den itibaren (önceki yıl cirosu 800.000 € üzeri), 2028’den itibaren herkes için geçerli.","info_kasse_t": "Kasalar ve fişler","info_kasse": "Elektronik kasaların TSE’ye ihtiyacı var, her satış için fiş verilmeli (fiş verme zorunluluğu). 2025’ten beri elektronik kasalar vergi dairesine bildirilmek zorunda. Genel kasa zorunluluğu planlanıyor, ancak henüz karara bağlanmadı.","info_aufb_t": "Saklama","info_aufb": "Faturalar ve muhasebe belgeleri 8 yıl, defterler ve yıl sonu bilançoları 10 yıl, ticari yazışmalar 6 yıl.","info_frist_t": "Hafta sonuna denk gelen son tarihler","info_frist": "Bir vergi son tarihi hafta sonuna veya resmî tatile denk gelirse, bir sonraki iş günü geçerlidir. Ayarlarda eyaletinizi belirtirseniz, eyaletinizin tatilleri de hesaba katılır.","infoStand": "Durum: Kasım 2026 · genel bilgi, hukuki veya vergi danışmanlığı değildir.","contracts": "Sözleşmeler","street": "Sokak ve kapı numarası","zip": "Posta kodu","city": "Şehir","buyerMail": "Müşterinin e-postası","buyerRef": "Alıcı referansı / Leitweg-ID","buyerRefPh": "ör. sipariş numarası veya Leitweg-ID","dates": "Tarihler","note": "Faturadaki not","recalc": "Toplamları güncelle","sellerMail": "İşletmenin e-postası","contactPhone": "İlgili kişi ve telefon","missingBase": "Fatura için eksik","missingE": "XRechnung/ZUGFeRD için eksik","eReady": "XRechnung ve ZUGFeRD için tüm bilgiler mevcut","confirmFinal": "Alıcıyı, kalemleri ve tutarları kontrol ettim.","eNote": "EN 16931’e göre XML (XRechnung 3.0 / ZUGFeRD). Resmî kurumlara göndermeden önce bir doğrulayıcıyla kontrol edin; PDF, PDF/A-3 olarak sertifikalı değildir.","eNotReady": "XRechnung/ZUGFeRD kullanılamıyor: Kesinleştirme sırasında zorunlu bilgiler eksikti (ör. e-posta, ilgili kişi, alıcı referansı).","dun1": "Ödeme hatırlatması","dunN": "{{n}}. ihtar","dunUntil": "Ödeme süresi","dunCreate": "İhtar yazısı oluştur","dunNotDue": "Henüz vadesi gelmedi – ihtar ancak vade tarihinden sonra mümkün.","contact": "İlgili kişi","phone": "Telefon","companyMail": "Faturalar için e-posta","datevIntro": "Kesinleştirilmiş giden faturalarınızdan bir DATEV kayıt paketi (EXTF, Format 700) oluşturur. Hesap eşleştirmesini mali müşavirinizle belirleyin.","datevProfile": "Danışman ve hesap bilgileri","datevAdvisorL": "Danışman numarası","datevClientL": "Müşteri numarası","datevYear": "Mali yıl","datevLen": "Hesap numarası uzunluğu","datevR7": "Gelir hesabı %7","datevR19": "Gelir hesabı %19","datevSaveP": "Hesap eşleştirmesini kaydet","datevBatch": "Paket oluştur","from": "Başlangıç","to": "Bitiş","datevApply": "Dönemi uygula","datevDebtorL": "Borçlu hesabı","datevTaxDate": "Vergi dönemi (tarih)","datevNoInv": "Bu dönemde kesinleştirilmiş fatura yok.","datevExport": "Kayıt paketini indir","datevHistory": "Dışa aktarma geçmişi","datevNote": "Karakter seti Windows-1252, her mali yıl için bir paket. İçe aktarmayı mali müşaviriniz DATEV’de kontrol eder.","datevAdvisor": "Danışman numarası: 4–7 rakam (1001’den itibaren)","datevClient": "Müşteri numarası: 1–5 rakam","datevAccounts": "Gelir hesapları tam olarak hesap numarası uzunluğunda olmalı","datevRange": "Dönem mali yıl içinde olmalı","datevDebtor": "Borçlu hesabı {{n}} haneli olmalı","datevNumber": "Fatura numarası DATEV’in kabul etmediği karakterler içeriyor","datevNone": "Kayıt yok","datevChar": "„{{ch}}“ karakterine DATEV karakter setinde izin verilmiyor.","assign": "Kendim eşleştireyim","assignDo": "Eşleştirmeyi uygula","uploadMissing": "Eksik belgeyi tara","pastStatements": "Kayıtlı hesap ekstreleri","sortedPdf": "Hepsi tek PDF (sıralı)","sortedHint": "Seçilen tüm belgeleri klasör ve tarihe göre sıralanmış tek bir PDF’te toplar – yazdırmak veya e-postayla göndermek için.","photoOrFile": "Galeriden veya kameradan fotoğraf","cameraHint": "Kamera açılmazsa „Galeriden veya kameradan fotoğraf“ seçeneğini kullanın – orada da „Fotoğraf çek“i seçebilirsiniz.","imageFail": "Bu resim açılamadı. Lütfen JPG/PNG olarak kullanın veya yeniden fotoğraf çekin.","numberBusy": "Fatura numarası şu anda başka bir cihazda veriliyor. Lütfen birazdan tekrar dokunun.","numberTaken": "{{number}} numarası zaten kullanılıyor – lütfen tekrar kesinleştirin.","ruleTitle": "Kendi vergi kuralı","ruleHint": "Yukarıda olmayan tarihler için – ör. üç aylık KDV beyannamesi veya belediye harçları.","ruleFirst": "İlk ay (1–12)","ruleDay": "Ayın günü","ruleOffset": "Kaç ay sonra vadesi gelir","ruleWeekend": "Hafta sonu/tatil → sonraki iş günü","ruleHolidays": "Kendi tatil günleri (ör. eyalet tatilleri)","rulePreview": "Tarihleri göster","cancelBy": "Fesih bildiriminin ulaşması gereken son tarih","contractEnd": "Sözleşme bitişi","contract": "Sözleşme","contractNo": "Sözleşme / müşteri numarası","contractTerms": "Sözleşme koşulları","checksTitle": "Fatura kontrolü (§ 14 UStG)","checksNote": "Zorunlu bilgilerin yapay zekâ ile kontrolü – hukuken bağlayıcı bir onay değildir.","st_present": "mevcut","st_missing": "eksik","st_unclear": "belirsiz","discount": "Erken ödeme indirimi","discountUntil": "son tarih","service": "Hizmet alındı mı?","svc_yes": "Evet","svc_no": "Hayır","svc_unknown": "Henüz belli değil","retainUntil": "En az şu tarihe kadar saklayın","archiveNotice": "Arşivlenen belgeler silinmez. Orijinal ve sağlama toplamı değişmeden kalır.","suggestedTask": "Yapılacak iş","email": "Alıcının e-postası","fullText": "Tam metin","hubMoney": "Para","hubRecords": "Belgeler","hubPlanning": "Planlama","hubQuick": "Hızlı","hubSales": "Giden faturalar","hubSalesH": "Fatura yaz, kesinleştir, ödemeler","hubPay": "Ödemeler ve hesap ekstresi","hubPayH": "Hesap ekstresini oku ve belgelerle eşleştir","hubDun": "İhtarlar","hubDunH": "Vadesi geçmiş kendi faturalarınız","hubReview": "Kontrol edilecekler","hubReviewH": "Yeni belgelere göz atın","hubArchive": "Arşiv","hubArchiveH": "Tamamlanmış ve arşivlenmiş belgeler","hubContracts": "Sözleşmeler","hubContractsH": "Süreler ve fesih tarihleri","hubDates": "Son tarihler ve görevler","hubDatesH": "Tüm tarihler bir bakışta","hubTax": "Vergi tarihleri","hubTaxH": "Düzenli vergi son tarihleri","hubExport": "Mali müşavir","hubExportH": "ZIP, toplu PDF, süre uzatma yazısı","hubDatev": "DATEV dışa aktarma","hubDatevH": "Kendi faturalarınızın kayıt paketi","hubErech": "E-fatura oku","hubErechH": "XRechnung ve ZUGFeRD aç","hubRem": "Hatırlatmalar","hubRemH": "Ön süreler ve takvim","hubSettings": "Ayarlar","hubSettingsH": "İşletme, dil, banka bilgileri","gobd": "Belgeleri değiştirmeden saklayın: AppBüro orijinali sağlama toplamı ve değişiklik kaydıyla saklar. Arşivinizin bütünüyle GoBD’ye uygun olup olmadığını mali müşavirinizle netleştirin (süreç dokümantasyonu).","homeScreen": "Ana ekrana ekle","homeScreenH": "iPhone: Safari’de „Paylaş“a, ardından „Ana Ekrana Ekle“ye dokunun. Android: Chrome menüsünde „Ana ekrana ekle“."}},"pl": {"tasks": {"kind_hygiene": "Higiena","kind_personnel": "Personel","kind_permit": "Zezwolenie","recur": "Powtarzaj","recur_none": "Nigdy","recur_monthly": "Co miesiąc","recur_quarterly": "Co kwartał","recur_yearly": "Co rok","nextCreated": "Utworzono następny termin: {{date}}","tapStatus": "Zmień status"},"web": {"setupTitle": "Konfiguracja firmy","start": "Zaczynamy","demoOn": "Tryb testowy: osobne dane przykładowe. Prawdziwe dane pozostają nietknięte.","demoLeave": "Opuść test","demoReset": "Usuń wszystkie dane testowe","demoResetDone": "Dane testowe usunięte.","localMode": "W tym widoku nie można zapisywać na koncie. Dane pozostają tylko w tej przeglądarce.","noAi": "AI nie jest dostępna w tym widoku.","aiDeclined": "Nie zezwolono na użycie AI. Przy następnym otwarciu strony można na to zezwolić.","aiRate": "Obecnie zbyt wiele zapytań do AI. Proszę spróbować ponownie za minutę.","aiFail": "AI nie mogła odpowiedzieć. Proszę spróbować ponownie.","aiJson": "Odpowiedź AI była niepełna. Proszę spróbować ponownie.","thinking": "AI myśli …","cropTitle": "Przytnij do A4","cropHint": "Przesuń żółtą ramkę na kartkę, rozmiar ustaw suwakiem.","frameSize": "Rozmiar ramki","useCrop": "Użyj przycięcia","useFull": "Użyj całego zdjęcia","downloadPdf": "Pobierz PDF","downloadXml": "Pobierz XML","copyText": "Kopiuj tekst","copied": "Skopiowano do schowka.","mailApp": "Otwórz w aplikacji poczty","mailNote": "Jeśli aplikacja poczty się nie otworzy: „Kopiuj tekst“ i wklej do wiadomości.","pagesSent": "AI czyta pierwsze {{count}} stron.","saveFailed": "Nie udało się zapisać: {{msg}}","downloadDeclined": "Pobieranie przerwane.","downloadUnavailable": "W tym widoku pobieranie nie jest możliwe.","pageOf": "Strona {{n}} z {{count}}","example": "Przykład","loadingStore": "Wczytywanie danych …","storeSlow": "Nie można teraz wczytać danych. Proszę sprawdzić połączenie z internetem.","pdfRender": "Odczytywanie PDF …","pdfFail": "Nie można odczytać tego pliku PDF.","history": "Historia zmian","created": "utworzono","changed": "zmieniono","pages": "Strony","advisorMailHint": "Pobierz plik ZIP i dołącz go do wiadomości na adres {{mail}}.","zipDone": "Utworzono ZIP.","demoTitle": "Wypróbuj wersję testową","demoIntro": "Zobacz AppBüro z danymi przykładowymi, zanim dodasz własne dokumenty.","toTasks": "Do terminów","toastSaved": "Zapisano.","toastTaken": "Dodano jako termin.","finalized": "Zatwierdzono {{date}}","invoiceNo": "Numer faktury","exportCount": "Wybrano dokumentów: {{count}}","xmlNote": "E-faktura (XML) – treść zostanie przekazana AI jako tekst.","camera": "Zrób zdjęcie","retake": "Kolejne zdjęcie","test": "Wersja testowa","docs_one": "{{count}} dokument","docs_other": "Dokumenty: {{count}}","nextDeadline": "Najbliższy termin","noDeadline": "Brak otwartych terminów","recent": "Ostatnie dokumenty","reminders": "Przypomnij teraz","open": "Otwarte","done": "Załatwione","more": "Więcej","step1": "Podsumowanie","step2": "Do zrobienia","step3": "Reakcja","step4": "Odłóż","next": "Dalej","makeTask": "Jako zadanie","taskMade": "Utworzono zadanie","noTodo": "Nie wykryto potrzeby działania.","suggestNone": "Odpowiedź nie jest konieczna. Mimo to można utworzyć pismo.","yesWrite": "Tak, napisz projekt","noNeed": "Nie, nie trzeba","otherKind": "Inny rodzaj pisma","checked": "Dane sprawdzone","editFields": "Edytuj dane","fileDone": "Załatwione i odłóż","filed": "Odłożono.","erech": "E-faktura","erechIntro": "Prześlij XRechnung (XML) lub ZUGFeRD/Factur-X (PDF z osadzonym XML). AppBüro odczytuje dane faktury bezpośrednio z pliku – bez AI i bez przepisywania.","erechPick": "Wybierz e-fakturę","erechNone": "W tym pliku nie znaleziono e-faktury (XRechnung/ZUGFeRD).","erechTake": "Przenieś do archiwum","erechTaken": "E-faktura przeniesiona.","positions": "Pozycje","seller": "Wystawca faktury","buyer": "Odbiorca faktury","format": "Format","issueDate": "Data faktury","dueDate": "Termin płatności","remTitle": "Przypomnienia","remInApp": "Pokazuj przypomnienia na stronie startowej","remContract": "Umowy i wypowiedzenia (dni wcześniej)","remSkonto": "Skonto (dni wcześniej)","remOther": "Inne terminy (dni wcześniej)","icsExport": "Dodaj terminy do kalendarza w telefonie","icsHint": "Pobiera plik kalendarza (.ics) ze wszystkimi otwartymi terminami. Otwórz go w telefonie – kalendarz przypomni o terminach w ustawionym czasie, nawet gdy AppBüro jest zamknięty.","tabPrebook": "Wstępna księgowość","tabDeadline": "Wniosek o przedłużenie terminu","forward": "Przekaż dalej","forwardText": "Kopiuj treść wiadomości","forwardHint": "Pobierz PDF i wyślij go z skopiowanym tekstem do doradcy podatkowego.","infoTitle": "Informacje prawne","info_mindest_t": "Płaca minimalna","info_mindest": "Od 01.01.2026 ustawowa płaca minimalna wynosi 13,90 € za godzinę, od 01.01.2027 – 14,60 €. Granica minijob rośnie odpowiednio.","info_erech_t": "Obowiązek e-faktur","info_erech": "Od 01.01.2025 wszystkie firmy muszą móc odbierać e-faktury. Wystawianie będzie obowiązkowe od 2027 r. (obrót w poprzednim roku powyżej 800 000 €), a od 2028 r. dla wszystkich.","info_kasse_t": "Kasy i paragony","info_kasse": "Kasy elektroniczne wymagają TSE, każda sprzedaż – paragonu (obowiązek wydawania paragonów). Od 2025 r. kasy elektroniczne trzeba zgłaszać do urzędu skarbowego. Ogólny obowiązek posiadania kasy jest planowany, ale jeszcze nie uchwalony.","info_aufb_t": "Przechowywanie","info_aufb": "Faktury i dowody księgowe 8 lat, księgi i sprawozdania roczne 10 lat, korespondencja handlowa 6 lat.","info_frist_t": "Terminy w weekend","info_frist": "Jeśli termin podatkowy wypada w weekend lub święto, obowiązuje następny dzień roboczy. Święta Twojego kraju związkowego są uwzględniane, jeśli podasz go w ustawieniach.","infoStand": "Stan: listopad 2026 · informacja ogólna, nie porada prawna ani podatkowa.","contracts": "Umowy","street": "Ulica i numer domu","zip": "Kod pocztowy","city": "Miejscowość","buyerMail": "E-mail klienta","buyerRef": "Referencja nabywcy / Leitweg-ID","buyerRefPh": "np. numer zamówienia lub Leitweg-ID","dates": "Daty","note": "Uwaga na fakturze","recalc": "Przelicz sumy","sellerMail": "E-mail firmy","contactPhone": "Osoba kontaktowa i telefon","missingBase": "Brakuje do faktury","missingE": "Brakuje do XRechnung/ZUGFeRD","eReady": "Wszystkie dane do XRechnung i ZUGFeRD są kompletne","confirmFinal": "Sprawdziłem/am odbiorcę, pozycje i kwoty.","eNote": "XML zgodny z EN 16931 (XRechnung 3.0 / ZUGFeRD). Przed wysłaniem do urzędów sprawdź walidatorem; PDF nie jest certyfikowany jako PDF/A-3.","eNotReady": "XRechnung/ZUGFeRD niedostępne: przy zatwierdzaniu brakowało danych obowiązkowych (np. e-mail, osoba kontaktowa, referencja nabywcy).","dun1": "Przypomnienie o płatności","dunN": "{{n}}. wezwanie do zapłaty","dunUntil": "Termin płatności do","dunCreate": "Utwórz wezwanie do zapłaty","dunNotDue": "Jeszcze niewymagalne – wezwanie możliwe dopiero po terminie płatności.","contact": "Osoba kontaktowa","phone": "Telefon","companyMail": "E-mail do faktur","datevIntro": "Tworzy paczkę księgowań DATEV (EXTF, format 700) z zatwierdzonych faktur sprzedaży. Przypisanie kont uzgodnij z doradcą podatkowym.","datevProfile": "Dane doradcy i kont","datevAdvisorL": "Numer doradcy","datevClientL": "Numer klienta","datevYear": "Rok obrotowy","datevLen": "Długość numeru konta","datevR7": "Konto przychodów 7%","datevR19": "Konto przychodów 19%","datevSaveP": "Zapisz przypisanie kont","datevBatch": "Utwórz paczkę","from": "Od","to": "Do","datevApply": "Zastosuj okres","datevDebtorL": "Konto dłużnika","datevTaxDate": "Okres podatkowy (data)","datevNoInv": "Brak zatwierdzonych faktur w tym okresie.","datevExport": "Pobierz paczkę księgowań","datevHistory": "Historia eksportu","datevNote": "Kodowanie Windows-1252, jedna paczka na rok obrotowy. Import sprawdza doradca podatkowy w DATEV.","datevAdvisor": "Numer doradcy: 4–7 cyfr (od 1001)","datevClient": "Numer klienta: 1–5 cyfr","datevAccounts": "Konta przychodów muszą mieć dokładnie długość numeru konta","datevRange": "Okres musi mieścić się w roku obrotowym","datevDebtor": "Konto dłużnika musi mieć {{n}} cyfr","datevNumber": "Numer faktury zawiera znaki, których DATEV nie przyjmuje","datevNone": "Brak księgowań","datevChar": "Znak „{{ch}}“ nie jest dozwolony w kodowaniu DATEV.","assign": "Przypisz samodzielnie","assignDo": "Zastosuj przypisanie","uploadMissing": "Zeskanuj brakujący dokument","pastStatements": "Zapisane wyciągi bankowe","sortedPdf": "Wszystko jako jeden PDF (posortowany)","sortedHint": "Jeden PDF ze wszystkimi wybranymi dokumentami, posortowany według folderu i daty – do wydruku lub wysłania e-mailem.","photoOrFile": "Zdjęcie z galerii lub aparatu","cameraHint": "Jeśli aparat się nie otwiera, wybierz „Zdjęcie z galerii lub aparatu“ – tam również można wybrać „Zrób zdjęcie“.","imageFail": "Nie można otworzyć tego obrazu. Użyj JPG/PNG lub zrób nowe zdjęcie.","numberBusy": "Numer faktury jest właśnie nadawany na innym urządzeniu. Proszę za chwilę spróbować ponownie.","numberTaken": "Numer {{number}} jest już zajęty – proszę zatwierdzić ponownie.","ruleTitle": "Własna reguła podatkowa","ruleHint": "Dla terminów, których brakuje powyżej – np. kwartalna deklaracja VAT lub opłaty gminne.","ruleFirst": "Pierwszy miesiąc (1–12)","ruleDay": "Dzień miesiąca","ruleOffset": "Wymagalne po ilu miesiącach","ruleWeekend": "Weekend/święto → następny dzień roboczy","ruleHolidays": "Własne święta (np. święta krajowe)","rulePreview": "Pokaż terminy","cancelBy": "Wypowiedzenie musi dotrzeć do","contractEnd": "Koniec umowy","contract": "Umowa","contractNo": "Numer umowy / klienta","contractTerms": "Warunki umowy","checksTitle": "Kontrola faktury (§ 14 UStG)","checksNote": "Kontrola danych obowiązkowych przez AI – nie jest prawnie wiążącym zatwierdzeniem.","st_present": "jest","st_missing": "brak","st_unclear": "niejasne","discount": "Skonto","discountUntil": "do","service": "Usługa otrzymana?","svc_yes": "Tak","svc_no": "Nie","svc_unknown": "Jeszcze niejasne","retainUntil": "Przechowywać co najmniej do","archiveNotice": "Zarchiwizowane dokumenty nie są usuwane. Oryginał i suma kontrolna pozostają niezmienione.","suggestedTask": "Zadanie do wykonania","email": "E-mail odbiorcy","fullText": "Pełny tekst","hubMoney": "Pieniądze","hubRecords": "Dokumenty","hubPlanning": "Planowanie","hubQuick": "Szybko","hubSales": "Faktury sprzedaży","hubSalesH": "Wystawianie, zatwierdzanie, płatności","hubPay": "Płatności i wyciąg","hubPayH": "Odczytaj wyciąg i przypisz do dokumentów","hubDun": "Wezwania do zapłaty","hubDunH": "Zaległe własne faktury","hubReview": "Do sprawdzenia","hubReviewH": "Przejrzyj nowe dokumenty","hubArchive": "Archiwum","hubArchiveH": "Załatwione i zarchiwizowane dokumenty","hubContracts": "Umowy","hubContractsH": "Okresy obowiązywania i terminy wypowiedzenia","hubDates": "Terminy i zadania","hubDatesH": "Wszystkie terminy w jednym miejscu","hubTax": "Terminy podatkowe","hubTaxH": "Powtarzające się terminy podatkowe","hubExport": "Doradca podatkowy","hubExportH": "ZIP, zbiorczy PDF, wniosek o przedłużenie","hubDatev": "Eksport DATEV","hubDatevH": "Paczka księgowań własnych faktur","hubErech": "Odczytaj e-fakturę","hubErechH": "Otwórz XRechnung i ZUGFeRD","hubRem": "Przypomnienia","hubRemH": "Wyprzedzenie i kalendarz","hubSettings": "Ustawienia","hubSettingsH": "Firma, język, dane bankowe","gobd": "Przechowuj dokumenty bez zmian: AppBüro zapisuje oryginał z sumą kontrolną i historią zmian. Czy całe archiwum jest zgodne z GoBD, wyjaśnij z doradcą podatkowym (dokumentacja procesów).","homeScreen": "Na ekran główny","homeScreenH": "iPhone: w Safari dotknij „Udostępnij“, potem „Do ekranu początkowego“. Android: w menu Chrome „Dodaj do ekranu głównego“."}},"ru": {"tasks": {"kind_hygiene": "Гигиена","kind_personnel": "Персонал","kind_permit": "Разрешение","recur": "Повторять","recur_none": "Никогда","recur_monthly": "Ежемесячно","recur_quarterly": "Ежеквартально","recur_yearly": "Ежегодно","nextCreated": "Следующий срок создан: {{date}}","tapStatus": "Изменить статус"},"web": {"setupTitle": "Настройка предприятия","start": "Начать","demoOn": "Тестовый режим: отдельные примерные данные. Ваши настоящие данные не затрагиваются.","demoLeave": "Выйти из теста","demoReset": "Удалить все тестовые данные","demoResetDone": "Тестовые данные удалены.","localMode": "В этом режиме нельзя сохранять в аккаунте. Данные остаются только в этом браузере.","noAi": "ИИ недоступен в этом режиме.","aiDeclined": "Использование ИИ не разрешено. При следующем открытии страницы вы можете его разрешить.","aiRate": "Сейчас слишком много запросов к ИИ. Пожалуйста, попробуйте через минуту.","aiFail": "ИИ не смог ответить. Пожалуйста, попробуйте ещё раз.","aiJson": "Ответ ИИ был неполным. Пожалуйста, попробуйте ещё раз.","thinking": "ИИ думает …","cropTitle": "Обрезать до A4","cropHint": "Передвиньте жёлтую рамку на лист, размер настройте ползунком.","frameSize": "Размер рамки","useCrop": "Применить обрезку","useFull": "Использовать всё фото","downloadPdf": "Скачать PDF","downloadXml": "Скачать XML","copyText": "Копировать текст","copied": "Скопировано в буфер обмена.","mailApp": "Открыть в почтовом приложении","mailNote": "Если почтовое приложение не открылось: «Копировать текст» и вставьте в письмо.","pagesSent": "ИИ читает первые {{count}} страниц.","saveFailed": "Не удалось сохранить: {{msg}}","downloadDeclined": "Скачивание отменено.","downloadUnavailable": "В этом режиме скачивание невозможно.","pageOf": "Страница {{n}} из {{count}}","example": "Пример","loadingStore": "Данные загружаются …","storeSlow": "Данные сейчас не загружаются. Пожалуйста, проверьте подключение к интернету.","pdfRender": "PDF читается …","pdfFail": "Не удалось прочитать этот PDF-файл.","history": "Журнал изменений","created": "создано","changed": "изменено","pages": "Страницы","advisorMailHint": "Скачайте ZIP и приложите его к письму на адрес {{mail}}.","zipDone": "ZIP создан.","demoTitle": "Попробовать тест","demoIntro": "Посмотрите AppBüro с примерными данными, прежде чем добавлять свои документы.","toTasks": "К срокам","toastSaved": "Сохранено.","toastTaken": "Добавлено как срок.","finalized": "Завершено {{date}}","invoiceNo": "Номер счёта","exportCount": "Выбрано документов: {{count}}","xmlNote": "Электронный счёт (XML) – содержимое передаётся ИИ как текст.","camera": "Сделать фото","retake": "Ещё фото","test": "Тестовая версия","docs_one": "{{count}} документ","docs_other": "Документов: {{count}}","nextDeadline": "Ближайший срок","noDeadline": "Нет открытых сроков","recent": "Последние документы","reminders": "Напомнить сейчас","open": "Открыто","done": "Выполнено","more": "Ещё","step1": "Кратко","step2": "Что нужно сделать","step3": "Ответ","step4": "В архив","next": "Далее","makeTask": "Как задачу","taskMade": "Задача создана","noTodo": "Действий не требуется.","suggestNone": "Ответ не нужен. Вы всё равно можете составить письмо.","yesWrite": "Да, написать черновик","noNeed": "Нет, не нужно","otherKind": "Другой вид письма","checked": "Данные проверены","editFields": "Изменить данные","fileDone": "Выполнено и в архив","filed": "Сохранено в архиве.","erech": "Электронный счёт","erechIntro": "Загрузите XRechnung (XML) или ZUGFeRD/Factur-X (PDF со встроенным XML). AppBüro считывает данные счёта прямо из файла – без ИИ и без ручного ввода.","erechPick": "Выбрать электронный счёт","erechNone": "В этом файле не найден электронный счёт (XRechnung/ZUGFeRD).","erechTake": "Добавить в архив","erechTaken": "Электронный счёт добавлен.","positions": "Позиции","seller": "Выставитель счёта","buyer": "Получатель счёта","format": "Формат","issueDate": "Дата счёта","dueDate": "Оплатить до","remTitle": "Напоминания","remInApp": "Показывать напоминания на главной странице","remContract": "Договоры и расторжения (за сколько дней)","remSkonto": "Скидка за быструю оплату (за сколько дней)","remOther": "Другие сроки (за сколько дней)","icsExport": "Перенести сроки в календарь телефона","icsHint": "Скачивает файл календаря (.ics) со всеми открытыми сроками. Откройте его на телефоне – календарь напомнит вам в заданное время, даже если AppBüro закрыт.","tabPrebook": "Предварительный учёт","tabDeadline": "Просьба о продлении срока","forward": "Переслать","forwardText": "Копировать текст письма","forwardHint": "Скачайте PDF и отправьте его вместе со скопированным текстом налоговому консультанту.","infoTitle": "Правовая информация","info_mindest_t": "Минимальная зарплата","info_mindest": "С 01.01.2026 установленная законом минимальная зарплата составляет 13,90 € в час, с 01.01.2027 – 14,60 €. Граница мини-джоба растёт соответственно.","info_erech_t": "Обязанность электронных счетов","info_erech": "С 01.01.2025 все предприятия должны уметь принимать электронные счета. Выставлять их обязательно с 2027 года (оборот за прошлый год свыше 800 000 €), а с 2028 года – всем.","info_kasse_t": "Кассы и чеки","info_kasse": "Электронным кассам нужен TSE, на каждую продажу – чек (обязанность выдачи чека). С 2025 года электронные кассы нужно регистрировать в налоговой. Общая обязанность иметь кассу планируется, но ещё не принята.","info_aufb_t": "Хранение","info_aufb": "Счета и бухгалтерские документы – 8 лет, книги и годовые отчёты – 10 лет, деловая переписка – 6 лет.","info_frist_t": "Сроки в выходные","info_frist": "Если налоговый срок выпадает на выходной или праздник, действует следующий рабочий день. Праздники вашей федеральной земли учитываются, если вы укажете её в настройках.","infoStand": "Состояние: ноябрь 2026 · общая информация, не юридическая и не налоговая консультация.","contracts": "Договоры","street": "Улица и номер дома","zip": "Индекс","city": "Город","buyerMail": "E-mail клиента","buyerRef": "Ссылка покупателя / Leitweg-ID","buyerRefPh": "напр. номер заказа или Leitweg-ID","dates": "Даты","note": "Примечание в счёте","recalc": "Обновить суммы","sellerMail": "E-mail предприятия","contactPhone": "Контактное лицо и телефон","missingBase": "Не хватает для счёта","missingE": "Не хватает для XRechnung/ZUGFeRD","eReady": "Все данные для XRechnung и ZUGFeRD есть","confirmFinal": "Я проверил(а) получателя, позиции и суммы.","eNote": "XML по EN 16931 (XRechnung 3.0 / ZUGFeRD). Перед отправкой в ведомства проверьте валидатором; PDF не сертифицирован как PDF/A-3.","eNotReady": "XRechnung/ZUGFeRD недоступны: при завершении не хватало обязательных данных (напр. e-mail, контактное лицо, ссылка покупателя).","dun1": "Напоминание об оплате","dunN": "{{n}}-е требование об оплате","dunUntil": "Срок оплаты до","dunCreate": "Составить требование об оплате","dunNotDue": "Срок оплаты ещё не наступил – требование возможно только после него.","contact": "Контактное лицо","phone": "Телефон","companyMail": "E-mail для счетов","datevIntro": "Создаёт пакет проводок DATEV (EXTF, формат 700) из ваших завершённых исходящих счетов. Распределение по счетам согласуйте с налоговым консультантом.","datevProfile": "Данные консультанта и счетов","datevAdvisorL": "Номер консультанта","datevClientL": "Номер клиента","datevYear": "Хозяйственный год","datevLen": "Длина номера счёта","datevR7": "Счёт выручки 7 %","datevR19": "Счёт выручки 19 %","datevSaveP": "Сохранить распределение по счетам","datevBatch": "Создать пакет","from": "С","to": "По","datevApply": "Применить период","datevDebtorL": "Счёт дебитора","datevTaxDate": "Налоговый период (дата)","datevNoInv": "Нет завершённых счетов за этот период.","datevExport": "Скачать пакет проводок","datevHistory": "История выгрузок","datevNote": "Кодировка Windows-1252, один пакет на хозяйственный год. Импорт в DATEV проверяет ваш налоговый консультант.","datevAdvisor": "Номер консультанта: 4–7 цифр (от 1001)","datevClient": "Номер клиента: 1–5 цифр","datevAccounts": "Счета выручки должны иметь ровно длину номера счёта","datevRange": "Период должен быть внутри хозяйственного года","datevDebtor": "Счёт дебитора должен иметь {{n}} знаков","datevNumber": "Номер счёта содержит знаки, которые DATEV не принимает","datevNone": "Нет проводок","datevChar": "Знак «{{ch}}» не допускается в кодировке DATEV.","assign": "Назначить самому","assignDo": "Применить назначение","uploadMissing": "Отсканировать недостающий документ","pastStatements": "Сохранённые выписки","sortedPdf": "Всё одним PDF (по порядку)","sortedHint": "Один PDF со всеми выбранными документами, отсортированными по папке и дате – для печати или отправки по e-mail.","photoOrFile": "Фото из галереи или камеры","cameraHint": "Если камера не открывается, выберите «Фото из галереи или камеры» – там тоже можно выбрать «Сделать фото».","imageFail": "Не удалось открыть это изображение. Используйте JPG/PNG или сфотографируйте заново.","numberBusy": "Номер счёта сейчас присваивается на другом устройстве. Пожалуйста, нажмите ещё раз через мгновение.","numberTaken": "Номер {{number}} уже занят – пожалуйста, завершите ещё раз.","ruleTitle": "Своё налоговое правило","ruleHint": "Для сроков, которых нет выше – напр. ежеквартальная декларация по НДС или муниципальные сборы.","ruleFirst": "Первый месяц (1–12)","ruleDay": "День месяца","ruleOffset": "Срок через сколько месяцев","ruleWeekend": "Выходной/праздник → следующий рабочий день","ruleHolidays": "Свои праздники (напр. праздники земли)","rulePreview": "Показать сроки","cancelBy": "Уведомление о расторжении должно поступить до","contractEnd": "Окончание договора","contract": "Договор","contractNo": "Номер договора / клиента","contractTerms": "Условия договора","checksTitle": "Проверка счёта (§ 14 UStG)","checksNote": "Проверка обязательных данных ИИ – не является юридически обязывающим подтверждением.","st_present": "есть","st_missing": "нет","st_unclear": "неясно","discount": "Скидка за быструю оплату","discountUntil": "до","service": "Услуга получена?","svc_yes": "Да","svc_no": "Нет","svc_unknown": "Пока неясно","retainUntil": "Хранить как минимум до","archiveNotice": "Архивные документы не удаляются. Оригинал и контрольная сумма остаются без изменений.","suggestedTask": "Что нужно сделать","email": "E-mail получателя","fullText": "Полный текст","hubMoney": "Деньги","hubRecords": "Документы","hubPlanning": "Планирование","hubQuick": "Быстро","hubSales": "Исходящие счета","hubSalesH": "Писать, завершать счета, платежи","hubPay": "Платежи и выписка","hubPayH": "Прочитать выписку и сопоставить с документами","hubDun": "Требования об оплате","hubDunH": "Просроченные собственные счета","hubReview": "На проверку","hubReviewH": "Просмотреть новые документы","hubArchive": "Архив","hubArchiveH": "Выполненные и архивные документы","hubContracts": "Договоры","hubContractsH": "Сроки действия и расторжения","hubDates": "Сроки и задачи","hubDatesH": "Все даты под рукой","hubTax": "Налоговые сроки","hubTaxH": "Повторяющиеся налоговые сроки","hubExport": "Налоговый консультант","hubExportH": "ZIP, общий PDF, просьба о продлении срока","hubDatev": "Выгрузка DATEV","hubDatevH": "Пакет проводок собственных счетов","hubErech": "Открыть электронный счёт","hubErechH": "Открыть XRechnung и ZUGFeRD","hubRem": "Напоминания","hubRemH": "Заблаговременность и календарь","hubSettings": "Настройки","hubSettingsH": "Предприятие, язык, банковские данные","gobd": "Храните документы без изменений: AppBüro сохраняет оригинал с контрольной суммой и журналом изменений. Соответствует ли ваш архив в целом GoBD, уточните у налогового консультанта (документация процессов).","homeScreen": "На главный экран","homeScreenH": "iPhone: в Safari нажмите «Поделиться», затем «На экран «Домой»». Android: в меню Chrome «Добавить на главный экран»."}},"ar": {"tasks": {"kind_hygiene": "النظافة الصحية","kind_personnel": "الموظفون","kind_permit": "ترخيص","recur": "التكرار","recur_none": "أبدًا","recur_monthly": "شهريًا","recur_quarterly": "كل ثلاثة أشهر","recur_yearly": "سنويًا","nextCreated": "تم إنشاء الموعد التالي: {{date}}","tapStatus": "تغيير الحالة"},"web": {"setupTitle": "إعداد المنشأة","start": "لنبدأ","demoOn": "وضع التجربة: بيانات أمثلة منفصلة. بياناتك الحقيقية لا تتأثر.","demoLeave": "الخروج من التجربة","demoReset": "حذف كل بيانات التجربة","demoResetDone": "تم حذف بيانات التجربة.","localMode": "لا يمكن الحفظ في الحساب من هذا العرض. تبقى البيانات في هذا المتصفح فقط.","noAi": "الذكاء الاصطناعي غير متاح في هذا العرض.","aiDeclined": "لم يُسمح باستخدام الذكاء الاصطناعي. يمكنك السماح به عند فتح الصفحة في المرة القادمة.","aiRate": "طلبات كثيرة للذكاء الاصطناعي الآن. يرجى المحاولة بعد دقيقة.","aiFail": "لم يتمكن الذكاء الاصطناعي من الرد. يرجى المحاولة مرة أخرى.","aiJson": "كان رد الذكاء الاصطناعي غير مكتمل. يرجى المحاولة مرة أخرى.","thinking": "الذكاء الاصطناعي يفكر …","cropTitle": "القص إلى A4","cropHint": "حرّك الإطار الأصفر على الورقة، واضبط الحجم بالمنزلق.","frameSize": "حجم الإطار","useCrop": "استخدام القص","useFull": "استخدام الصورة كاملة","downloadPdf": "تنزيل PDF","downloadXml": "تنزيل XML","copyText": "نسخ النص","copied": "تم النسخ إلى الحافظة.","mailApp": "فتح في تطبيق البريد","mailNote": "إذا لم يُفتح تطبيق البريد: اضغط «نسخ النص» والصقه في رسالتك.","pagesSent": "الذكاء الاصطناعي يقرأ أول {{count}} صفحات.","saveFailed": "فشل الحفظ: {{msg}}","downloadDeclined": "تم إلغاء التنزيل.","downloadUnavailable": "التنزيل غير ممكن في هذا العرض.","pageOf": "الصفحة {{n}} من {{count}}","example": "مثال","loadingStore": "جارٍ تحميل البيانات …","storeSlow": "تعذّر تحميل البيانات الآن. يرجى التحقق من الاتصال بالإنترنت.","pdfRender": "جارٍ قراءة ملف PDF …","pdfFail": "تعذّرت قراءة ملف PDF هذا.","history": "سجل التغييرات","created": "أُنشئ","changed": "عُدّل","pages": "صفحات","advisorMailHint": "نزّل ملف ZIP وأرفقه برسالة إلى {{mail}}.","zipDone": "تم إنشاء ملف ZIP.","demoTitle": "جرّب التجربة","demoIntro": "شاهد AppBüro ببيانات أمثلة قبل إضافة مستنداتك.","toTasks": "إلى المواعيد","toastSaved": "تم الحفظ.","toastTaken": "أُضيف كموعد نهائي.","finalized": "اعتُمد في {{date}}","invoiceNo": "رقم الفاتورة","exportCount": "تم اختيار {{count}} مستندات","xmlNote": "فاتورة إلكترونية (XML) – يُرسل المحتوى كنص إلى الذكاء الاصطناعي.","camera": "التقاط صورة","retake": "صورة أخرى","test": "النسخة التجريبية","docs_one": "{{count}} مستند","docs_other": "{{count}} مستندات","nextDeadline": "الموعد التالي","noDeadline": "لا توجد مواعيد مفتوحة","recent": "آخر المستندات","reminders": "ذكّرني الآن","open": "مفتوح","done": "منجز","more": "المزيد","step1": "الملخص","step2": "المطلوب فعله","step3": "الرد","step4": "الحفظ في الأرشيف","next": "التالي","makeTask": "كمهمة","taskMade": "تم إنشاء المهمة","noTodo": "لا يلزم أي إجراء.","suggestNone": "لا حاجة للرد. ومع ذلك يمكنك إنشاء رسالة.","yesWrite": "نعم، اكتب مسودة","noNeed": "لا، غير ضروري","otherKind": "نوع آخر من الرسائل","checked": "تم التحقق من البيانات","editFields": "تعديل البيانات","fileDone": "منجز والحفظ في الأرشيف","filed": "تم الحفظ في الأرشيف.","erech": "فاتورة إلكترونية","erechIntro": "حمّل XRechnung (XML) أو ZUGFeRD/Factur-X (PDF يتضمن XML). يقرأ AppBüro بيانات الفاتورة مباشرة من الملف – دون ذكاء اصطناعي ودون كتابة يدوية.","erechPick": "اختيار فاتورة إلكترونية","erechNone": "لم يُعثر على فاتورة إلكترونية (XRechnung/ZUGFeRD) في هذا الملف.","erechTake": "إضافة إلى الأرشيف","erechTaken": "تمت إضافة الفاتورة الإلكترونية.","positions": "البنود","seller": "مُصدر الفاتورة","buyer": "مستلم الفاتورة","format": "الصيغة","issueDate": "تاريخ الفاتورة","dueDate": "تاريخ الاستحقاق","remTitle": "التذكيرات","remInApp": "عرض التذكيرات في الصفحة الرئيسية","remContract": "العقود والإلغاءات (قبل كم يومًا)","remSkonto": "خصم الدفع المبكر (قبل كم يومًا)","remOther": "مواعيد أخرى (قبل كم يومًا)","icsExport": "نقل المواعيد إلى تقويم الهاتف","icsHint": "ينزّل ملف تقويم (.ics) بكل المواعيد المفتوحة. افتحه على الهاتف – سيذكّرك التقويم في الأوقات المحددة حتى عندما يكون AppBüro مغلقًا.","tabPrebook": "المحاسبة التمهيدية","tabDeadline": "طلب تمديد المهلة","forward": "إعادة توجيه","forwardText": "نسخ نص الرسالة","forwardHint": "نزّل ملف PDF وأرسله مع النص المنسوخ إلى مستشارك الضريبي.","infoTitle": "معلومات قانونية","info_mindest_t": "الحد الأدنى للأجور","info_mindest": "منذ 01.01.2026 الحد الأدنى القانوني للأجور 13,90 € للساعة، ومن 01.01.2027 يصبح 14,60 €. ويرتفع حد الوظائف الصغيرة (Minijob) معه.","info_erech_t": "إلزامية الفاتورة الإلكترونية","info_erech": "منذ 01.01.2025 يجب على كل المنشآت أن تستطيع استلام الفواتير الإلكترونية. يصبح إصدارها إلزاميًا من 2027 (إذا تجاوز رقم أعمال السنة السابقة 800.000 €) ومن 2028 للجميع.","info_kasse_t": "الصناديق والإيصالات","info_kasse": "تحتاج الصناديق الإلكترونية إلى وحدة TSE، وكل عملية بيع إلى إيصال (إلزامية إصدار الإيصال). منذ 2025 يجب الإبلاغ عن الصناديق الإلكترونية لمصلحة الضرائب. إلزامية عامة للصندوق مخطط لها لكن لم تُقرّ بعد.","info_aufb_t": "مدة الحفظ","info_aufb": "الفواتير ومستندات القيد 8 سنوات، الدفاتر والحسابات الختامية 10 سنوات، المراسلات التجارية 6 سنوات.","info_frist_t": "المواعيد في عطلة نهاية الأسبوع","info_frist": "إذا وقع موعد ضريبي في عطلة نهاية الأسبوع أو يوم عطلة رسمية، يسري يوم العمل التالي. تُحتسب عطلات ولايتك إذا حددتها في الإعدادات.","infoStand": "الحالة: نوفمبر 2026 · معلومات عامة، وليست استشارة قانونية أو ضريبية.","contracts": "العقود","street": "الشارع ورقم المنزل","zip": "الرمز البريدي","city": "المدينة","buyerMail": "البريد الإلكتروني للعميل","buyerRef": "مرجع المشتري / Leitweg-ID","buyerRefPh": "مثل رقم الطلب أو Leitweg-ID","dates": "التواريخ","note": "ملاحظة على الفاتورة","recalc": "تحديث المجاميع","sellerMail": "البريد الإلكتروني للمنشأة","contactPhone": "الشخص المسؤول والهاتف","missingBase": "ناقص للفاتورة","missingE": "ناقص لـ XRechnung/ZUGFeRD","eReady": "كل البيانات اللازمة لـ XRechnung و ZUGFeRD متوفرة","confirmFinal": "لقد تحققت من المستلم والبنود والمبالغ.","eNote": "XML وفق EN 16931 (XRechnung 3.0 / ZUGFeRD). تحقق منه بأداة تحقق قبل الإرسال إلى الجهات الرسمية؛ ملف PDF غير معتمد كـ PDF/A-3.","eNotReady": "XRechnung/ZUGFeRD غير متاح: كانت بيانات إلزامية ناقصة عند الاعتماد (مثل البريد الإلكتروني أو الشخص المسؤول أو مرجع المشتري).","dun1": "تذكير بالدفع","dunN": "المطالبة رقم {{n}}","dunUntil": "مهلة الدفع حتى","dunCreate": "إنشاء رسالة مطالبة","dunNotDue": "لم يحن الاستحقاق بعد – المطالبة ممكنة بعد تاريخ الاستحقاق فقط.","contact": "الشخص المسؤول","phone": "الهاتف","companyMail": "البريد الإلكتروني للفواتير","datevIntro": "ينشئ حزمة قيود DATEV (EXTF، الصيغة 700) من فواتيرك الصادرة المعتمدة. اتفق على تخصيص الحسابات مع مستشارك الضريبي.","datevProfile": "بيانات المستشار والحسابات","datevAdvisorL": "رقم المستشار","datevClientL": "رقم العميل","datevYear": "السنة المالية","datevLen": "طول رقم الحساب","datevR7": "حساب الإيرادات 7 %","datevR19": "حساب الإيرادات 19 %","datevSaveP": "حفظ تخصيص الحسابات","datevBatch": "إنشاء حزمة","from": "من","to": "إلى","datevApply": "تطبيق الفترة","datevDebtorL": "حساب المدين","datevTaxDate": "الفترة الضريبية (التاريخ)","datevNoInv": "لا توجد فواتير معتمدة في هذه الفترة.","datevExport": "تنزيل حزمة القيود","datevHistory": "سجل التصدير","datevNote": "ترميز Windows-1252، حزمة واحدة لكل سنة مالية. يتحقق مستشارك الضريبي من الاستيراد في DATEV.","datevAdvisor": "رقم المستشار: 4–7 أرقام (من 1001)","datevClient": "رقم العميل: 1–5 أرقام","datevAccounts": "يجب أن يكون طول حسابات الإيرادات مطابقًا تمامًا لطول رقم الحساب","datevRange": "يجب أن تقع الفترة ضمن السنة المالية","datevDebtor": "يحتاج حساب المدين إلى {{n}} أرقام","datevNumber": "رقم الفاتورة يحتوي على رموز لا يقبلها DATEV","datevNone": "لا توجد قيود","datevChar": "الرمز «{{ch}}» غير مسموح به في ترميز DATEV.","assign": "التخصيص بنفسي","assignDo": "تطبيق التخصيص","uploadMissing": "مسح المستند الناقص","pastStatements": "كشوف الحساب المحفوظة","sortedPdf": "الكل في ملف PDF واحد (مرتب)","sortedHint": "ملف PDF واحد بكل المستندات المختارة، مرتبة حسب المجلد والتاريخ – للطباعة أو الإرسال بالبريد.","photoOrFile": "صورة من المعرض أو الكاميرا","cameraHint": "إذا لم تُفتح الكاميرا، اختر «صورة من المعرض أو الكاميرا» – يمكنك هناك أيضًا اختيار «التقاط صورة».","imageFail": "تعذّر فتح هذه الصورة. يرجى استخدام JPG/PNG أو التصوير من جديد.","numberBusy": "يتم الآن منح رقم الفاتورة على جهاز آخر. يرجى الضغط مرة أخرى بعد لحظة.","numberTaken": "الرقم {{number}} مستخدم بالفعل – يرجى الاعتماد مرة أخرى.","ruleTitle": "قاعدة ضريبية خاصة","ruleHint": "للمواعيد غير الموجودة أعلاه – مثل الإقرار الفصلي لضريبة القيمة المضافة أو الرسوم البلدية.","ruleFirst": "الشهر الأول (1–12)","ruleDay": "اليوم من الشهر","ruleOffset": "مستحق بعد كم شهرًا","ruleWeekend": "عطلة نهاية الأسبوع/عطلة رسمية ← يوم العمل التالي","ruleHolidays": "عطلات خاصة (مثل عطلات الولاية)","rulePreview": "عرض المواعيد","cancelBy": "يجب أن يصل الإلغاء حتى","contractEnd": "نهاية العقد","contract": "العقد","contractNo": "رقم العقد / العميل","contractTerms": "شروط العقد","checksTitle": "فحص الفاتورة (§ 14 UStG)","checksNote": "فحص البيانات الإلزامية بالذكاء الاصطناعي – ليس موافقة ملزمة قانونيًا.","st_present": "موجود","st_missing": "ناقص","st_unclear": "غير واضح","discount": "خصم الدفع المبكر","discountUntil": "حتى","service": "هل تم استلام الخدمة؟","svc_yes": "نعم","svc_no": "لا","svc_unknown": "غير واضح بعد","retainUntil": "الحفظ على الأقل حتى","archiveNotice": "لا تُحذف المستندات المؤرشفة. يبقى الأصل ومجموع التحقق دون تغيير.","suggestedTask": "المطلوب فعله","email": "البريد الإلكتروني للمستلم","fullText": "النص الكامل","hubMoney": "المال","hubRecords": "المستندات","hubPlanning": "التخطيط","hubQuick": "سريع","hubSales": "الفواتير الصادرة","hubSalesH": "كتابة الفواتير واعتمادها والمدفوعات","hubPay": "المدفوعات وكشف الحساب","hubPayH": "قراءة كشف الحساب وربطه بالمستندات","hubDun": "المطالبات","hubDunH": "فواتيرك المتأخرة","hubReview": "للمراجعة","hubReviewH": "تصفح المستندات الجديدة","hubArchive": "الأرشيف","hubArchiveH": "المستندات المنجزة والمؤرشفة","hubContracts": "العقود","hubContractsH": "المدد ومواعيد الإلغاء","hubDates": "المواعيد والمهام","hubDatesH": "كل المواعيد في لمحة","hubTax": "المواعيد الضريبية","hubTaxH": "المواعيد الضريبية المتكررة","hubExport": "المستشار الضريبي","hubExportH": "ZIP، ملف PDF مجمّع، طلب تمديد المهلة","hubDatev": "تصدير DATEV","hubDatevH": "حزمة قيود فواتيرك","hubErech": "قراءة فاتورة إلكترونية","hubErechH": "فتح XRechnung و ZUGFeRD","hubRem": "التذكيرات","hubRemH": "المهل المسبقة والتقويم","hubSettings": "الإعدادات","hubSettingsH": "المنشأة، اللغة، البيانات البنكية","gobd": "احفظ المستندات دون تغيير: يحفظ AppBüro الأصل مع مجموع التحقق وسجل التغييرات. هل أرشيفك ككل متوافق مع GoBD؟ وضّح ذلك مع مستشارك الضريبي (توثيق الإجراءات).","homeScreen": "إلى الشاشة الرئيسية","homeScreenH": "iPhone: في Safari اضغط «مشاركة» ثم «إضافة إلى الشاشة الرئيسية». Android: في قائمة Chrome «إضافة إلى الشاشة الرئيسية»."},"common": {"dateHint": "DD.MM.YYYY"}},"ro": {"tasks": {"kind_hygiene": "Igienă","kind_personnel": "Personal","kind_permit": "Autorizație","recur": "Repetare","recur_none": "Niciodată","recur_monthly": "Lunar","recur_quarterly": "Trimestrial","recur_yearly": "Anual","nextCreated": "Următorul termen a fost creat: {{date}}","tapStatus": "Schimbați starea"},"web": {"setupTitle": "Configurarea firmei","start": "Să începem","demoOn": "Mod de test: date exemplu separate. Datele dumneavoastră reale rămân neatinse.","demoLeave": "Ieșiți din test","demoReset": "Ștergeți toate datele de test","demoResetDone": "Datele de test au fost șterse.","localMode": "Această vizualizare nu poate salva în cont. Datele rămân doar în acest browser.","noAi": "IA nu este disponibilă în această vizualizare.","aiDeclined": "Utilizarea IA nu a fost permisă. O puteți permite la următoarea deschidere a paginii.","aiRate": "Prea multe cereri către IA acum. Vă rugăm încercați din nou peste un minut.","aiFail": "IA nu a putut răspunde. Vă rugăm încercați din nou.","aiJson": "Răspunsul IA a fost incomplet. Vă rugăm încercați din nou.","thinking": "IA se gândește …","cropTitle": "Decupare la A4","cropHint": "Mutați rama galbenă peste foaie, ajustați mărimea cu glisorul.","frameSize": "Mărimea ramei","useCrop": "Folosiți decuparea","useFull": "Folosiți toată fotografia","downloadPdf": "Descărcați PDF","downloadXml": "Descărcați XML","copyText": "Copiați textul","copied": "Copiat în clipboard.","mailApp": "Deschideți în aplicația de e-mail","mailNote": "Dacă nu se deschide nicio aplicație de e-mail: „Copiați textul“ și lipiți-l în e-mail.","pagesSent": "IA citește primele {{count}} pagini.","saveFailed": "Salvarea a eșuat: {{msg}}","downloadDeclined": "Descărcare anulată.","downloadUnavailable": "Descărcările nu sunt posibile în această vizualizare.","pageOf": "Pagina {{n}} din {{count}}","example": "Exemplu","loadingStore": "Se încarcă datele …","storeSlow": "Datele nu se pot încărca acum. Vă rugăm verificați conexiunea la internet.","pdfRender": "Se citește PDF-ul …","pdfFail": "Acest fișier PDF nu a putut fi citit.","history": "Istoricul modificărilor","created": "creat","changed": "modificat","pages": "Pagini","advisorMailHint": "Descărcați ZIP-ul și atașați-l la un e-mail către {{mail}}.","zipDone": "ZIP creat.","demoTitle": "Încercați testul","demoIntro": "Vedeți AppBüro cu date exemplu înainte de a adăuga propriile documente.","toTasks": "La termene","toastSaved": "Salvat.","toastTaken": "Adăugat ca termen.","finalized": "Finalizat la {{date}}","invoiceNo": "Număr factură","exportCount": "{{count}} documente selectate","xmlNote": "Factură electronică (XML) – conținutul este trimis ca text către IA.","camera": "Faceți o fotografie","retake": "Altă fotografie","test": "Versiune de test","docs_one": "{{count}} document","docs_other": "{{count}} documente","nextDeadline": "Următorul termen","noDeadline": "Niciun termen deschis","recent": "Ultimele documente","reminders": "Amintiți-mi acum","open": "Deschis","done": "Rezolvat","more": "Mai mult","step1": "Rezumat","step2": "De făcut","step3": "Reacție","step4": "Arhivare","next": "Mai departe","makeTask": "Ca sarcină","taskMade": "Sarcină creată","noTodo": "Nu este nevoie de nicio acțiune.","suggestNone": "Nu este nevoie de răspuns. Puteți totuși crea o scrisoare.","yesWrite": "Da, scrieți o ciornă","noNeed": "Nu, nu e nevoie","otherKind": "Alt tip de scrisoare","checked": "Date verificate","editFields": "Editați datele","fileDone": "Rezolvat și arhivat","filed": "Arhivat.","erech": "Factură electronică","erechIntro": "Încărcați XRechnung (XML) sau ZUGFeRD/Factur-X (PDF cu XML încorporat). AppBüro citește datele facturii direct din fișier – fără IA și fără tastare.","erechPick": "Alegeți factura electronică","erechNone": "În acest fișier nu a fost găsită nicio factură electronică (XRechnung/ZUGFeRD).","erechTake": "Adăugați în arhivă","erechTaken": "Factura electronică a fost adăugată.","positions": "Poziții","seller": "Emitentul facturii","buyer": "Destinatarul facturii","format": "Format","issueDate": "Data facturii","dueDate": "Scadentă la","remTitle": "Mementouri","remInApp": "Afișați mementourile pe pagina de start","remContract": "Contracte și rezilieri (cu câte zile înainte)","remSkonto": "Discount pentru plată rapidă (cu câte zile înainte)","remOther": "Alte termene (cu câte zile înainte)","icsExport": "Adăugați termenele în calendarul telefonului","icsHint": "Descarcă un fișier de calendar (.ics) cu toate termenele deschise. Deschideți-l pe telefon – calendarul vă amintește la momentele setate, chiar dacă AppBüro este închis.","tabPrebook": "Precontabilitate","tabDeadline": "Cerere de prelungire a termenului","forward": "Redirecționați","forwardText": "Copiați textul e-mailului","forwardHint": "Descărcați PDF-ul și trimiteți-l cu textul copiat consultantului fiscal.","infoTitle": "Informații legale","info_mindest_t": "Salariul minim","info_mindest": "Din 01.01.2026 salariul minim legal este de 13,90 € pe oră, din 01.01.2027 de 14,60 €. Limita minijob crește corespunzător.","info_erech_t": "Obligația facturii electronice","info_erech": "Din 01.01.2025 toate firmele trebuie să poată primi facturi electronice. Emiterea devine obligatorie din 2027 (cifră de afaceri din anul anterior peste 800.000 €) și din 2028 pentru toți.","info_kasse_t": "Case de marcat și bonuri","info_kasse": "Casele de marcat electronice au nevoie de TSE, fiecare vânzare de un bon (obligația de emitere a bonului). Din 2025 casele electronice trebuie declarate la fisc. O obligație generală de casă de marcat este planificată, dar încă nu a fost adoptată.","info_aufb_t": "Păstrare","info_aufb": "Facturi și documente contabile 8 ani, registre și situații anuale 10 ani, corespondență comercială 6 ani.","info_frist_t": "Termene în weekend","info_frist": "Dacă un termen fiscal cade în weekend sau într-o zi de sărbătoare, se aplică următoarea zi lucrătoare. Sărbătorile landului dumneavoastră sunt luate în calcul dacă îl indicați în setări.","infoStand": "Stare: noiembrie 2026 · informație generală, nu consultanță juridică sau fiscală.","contracts": "Contracte","street": "Stradă și număr","zip": "Cod poștal","city": "Localitate","buyerMail": "E-mailul clientului","buyerRef": "Referința cumpărătorului / Leitweg-ID","buyerRefPh": "de ex. numărul comenzii sau Leitweg-ID","dates": "Date","note": "Mențiune pe factură","recalc": "Actualizați totalurile","sellerMail": "E-mailul firmei","contactPhone": "Persoană de contact și telefon","missingBase": "Lipsește pentru factură","missingE": "Lipsește pentru XRechnung/ZUGFeRD","eReady": "Toate datele pentru XRechnung și ZUGFeRD sunt complete","confirmFinal": "Am verificat destinatarul, pozițiile și sumele.","eNote": "XML conform EN 16931 (XRechnung 3.0 / ZUGFeRD). Verificați cu un validator înainte de a trimite autorităților; PDF-ul nu este certificat PDF/A-3.","eNotReady": "XRechnung/ZUGFeRD indisponibil: la finalizare lipseau date obligatorii (de ex. e-mail, persoană de contact, referința cumpărătorului).","dun1": "Memento de plată","dunN": "Somația nr. {{n}}","dunUntil": "Termen de plată până la","dunCreate": "Creați somația","dunNotDue": "Încă nu este scadentă – somația este posibilă doar după scadență.","contact": "Persoană de contact","phone": "Telefon","companyMail": "E-mail pentru facturi","datevIntro": "Creează un pachet de înregistrări DATEV (EXTF, format 700) din facturile emise finalizate. Alocarea conturilor o stabiliți cu consultantul fiscal.","datevProfile": "Date consultant și conturi","datevAdvisorL": "Număr consultant","datevClientL": "Număr client","datevYear": "An financiar","datevLen": "Lungimea contului","datevR7": "Cont venituri 7 %","datevR19": "Cont venituri 19 %","datevSaveP": "Salvați alocarea conturilor","datevBatch": "Creați pachetul","from": "De la","to": "Până la","datevApply": "Aplicați perioada","datevDebtorL": "Cont debitor","datevTaxDate": "Perioada fiscală (data)","datevNoInv": "Nicio factură finalizată în această perioadă.","datevExport": "Descărcați pachetul de înregistrări","datevHistory": "Istoricul exporturilor","datevNote": "Set de caractere Windows-1252, un pachet pe an financiar. Importul îl verifică consultantul fiscal în DATEV.","datevAdvisor": "Număr consultant: 4–7 cifre (de la 1001)","datevClient": "Număr client: 1–5 cifre","datevAccounts": "Conturile de venituri trebuie să aibă exact lungimea contului","datevRange": "Perioada trebuie să fie în anul financiar","datevDebtor": "Contul debitor are nevoie de {{n}} cifre","datevNumber": "Numărul facturii conține caractere pe care DATEV nu le acceptă","datevNone": "Nicio înregistrare","datevChar": "Caracterul „{{ch}}“ nu este permis în setul de caractere DATEV.","assign": "Aloc singur","assignDo": "Aplicați alocarea","uploadMissing": "Scanați documentul lipsă","pastStatements": "Extrase de cont salvate","sortedPdf": "Toate într-un PDF (sortat)","sortedHint": "Un PDF cu toate documentele selectate, sortate după dosar și dată – pentru tipărire sau e-mail.","photoOrFile": "Fotografie din galerie sau cameră","cameraHint": "Dacă nu se deschide camera, alegeți „Fotografie din galerie sau cameră“ – și acolo puteți alege „Faceți o fotografie“.","imageFail": "Această imagine nu a putut fi deschisă. Folosiți JPG/PNG sau fotografiați din nou.","numberBusy": "Numărul facturii este atribuit chiar acum pe alt dispozitiv. Vă rugăm atingeți din nou peste o clipă.","numberTaken": "Numărul {{number}} este deja folosit – vă rugăm finalizați din nou.","ruleTitle": "Regulă fiscală proprie","ruleHint": "Pentru termene care lipsesc mai sus – de ex. declarația trimestrială de TVA sau taxe locale.","ruleFirst": "Prima lună (1–12)","ruleDay": "Ziua din lună","ruleOffset": "Scadent după câte luni","ruleWeekend": "Weekend/sărbătoare → următoarea zi lucrătoare","ruleHolidays": "Sărbători proprii (de ex. sărbători ale landului)","rulePreview": "Afișați termenele","cancelBy": "Rezilierea trebuie să ajungă până la","contractEnd": "Sfârșitul contractului","contract": "Contract","contractNo": "Număr contract / client","contractTerms": "Condiții contractuale","checksTitle": "Verificarea facturii (§ 14 UStG)","checksNote": "Verificarea datelor obligatorii de către IA – nu este o aprobare obligatorie juridic.","st_present": "există","st_missing": "lipsește","st_unclear": "neclar","discount": "Discount pentru plată rapidă","discountUntil": "până la","service": "Serviciul a fost primit?","svc_yes": "Da","svc_no": "Nu","svc_unknown": "Încă neclar","retainUntil": "Păstrați cel puțin până la","archiveNotice": "Documentele arhivate nu se șterg. Originalul și suma de control rămân neschimbate.","suggestedTask": "De făcut","email": "E-mailul destinatarului","fullText": "Text complet","hubMoney": "Bani","hubRecords": "Documente","hubPlanning": "Planificare","hubQuick": "Rapid","hubSales": "Facturi emise","hubSalesH": "Scrieți, finalizați facturi, plăți","hubPay": "Plăți și extras de cont","hubPayH": "Citiți extrasul și alocați-l documentelor","hubDun": "Somații","hubDunH": "Facturi proprii restante","hubReview": "De verificat","hubReviewH": "Parcurgeți documentele noi","hubArchive": "Arhivă","hubArchiveH": "Documente rezolvate și arhivate","hubContracts": "Contracte","hubContractsH": "Durate și termene de reziliere","hubDates": "Termene și sarcini","hubDatesH": "Toate datele dintr-o privire","hubTax": "Termene fiscale","hubTaxH": "Termene fiscale recurente","hubExport": "Consultant fiscal","hubExportH": "ZIP, PDF colectiv, cerere de prelungire","hubDatev": "Export DATEV","hubDatevH": "Pachet de înregistrări din facturile proprii","hubErech": "Citiți factura electronică","hubErechH": "Deschideți XRechnung și ZUGFeRD","hubRem": "Mementouri","hubRemH": "Timp de avans și calendar","hubSettings": "Setări","hubSettingsH": "Firmă, limbă, date bancare","gobd": "Păstrați documentele nemodificate: AppBüro salvează originalul cu sumă de control și istoric al modificărilor. Dacă arhiva dumneavoastră este în întregime conformă GoBD, clarificați cu consultantul fiscal (documentarea procedurilor).","homeScreen": "Pe ecranul de start","homeScreenH": "iPhone: în Safari atingeți „Partajare“, apoi „Adaugă pe ecranul principal“. Android: în meniul Chrome „Adaugă pe ecranul de pornire“."}}};
 for (const l of Object.keys(LANG_FILL)) { I18N[l] = I18N[l] || {}; for (const [sec, o] of Object.entries(LANG_FILL[l])) I18N[l][sec] = Object.assign({}, I18N[l][sec] || {}, o); }
 
 /* ===== Blindtest 06./07.12.2026: alle Funde behoben (Dogan: „keine bekannte Lücke stehen lassen“) =====
    EO-BT-05 Doppelklick-Schutz für alle Knöpfe · EO-BT-08 verständliche Hinweise in Formularen · EO-BT-09 Hinweis Sonntag/Feiertag
    EO-BT-12 Browser-/Handy-„Zurück“ bleibt in der App · Lesemodus: Formulare gar nicht erst öffnen · Texte in allen 6 Sprachen */
 const LU_TEXT = {
-  de: { page1: '1 Seite', stReq: 'Anfrage eingegangen – Sie können eOffis weiter voll nutzen. Wir melden uns.', stTrialN: 'Kostenloser Test · noch {{n}} Tage (bis {{date}})', stTrial1: 'Kostenloser Test · noch 1 Tag (bis {{date}})',
+  de: { page1: '1 Seite', stReq: 'Anfrage eingegangen – Sie können AppBüro weiter voll nutzen. Wir melden uns.', stTrialN: 'Kostenloser Test · noch {{n}} Tage (bis {{date}})', stTrial1: 'Kostenloser Test · noch 1 Tag (bis {{date}})',
     pickFirst: 'Bitte wählen Sie zuerst „Start“ oder „Komplett“.', amountBad: 'Bitte einen gültigen Betrag eingeben, z. B. 1.299,00.', qtyBad: 'Bitte eine Anzahl von 1 bis 9999 eingeben.',
     nameMiss: 'Bitte eine Bezeichnung eingeben.', timeBad: 'Bitte die Uhrzeit als HH:MM eingeben (00:00 bis 23:59).',
-    wk: 'Der {{date}} ist {{what}}. Oft gilt dann der nächste Werktag: {{next}}. eOffis erinnert Sie am eingegebenen Tag.', sun: 'ein Sonntag', sat: 'ein Samstag', hol: 'ein Feiertag',
+    wk: 'Der {{date}} ist {{what}}. Oft gilt dann der nächste Werktag: {{next}}. AppBüro erinnert Sie am eingegebenen Tag.', sun: 'ein Sonntag', sat: 'ein Samstag', hol: 'ein Feiertag',
     blank: 'Die Seite ist leer. Bitte noch einmal scannen oder den Text erneut einfügen.' },
-  tr: { page1: '1 sayfa', stReq: 'Talebiniz alındı – eOffis’i tam olarak kullanmaya devam edebilirsiniz. Size döneceğiz.', stTrialN: 'Ücretsiz deneme · {{n}} gün kaldı ({{date}} tarihine kadar)', stTrial1: 'Ücretsiz deneme · 1 gün kaldı ({{date}} tarihine kadar)',
+  tr: { page1: '1 sayfa', stReq: 'Talebiniz alındı – AppBüro’yu tam olarak kullanmaya devam edebilirsiniz. Size döneceğiz.', stTrialN: 'Ücretsiz deneme · {{n}} gün kaldı ({{date}} tarihine kadar)', stTrial1: 'Ücretsiz deneme · 1 gün kaldı ({{date}} tarihine kadar)',
     pickFirst: 'Lütfen önce „Start“ veya „Komplett“ seçin.', amountBad: 'Lütfen geçerli bir tutar girin, ör. 1.299,00.', qtyBad: 'Lütfen 1 ile 9999 arasında bir adet girin.',
     nameMiss: 'Lütfen bir ad girin.', timeBad: 'Lütfen saati SS:DD olarak girin (00:00 ile 23:59 arası).',
-    wk: '{{date}} {{what}}. Genellikle bir sonraki iş günü geçerlidir: {{next}}. eOffis size girilen günde hatırlatır.', sun: 'bir pazar günü', sat: 'bir cumartesi günü', hol: 'resmî tatil',
+    wk: '{{date}} {{what}}. Genellikle bir sonraki iş günü geçerlidir: {{next}}. AppBüro size girilen günde hatırlatır.', sun: 'bir pazar günü', sat: 'bir cumartesi günü', hol: 'resmî tatil',
     blank: 'Sayfa boş. Lütfen tekrar tarayın veya metni yeniden yapıştırın.' },
-  pl: { page1: '1 strona', stReq: 'Zapytanie dotarło – można dalej w pełni korzystać z eOffis. Odezwiemy się.', stTrialN: 'Bezpłatny test · zostało dni: {{n}} (do {{date}})', stTrial1: 'Bezpłatny test · został 1 dzień (do {{date}})',
+  pl: { page1: '1 strona', stReq: 'Zapytanie dotarło – można dalej w pełni korzystać z AppBüro. Odezwiemy się.', stTrialN: 'Bezpłatny test · zostało dni: {{n}} (do {{date}})', stTrial1: 'Bezpłatny test · został 1 dzień (do {{date}})',
     pickFirst: 'Proszę najpierw wybrać „Start“ lub „Komplett“.', amountBad: 'Proszę podać prawidłową kwotę, np. 1.299,00.', qtyBad: 'Proszę podać liczbę od 1 do 9999.',
     nameMiss: 'Proszę podać nazwę.', timeBad: 'Proszę podać godzinę w formacie GG:MM (00:00 do 23:59).',
-    wk: '{{date}} to {{what}}. Często obowiązuje wtedy następny dzień roboczy: {{next}}. eOffis przypomni w podanym dniu.', sun: 'niedziela', sat: 'sobota', hol: 'dzień świąteczny',
+    wk: '{{date}} to {{what}}. Często obowiązuje wtedy następny dzień roboczy: {{next}}. AppBüro przypomni w podanym dniu.', sun: 'niedziela', sat: 'sobota', hol: 'dzień świąteczny',
     blank: 'Strona jest pusta. Proszę zeskanować ponownie lub wkleić tekst jeszcze raz.' },
-  ru: { page1: '1 страница', stReq: 'Запрос получен – вы можете и дальше полностью пользоваться eOffis. Мы свяжемся с вами.', stTrialN: 'Бесплатный тест · осталось дней: {{n}} (до {{date}})', stTrial1: 'Бесплатный тест · остался 1 день (до {{date}})',
+  ru: { page1: '1 страница', stReq: 'Запрос получен – вы можете и дальше полностью пользоваться AppBüro. Мы свяжемся с вами.', stTrialN: 'Бесплатный тест · осталось дней: {{n}} (до {{date}})', stTrial1: 'Бесплатный тест · остался 1 день (до {{date}})',
     pickFirst: 'Пожалуйста, сначала выберите «Start» или «Komplett».', amountBad: 'Пожалуйста, введите правильную сумму, напр. 1.299,00.', qtyBad: 'Пожалуйста, введите количество от 1 до 9999.',
     nameMiss: 'Пожалуйста, введите название.', timeBad: 'Пожалуйста, введите время в формате ЧЧ:ММ (от 00:00 до 23:59).',
-    wk: '{{date}} – {{what}}. Часто тогда действует следующий рабочий день: {{next}}. eOffis напомнит вам в указанный день.', sun: 'воскресенье', sat: 'суббота', hol: 'праздничный день',
+    wk: '{{date}} – {{what}}. Часто тогда действует следующий рабочий день: {{next}}. AppBüro напомнит вам в указанный день.', sun: 'воскресенье', sat: 'суббота', hol: 'праздничный день',
     blank: 'Страница пустая. Пожалуйста, отсканируйте ещё раз или вставьте текст заново.' },
-  ar: { page1: 'صفحة واحدة', stReq: 'وصل طلبك – يمكنك متابعة استخدام eOffis بالكامل. سنتواصل معك.', stTrialN: 'تجربة مجانية · باقٍ {{n}} يومًا (حتى {{date}})', stTrial1: 'تجربة مجانية · باقٍ يوم واحد (حتى {{date}})',
+  ar: { page1: 'صفحة واحدة', stReq: 'وصل طلبك – يمكنك متابعة استخدام AppBüro بالكامل. سنتواصل معك.', stTrialN: 'تجربة مجانية · باقٍ {{n}} يومًا (حتى {{date}})', stTrial1: 'تجربة مجانية · باقٍ يوم واحد (حتى {{date}})',
     pickFirst: 'يرجى اختيار «Start» أو «Komplett» أولًا.', amountBad: 'يرجى إدخال مبلغ صحيح، مثل 1.299,00.', qtyBad: 'يرجى إدخال عدد من 1 إلى 9999.',
     nameMiss: 'يرجى إدخال اسم.', timeBad: 'يرجى إدخال الوقت بصيغة HH:MM (من 00:00 إلى 23:59).',
-    wk: '{{date}} هو {{what}}. غالبًا يسري حينها يوم العمل التالي: {{next}}. يذكّرك eOffis في اليوم المُدخل.', sun: 'يوم أحد', sat: 'يوم سبت', hol: 'يوم عطلة رسمية',
+    wk: '{{date}} هو {{what}}. غالبًا يسري حينها يوم العمل التالي: {{next}}. يذكّرك AppBüro في اليوم المُدخل.', sun: 'يوم أحد', sat: 'يوم سبت', hol: 'يوم عطلة رسمية',
     blank: 'الصفحة فارغة. يرجى المسح مرة أخرى أو لصق النص من جديد.' },
-  ro: { page1: '1 pagină', stReq: 'Cererea a fost primită – puteți folosi eOffis în continuare complet. Revenim în curând.', stTrialN: 'Test gratuit · mai sunt {{n}} zile (până la {{date}})', stTrial1: 'Test gratuit · mai este 1 zi (până la {{date}})',
+  ro: { page1: '1 pagină', stReq: 'Cererea a fost primită – puteți folosi AppBüro în continuare complet. Revenim în curând.', stTrialN: 'Test gratuit · mai sunt {{n}} zile (până la {{date}})', stTrial1: 'Test gratuit · mai este 1 zi (până la {{date}})',
     pickFirst: 'Vă rugăm să alegeți mai întâi „Start“ sau „Komplett“.', amountBad: 'Vă rugăm introduceți o sumă validă, de ex. 1.299,00.', qtyBad: 'Vă rugăm introduceți o cantitate între 1 și 9999.',
     nameMiss: 'Vă rugăm introduceți o denumire.', timeBad: 'Vă rugăm introduceți ora ca HH:MM (00:00 până la 23:59).',
-    wk: '{{date}} este {{what}}. Adesea se aplică atunci următoarea zi lucrătoare: {{next}}. eOffis vă amintește în ziua introdusă.', sun: 'o duminică', sat: 'o sâmbătă', hol: 'o zi de sărbătoare',
+    wk: '{{date}} este {{what}}. Adesea se aplică atunci următoarea zi lucrătoare: {{next}}. AppBüro vă amintește în ziua introdusă.', sun: 'o duminică', sat: 'o sâmbătă', hol: 'o zi de sărbătoare',
     blank: 'Pagina este goală. Vă rugăm scanați din nou sau lipiți textul încă o dată.' },
 };
 for (const l of Object.keys(LU_TEXT)) {
@@ -7006,7 +7034,7 @@ document.addEventListener('click', (e) => {
 
 /* ---------- EO-BT-12: Browser-/Handy-„Zurück“ führt innerhalb der App zurück, statt die Seite zu verlassen ---------- */
 let LU_HIST = false;
-const luArm = () => { if (LU_HIST || !S.loaded) return; try { history.pushState({ eoffis: 1 }, ''); LU_HIST = true; } catch { /* egal */ } };
+const luArm = () => { if (LU_HIST || !S.loaded) return; try { history.pushState({ appbuero: 1 }, ''); LU_HIST = true; } catch { /* egal */ } };
 {
   const orig = go;
   go = function () { const r = orig.apply(this, arguments); if (S.view !== 'home' || S.stack.length) luArm(); return r; };
@@ -7237,7 +7265,7 @@ const HZ_TEXT = {
     amt_bad: 'Bitte einen gültigen Betrag eingeben, z. B. 1.299,00.',
     amt_neg: 'Bitte einen Betrag ohne Minus eingeben.',
     amt_big: 'Dieser Betrag ist zu groß. Bitte prüfen Sie die Eingabe.',
-    amt_cur: 'Diese Währung kennt eOffis nicht. Bitte z. B. EUR, USD oder TRY verwenden.',
+    amt_cur: 'Diese Währung kennt AppBüro nicht. Bitte z. B. EUR, USD oder TRY verwenden.',
     amt_mix: 'Bitte in allen Betragsfeldern dieselbe Währung verwenden.',
     amt_eur: 'Bitte den Betrag in Euro eingeben.',
     amt_confirm: 'Stimmt der Betrag {{amt}}? Er ist ungewöhnlich hoch. Zum Bestätigen noch einmal „Speichern“ tippen.',
@@ -7249,7 +7277,7 @@ const HZ_TEXT = {
     dwRestored: 'Ihr angefangener Pflichten-Kalender wurde wiederhergestellt.',
     stateOk: 'Feiertage in {{bl}} sind berücksichtigt (Einstellungen → Bundesland).',
     stateNone: 'Landesfeiertage sind noch nicht berücksichtigt – bitte unter Mehr → Einstellungen Ihr Bundesland wählen.',
-    taxIntroBl: 'Wählen Sie die Termine, die für Ihren Betrieb gelten. eOffis legt sie für die nächsten 12 Monate an – Wochenenden und Feiertage (bundesweit und in {{bl}}) sind berücksichtigt.',
+    taxIntroBl: 'Wählen Sie die Termine, die für Ihren Betrieb gelten. AppBüro legt sie für die nächsten 12 Monate an – Wochenenden und Feiertage (bundesweit und in {{bl}}) sind berücksichtigt.',
     pushDeniedPc: 'Benachrichtigungen sind blockiert. Bitte in den Einstellungen des Browsers erlauben (Schloss-Symbol links neben der Adresse → Benachrichtigungen).',
     nameMiss: 'Bitte geben Sie den Namen des Betriebs ein.', ruleName: 'Bitte geben Sie einen Namen ein.', timeBad: 'Bitte die Uhrzeit als HH:MM eingeben, z. B. 09:30.', keyShort: 'Der Schlüssel ist zu kurz. Bitte den ganzen Schlüssel einfügen.',
     mailBad: 'Bitte prüfen Sie die E-Mail-Adresse (Beispiel: name@firma.de).', zipBad: 'Die Postleitzahl hat 5 Ziffern.', phoneBad: 'Bitte nur Ziffern, Leerzeichen und + ( ) / - eingeben (mindestens 5 Ziffern).', vatBad: 'Die USt-IdNr. sieht nicht gültig aus (Beispiel: DE123456789).', taxBad: 'Die Steuernummer hat 10 bis 13 Ziffern (Beispiel: 12/345/67890).',
@@ -7257,7 +7285,7 @@ const HZ_TEXT = {
     fileEmpty: '„{{name}}“ ist leer und wurde nicht übernommen.',
     pdfCut: 'Höchstens 50 Seiten pro Dokument: Von „{{name}}“ wurden die ersten {{n}} von {{total}} Seiten übernommen.',
     otherMail: 'An eine andere Adresse senden',
-    reqPending: 'Anfrage eingegangen – Sie können eOffis weiter voll nutzen. Bitte bestätigen Sie noch Ihre E-Mail-Adresse über den Link in der Mail an {{mail}}.',
+    reqPending: 'Anfrage eingegangen – Sie können AppBüro weiter voll nutzen. Bitte bestätigen Sie noch Ihre E-Mail-Adresse über den Link in der Mail an {{mail}}.',
     shLocked: 'Gesperrt – 5 falsche Codes eingegeben',
   },
   tr: {
@@ -7265,7 +7293,7 @@ const HZ_TEXT = {
     amt_bad: 'Lütfen geçerli bir tutar girin, ör. 1.299,00.',
     amt_neg: 'Lütfen eksi işareti olmadan bir tutar girin.',
     amt_big: 'Bu tutar çok büyük. Lütfen girişi kontrol edin.',
-    amt_cur: 'eOffis bu para birimini tanımıyor. Lütfen ör. EUR, USD veya TRY kullanın.',
+    amt_cur: 'AppBüro bu para birimini tanımıyor. Lütfen ör. EUR, USD veya TRY kullanın.',
     amt_mix: 'Lütfen tüm tutar alanlarında aynı para birimini kullanın.',
     amt_eur: 'Lütfen tutarı euro olarak girin.',
     amt_confirm: '{{amt}} tutarı doğru mu? Alışılmadık derecede yüksek. Onaylamak için „Kaydet“e bir kez daha dokunun.',
@@ -7277,7 +7305,7 @@ const HZ_TEXT = {
     dwRestored: 'Başladığınız yükümlülük takvimi geri yüklendi.',
     stateOk: '{{bl}} eyaletinin tatilleri dikkate alınmıştır (Ayarlar → Eyalet).',
     stateNone: 'Eyalet tatilleri henüz dikkate alınmadı – lütfen Daha fazla → Ayarlar’dan eyaletinizi seçin.',
-    taxIntroBl: 'İşletmeniz için geçerli tarihleri seçin. eOffis bunları önümüzdeki 12 ay için ekler – hafta sonları ve resmî tatiller (ülke genelinde ve {{bl}}) dikkate alınır.',
+    taxIntroBl: 'İşletmeniz için geçerli tarihleri seçin. AppBüro bunları önümüzdeki 12 ay için ekler – hafta sonları ve resmî tatiller (ülke genelinde ve {{bl}}) dikkate alınır.',
     pushDeniedPc: 'Bildirimler engellenmiş. Lütfen tarayıcı ayarlarından izin verin (adresin solundaki kilit simgesi → Bildirimler).',
     nameMiss: 'Lütfen işletmenin adını girin.', ruleName: 'Lütfen bir ad girin.', timeBad: 'Lütfen saati SS:DD olarak girin, ör. 09:30.', keyShort: 'Anahtar çok kısa. Lütfen anahtarın tamamını yapıştırın.',
     mailBad: 'Lütfen e-posta adresini kontrol edin (örnek: ad@firma.de).', zipBad: 'Posta kodu 5 rakamdan oluşur.', phoneBad: 'Lütfen yalnızca rakam, boşluk ve + ( ) / - girin (en az 5 rakam).', vatBad: 'KDV kimlik numarası geçerli görünmüyor (örnek: DE123456789).', taxBad: 'Vergi numarası 10 ile 13 rakam arasındadır (örnek: 12/345/67890).',
@@ -7285,7 +7313,7 @@ const HZ_TEXT = {
     fileEmpty: '„{{name}}“ boş, alınmadı.',
     pdfCut: 'Belge başına en fazla 50 sayfa: „{{name}}“ dosyasının {{total}} sayfasından ilk {{n}} sayfa alındı.',
     otherMail: 'Başka bir adrese gönder',
-    reqPending: 'Talebiniz alındı – eOffis’i tam olarak kullanmaya devam edebilirsiniz. Lütfen {{mail}} adresine gönderilen e-postadaki bağlantıyla adresinizi onaylayın.',
+    reqPending: 'Talebiniz alındı – AppBüro’yu tam olarak kullanmaya devam edebilirsiniz. Lütfen {{mail}} adresine gönderilen e-postadaki bağlantıyla adresinizi onaylayın.',
     shLocked: 'Kilitlendi – 5 kez yanlış kod girildi',
   },
   pl: {
@@ -7293,7 +7321,7 @@ const HZ_TEXT = {
     amt_bad: 'Proszę podać prawidłową kwotę, np. 1.299,00.',
     amt_neg: 'Proszę podać kwotę bez minusa.',
     amt_big: 'Ta kwota jest za duża. Proszę sprawdzić wpis.',
-    amt_cur: 'eOffis nie zna tej waluty. Proszę użyć np. EUR, USD lub TRY.',
+    amt_cur: 'AppBüro nie zna tej waluty. Proszę użyć np. EUR, USD lub TRY.',
     amt_mix: 'Proszę używać tej samej waluty we wszystkich polach kwot.',
     amt_eur: 'Proszę podać kwotę w euro.',
     amt_confirm: 'Czy kwota {{amt}} jest prawidłowa? Jest wyjątkowo wysoka. Aby potwierdzić, proszę jeszcze raz dotknąć „Zapisz“.',
@@ -7305,7 +7333,7 @@ const HZ_TEXT = {
     dwRestored: 'Rozpoczęty kalendarz obowiązków został przywrócony.',
     stateOk: 'Święta w {{bl}} są uwzględnione (Ustawienia → Kraj związkowy).',
     stateNone: 'Święta krajów związkowych nie są jeszcze uwzględnione – proszę wybrać swój kraj związkowy w Więcej → Ustawienia.',
-    taxIntroBl: 'Proszę wybrać terminy dotyczące firmy. eOffis utworzy je na najbliższe 12 miesięcy – weekendy i święta (ogólnokrajowe i w {{bl}}) są uwzględnione.',
+    taxIntroBl: 'Proszę wybrać terminy dotyczące firmy. AppBüro utworzy je na najbliższe 12 miesięcy – weekendy i święta (ogólnokrajowe i w {{bl}}) są uwzględnione.',
     pushDeniedPc: 'Powiadomienia są zablokowane. Proszę zezwolić w ustawieniach przeglądarki (ikona kłódki obok adresu → Powiadomienia).',
     nameMiss: 'Proszę podać nazwę firmy.', ruleName: 'Proszę podać nazwę.', timeBad: 'Proszę podać godzinę w formacie GG:MM, np. 09:30.', keyShort: 'Klucz jest za krótki. Proszę wkleić cały klucz.',
     mailBad: 'Proszę sprawdzić adres e-mail (przykład: imie@firma.de).', zipBad: 'Kod pocztowy ma 5 cyfr.', phoneBad: 'Proszę wpisać tylko cyfry, spacje i + ( ) / - (co najmniej 5 cyfr).', vatBad: 'Numer VAT UE wygląda na nieprawidłowy (przykład: DE123456789).', taxBad: 'Numer podatkowy ma od 10 do 13 cyfr (przykład: 12/345/67890).',
@@ -7313,7 +7341,7 @@ const HZ_TEXT = {
     fileEmpty: '„{{name}}“ jest pusty i nie został przyjęty.',
     pdfCut: 'Maksymalnie 50 stron na dokument: z „{{name}}“ przyjęto pierwsze {{n}} z {{total}} stron.',
     otherMail: 'Wyślij na inny adres',
-    reqPending: 'Zapytanie dotarło – można dalej w pełni korzystać z eOffis. Proszę jeszcze potwierdzić adres e-mail linkiem w wiadomości wysłanej na {{mail}}.',
+    reqPending: 'Zapytanie dotarło – można dalej w pełni korzystać z AppBüro. Proszę jeszcze potwierdzić adres e-mail linkiem w wiadomości wysłanej na {{mail}}.',
     shLocked: 'Zablokowany – 5 razy podano błędny kod',
   },
   ru: {
@@ -7321,7 +7349,7 @@ const HZ_TEXT = {
     amt_bad: 'Пожалуйста, введите правильную сумму, напр. 1.299,00.',
     amt_neg: 'Пожалуйста, введите сумму без минуса.',
     amt_big: 'Эта сумма слишком большая. Пожалуйста, проверьте ввод.',
-    amt_cur: 'eOffis не знает эту валюту. Пожалуйста, используйте, напр., EUR, USD или TRY.',
+    amt_cur: 'AppBüro не знает эту валюту. Пожалуйста, используйте, напр., EUR, USD или TRY.',
     amt_mix: 'Пожалуйста, используйте одну и ту же валюту во всех полях суммы.',
     amt_eur: 'Пожалуйста, введите сумму в евро.',
     amt_confirm: 'Сумма {{amt}} верна? Она необычно высокая. Для подтверждения ещё раз нажмите «Сохранить».',
@@ -7333,7 +7361,7 @@ const HZ_TEXT = {
     dwRestored: 'Начатый календарь обязанностей восстановлен.',
     stateOk: 'Праздники земли {{bl}} учтены (Настройки → Федеральная земля).',
     stateNone: 'Праздники федеральных земель пока не учтены – пожалуйста, выберите свою землю в Ещё → Настройки.',
-    taxIntroBl: 'Выберите сроки, которые относятся к вашему предприятию. eOffis создаст их на 12 месяцев вперёд – выходные и праздники (общегерманские и в {{bl}}) учтены.',
+    taxIntroBl: 'Выберите сроки, которые относятся к вашему предприятию. AppBüro создаст их на 12 месяцев вперёд – выходные и праздники (общегерманские и в {{bl}}) учтены.',
     pushDeniedPc: 'Уведомления заблокированы. Пожалуйста, разрешите их в настройках браузера (значок замка слева от адреса → Уведомления).',
     nameMiss: 'Пожалуйста, введите название предприятия.', ruleName: 'Пожалуйста, введите название.', timeBad: 'Пожалуйста, введите время в формате ЧЧ:ММ, например 09:30.', keyShort: 'Ключ слишком короткий. Пожалуйста, вставьте ключ полностью.',
     mailBad: 'Пожалуйста, проверьте адрес эл. почты (пример: name@firma.de).', zipBad: 'Почтовый индекс состоит из 5 цифр.', phoneBad: 'Пожалуйста, вводите только цифры, пробелы и + ( ) / - (не менее 5 цифр).', vatBad: 'Номер плательщика НДС выглядит неверным (пример: DE123456789).', taxBad: 'Налоговый номер содержит от 10 до 13 цифр (пример: 12/345/67890).',
@@ -7341,7 +7369,7 @@ const HZ_TEXT = {
     fileEmpty: '«{{name}}» пустой и не был принят.',
     pdfCut: 'Не более 50 страниц на документ: из «{{name}}» приняты первые {{n}} из {{total}} страниц.',
     otherMail: 'Отправить на другой адрес',
-    reqPending: 'Запрос получен – вы можете и дальше полностью пользоваться eOffis. Пожалуйста, подтвердите e-mail по ссылке в письме на {{mail}}.',
+    reqPending: 'Запрос получен – вы можете и дальше полностью пользоваться AppBüro. Пожалуйста, подтвердите e-mail по ссылке в письме на {{mail}}.',
     shLocked: 'Заблокировано – 5 раз введён неверный код',
   },
   ar: {
@@ -7349,7 +7377,7 @@ const HZ_TEXT = {
     amt_bad: 'يرجى إدخال مبلغ صحيح، مثل 1.299,00.',
     amt_neg: 'يرجى إدخال مبلغ بدون علامة الطرح.',
     amt_big: 'هذا المبلغ كبير جدًا. يرجى التحقق من الإدخال.',
-    amt_cur: 'لا يعرف eOffis هذه العملة. يرجى استخدام مثلًا EUR أو USD أو TRY.',
+    amt_cur: 'لا يعرف AppBüro هذه العملة. يرجى استخدام مثلًا EUR أو USD أو TRY.',
     amt_mix: 'يرجى استخدام العملة نفسها في جميع حقول المبالغ.',
     amt_eur: 'يرجى إدخال المبلغ باليورو.',
     amt_confirm: 'هل المبلغ {{amt}} صحيح؟ إنه مرتفع بشكل غير معتاد. للتأكيد اضغط «حفظ» مرة أخرى.',
@@ -7361,7 +7389,7 @@ const HZ_TEXT = {
     dwRestored: 'تمت استعادة تقويم الالتزامات الذي بدأته.',
     stateOk: 'عطلات {{bl}} مُراعاة (الإعدادات ← الولاية).',
     stateNone: 'لم تُراعَ عطلات الولايات بعد – يرجى اختيار ولايتك في المزيد ← الإعدادات.',
-    taxIntroBl: 'اختر المواعيد التي تخص منشأتك. ينشئها eOffis للأشهر الـ 12 القادمة – مع مراعاة عطلات نهاية الأسبوع والعطلات الرسمية (الاتحادية وفي {{bl}}).',
+    taxIntroBl: 'اختر المواعيد التي تخص منشأتك. ينشئها AppBüro للأشهر الـ 12 القادمة – مع مراعاة عطلات نهاية الأسبوع والعطلات الرسمية (الاتحادية وفي {{bl}}).',
     pushDeniedPc: 'الإشعارات محظورة. يرجى السماح بها في إعدادات المتصفح (رمز القفل بجانب العنوان ← الإشعارات).',
     nameMiss: 'يرجى إدخال اسم المنشأة.', ruleName: 'يرجى إدخال اسم.', timeBad: 'يرجى إدخال الوقت بصيغة HH:MM، مثل 09:30.', keyShort: 'المفتاح قصير جدًا. يرجى لصق المفتاح كاملًا.',
     mailBad: 'يرجى التحقق من عنوان البريد الإلكتروني (مثال: name@firma.de).', zipBad: 'الرمز البريدي يتكون من 5 أرقام.', phoneBad: 'يرجى إدخال أرقام ومسافات و + ( ) / - فقط (5 أرقام على الأقل).', vatBad: 'رقم ضريبة القيمة المضافة لا يبدو صحيحًا (مثال: DE123456789).', taxBad: 'الرقم الضريبي يتكون من 10 إلى 13 رقمًا (مثال: 12/345/67890).',
@@ -7369,7 +7397,7 @@ const HZ_TEXT = {
     fileEmpty: '«{{name}}» فارغ ولم يُقبل.',
     pdfCut: 'بحد أقصى 50 صفحة لكل مستند: تم قبول أول {{n}} من {{total}} صفحة من «{{name}}».',
     otherMail: 'الإرسال إلى عنوان آخر',
-    reqPending: 'وصل طلبك – يمكنك متابعة استخدام eOffis بالكامل. يرجى تأكيد بريدك الإلكتروني عبر الرابط في الرسالة المرسلة إلى {{mail}}.',
+    reqPending: 'وصل طلبك – يمكنك متابعة استخدام AppBüro بالكامل. يرجى تأكيد بريدك الإلكتروني عبر الرابط في الرسالة المرسلة إلى {{mail}}.',
     shLocked: 'مقفل – تم إدخال رمز خاطئ 5 مرات',
   },
   ro: {
@@ -7377,7 +7405,7 @@ const HZ_TEXT = {
     amt_bad: 'Vă rugăm introduceți o sumă validă, de ex. 1.299,00.',
     amt_neg: 'Vă rugăm introduceți o sumă fără minus.',
     amt_big: 'Această sumă este prea mare. Vă rugăm verificați introducerea.',
-    amt_cur: 'eOffis nu cunoaște această monedă. Vă rugăm folosiți de ex. EUR, USD sau TRY.',
+    amt_cur: 'AppBüro nu cunoaște această monedă. Vă rugăm folosiți de ex. EUR, USD sau TRY.',
     amt_mix: 'Vă rugăm folosiți aceeași monedă în toate câmpurile de sumă.',
     amt_eur: 'Vă rugăm introduceți suma în euro.',
     amt_confirm: 'Suma {{amt}} este corectă? Este neobișnuit de mare. Pentru confirmare atingeți încă o dată „Salvează“.',
@@ -7389,7 +7417,7 @@ const HZ_TEXT = {
     dwRestored: 'Calendarul de obligații început a fost restaurat.',
     stateOk: 'Sărbătorile din {{bl}} sunt luate în calcul (Setări → Land).',
     stateNone: 'Sărbătorile landurilor nu sunt încă luate în calcul – vă rugăm alegeți landul în Mai mult → Setări.',
-    taxIntroBl: 'Alegeți termenele valabile pentru firma dvs. eOffis le creează pentru următoarele 12 luni – weekendurile și sărbătorile (federale și din {{bl}}) sunt luate în calcul.',
+    taxIntroBl: 'Alegeți termenele valabile pentru firma dvs. AppBüro le creează pentru următoarele 12 luni – weekendurile și sărbătorile (federale și din {{bl}}) sunt luate în calcul.',
     pushDeniedPc: 'Notificările sunt blocate. Vă rugăm permiteți-le în setările browserului (simbolul lacăt din stânga adresei → Notificări).',
     nameMiss: 'Vă rugăm introduceți numele firmei.', ruleName: 'Vă rugăm introduceți un nume.', timeBad: 'Vă rugăm introduceți ora în formatul HH:MM, de ex. 09:30.', keyShort: 'Cheia este prea scurtă. Vă rugăm lipiți cheia completă.',
     mailBad: 'Vă rugăm verificați adresa de e-mail (exemplu: nume@firma.de).', zipBad: 'Codul poștal are 5 cifre.', phoneBad: 'Vă rugăm introduceți doar cifre, spații și + ( ) / - (cel puțin 5 cifre).', vatBad: 'Codul de TVA nu pare valid (exemplu: DE123456789).', taxBad: 'Numărul fiscal are între 10 și 13 cifre (exemplu: 12/345/67890).',
@@ -7397,7 +7425,7 @@ const HZ_TEXT = {
     fileEmpty: '„{{name}}” este gol și nu a fost preluat.',
     pdfCut: 'Cel mult 50 de pagini pe document: din „{{name}}” au fost preluate primele {{n}} din {{total}} pagini.',
     otherMail: 'Trimite la altă adresă',
-    reqPending: 'Cererea a fost primită – puteți folosi eOffis în continuare complet. Vă rugăm confirmați adresa de e-mail prin linkul din mesajul trimis la {{mail}}.',
+    reqPending: 'Cererea a fost primită – puteți folosi AppBüro în continuare complet. Vă rugăm confirmați adresa de e-mail prin linkul din mesajul trimis la {{mail}}.',
     shLocked: 'Blocat – de 5 ori cod greșit',
   },
 };
@@ -7415,8 +7443,8 @@ const HZ_IND_ALIAS = {
 };
 
 /* ---------- EO-CL-06: Pflichten-Assistent übersteht Neuladen (Zwischenstand auf diesem Gerät) ---------- */
-const HZ_DW_KEY = 'eoffis.dwDraft';
-const hzDwOwner = () => { const H = window.EOFFIS_HOST; return ((H && (H.email() || (H.isDemo() ? 'test' : ''))) || '') + '|' + ((S.profile && S.profile.company_name) || ''); };
+const HZ_DW_KEY = 'appbuero.dwDraft';
+const hzDwOwner = () => { const H = window.APPBUERO_HOST; return ((H && (H.email() || (H.isDemo() ? 'test' : ''))) || '') + '|' + ((S.profile && S.profile.company_name) || ''); };
 function hzDwSave() {
   const W = S.dw; if (!W || W.step === 'loading') return;
   try {
@@ -7454,20 +7482,20 @@ const hzDwClear = () => { try { localStorage.removeItem(HZ_DW_KEY); } catch { /*
 /* ---------- EO-CL-14: Datenschutz-Text für Kunden (statt Entwickler-Notiz; KI läuft nur über AWS in der EU) ---------- */
 // Bis die Rechtstexte der IT-Recht Kanzlei kommen (vor dem Online-Gang): neutral und sachlich richtig.
 const HZ_PRIV = {
-  de: { storageFull: 'Der Speicher dieses Geräts ist voll. Bitte etwas Platz schaffen und die Seite neu laden – Ihre gespeicherten Unterlagen bleiben im Konto erhalten.', privacy: 'Ihre Unterlagen liegen geschützt in Ihrem eOffis-Konto auf Servern in Frankfurt am Main (EU). Auch die KI-Auswertung läuft in Rechenzentren in der EU. Ihre Daten verlassen die EU nicht.',
+  de: { storageFull: 'Der Speicher dieses Geräts ist voll. Bitte etwas Platz schaffen und die Seite neu laden – Ihre gespeicherten Unterlagen bleiben im Konto erhalten.', privacy: 'Ihre Unterlagen liegen geschützt in Ihrem AppBüro-Konto auf Servern in Frankfurt am Main (EU). Auch die KI-Auswertung läuft in Rechenzentren in der EU. Ihre Daten verlassen die EU nicht.',
     privacyText: 'Ihre Unterlagen werden verschlüsselt übertragen und auf Servern in Frankfurt am Main (EU) gespeichert. Die KI-Auswertung erfolgt in Rechenzentren in der EU (Amazon Web Services). Ihre Daten verlassen die EU nicht, werden nicht verkauft und nicht zum Trainieren von KI genutzt. Alle Dienstleister arbeiten mit einem Vertrag zur Auftragsverarbeitung nach DSGVO. Nur Sie sehen Ihre Unterlagen. Sie können jederzeit alles herunterladen oder Ihr Konto löschen.' },
-  tr: { storageFull: 'Bu cihazın belleği dolu. Lütfen biraz yer açın ve sayfayı yeniden yükleyin – kayıtlı belgeleriniz hesabınızda kalır.', privacy: 'Belgeleriniz eOffis hesabınızda, Frankfurt am Main’daki (AB) sunucularda korunur. Yapay zekâ analizi de AB’deki veri merkezlerinde yapılır. Verileriniz AB’den çıkmaz.',
+  tr: { storageFull: 'Bu cihazın belleği dolu. Lütfen biraz yer açın ve sayfayı yeniden yükleyin – kayıtlı belgeleriniz hesabınızda kalır.', privacy: 'Belgeleriniz AppBüro hesabınızda, Frankfurt am Main’daki (AB) sunucularda korunur. Yapay zekâ analizi de AB’deki veri merkezlerinde yapılır. Verileriniz AB’den çıkmaz.',
     privacyText: 'Belgeleriniz şifreli olarak aktarılır ve Frankfurt am Main’daki (AB) sunucularda saklanır. Yapay zekâ analizi AB’deki veri merkezlerinde (Amazon Web Services) yapılır. Verileriniz AB’den çıkmaz, satılmaz ve yapay zekâ eğitimi için kullanılmaz. Tüm hizmet sağlayıcılar GDPR’ye uygun veri işleme sözleşmesiyle çalışır. Belgelerinizi yalnızca siz görürsünüz. İstediğiniz zaman her şeyi indirebilir veya hesabınızı silebilirsiniz.' },
-  pl: { storageFull: 'Pamięć tego urządzenia jest pełna. Proszę zwolnić trochę miejsca i odświeżyć stronę – zapisane dokumenty pozostają na koncie.', privacy: 'Dokumenty są bezpiecznie przechowywane na koncie eOffis na serwerach we Frankfurcie nad Menem (UE). Analiza AI również odbywa się w centrach danych w UE. Dane nie opuszczają UE.',
+  pl: { storageFull: 'Pamięć tego urządzenia jest pełna. Proszę zwolnić trochę miejsca i odświeżyć stronę – zapisane dokumenty pozostają na koncie.', privacy: 'Dokumenty są bezpiecznie przechowywane na koncie AppBüro na serwerach we Frankfurcie nad Menem (UE). Analiza AI również odbywa się w centrach danych w UE. Dane nie opuszczają UE.',
     privacyText: 'Dokumenty są przesyłane w formie zaszyfrowanej i przechowywane na serwerach we Frankfurcie nad Menem (UE). Analiza AI odbywa się w centrach danych w UE (Amazon Web Services). Dane nie opuszczają UE, nie są sprzedawane ani używane do trenowania AI. Wszyscy usługodawcy działają na podstawie umowy powierzenia przetwarzania zgodnej z RODO. Tylko Pan/Pani widzi swoje dokumenty. W każdej chwili można wszystko pobrać lub usunąć konto.' },
-  ru: { storageFull: 'Память этого устройства заполнена. Пожалуйста, освободите место и перезагрузите страницу – сохранённые документы остаются в аккаунте.', privacy: 'Ваши документы надёжно хранятся в аккаунте eOffis на серверах во Франкфурте-на-Майне (ЕС). Анализ ИИ тоже выполняется в дата-центрах в ЕС. Ваши данные не покидают ЕС.',
+  ru: { storageFull: 'Память этого устройства заполнена. Пожалуйста, освободите место и перезагрузите страницу – сохранённые документы остаются в аккаунте.', privacy: 'Ваши документы надёжно хранятся в аккаунте AppBüro на серверах во Франкфурте-на-Майне (ЕС). Анализ ИИ тоже выполняется в дата-центрах в ЕС. Ваши данные не покидают ЕС.',
     privacyText: 'Ваши документы передаются в зашифрованном виде и хранятся на серверах во Франкфурте-на-Майне (ЕС). Анализ ИИ выполняется в дата-центрах в ЕС (Amazon Web Services). Данные не покидают ЕС, не продаются и не используются для обучения ИИ. Все поставщики работают по договору обработки данных согласно GDPR. Ваши документы видите только вы. Вы можете в любой момент всё скачать или удалить аккаунт.' },
-  ar: { storageFull: 'ذاكرة هذا الجهاز ممتلئة. يرجى إفراغ بعض المساحة وإعادة تحميل الصفحة – تبقى مستنداتك المحفوظة في الحساب.', privacy: 'مستنداتك محفوظة بأمان في حساب eOffis على خوادم في فرانكفورت أم ماين (الاتحاد الأوروبي). ويتم تحليل الذكاء الاصطناعي أيضًا في مراكز بيانات داخل الاتحاد الأوروبي. بياناتك لا تغادر الاتحاد الأوروبي.',
+  ar: { storageFull: 'ذاكرة هذا الجهاز ممتلئة. يرجى إفراغ بعض المساحة وإعادة تحميل الصفحة – تبقى مستنداتك المحفوظة في الحساب.', privacy: 'مستنداتك محفوظة بأمان في حساب AppBüro على خوادم في فرانكفورت أم ماين (الاتحاد الأوروبي). ويتم تحليل الذكاء الاصطناعي أيضًا في مراكز بيانات داخل الاتحاد الأوروبي. بياناتك لا تغادر الاتحاد الأوروبي.',
     privacyText: 'تُنقل مستنداتك مشفّرة وتُحفظ على خوادم في فرانكفورت أم ماين (الاتحاد الأوروبي). يتم تحليل الذكاء الاصطناعي في مراكز بيانات داخل الاتحاد الأوروبي (Amazon Web Services). بياناتك لا تغادر الاتحاد الأوروبي ولا تُباع ولا تُستخدم لتدريب الذكاء الاصطناعي. يعمل جميع مقدّمي الخدمة بعقد معالجة بيانات وفق اللائحة العامة لحماية البيانات. أنت وحدك ترى مستنداتك. يمكنك في أي وقت تنزيل كل شيء أو حذف حسابك.' },
-  ro: { storageFull: 'Memoria acestui dispozitiv este plină. Vă rugăm eliberați spațiu și reîncărcați pagina – documentele salvate rămân în cont.', privacy: 'Documentele dvs. sunt păstrate în siguranță în contul eOffis, pe servere din Frankfurt am Main (UE). Și analiza AI are loc în centre de date din UE. Datele dvs. nu părăsesc UE.',
+  ro: { storageFull: 'Memoria acestui dispozitiv este plină. Vă rugăm eliberați spațiu și reîncărcați pagina – documentele salvate rămân în cont.', privacy: 'Documentele dvs. sunt păstrate în siguranță în contul AppBüro, pe servere din Frankfurt am Main (UE). Și analiza AI are loc în centre de date din UE. Datele dvs. nu părăsesc UE.',
     privacyText: 'Documentele dvs. sunt transmise criptat și stocate pe servere din Frankfurt am Main (UE). Analiza AI are loc în centre de date din UE (Amazon Web Services). Datele dvs. nu părăsesc UE, nu sunt vândute și nu sunt folosite pentru antrenarea AI. Toți furnizorii lucrează cu un contract de prelucrare a datelor conform GDPR. Doar dvs. vedeți documentele. Puteți oricând descărca totul sau șterge contul.' },
 };
-if (window.EOFFIS_HOST) for (const l of Object.keys(HZ_PRIV)) { I18N[l] = I18N[l] || {}; I18N[l].web = Object.assign({}, I18N[l].web || {}, HZ_PRIV[l]); }
+if (window.APPBUERO_HOST) for (const l of Object.keys(HZ_PRIV)) { I18N[l] = I18N[l] || {}; I18N[l].web = Object.assign({}, I18N[l].web || {}, HZ_PRIV[l]); }
 
 /* ---------- EO-CL-18: Bestätigung unterwegs → andere Adresse möglich ---------- */
 document.addEventListener('click', (e) => {
@@ -7512,7 +7540,7 @@ const HZ_PL = {
     'ba.bulkDup': ['1 Datei war schon vorhanden und wurde übersprungen.', '{{count}} Dateien waren schon vorhanden und wurden übersprungen.'],
     'ba.bulkLeft': ['1 Beleg noch nicht ausgewertet – die KI ist gerade nicht verfügbar oder das Tageslimit ist erreicht. Später einfach „Weiter auswerten“ tippen.', '{{count}} Belege noch nicht ausgewertet – die KI ist gerade nicht verfügbar oder das Tageslimit ist erreicht. Später einfach „Weiter auswerten“ tippen.'],
     'ba.existH': ['1 Beleg noch nicht auf Anschaffungen geprüft', '{{count}} Belege noch nicht auf Anschaffungen geprüft'],
-    'dut.listMsg': ['eOffis arbeitet für Ihren Betrieb nach dieser Pflichtenliste: {{names}} – 1 Punkt.', 'eOffis arbeitet für Ihren Betrieb nach dieser Pflichtenliste: {{names}} – {{count}} Punkte.'],
+    'dut.listMsg': ['AppBüro arbeitet für Ihren Betrieb nach dieser Pflichtenliste: {{names}} – 1 Punkt.', 'AppBüro arbeitet für Ihren Betrieb nach dieser Pflichtenliste: {{names}} – {{count}} Punkte.'],
     'dut.r_every': ['jeden Monat', 'alle {{n}} Monate'], 'dut.made': ['Pflichten-Kalender angelegt: 1 Punkt. Der Termin steht auch unter „Fristen“.', 'Pflichten-Kalender angelegt: {{count}} Punkte. Die Termine stehen auch unter „Fristen“.'],
     'dut.proofs': ['1 Nachweis', '{{count}} Nachweise'], 'dut.upd': ['1 neuer Punkt in Ihrer Pflichtenliste', '{{count}} neue Punkte in Ihrer Pflichtenliste'],
     'dut.dElec': ['1 elektrisches Gerät im Inventar', '{{count}} elektrische Geräte im Inventar'],
@@ -7520,7 +7548,7 @@ const HZ_PL = {
     'wn.step3Done': ['✓ 1 Pflicht eingetragen, nächste Frist am {{date}}.', '✓ {{count}} Pflichten eingetragen, nächste Frist am {{date}}.'],
     'wn.soon': ['Noch 1 Tag Test (bis {{date}}).', 'Noch {{n}} Tage Test (bis {{date}}).'], 'wn.hoOpen': ['1 Beleg noch nicht übergeben', '{{count}} Belege noch nicht übergeben'],
     'lu.stTrialN': ['Kostenloser Test · noch 1 Tag (bis {{date}})', 'Kostenloser Test · noch {{n}} Tage (bis {{date}})'],
-    'kto.anonDel': ['Ihr Testzugang wird in 1 Tag gelöscht ({{date}}). Möchten Sie eOffis weiter nutzen? Dann sichern Sie jetzt Ihr Konto – alles bleibt erhalten.', null],
+    'kto.anonDel': ['Ihr Testzugang wird in 1 Tag gelöscht ({{date}}). Möchten Sie AppBüro weiter nutzen? Dann sichern Sie jetzt Ihr Konto – alles bleibt erhalten.', null],
   },
   ro: {
     'web.pagesDone': ['1 pagină scanată', '{{count}} pagini scanate'], 'web.calTitle': ['1 termen găsit', '{{count}} termene găsite'],
@@ -7582,7 +7610,7 @@ for (const l of Object.keys(HZ_PL)) for (const [key, e] of Object.entries(HZ_PL[
     let h = exRender.apply(this, arguments);
     if ((S.exTab || 'prebook') !== 'prebook' || S.exBusy) return h;
     const n = S.docs.filter((d) => S.exSel && S.exSel.has(d.id) && d.page_count && d.tax_flag !== 'deadline').length;
-    const share = window.EOFFIS_HOST && window.EOFFIS_HOST.share;
+    const share = window.APPBUERO_HOST && window.APPBUERO_HOST.share;
     const more = `<button class="btn sec" data-a="hzExMail" ${n ? '' : 'disabled'}>${ico('mail')}${esc(t('export.mail'))}</button>
       ${share ? `<button class="btn sec" data-a="hzExShare" ${n ? '' : 'disabled'}>🔒 ${esc(t('unt.shTitle'))}</button><p class="muted small">${esc(t('unt.shH'))}</p>` : ''}`;
     return h.replace(/(<button class="btn sec" data-a="exPdf"[^>]*>[\s\S]*?<\/button>)/, `$1${more}`);
@@ -7596,7 +7624,7 @@ for (const l of Object.keys(HZ_PL)) for (const [key, e] of Object.entries(HZ_PL[
   });
 }
 
-/* ---------- EO-CL-24: Von eOffis selbst erzeugte Fristtitel in der App-Sprache zeigen ---------- */
+/* ---------- EO-CL-24: Von AppBüro selbst erzeugte Fristtitel in der App-Sprache zeigen ---------- */
 // Gespeichert ist der Titel in der Sprache beim Anlegen (meist Deutsch). Beim Anzeigen wird er an den Vorlagen ALLER Sprachen erkannt
 // und in der aktuellen Sprache neu zusammengesetzt. Eigene Titel der Nutzer, Pflichtenvorlagen und Inhalte aus Briefen bleiben unverändert.
 const HZ_TT_KEYS = ['ba.wTask', 'acc.advisorTask', 'heu.vzTask', 'tax.t_ustva', 'tax.t_lst', 'tax.t_sv', 'tax.t_estvz', 'tax.t_gewst', 'tax.t_grundst', 'tax.t_sondervz'];

@@ -60,9 +60,9 @@ do $$ begin insert into subscriptions (owner, status) values ('22222222-2222-222
 exception when others then perform t_ok('Nutzer schaltet sich selbst Abo frei', true, sqlerrm); end $$;
 do $$ begin perform count(*) from secrets; perform t_ok('Nutzer liest Schlüssel-Tabelle', false, 'kein Fehler');
 exception when others then perform t_ok('Nutzer liest Schlüssel-Tabelle', sqlerrm ~ 'permission denied', sqlerrm); end $$;
-do $$ begin perform eoffis_account('11111111-1111-1111-1111-111111111111'); perform t_ok('Nutzer fragt fremdes Konto ab', false, 'kein Fehler');
+do $$ begin perform appbuero_account('11111111-1111-1111-1111-111111111111'); perform t_ok('Nutzer fragt fremdes Konto ab', false, 'kein Fehler');
 exception when others then perform t_ok('Nutzer fragt fremdes Konto ab', sqlerrm ~ 'permission denied', sqlerrm); end $$;
-do $$ begin perform eoffis_trial_due(); perform t_ok('Nutzer liest Löschliste', false, 'kein Fehler');
+do $$ begin perform appbuero_trial_due(); perform t_ok('Nutzer liest Löschliste', false, 'kein Fehler');
 exception when others then perform t_ok('Nutzer liest Löschliste', sqlerrm ~ 'permission denied', sqlerrm); end $$;
 do $$ declare a jsonb := account_info(); begin perform t_ok('Eigener Kontostatus', a->>'state' = 'trial' and (a->>'anon')::boolean = false and (a->>'quota_bytes')::bigint = 209715200, a::text); end $$;
 reset role;
@@ -106,7 +106,7 @@ do $$ declare i int; n int := 0; err text; begin
     exception when others then err := sqlerrm; exit;
     end;
   end loop;
-  perform t_ok('Ohne E-Mail: Speicher stoppt bei 20 MB', err = 'eoffis_quota' and n between 95 and 105, n || ' Seiten, ' || coalesce(err, 'kein Fehler'));
+  perform t_ok('Ohne E-Mail: Speicher stoppt bei 20 MB', err = 'appbuero_quota' and n between 95 and 105, n || ' Seiten, ' || coalesce(err, 'kein Fehler'));
   perform t_ok('Speicherzähler stimmt', (select bytes from kv_usage) = (select sum(octet_length(path) + octet_length(data::text)) from kv), (select bytes from kv_usage)::text);
   perform t_ok('Kontostatus zeigt Belegung', (account_info()->>'used_bytes')::bigint > 19000000, account_info()->>'used_bytes');
 end $$;
@@ -145,9 +145,9 @@ update auth.users set created_at = now() - interval '35 days 1 minute' where id 
 set role authenticated; set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
 do $$ begin perform t_ok('Tag 35: nur lesen', account_info()->>'state' = 'readonly', account_info()->>'state'); end $$;
 do $$ begin insert into kv (path, data) values ('data/users/22222222-2222-2222-2222-222222222222/main/docs/t36', '{}'); perform t_ok('Nur lesen: Neues speichern gesperrt', false, 'kein Fehler');
-exception when others then perform t_ok('Nur lesen: Neues speichern gesperrt', sqlerrm = 'eoffis_read_only', sqlerrm); end $$;
+exception when others then perform t_ok('Nur lesen: Neues speichern gesperrt', sqlerrm = 'appbuero_read_only', sqlerrm); end $$;
 do $$ begin update kv set data = '{"x":1}' where path like '%/t29'; perform t_ok('Nur lesen: Ändern gesperrt', false, 'kein Fehler');
-exception when others then perform t_ok('Nur lesen: Ändern gesperrt', sqlerrm = 'eoffis_read_only', sqlerrm); end $$;
+exception when others then perform t_ok('Nur lesen: Ändern gesperrt', sqlerrm = 'appbuero_read_only', sqlerrm); end $$;
 do $$ begin perform t_ok('Nur lesen: Lesen erlaubt', (select count(*) from kv) >= 1, ''); end $$;
 do $$ declare n int; begin delete from kv where path like '%/docs/t29'; get diagnostics n = row_count; perform t_ok('Nur lesen: Löschen erlaubt', n = 1, n::text); end $$;
 do $$ declare a jsonb := abo_request(); begin perform t_ok('Anfrage wird vorgemerkt, sofort voller Umfang (EO-BT-13)', (a->>'abo_requested')::boolean and a->>'state' = 'requested', a::text); end $$;
@@ -173,17 +173,17 @@ insert into auth.users (id, is_anonymous, email, created_at) values
 insert into subscriptions (owner, status) values ('88888888-8888-8888-8888-888888888888', 'active');
 set role service_role;
 do $$ declare got text; begin
-  select string_agg(left(owner::text, 1) || ':' || stage, ',' order by owner) into got from eoffis_trial_due() where stage is not null;
+  select string_agg(left(owner::text, 1) || ':' || stage, ',' order by owner) into got from appbuero_trial_due() where stage is not null;
   perform t_ok('Täglicher Lauf: Tag 28 Hinweis, Tag 36 Testende (ohne E-Mail als Push), 7 Tage vor Löschung Warnung, ohne Warnung keine Löschung', got = '4:warn,5:anon_end,6:delete_warn,7:delete_warn', got);
   insert into subscriptions (owner, notified_delwarn) values ('77777777-7777-7777-7777-777777777777', now() - interval '3 days') on conflict (owner) do update set notified_delwarn = now() - interval '3 days';
-  select string_agg(left(owner::text, 1) || ':' || stage, ',' order by owner) into got from eoffis_trial_due() where stage is not null;
+  select string_agg(left(owner::text, 1) || ':' || stage, ',' order by owner) into got from appbuero_trial_due() where stage is not null;
   perform t_ok('Löschung frühestens 7 Tage nach der Warnung', got = '4:warn,5:anon_end,6:delete_warn', got);
   update subscriptions set notified_delwarn = now() - interval '8 days' where owner = '77777777-7777-7777-7777-777777777777';
-  select string_agg(left(owner::text, 1) || ':' || stage, ',' order by owner) into got from eoffis_trial_due() where stage is not null;
+  select string_agg(left(owner::text, 1) || ':' || stage, ',' order by owner) into got from appbuero_trial_due() where stage is not null;
   perform t_ok('Täglicher Lauf: Löschung nach Warnung', got = '4:warn,5:anon_end,6:delete_warn,7:delete', got);
   insert into subscriptions (owner, notified_warn) values ('44444444-4444-4444-4444-444444444444', now()) on conflict (owner) do update set notified_warn = now();
   insert into subscriptions (owner, notified_end) values ('55555555-5555-5555-5555-555555555555', now()) on conflict (owner) do update set notified_end = now();
-  select string_agg(left(owner::text, 1) || ':' || stage, ',' order by owner) into got from eoffis_trial_due() where stage is not null;
+  select string_agg(left(owner::text, 1) || ':' || stage, ',' order by owner) into got from appbuero_trial_due() where stage is not null;
   perform t_ok('Jede Nachricht nur einmal', got = '6:delete_warn,7:delete', got);
 end $$;
 reset role;
@@ -197,19 +197,19 @@ insert into auth.users (id, is_anonymous, email, created_at) values
 insert into subscriptions (owner, notified_warn, notified_end, notified_delwarn) values ('d5555555-5555-5555-5555-555555555555', now() - interval '42 days', now() - interval '35 days', now() - interval '8 days');
 set role service_role;
 do $$ declare a text; b text; c text; d text; e text; acc jsonb; begin
-  select stage into a from eoffis_trial_due() where owner = 'd1111111-1111-1111-1111-111111111111';
-  select stage into b from eoffis_trial_due() where owner = 'd2222222-2222-2222-2222-222222222222';
-  select stage into c from eoffis_trial_due() where owner = 'd3333333-3333-3333-3333-333333333333';
-  select stage into d from eoffis_trial_due() where owner = 'd4444444-4444-4444-4444-444444444444';
-  select stage into e from eoffis_trial_due() where owner = 'd5555555-5555-5555-5555-555555555555';
+  select stage into a from appbuero_trial_due() where owner = 'd1111111-1111-1111-1111-111111111111';
+  select stage into b from appbuero_trial_due() where owner = 'd2222222-2222-2222-2222-222222222222';
+  select stage into c from appbuero_trial_due() where owner = 'd3333333-3333-3333-3333-333333333333';
+  select stage into d from appbuero_trial_due() where owner = 'd4444444-4444-4444-4444-444444444444';
+  select stage into e from appbuero_trial_due() where owner = 'd5555555-5555-5555-5555-555555555555';
   perform t_ok('Testzugang: Tag 28 Hinweis, Tag 60 Löschwarnung, Löschung erst nach Warnung', a is null and b = 'anon_warn' and c = 'anon_warn' and d = 'anon_delwarn' and e = 'delete', concat_ws(',', a, b, c, d, e));
   update subscriptions set notified_warn = now() where owner = 'd5555555-5555-5555-5555-555555555555';
   insert into subscriptions (owner, notified_warn) values ('d2222222-2222-2222-2222-222222222222', now());
-  select stage into b from eoffis_trial_due() where owner = 'd2222222-2222-2222-2222-222222222222';
+  select stage into b from appbuero_trial_due() where owner = 'd2222222-2222-2222-2222-222222222222';
   perform t_ok('Testzugang: jeder Hinweis nur einmal', b is null, coalesce(b, 'null'));
-  acc := eoffis_account('d3333333-3333-3333-3333-333333333333');
+  acc := appbuero_account('d3333333-3333-3333-3333-333333333333');
   perform t_ok('Testzugang: 30 Tage lesen nach dem Test', (acc->>'delete_at')::timestamptz = (acc->>'trial_end')::timestamptz + interval '30 days', acc::text);
-  acc := eoffis_account('44444444-4444-4444-4444-444444444444');
+  acc := appbuero_account('44444444-4444-4444-4444-444444444444');
   perform t_ok('Konto mit E-Mail: ebenfalls 30 Tage lesen', (acc->>'delete_at')::timestamptz = (acc->>'trial_end')::timestamptz + interval '30 days', acc::text);
 end $$;
 reset role;
@@ -223,13 +223,13 @@ insert into subscriptions (owner, notified_end) values ('b2bbbbbb-bbbb-bbbb-bbbb
 insert into subscriptions (owner, notified_end, notified_delwarn) values ('cccccccc-cccc-cccc-cccc-cccccccccccc', now() - interval '27 days', now() - interval '300 days');
 set role service_role;
 do $$ declare b text; b2 text; c text; begin
-  select stage into b from eoffis_trial_due() where owner = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
-  select stage into b2 from eoffis_trial_due() where owner = 'b2bbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
-  select stage into c from eoffis_trial_due() where owner = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
+  select stage into b from appbuero_trial_due() where owner = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+  select stage into b2 from appbuero_trial_due() where owner = 'b2bbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+  select stage into c from appbuero_trial_due() where owner = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
   perform t_ok('Testende-Nachricht nur einmal', b is null, coalesce(b, 'null'));
   perform t_ok('Alte Nachricht (frühere Regel) zählt nicht: Testende wird geschickt', b2 = 'end', coalesce(b2, 'null'));
   perform t_ok('Alte Löschwarnung zählt nicht: erst neue Warnung', c = 'delete_warn', coalesce(c, 'null'));
-  perform t_ok('Regel: 35 Tage Test, 30 Tage lesen, Warnung 7 Tage vorher', (eoffis_plan()->>'trial_days')::int = 35 and (eoffis_plan()->>'warn_days')::int = 28 and (eoffis_plan()->>'readonly_days')::int = 30 and (eoffis_plan()->>'delete_warn_days')::int = 7, eoffis_plan()::text);
+  perform t_ok('Regel: 35 Tage Test, 30 Tage lesen, Warnung 7 Tage vorher', (appbuero_plan()->>'trial_days')::int = 35 and (appbuero_plan()->>'warn_days')::int = 28 and (appbuero_plan()->>'readonly_days')::int = 30 and (appbuero_plan()->>'delete_warn_days')::int = 7, appbuero_plan()::text);
 end $$;
 reset role;
 insert into auth.users (id, is_anonymous, email, created_at) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', false, 'j@test.de', now() - interval '90 days');
@@ -237,9 +237,9 @@ insert into subscriptions (owner, abo_requested_at, notified_delwarn) values ('a
 insert into auth.users (id, is_anonymous, email, created_at) values ('a2aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', true, null, now() - interval '400 days');
 insert into subscriptions (owner, abo_requested_at) values ('a2aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', now() - interval '1 day');
 set role service_role;
-do $$ begin perform t_ok('Angefragt (auch ohne E-Mail, 400 Tage alt): nie gelöscht, keine Nachricht', not exists (select 1 from eoffis_trial_due() where owner = 'a2aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' and stage is not null), ''); end $$;
-do $$ begin perform t_ok('Angefragt: Zustand requested', eoffis_account('a2aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')->>'state' = 'requested', eoffis_account('a2aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')->>'state'); end $$;
-do $$ begin perform t_ok('„eOffis weiter nutzen“ angefragt: Konto wird nicht gelöscht', not exists (select 1 from eoffis_trial_due() where owner = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' and stage is not null), ''); end $$;
+do $$ begin perform t_ok('Angefragt (auch ohne E-Mail, 400 Tage alt): nie gelöscht, keine Nachricht', not exists (select 1 from appbuero_trial_due() where owner = 'a2aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' and stage is not null), ''); end $$;
+do $$ begin perform t_ok('Angefragt: Zustand requested', appbuero_account('a2aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')->>'state' = 'requested', appbuero_account('a2aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')->>'state'); end $$;
+do $$ begin perform t_ok('„AppBüro weiter nutzen“ angefragt: Konto wird nicht gelöscht', not exists (select 1 from appbuero_trial_due() where owner = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' and stage is not null), ''); end $$;
 reset role;
 -- Löschen eines Kontos räumt alles ab
 set role authenticated; set request.jwt.claim.sub = '77777777-7777-7777-7777-777777777777';
@@ -340,10 +340,10 @@ insert into auth.users (id, is_anonymous, created_at) values ('aaaaaaaa-0000-000
 update auth.users set email = 'chef@test.de', is_anonymous = false where id = 'aaaaaaaa-0000-0000-0000-000000000002';
 insert into public.operators values ('boss@gmail.com');
 insert into auth.users (id, email, created_at) values ('aaaaaaaa-0000-0000-0000-000000000003', 'Boss@GoogleMail.com', now() - interval '400 days');
-do $$ begin perform t_ok('Betreiber neu angelegt → dauerhaft frei', public.eoffis_account('aaaaaaaa-0000-0000-0000-000000000001')->>'state' = 'active');
-  perform t_ok('Betreiber sichert Testkonto mit E-Mail → dauerhaft frei', public.eoffis_account('aaaaaaaa-0000-0000-0000-000000000002')->>'state' = 'active');
-  perform t_ok('Betreiber über Google mit @googlemail.com → dauerhaft frei', public.eoffis_account('aaaaaaaa-0000-0000-0000-000000000003')->>'state' = 'active');
-  perform t_ok('Andere Konten bleiben in der Probezeit-Regel', public.eoffis_account('33333333-3333-3333-3333-333333333333')->>'state' <> 'active'); end $$;
+do $$ begin perform t_ok('Betreiber neu angelegt → dauerhaft frei', public.appbuero_account('aaaaaaaa-0000-0000-0000-000000000001')->>'state' = 'active');
+  perform t_ok('Betreiber sichert Testkonto mit E-Mail → dauerhaft frei', public.appbuero_account('aaaaaaaa-0000-0000-0000-000000000002')->>'state' = 'active');
+  perform t_ok('Betreiber über Google mit @googlemail.com → dauerhaft frei', public.appbuero_account('aaaaaaaa-0000-0000-0000-000000000003')->>'state' = 'active');
+  perform t_ok('Andere Konten bleiben in der Probezeit-Regel', public.appbuero_account('33333333-3333-3333-3333-333333333333')->>'state' <> 'active'); end $$;
 set role authenticated; set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
 do $$ begin perform count(*) from operators; perform t_ok('Betreiberliste für Nutzer unsichtbar', false, 'lesbar');
 exception when others then perform t_ok('Betreiberliste für Nutzer unsichtbar', sqlerrm ~ 'permission denied', sqlerrm); end $$;
@@ -354,8 +354,10 @@ set role authenticated; set request.jwt.claim.sub = '11111111-1111-1111-1111-111
 do $$ begin perform share_attempt('cccccccccccccccccccccccccccccccc', repeat('f', 64)); perform t_ok('Nutzer ruft Code-Prüfung selbst auf', false, 'kein Fehler');
 exception when others then perform t_ok('Nutzer ruft Code-Prüfung selbst auf', sqlerrm ~ 'permission denied', sqlerrm); end $$;
 reset role;
-do $$ declare r text; begin
+do $$ declare r text; n int; begin
   perform t_ok('Code richtig → ok', share_attempt('cccccccccccccccccccccccccccccccc', repeat('f', 64)) = 'ok');
+  perform t_ok('Übergang: älterer Link mit zweitem Prüfwert → ok', share_attempt('cccccccccccccccccccccccccccccccc', repeat('0', 64), repeat('f', 64)) = 'ok');
+  select fails into n from public.shares where id = 'cccccccccccccccccccccccccccccccc'; perform t_ok('Übergang: zweiter Prüfwert zählt keinen Fehlversuch', n = 0, n::text);
   r := share_attempt('cccccccccccccccccccccccccccccccc', repeat('0', 64)); perform t_ok('1. falscher Code → noch 4', r = 'wrong:4', r);
   r := share_attempt('cccccccccccccccccccccccccccccccc', null); perform t_ok('ohne Code → zählt als Fehlversuch', r = 'wrong:3', r);
   perform share_attempt('cccccccccccccccccccccccccccccccc', repeat('0', 64)); perform share_attempt('cccccccccccccccccccccccccccccccc', repeat('0', 64));

@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'">
 <meta name="robots" content="noindex">
-<title>eOffis Einrichtung</title>
+<title>AppBüro Einrichtung</title>
 <style>
 :root{--g:#1d7348;--bg:#f3f6f4;--fg:#17221c;--mut:#5d6b63}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,-apple-system,sans-serif;padding:20px max(16px,env(safe-area-inset-left,0px)) 40px}
@@ -20,7 +20,7 @@ ol{margin:0;padding-left:22px}
 </head>
 <body>
 <main>
-<h1>eOffis – Einrichtung</h1>
+<h1>AppBüro – Einrichtung</h1>
 <p>Die Texte werden immer aus dem neuesten Stand geladen. Kopieren, in Supabase einfügen, fertig.</p>
 <h2 style="font-size:1.05rem;margin:8px 0 0">1. Datenbank</h2>
 <ol><li>Supabase → <b>SQL Editor</b> → <b>New query</b>.</li><li>Einfügen und <b>Run</b>. Mehrfaches Ausführen ist unschädlich.</li></ol>
@@ -29,9 +29,9 @@ ol{margin:0;padding-left:22px}
 <ol><li>Supabase → <b>Edge Functions</b> → bestehende KI-Funktion öffnen (oder <b>Deploy a new function</b> → <b>Via Editor</b>).</li>
 <li>Alles im Editor ersetzen, <b>Deploy</b>. „Verify JWT“ bleibt <b>aus</b>.</li></ol>
 <button type="button" data-copy="supabase/functions/ai/index.ts">KI-Funktion kopieren</button>
-<h2 style="font-size:1.05rem;margin:14px 0 0">3. Server-Funktion „eoffis-api“</h2>
-<ol><li>Wie oben, Name <b>eoffis-api</b>, „Verify JWT“ <b>aus</b>.</li><li>Secrets laut Anleitung in der Datei (oben im Text) anlegen.</li></ol>
-<button type="button" data-copy="supabase/functions/eoffis-api/index.ts">Server-Funktion kopieren</button>
+<h2 style="font-size:1.05rem;margin:14px 0 0">3. Server-Funktion „appbuero-api“</h2>
+<ol><li>Wie oben, Name <b>appbuero-api</b>, „Verify JWT“ <b>aus</b>.</li><li>Secrets laut Anleitung in der Datei (oben im Text) anlegen.</li></ol>
+<button type="button" data-copy="supabase/functions/appbuero-api/index.ts">Server-Funktion kopieren</button>
 <p id="msg" class="ok" hidden role="status"></p>
 <textarea id="buf" readonly translate="no" hidden></textarea>
 </main>

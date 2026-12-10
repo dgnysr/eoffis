@@ -1,6 +1,6 @@
 /* Freigabe-Link: Belege abrufen und im Browser entschlüsseln */
 (function () {
-  const CFG = window.EOFFIS_CONFIG || {};
+  const CFG = window.APPBUERO_CONFIG || {};
   const msg = document.getElementById('msg'), go = document.getElementById('go');
   const [id, secret] = (location.hash.slice(1) || '').split('.');
   const show = (t, err) => { msg.textContent = t; msg.className = err ? 'err' : 'muted'; };
@@ -11,8 +11,8 @@
     return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 200000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
   }
   // Prüfwert wie in host.js: der Server zählt damit Fehlversuche (Sperre nach 5), entschlüsselt wird nur hier im Browser
-  async function check(code) {
-    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('eoffis-share:' + id + ':' + code));
+  async function check(code, prefix = 'appbuero-share:') {
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(prefix + id + ':' + code));
     return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
   }
   let meta = null, data = null, dataCode = '';
@@ -26,7 +26,7 @@
     try {
       if (!data || dataCode !== code) {
         data = null;
-        const r = await fetch(CFG.supabaseUrl + '/functions/v1/eoffis-api', { method: 'POST', headers: { 'content-type': 'application/json', apikey: CFG.supabaseAnonKey }, body: JSON.stringify({ action: 'share_get', id, check: await check(code) }) });
+        const r = await fetch(CFG.supabaseUrl + '/functions/v1/appbuero-api', { method: 'POST', headers: { 'content-type': 'application/json', apikey: CFG.supabaseAnonKey }, body: JSON.stringify({ action: 'share_get', id, check: await check(code), check_alt: await check(code, 'eoffis-share:') /* Übergang: Links von vor der Umbenennung, bis 15.12.2026 */ }) });
         meta = await r.json().catch(() => ({}));
         if (!r.ok) { show(meta.error || 'Der Link ist nicht mehr gültig.', true); if (meta.code === 'locked' || meta.code === 'revoked' || meta.code === 'expired') go.disabled = true; return; }
         dataCode = code;

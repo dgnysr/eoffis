@@ -53,7 +53,7 @@ const addM = (s, n) => { const [y, m, d] = s.split('-').map(Number); const f = n
     await p.fill('#dw_emp', '0'); await ev(() => { document.querySelector('[data-a=baDwFact][data-v=has_cash_register]').click(); });
     await tap('[data-a=baDwNext]'); await p.waitForFunction(() => S.dw && S.dw.step === 'list');
     const tx = await text();
-    assert(/eOffis arbeitet für Ihren Betrieb nach dieser Pflichtenliste: Juwelier, Einzelhandel, Alle Betriebe – 8 Punkte\./.test(tx), tx.slice(0, 200));
+    assert(/AppBüro arbeitet für Ihren Betrieb nach dieser Pflichtenliste: Juwelier, Einzelhandel, Alle Betriebe – 8 Punkte\./.test(tx), tx.slice(0, 200));
     const ch = await ev(() => Object.fromEntries([...document.querySelectorAll('[data-a=baDwSel]')].map((c) => [c.dataset.v, c.checked])));
     assert(ch['juwelier.goaml'] && ch['alle.kasse'] && ch['alle.steuer'] && !ch['alle.gbu'] && !ch['einzelhandel.waage'], JSON.stringify(ch));
     await ev(() => document.querySelector('[data-a=baDwSel][data-v="einzelhandel.waage"]').click());

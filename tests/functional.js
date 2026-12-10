@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const SITE = !!process.env.SITE;
 const { FakeDB, newPage, loadApp, chromium } = require(SITE ? './siteharness' : './harness');
-const HTML = fs.existsSync(path.join(__dirname, '..', 'eoffis.html')) ? fs.readFileSync(path.join(__dirname, '..', 'eoffis.html'), 'utf8') : '';
+const HTML = fs.existsSync(path.join(__dirname, '..', 'appbuero.html')) ? fs.readFileSync(path.join(__dirname, '..', 'appbuero.html'), 'utf8') : '';
 const results = []; let LAST = '';
 const CII = fs.readFileSync(path.join(__dirname, 'cii.xml'), 'utf8');
 const UBL = fs.readFileSync(path.join(__dirname, 'ubl.xml'), 'utf8');

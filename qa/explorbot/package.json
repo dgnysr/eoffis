@@ -1,5 +1,5 @@
 {
-  "name": "eoffis-explorbot",
+  "name": "appbuero-explorbot",
   "private": true,
   "type": "module",
   "description": "Fremder KI-Test (Explorbot) gegen die Live-App – läuft nur im Workflow „Explorbot-Test“",

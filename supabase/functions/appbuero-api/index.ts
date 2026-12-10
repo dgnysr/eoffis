@@ -1,11 +1,11 @@
-// Supabase Edge Function „eoffis-api“ – Server-Aufgaben der eOffis Web-App, die nicht im Browser laufen dürfen/können.
+// Supabase Edge Function „appbuero-api“ – Server-Aufgaben der AppBüro Web-App, die nicht im Browser laufen dürfen/können.
 // Paket 1: Beleg an Lexware Office übertragen (Public API, Tarif XL; der Browser darf die Lexware-API nicht direkt aufrufen).
 // Paket 2: Morgen-Erinnerung (Web Push): Geräte an-/abmelden, Test, täglicher Versand (Aufruf durch pg_cron mit x-cron-secret).
-// Einrichten: Supabase → Edge Functions → Deploy a new function → Via Editor, Name „eoffis-api“, diesen Code einfügen,
+// Einrichten: Supabase → Edge Functions → Deploy a new function → Via Editor, Name „appbuero-api“, diesen Code einfügen,
 // „Verify JWT“ AUSschalten (die Funktion prüft die Anmeldung selbst, wie „ai“).
 // Secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (Web Push), VAPID_SUBJECT (mailto:… oder https://…), CRON_SECRET (für den täglichen Aufruf),
-//          EOFFIS_ENC_KEY (langer Zufallswert; verschlüsselt den Lexware-Schlüssel – nach dem Festlegen nicht mehr ändern),
-//          BREVO_API_KEY + MAIL_FROM (E-Mails zur Probezeit, z. B. „eOffis <hallo@deine-domain.de>“), SITE_URL (Link der App).
+//          APPBUERO_ENC_KEY (langer Zufallswert; verschlüsselt den Lexware-Schlüssel – nach dem Festlegen nicht mehr ändern),
+//          BREVO_API_KEY + MAIL_FROM (E-Mails zur Probezeit, z. B. „AppBüro <hallo@deine-domain.de>“), SITE_URL (Link der App).
 // Paket A/B (08.11.2026): Lexware-Schlüssel nur noch verschlüsselt auf dem Server; täglicher Lauf „daily“ verschickt
 // Morgen-Erinnerungen und Probezeit-Nachrichten (Push + E-Mail) und löscht abgelaufene Konten.
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -34,9 +34,9 @@ const toB64 = (b: Uint8Array) => btoa(String.fromCharCode(...b));
 let aesKey: CryptoKey | null = null;
 async function cryptoKey() {
   if (aesKey) return aesKey;
-  const secret = Deno.env.get('EOFFIS_ENC_KEY');
+  const secret = Deno.env.get('APPBUERO_ENC_KEY');
   if (!secret || secret.length < 24) return null;
-  const raw = await crypto.subtle.digest('SHA-256', enc.encode('eoffis-secrets:' + secret));
+  const raw = await crypto.subtle.digest('SHA-256', enc.encode('appbuero-secrets:' + secret));
   return (aesKey = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']));
 }
 async function sealSecret(plain: string) {
@@ -55,7 +55,7 @@ async function lexKeySet(admin: ReturnType<typeof createClient>, owner: string, 
   const key = String(keyRaw || '').trim();
   if (key.length < 10 || key.length > 500) return json({ error: 'API-Schlüssel ungültig', code: 'bad_key' }, 400);
   const sealed = await sealSecret(key);
-  if (!sealed) return json({ error: 'Verschlüsselung auf dem Server noch nicht eingerichtet (EOFFIS_ENC_KEY fehlt)', code: 'not_configured' }, 503);
+  if (!sealed) return json({ error: 'Verschlüsselung auf dem Server noch nicht eingerichtet (APPBUERO_ENC_KEY fehlt)', code: 'not_configured' }, 503);
   const hint = '…' + key.slice(-4);
   const { error } = await admin.from('secrets').upsert({ owner, name: 'lexware', value_enc: sealed, hint, updated_at: new Date().toISOString() }, { onConflict: 'owner,name' });
   if (error) return json({ error: error.message }, 500);
@@ -95,12 +95,12 @@ async function lexwareUpload(admin: ReturnType<typeof createClient>, owner: stri
 
 /* ---------- Morgen-Erinnerung ---------- */
 const PUSH_TEXT: Record<string, { title: string; due: string; overdue: string; week: string; review: string; next: string; none: string }> = {
-  de: { title: 'eOffis – Ihr Tag', due: 'heute fällig', overdue: 'überfällig', week: 'in den nächsten 7 Tagen', review: 'Belege zu prüfen', next: 'Als Nächstes', none: 'Heute ist nichts fällig. Einen guten Tag!' },
-  tr: { title: 'eOffis – günün', due: 'bugün', overdue: 'gecikmiş', week: 'önümüzdeki 7 gün', review: 'kontrol edilecek belge', next: 'Sıradaki', none: 'Bugün vadesi gelen bir şey yok. İyi günler!' },
-  pl: { title: 'eOffis – Twój dzień', due: 'na dziś', overdue: 'po terminie', week: 'w ciągu 7 dni', review: 'dokumenty do sprawdzenia', next: 'Następne', none: 'Dziś nic nie jest pilne. Miłego dnia!' },
-  ru: { title: 'eOffis – ваш день', due: 'на сегодня', overdue: 'просрочено', week: 'в ближайшие 7 дней', review: 'документов на проверку', next: 'Далее', none: 'Сегодня ничего срочного. Хорошего дня!' },
-  ar: { title: 'eOffis – يومك', due: 'مستحق اليوم', overdue: 'متأخر', week: 'خلال 7 أيام', review: 'مستندات للمراجعة', next: 'التالي', none: 'لا شيء مستحق اليوم. يومًا سعيدًا!' },
-  ro: { title: 'eOffis – ziua ta', due: 'scadente azi', overdue: 'depășite', week: 'în următoarele 7 zile', review: 'documente de verificat', next: 'Urmează', none: 'Azi nu e nimic scadent. O zi bună!' },
+  de: { title: 'AppBüro – Ihr Tag', due: 'heute fällig', overdue: 'überfällig', week: 'in den nächsten 7 Tagen', review: 'Belege zu prüfen', next: 'Als Nächstes', none: 'Heute ist nichts fällig. Einen guten Tag!' },
+  tr: { title: 'AppBüro – günün', due: 'bugün', overdue: 'gecikmiş', week: 'önümüzdeki 7 gün', review: 'kontrol edilecek belge', next: 'Sıradaki', none: 'Bugün vadesi gelen bir şey yok. İyi günler!' },
+  pl: { title: 'AppBüro – Twój dzień', due: 'na dziś', overdue: 'po terminie', week: 'w ciągu 7 dni', review: 'dokumenty do sprawdzenia', next: 'Następne', none: 'Dziś nic nie jest pilne. Miłego dnia!' },
+  ru: { title: 'AppBüro – ваш день', due: 'на сегодня', overdue: 'просрочено', week: 'в ближайшие 7 дней', review: 'документов на проверку', next: 'Далее', none: 'Сегодня ничего срочного. Хорошего дня!' },
+  ar: { title: 'AppBüro – يومك', due: 'مستحق اليوم', overdue: 'متأخر', week: 'خلال 7 أيام', review: 'مستندات للمراجعة', next: 'التالي', none: 'لا شيء مستحق اليوم. يومًا سعيدًا!' },
+  ro: { title: 'AppBüro – ziua ta', due: 'scadente azi', overdue: 'depășite', week: 'în următoarele 7 zile', review: 'documente de verificat', next: 'Urmează', none: 'Azi nu e nimic scadent. O zi bună!' },
 };
 const berlinToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(new Date());
 const addDaysIso = (iso: string, n: number) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -125,7 +125,7 @@ async function summary(admin: ReturnType<typeof createClient>, s: Sub) {
   const parts = [dueToday ? `${dueToday} ${L.due}` : '', overdue ? `${overdue} ${L.overdue}` : '', inWeek ? `${inWeek} ${L.week}` : '', review ? `${review} ${L.review}` : ''].filter(Boolean);
   const nx = open.find((x) => x.due_date >= today) || open[0];
   const body = parts.length ? parts.join(' · ') + (nx ? `\n${L.next}: ${nx.title} (${fmtDe(nx.due_date)}${nx.due_time ? ' ' + nx.due_time : ''})` : '') : L.none;
-  return { title: L.title, body, lang: s.lang, tag: 'eoffis-morgen-' + today, url: './' };
+  return { title: L.title, body, lang: s.lang, tag: 'appbuero-morgen-' + today, url: './' };
 }
 async function sendTo(admin: ReturnType<typeof createClient>, s: Sub, payload: unknown) {
   try {
@@ -162,52 +162,52 @@ type BaseStage = 'warn' | 'end' | 'delete_warn';
 type AnonStage = 'anon_warn' | 'anon_end' | 'anon_delwarn';
 type Stage = BaseStage | AnonStage;
 // Regel 05.12.2026 (für alle gleich): 35 Tage Test (Hinweis an Tag 28), danach 30 Tage nur lesen + „Alles herunterladen“,
-// letzte Warnung 7 Tage vor der Löschung. Nie „Abo“ – der Knopf heißt „eOffis weiter nutzen“. {{date}} = Löschtag.
+// letzte Warnung 7 Tage vor der Löschung. Nie „Abo“ – der Knopf heißt „AppBüro weiter nutzen“. {{date}} = Löschtag.
 const TRIAL_BASE: Record<string, Record<BaseStage, [string, string]> & { cta: string; dl: string }> = {
-  de: { warn: ['Noch 7 Tage Test', 'Ihr kostenloser Test endet in 7 Tagen. Möchten Sie eOffis weiter nutzen? Ihre Unterlagen, Fristen und Einstellungen bleiben vollständig erhalten.'],
-    end: ['Ihr Test ist beendet', 'Bis {{date}} können Sie alles ansehen und herunterladen, danach werden Ihre Unterlagen gelöscht. Bitte beachten Sie die gesetzliche Aufbewahrungspflicht (meist 8 bzw. 10 Jahre). Mit „eOffis weiter nutzen“ geht es sofort weiter.'],
-    delete_warn: ['Ihre Unterlagen werden in 7 Tagen gelöscht', 'Am {{date}} werden Ihre Unterlagen endgültig gelöscht. Wegen der gesetzlichen Aufbewahrungspflicht (meist 8 bzw. 10 Jahre): Laden Sie jetzt alles herunter oder nutzen Sie eOffis weiter.'],
-    cta: 'eOffis weiter nutzen', dl: 'Alles herunterladen' },
-  tr: { warn: ['Denemenin bitmesine 7 gün', 'Ücretsiz denemeniz 7 gün içinde bitiyor. eOffis’i kullanmaya devam etmek ister misiniz? Belgeleriniz, süreleriniz ve ayarlarınız eksiksiz korunur.'],
-    end: ['Denemeniz bitti', '{{date}} tarihine kadar her şeyi görüntüleyip indirebilirsiniz, sonra belgeleriniz silinir. Yasal saklama yükümlülüğüne (genellikle 8 veya 10 yıl) dikkat edin. „eOffis’i kullanmaya devam et“ ile hemen devam edersiniz.'],
-    delete_warn: ['Belgeleriniz 7 gün içinde silinecek', 'Belgeleriniz {{date}} tarihinde kalıcı olarak silinecek. Yasal saklama yükümlülüğü (genellikle 8 veya 10 yıl) nedeniyle: Şimdi her şeyi indirin veya eOffis’i kullanmaya devam edin.'],
-    cta: 'eOffis’i kullanmaya devam et', dl: 'Her şeyi indir' },
-  pl: { warn: ['Jeszcze 7 dni testu', 'Bezpłatny test kończy się za 7 dni. Czy chcą Państwo dalej korzystać z eOffis? Dokumenty, terminy i ustawienia zostaną w całości zachowane.'],
-    end: ['Test zakończony', 'Do {{date}} można wszystko przeglądać i pobrać, potem dokumenty zostaną usunięte. Proszę pamiętać o ustawowym obowiązku przechowywania (zwykle 8 lub 10 lat). Z „Korzystaj dalej z eOffis” działa od razu dalej.'],
-    delete_warn: ['Dokumenty zostaną usunięte za 7 dni', 'Dnia {{date}} dokumenty zostaną trwale usunięte. Ze względu na ustawowy obowiązek przechowywania (zwykle 8 lub 10 lat): proszę teraz wszystko pobrać lub dalej korzystać z eOffis.'],
-    cta: 'Korzystaj dalej z eOffis', dl: 'Pobierz wszystko' },
-  ru: { warn: ['Ещё 7 дней теста', 'Ваш бесплатный тест закончится через 7 дней. Хотите и дальше пользоваться eOffis? Документы, сроки и настройки полностью сохранятся.'],
-    end: ['Ваш тест закончился', 'До {{date}} всё можно просматривать и скачать, затем документы будут удалены. Помните о законной обязанности хранения (обычно 8 или 10 лет). С «Продолжить с eOffis» работа продолжится сразу.'],
-    delete_warn: ['Документы будут удалены через 7 дней', '{{date}} ваши документы будут окончательно удалены. Из-за законной обязанности хранения (обычно 8 или 10 лет): скачайте всё сейчас или продолжайте пользоваться eOffis.'],
-    cta: 'Продолжить с eOffis', dl: 'Скачать всё' },
-  ar: { warn: ['متبقٍ 7 أيام من التجربة', 'تنتهي تجربتك المجانية خلال 7 أيام. هل تريد مواصلة استخدام eOffis؟ تبقى مستنداتك ومواعيدك وإعداداتك محفوظة بالكامل.'],
-    end: ['انتهت تجربتك', 'حتى {{date}} يمكنك عرض كل شيء وتنزيله، ثم تُحذف مستنداتك. انتبه إلى واجب الحفظ القانوني (عادةً 8 أو 10 سنوات). مع «مواصلة استخدام eOffis» تتابع فورًا.'],
-    delete_warn: ['ستُحذف مستنداتك خلال 7 أيام', 'في {{date}} ستُحذف مستنداتك نهائيًا. بسبب واجب الحفظ القانوني (عادةً 8 أو 10 سنوات): نزّل كل شيء الآن أو واصل استخدام eOffis.'],
-    cta: 'مواصلة استخدام eOffis', dl: 'تنزيل الكل' },
-  ro: { warn: ['Încă 7 zile de test', 'Testul gratuit se încheie în 7 zile. Doriți să folosiți eOffis în continuare? Documentele, termenele și setările rămân complet păstrate.'],
-    end: ['Testul s-a încheiat', 'Până la {{date}} puteți vedea și descărca totul, apoi documentele vor fi șterse. Țineți cont de obligația legală de păstrare (de obicei 8 sau 10 ani). Cu „Folosiți eOffis în continuare” mergeți imediat mai departe.'],
-    delete_warn: ['Documentele vor fi șterse în 7 zile', 'La {{date}} documentele vor fi șterse definitiv. Din cauza obligației legale de păstrare (de obicei 8 sau 10 ani): descărcați acum tot sau folosiți eOffis în continuare.'],
-    cta: 'Folosiți eOffis în continuare', dl: 'Descărcați tot' },
+  de: { warn: ['Noch 7 Tage Test', 'Ihr kostenloser Test endet in 7 Tagen. Möchten Sie AppBüro weiter nutzen? Ihre Unterlagen, Fristen und Einstellungen bleiben vollständig erhalten.'],
+    end: ['Ihr Test ist beendet', 'Bis {{date}} können Sie alles ansehen und herunterladen, danach werden Ihre Unterlagen gelöscht. Bitte beachten Sie die gesetzliche Aufbewahrungspflicht (meist 8 bzw. 10 Jahre). Mit „AppBüro weiter nutzen“ geht es sofort weiter.'],
+    delete_warn: ['Ihre Unterlagen werden in 7 Tagen gelöscht', 'Am {{date}} werden Ihre Unterlagen endgültig gelöscht. Wegen der gesetzlichen Aufbewahrungspflicht (meist 8 bzw. 10 Jahre): Laden Sie jetzt alles herunter oder nutzen Sie AppBüro weiter.'],
+    cta: 'AppBüro weiter nutzen', dl: 'Alles herunterladen' },
+  tr: { warn: ['Denemenin bitmesine 7 gün', 'Ücretsiz denemeniz 7 gün içinde bitiyor. AppBüro’yu kullanmaya devam etmek ister misiniz? Belgeleriniz, süreleriniz ve ayarlarınız eksiksiz korunur.'],
+    end: ['Denemeniz bitti', '{{date}} tarihine kadar her şeyi görüntüleyip indirebilirsiniz, sonra belgeleriniz silinir. Yasal saklama yükümlülüğüne (genellikle 8 veya 10 yıl) dikkat edin. „AppBüro’yu kullanmaya devam et“ ile hemen devam edersiniz.'],
+    delete_warn: ['Belgeleriniz 7 gün içinde silinecek', 'Belgeleriniz {{date}} tarihinde kalıcı olarak silinecek. Yasal saklama yükümlülüğü (genellikle 8 veya 10 yıl) nedeniyle: Şimdi her şeyi indirin veya AppBüro’yu kullanmaya devam edin.'],
+    cta: 'AppBüro’yu kullanmaya devam et', dl: 'Her şeyi indir' },
+  pl: { warn: ['Jeszcze 7 dni testu', 'Bezpłatny test kończy się za 7 dni. Czy chcą Państwo dalej korzystać z AppBüro? Dokumenty, terminy i ustawienia zostaną w całości zachowane.'],
+    end: ['Test zakończony', 'Do {{date}} można wszystko przeglądać i pobrać, potem dokumenty zostaną usunięte. Proszę pamiętać o ustawowym obowiązku przechowywania (zwykle 8 lub 10 lat). Z „Korzystaj dalej z AppBüro” działa od razu dalej.'],
+    delete_warn: ['Dokumenty zostaną usunięte za 7 dni', 'Dnia {{date}} dokumenty zostaną trwale usunięte. Ze względu na ustawowy obowiązek przechowywania (zwykle 8 lub 10 lat): proszę teraz wszystko pobrać lub dalej korzystać z AppBüro.'],
+    cta: 'Korzystaj dalej z AppBüro', dl: 'Pobierz wszystko' },
+  ru: { warn: ['Ещё 7 дней теста', 'Ваш бесплатный тест закончится через 7 дней. Хотите и дальше пользоваться AppBüro? Документы, сроки и настройки полностью сохранятся.'],
+    end: ['Ваш тест закончился', 'До {{date}} всё можно просматривать и скачать, затем документы будут удалены. Помните о законной обязанности хранения (обычно 8 или 10 лет). С «Продолжить с AppBüro» работа продолжится сразу.'],
+    delete_warn: ['Документы будут удалены через 7 дней', '{{date}} ваши документы будут окончательно удалены. Из-за законной обязанности хранения (обычно 8 или 10 лет): скачайте всё сейчас или продолжайте пользоваться AppBüro.'],
+    cta: 'Продолжить с AppBüro', dl: 'Скачать всё' },
+  ar: { warn: ['متبقٍ 7 أيام من التجربة', 'تنتهي تجربتك المجانية خلال 7 أيام. هل تريد مواصلة استخدام AppBüro؟ تبقى مستنداتك ومواعيدك وإعداداتك محفوظة بالكامل.'],
+    end: ['انتهت تجربتك', 'حتى {{date}} يمكنك عرض كل شيء وتنزيله، ثم تُحذف مستنداتك. انتبه إلى واجب الحفظ القانوني (عادةً 8 أو 10 سنوات). مع «مواصلة استخدام AppBüro» تتابع فورًا.'],
+    delete_warn: ['ستُحذف مستنداتك خلال 7 أيام', 'في {{date}} ستُحذف مستنداتك نهائيًا. بسبب واجب الحفظ القانوني (عادةً 8 أو 10 سنوات): نزّل كل شيء الآن أو واصل استخدام AppBüro.'],
+    cta: 'مواصلة استخدام AppBüro', dl: 'تنزيل الكل' },
+  ro: { warn: ['Încă 7 zile de test', 'Testul gratuit se încheie în 7 zile. Doriți să folosiți AppBüro în continuare? Documentele, termenele și setările rămân complet păstrate.'],
+    end: ['Testul s-a încheiat', 'Până la {{date}} puteți vedea și descărca totul, apoi documentele vor fi șterse. Țineți cont de obligația legală de păstrare (de obicei 8 sau 10 ani). Cu „Folosiți AppBüro în continuare” mergeți imediat mai departe.'],
+    delete_warn: ['Documentele vor fi șterse în 7 zile', 'La {{date}} documentele vor fi șterse definitiv. Din cauza obligației legale de păstrare (de obicei 8 sau 10 ani): descărcați acum tot sau folosiți AppBüro în continuare.'],
+    cta: 'Folosiți AppBüro în continuare', dl: 'Descărcați tot' },
 };
 // Testzugang ohne E-Mail: dieselben Zeitpunkte, nur als Push (keine E-Mail-Adresse); in der App zusätzlich Hinweis mit „Konto sichern“.
 const ANON_TEXT: Record<string, Record<AnonStage, [string, string]>> = {
   de: { anon_warn: ['Noch 7 Tage Test', 'Tippen Sie in der App auf „Konto sichern“, damit nichts verloren geht.'],
-    anon_end: ['Ihr Test ist beendet', 'Bis {{date}} können Sie alles ansehen und herunterladen. Mit „Konto sichern“ und „eOffis weiter nutzen“ bleibt alles erhalten.'],
+    anon_end: ['Ihr Test ist beendet', 'Bis {{date}} können Sie alles ansehen und herunterladen. Mit „Konto sichern“ und „AppBüro weiter nutzen“ bleibt alles erhalten.'],
     anon_delwarn: ['Ihre Testdaten werden in 7 Tagen gelöscht', 'Am {{date}} wird alles gelöscht. Laden Sie es vorher herunter oder tippen Sie auf „Konto sichern“.'] },
   tr: { anon_warn: ['Denemenin bitmesine 7 gün', 'Hiçbir şey kaybolmasın diye uygulamada „Hesabı güvenceye al“a dokunun.'],
-    anon_end: ['Denemeniz bitti', '{{date}} tarihine kadar her şeyi görüntüleyip indirebilirsiniz. „Hesabı güvenceye al“ ve „eOffis’i kullanmaya devam et“ ile her şey korunur.'],
+    anon_end: ['Denemeniz bitti', '{{date}} tarihine kadar her şeyi görüntüleyip indirebilirsiniz. „Hesabı güvenceye al“ ve „AppBüro’yu kullanmaya devam et“ ile her şey korunur.'],
     anon_delwarn: ['Deneme verileriniz 7 gün içinde silinecek', '{{date}} tarihinde her şey silinecek. Önce indirin veya „Hesabı güvenceye al“a dokunun.'] },
   pl: { anon_warn: ['Jeszcze 7 dni testu', 'Proszę dotknąć w aplikacji „Zabezpiecz konto”, aby nic nie przepadło.'],
-    anon_end: ['Test zakończony', 'Do {{date}} można wszystko przeglądać i pobrać. Z „Zabezpiecz konto” i „Korzystaj dalej z eOffis” wszystko zostanie.'],
+    anon_end: ['Test zakończony', 'Do {{date}} można wszystko przeglądać i pobrać. Z „Zabezpiecz konto” i „Korzystaj dalej z AppBüro” wszystko zostanie.'],
     anon_delwarn: ['Dane testowe zostaną usunięte za 7 dni', 'Dnia {{date}} wszystko zostanie usunięte. Proszę wcześniej pobrać dane lub dotknąć „Zabezpiecz konto”.'] },
   ru: { anon_warn: ['Ещё 7 дней теста', 'Нажмите в приложении «Сохранить аккаунт», чтобы ничего не потерять.'],
-    anon_end: ['Ваш тест закончился', 'До {{date}} всё можно просматривать и скачать. С «Сохранить аккаунт» и «Продолжить с eOffis» всё сохранится.'],
+    anon_end: ['Ваш тест закончился', 'До {{date}} всё можно просматривать и скачать. С «Сохранить аккаунт» и «Продолжить с AppBüro» всё сохранится.'],
     anon_delwarn: ['Тестовые данные будут удалены через 7 дней', '{{date}} всё будет удалено. Скачайте заранее или нажмите «Сохранить аккаунт».'] },
   ar: { anon_warn: ['متبقٍ 7 أيام من التجربة', 'اضغط في التطبيق على «تأمين الحساب» حتى لا يضيع شيء.'],
-    anon_end: ['انتهت تجربتك', 'حتى {{date}} يمكنك عرض كل شيء وتنزيله. مع «تأمين الحساب» و«مواصلة استخدام eOffis» يبقى كل شيء.'],
+    anon_end: ['انتهت تجربتك', 'حتى {{date}} يمكنك عرض كل شيء وتنزيله. مع «تأمين الحساب» و«مواصلة استخدام AppBüro» يبقى كل شيء.'],
     anon_delwarn: ['ستُحذف بيانات تجربتك خلال 7 أيام', 'في {{date}} سيُحذف كل شيء. نزّله قبل ذلك أو اضغط «تأمين الحساب».'] },
   ro: { anon_warn: ['Încă 7 zile de test', 'Atingeți în aplicație „Securizează contul” ca să nu se piardă nimic.'],
-    anon_end: ['Testul s-a încheiat', 'Până la {{date}} puteți vedea și descărca totul. Cu „Securizează contul” și „Folosiți eOffis în continuare” totul rămâne.'],
+    anon_end: ['Testul s-a încheiat', 'Până la {{date}} puteți vedea și descărca totul. Cu „Securizează contul” și „Folosiți AppBüro în continuare” totul rămâne.'],
     anon_delwarn: ['Datele de test vor fi șterse în 7 zile', 'La {{date}} totul va fi șters. Descărcați înainte sau atingeți „Securizează contul”.'] },
 };
 const TRIAL_TEXT = Object.fromEntries(Object.keys(TRIAL_BASE).map((l) => [l, { ...TRIAL_BASE[l], ...(ANON_TEXT[l] || ANON_TEXT.de) }])) as Record<string, Record<Stage, [string, string]> & { cta: string; dl: string }>;
@@ -228,8 +228,8 @@ async function sendMail(to: string, subject: string, text: string, cta: string, 
   const key = Deno.env.get('BREVO_API_KEY'), from = Deno.env.get('MAIL_FROM');
   if (!key || !from) return false;
   const m = from.match(/^(.*)<(.+)>$/);
-  const sender = m ? { name: m[1].trim(), email: m[2].trim() } : { name: 'eOffis', email: from.trim() };
-  const html = `<div style="font:16px/1.5 system-ui,sans-serif;max-width:520px;margin:auto;padding:24px;color:#1c1c1e"><h2 style="margin:0 0 12px">${escHtml(subject)}</h2><p>${escHtml(text)}</p><p style="margin:24px 0"><a href="${url}" style="background:#0a66d8;color:#fff;padding:14px 22px;border-radius:12px;text-decoration:none;font-weight:600">${escHtml(cta)}</a>${cta2 && url2 ? ` &nbsp; <a href="${url2}" style="color:#0a66d8;font-weight:600">${escHtml(cta2)}</a>` : ''}</p><p style="color:#6e6e73;font-size:13px">eOffis – Ihr digitaler Büroassistent</p></div>`;
+  const sender = { name: 'AppBüro', email: (m ? m[2] : from).trim() }; // Anzeigename immer „AppBüro“, Adresse aus MAIL_FROM
+  const html = `<div style="font:16px/1.5 system-ui,sans-serif;max-width:520px;margin:auto;padding:24px;color:#1c1c1e"><h2 style="margin:0 0 12px">${escHtml(subject)}</h2><p>${escHtml(text)}</p><p style="margin:24px 0"><a href="${url}" style="background:#0a66d8;color:#fff;padding:14px 22px;border-radius:12px;text-decoration:none;font-weight:600">${escHtml(cta)}</a>${cta2 && url2 ? ` &nbsp; <a href="${url2}" style="color:#0a66d8;font-weight:600">${escHtml(cta2)}</a>` : ''}</p><p style="color:#6e6e73;font-size:13px">AppBüro – Ihr digitaler Büroassistent</p></div>`;
   const res = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST', headers: { 'api-key': key, 'content-type': 'application/json', accept: 'application/json' },
     body: JSON.stringify({ sender, to: [{ email: to }], subject, htmlContent: html, textContent: `${text}\n\n${cta}: ${url}${cta2 && url2 ? `\n${cta2}: ${url2}` : ''}` }),
@@ -254,7 +254,7 @@ async function userLang(admin: ReturnType<typeof createClient>, owner: string) {
   return l && TRIAL_TEXT[l] ? l : 'de';
 }
 async function trialDaily(admin: ReturnType<typeof createClient>) {
-  const { data: due, error } = await admin.rpc('eoffis_trial_due');
+  const { data: due, error } = await admin.rpc('appbuero_trial_due');
   if (error) throw error;
   const rows = ((due || []) as { owner: string; email: string | null; anon: boolean; stage: string | null; delete_at: string | null }[]).filter((r) => r.stage);
   const stats = { warn: 0, end: 0, delete_warn: 0, anon_warn: 0, anon_end: 0, anon_delwarn: 0, deleted: 0, mails: 0, pushes: 0, mailFailed: 0 };
@@ -276,7 +276,7 @@ async function trialDaily(admin: ReturnType<typeof createClient>) {
     const dl = stage === 'warn' || anonStage ? undefined : T.dl, dlUrl = stage === 'warn' || anonStage ? undefined : SITE() + '?export=1';
     const { data: subs } = await admin.from('push_subs').select('endpoint,p256dh,auth,lang,space,owner').eq('owner', r.owner);
     let pushed = 0;
-    if (vapid()) for (const s of (subs || []) as Sub[]) { if (await sendTo(admin, s, { title, body, lang, tag: 'eoffis-abo', url: anonStage ? './' : './?abo=1' })) { stats.pushes++; pushed++; } }
+    if (vapid()) for (const s of (subs || []) as Sub[]) { if (await sendTo(admin, s, { title, body, lang, tag: 'appbuero-abo', url: anonStage ? './' : './?abo=1' })) { stats.pushes++; pushed++; } }
     // Prüfung 09.12.2026: Hat Brevo die Mail nicht angenommen (und kam auch keine Push an), NICHT als benachrichtigt markieren –
     // der nächste Tageslauf versucht es erneut (vorher ging die Nachricht bei einem Mail-Ausfall für immer verloren).
     if (r.email) {
@@ -304,7 +304,7 @@ async function sharesCleanup(admin: ReturnType<typeof createClient>) {
   return { removed: rows.length };
 }
 /* ---------- F1 Beleg-Postfach (02.12.2026): Brevo „Inbound parsing“ → Anhänge in den privaten Speicher „inbox“ ---------- */
-const INBOX_DOMAIN = () => (Deno.env.get('INBOX_DOMAIN') || 'belege.eoffis.de').toLowerCase();
+const INBOX_DOMAIN = () => (Deno.env.get('INBOX_DOMAIN') || 'belege.appbuero.de').toLowerCase();
 const INBOX_TYPES = /^(application\/pdf|image\/(jpeg|png|heic|heif|webp)|application\/xml|text\/xml)$/i;
 const INBOX_MAX_FILE = 10 * 1024 * 1024, INBOX_MAX_FILES = 10, INBOX_PER_DAY = 50;
 /** Anhang-Name aus der Mail: Prozent-Kodierung („Kn%C3%B6llchen“) auflösen, Steuerzeichen/Pfadzeichen ersetzen (03.12.2026) */
@@ -456,7 +456,9 @@ Deno.serve(async (req) => {
     if (new Date(sh.expires_at) < new Date()) return json({ error: 'Dieser Link ist abgelaufen.', code: 'expired', expires_at: sh.expires_at }, 410);
     // Herztest EO-CL-29: Code-Prüfwert vergleichen, Fehlversuche zählen, nach 5 sperren (ältere Links ohne Prüfwert: wie bisher)
     const check = typeof pre.check === 'string' && /^[0-9a-f]{64}$/.test(pre.check) ? pre.check : null;
-    const { data: att, error: attErr } = await admin.rpc('share_attempt', { p_id: id, p_hash: check });
+    // check_alt: Übergang Umbenennung – Prüfwert älterer Links (bis spätestens 15.12.2026), zählt als derselbe Versuch
+    const checkAlt = typeof pre.check_alt === 'string' && /^[0-9a-f]{64}$/.test(pre.check_alt) ? pre.check_alt : null;
+    const { data: att, error: attErr } = await admin.rpc('share_attempt', checkAlt ? { p_id: id, p_hash: check, p_hash_alt: checkAlt } : { p_id: id, p_hash: check });
     if (attErr && !/share_attempt|function/i.test(attErr.message)) { console.error('share_attempt', attErr.message); return json({ error: 'Der Server ist gerade nicht erreichbar. Bitte später erneut versuchen.', code: 'db' }, 503); }
     const res = attErr ? 'ok' : String(att || '');
     if (res === 'revoked') return json({ error: 'Dieser Link wurde gesperrt oder existiert nicht.', code: 'revoked' }, 404);

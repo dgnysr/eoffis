@@ -1,8 +1,8 @@
 
 /* =================== Unterlagen beilegen + Mail vorbereiten (29.11.2026) =================== */
-// 1) Verlangt ein Schreiben Unterlagen (Mietvertrag, Gehaltsabrechnung …), sucht eOffis sie in der Ablage und bereitet die
+// 1) Verlangt ein Schreiben Unterlagen (Mietvertrag, Gehaltsabrechnung …), sucht AppBüro sie in der Ablage und bereitet die
 //    Antwort-Mail mit Anhängen vor. 2) Auftrag in der Frage-Suche (auch per Sprache): „Schick den Mietvertrag an meinen Steuerberater“.
-// Gesendet wird NIE von eOffis: die Mail-App des Nutzers öffnet sich mit allem, der Nutzer drückt selbst auf „Senden“.
+// Gesendet wird NIE von AppBüro: die Mail-App des Nutzers öffnet sich mit allem, der Nutzer drückt selbst auf „Senden“.
 const MAIL_RE = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[a-z]{2,}$/i;
 function reqDocsClean(list) {
   if (!Array.isArray(list)) return [];

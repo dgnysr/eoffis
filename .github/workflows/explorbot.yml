@@ -18,8 +18,8 @@ on:
         description: 'Höchstzahl Testfälle'
         default: '10'
       start:
-        description: 'Startpfad (z. B. /eoffis/ oder /eoffis/?go=text)'
-        default: '/eoffis/'
+        description: 'Startpfad (z. B. /appbuero/ oder /appbuero/?go=text)'
+        default: '/appbuero/'
 permissions:
   contents: write
 concurrency: { group: roboter-pruefung, cancel-in-progress: false }
@@ -56,9 +56,9 @@ jobs:
         run: |
           node scripts/roboter_pruefung.mjs
           echo "AUSGESCHALTET=1" >> "$GITHUB_ENV"
-          git config user.name "eoffis-bot"; git config user.email "eoffis-bot@users.noreply.github.com"
+          git config user.name "appbuero-bot"; git config user.email "appbuero-bot@users.noreply.github.com"
           (cd src && python3 build_site.py)
-          git add -A config.js index.html eoffis-app.js .github/
+          git add -A config.js index.html appbuero-app.js .github/
           git commit -q -m "Roboter-Prüfung: aus (Explorbot-Test)" && git pull -q --rebase && git push -q
           for i in $(seq 1 40); do
             curl -s "https://dgnysr.github.io/eoffis/config.js?t=$(date +%s)" | grep -q "turnstileSiteKey: ''" && { echo "Live: Roboter-Prüfung aus"; exit 0; }
@@ -79,9 +79,9 @@ jobs:
         run: |
           git fetch -q origin main && git reset -q --hard origin/main
           node scripts/roboter_pruefung.mjs
-          git config user.name "eoffis-bot"; git config user.email "eoffis-bot@users.noreply.github.com"
+          git config user.name "appbuero-bot"; git config user.email "appbuero-bot@users.noreply.github.com"
           (cd src && python3 build_site.py)
-          git add -A config.js index.html eoffis-app.js .github/
+          git add -A config.js index.html appbuero-app.js .github/
           git commit -q -m "Roboter-Prüfung: wieder an (nach Explorbot-Test)" && git pull -q --rebase && git push -q || echo "nichts zu veröffentlichen"
       - name: Bericht zusammenfassen
         if: always()

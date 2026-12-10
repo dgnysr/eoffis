@@ -12,7 +12,7 @@ function encrypt(plain, pass) {
   const key = crypto.scryptSync(pass, salt, 32, { N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
   const c = crypto.createCipheriv('aes-256-gcm', key, iv);
   const body = Buffer.concat([c.update(zlib.gzipSync(plain)), c.final()]);
-  return Buffer.concat([Buffer.from('EOFFISBK1'), salt, iv, c.getAuthTag(), body]);
+  return Buffer.concat([Buffer.from('APPBUEROBK1'), salt, iv, c.getAuthTag(), body]);
 }
 const COLS = [
   ['auth', 'users', 'id', 'uuid'], ['auth', 'users', 'email', 'character varying(255)'], ['auth', 'users', 'created_at', 'timestamp with time zone'], ['auth', 'users', 'raw_app_meta_data', 'jsonb'], ['auth', 'users', 'is_anonymous', 'boolean'], ['auth', 'users', 'email_change_confirm_status', 'smallint'],
@@ -31,7 +31,7 @@ const ROWS = {
 };
 const tables = Object.keys(ROWS);
 function backup(drop) {
-  const lines = [JSON.stringify({ eoffis_backup: 1, tables })];
+  const lines = [JSON.stringify({ appbuero_backup: 1, tables })];
   for (const t of tables) for (const r of ROWS[t]) if (!(drop && t === 'public.kv')) lines.push(JSON.stringify({ t, r }));
   return encrypt(Buffer.from(lines.join('\n') + '\n'), 'test-schluessel-1234567890');
 }
@@ -40,11 +40,11 @@ const srv = http.createServer((req, res) => {
   let b = ''; req.on('data', (d) => { b += d; }); req.on('end', () => {
     const send = (code, body, type = 'application/json') => { res.writeHead(code, { 'content-type': type }); res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body)); };
     const u = req.url;
-    if (u.startsWith('/live/config.js')) return send(200, `window.EOFFIS_CONFIG = { turnstileSiteKey: '${state.liveKey}' };`, 'text/javascript');
-    if (u === '/bunny/') return send(200, [{ ObjectName: 'eoffis-2026-12-07.enc', LastChanged: new Date(Date.now() - 50 * 36e5).toISOString().replace('Z', '') }, { ObjectName: 'eoffis-2026-12-08.enc', LastChanged: new Date(Date.now() - state.ageH * 36e5).toISOString().replace('Z', '') }]);
-    if (u === '/bunny/eoffis-2026-12-08.enc') return send(200, state.file, 'application/octet-stream');
+    if (u.startsWith('/live/config.js')) return send(200, `window.APPBUERO_CONFIG = { turnstileSiteKey: '${state.liveKey}' };`, 'text/javascript');
+    if (u === '/bunny/') return send(200, [{ ObjectName: 'appbuero-2026-12-07.enc', LastChanged: new Date(Date.now() - 50 * 36e5).toISOString().replace('Z', '') }, { ObjectName: 'appbuero-2026-12-08.enc', LastChanged: new Date(Date.now() - state.ageH * 36e5).toISOString().replace('Z', '') }]);
+    if (u === '/bunny/appbuero-2026-12-08.enc') return send(200, state.file, 'application/octet-stream');
     if (u === '/v1/projects/abc123') return send(200, { status: state.status });
-    if (u === '/v1/projects/abc123/config/auth') return send(200, { security_captcha_enabled: state.capOn, smtp_host: 'smtp-relay.brevo.com', smtp_admin_email: 'info@eoffis.de', external_google_enabled: true });
+    if (u === '/v1/projects/abc123/config/auth') return send(200, { security_captcha_enabled: state.capOn, smtp_host: 'smtp-relay.brevo.com', smtp_admin_email: 'info@appbuero.de', external_google_enabled: true });
     if (u === '/v1/projects/abc123/database/query') {
       const q = JSON.parse(b).query;
       if (/cron\.job_run_details/.test(q)) return send(201, [{ status: 'succeeded', start_time: '2026-12-08 06:00:00+00', h: state.cronH }]);

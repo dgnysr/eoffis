@@ -31,12 +31,12 @@ const ok = (c, m) => console.log((c ? 'PASS ' : 'FAIL ') + m);
   ({ page: p, errors } = await newPage(b, s2, { uid: '22222222-2222-4222-8222-222222222222' })); p.setDefaultTimeout(15000);
   await loadApp(p, null, { stayOnLogin: true });
   ok(/35 Tage kostenlos testen/.test(await p.textContent('#eoAuth')) && /Keine Werbung\. Keine Zahlungsdaten/.test(await p.textContent('#eoAuth')), 'Startseite: „35 Tage kostenlos testen“, keine Werbung, keine Zahlungsdaten');
-  await p.click('#eoA-trial'); await p.waitForSelector('.eoA-note.err'); ok(/gültige E-Mail/.test(await p.textContent('.eoA-note')) && !(await p.evaluate(() => window.EOFFIS_HOST.isDemo())), 'Kostenlos testen ohne gültige E-Mail → Hinweis, kein Start');
+  await p.click('#eoA-trial'); await p.waitForSelector('.eoA-note.err'); ok(/gültige E-Mail/.test(await p.textContent('.eoA-note')) && !(await p.evaluate(() => window.APPBUERO_HOST.isDemo())), 'Kostenlos testen ohne gültige E-Mail → Hinweis, kein Start');
   await p.click('#eoA-noMail'); let nm = await p.textContent('#eoAuth');
   ok(/Kein Problem/.test(nm) && /nicht an Fristen/.test(nm) && /nicht retten/.test(nm) && /jederzeit später/.test(nm) && await p.isVisible('#eoA-toStart'), 'Ohne E-Mail: ehrlicher Hinweis, „Doch E-Mail eintragen“');
   await p.click('#eoA-toStart'); ok(await p.isVisible('#eoA-trial'), '„Doch E-Mail eintragen“ → zurück zum E-Mail-Feld');
   await p.click('#eoA-noMail'); await p.click('#eoA-demo');
-  await p.waitForFunction(() => typeof S !== 'undefined' && S.loaded && store.space === 'main' && window.EOFFIS_HOST.isDemo());
+  await p.waitForFunction(() => typeof S !== 'undefined' && S.loaded && store.space === 'main' && window.APPBUERO_HOST.isDemo());
   ok(await p.evaluate(() => S.docs.length === 0 && S.tasks.length === 0 && S.invoices.length === 0), 'Kostenlos testen → leerer Bereich, keine Beispielunterlagen');
   ok(await p.evaluate(() => S.view === 'setup'), 'Test beginnt mit eigenen Betriebsdaten');
   await p.fill('#s_name', 'Testbetrieb Nord'); await p.click('[data-a=setupSave]'); await p.waitForFunction(() => S.view === 'home' && S.acct);
@@ -48,7 +48,7 @@ const ok = (c, m) => console.log((c ? 'PASS ' : 'FAIL ') + m);
       const b = document.querySelector('.kto-b'); return b ? b.className + ' ' + b.innerText + (b.querySelector('[data-a=ktoSecure]') ? ' |BTN' : '') + (b.querySelector('[data-go=abo]') ? ' |GO' : '') : ''; }, [trialEndDays, state, day, !!oldRule]);
     let b1 = await banner(5, 'trial'); ok(/kto-soon/.test(b1) && /Noch 5 Tage Test \(bis \d\d\.\d\d\.\d{4}\)/.test(b1) && /Sichern Sie Ihr Konto/.test(b1) && /\|BTN/.test(b1) && !/gelöscht/.test(b1), 'Tag 28+: „Noch 5 Tage Test“ mit „Konto sichern“ ' + b1);
     b1 = await banner(1, 'trial'); ok(/Ihr Test endet morgen/.test(b1) && /\|BTN/.test(b1), 'Letzter Testtag: „Ihr Test endet morgen“ ' + b1);
-    b1 = await banner(-1, 'readonly'); ok(/kto-ro/.test(b1) && /Ihr Test ist beendet\. Bis \d\d\.\d\d\.\d{4} können Sie alles ansehen und herunterladen/.test(b1) && /eOffis weiter nutzen/.test(b1) && /\|BTN/.test(b1) && /Alles herunterladen/.test(b1), 'Nach Tag 35: Lesemodus mit „eOffis weiter nutzen“, „Konto sichern“, „Alles herunterladen“ ' + b1);
+    b1 = await banner(-1, 'readonly'); ok(/kto-ro/.test(b1) && /Ihr Test ist beendet\. Bis \d\d\.\d\d\.\d{4} können Sie alles ansehen und herunterladen/.test(b1) && /AppBüro weiter nutzen/.test(b1) && /\|BTN/.test(b1) && /Alles herunterladen/.test(b1), 'Nach Tag 35: Lesemodus mit „AppBüro weiter nutzen“, „Konto sichern“, „Alles herunterladen“ ' + b1);
     b1 = await banner(5, 'trial', true); ok(/Testzugang wird in 5 Tagen gelöscht/.test(b1) && /\|BTN/.test(b1), 'Alte Server-Regel erkannt: Lösch-Hinweis ' + b1);
     ok(!/Abo/.test(b1 + (await banner(-1, 'readonly'))), 'Nirgends „Abo“');
     await p.evaluate(() => { S.acct = window.__acct0; go('home'); });
@@ -59,12 +59,12 @@ const ok = (c, m) => console.log((c ? 'PASS ' : 'FAIL ') + m);
   await p.fill('#kto_mail', 'vergeben@example.com'); await p.click('[data-a=ktoSend]'); await p.waitForFunction(() => /schon ein Konto/.test(document.getElementById('kto_err').textContent));
   ok(true, 'Konto sichern: vergebene E-Mail verständlich gemeldet');
   await p.fill('#kto_mail', 'neu@betrieb.de'); await p.click('[data-a=ktoSend]'); await p.waitForFunction(() => /neu@betrieb\.de/.test(document.getElementById('layer').textContent));
-  ok(await p.evaluate(() => window.__updateUser.email === 'neu@betrieb.de' && localStorage.getItem('eoffis.setpw') === '1' && S.profile.company_name === 'Testbetrieb Nord'), 'Konto sichern: Bestätigungslink, Daten bleiben erhalten');
+  ok(await p.evaluate(() => window.__updateUser.email === 'neu@betrieb.de' && localStorage.getItem('appbuero.setpw') === '1' && S.profile.company_name === 'Testbetrieb Nord'), 'Konto sichern: Bestätigungslink, Daten bleiben erhalten');
   await p.click('[data-a=ktoLater]');
   await p.click('.tab[data-go=more]'); await p.click('[data-go=settings]');
   let tx = await p.textContent('#main'); ok(/Testzugang ohne E-Mail/.test(tx) && /Bestätigung ausstehend: neu@betrieb\.de/.test(tx) && /Speicher: \d+ von 20 MB/.test(tx), 'Einstellungen: Testzugang, ausstehende Bestätigung, 20 MB');
   // Rückkehr über den Bestätigungslink: Passwort anbieten (optional)
-  await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('eoffis.auth')); s.user.is_anonymous = false; s.user.email = 'neu@betrieb.de'; localStorage.setItem('eoffis.auth', JSON.stringify(s)); });
+  await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('appbuero.auth')); s.user.is_anonymous = false; s.user.email = 'neu@betrieb.de'; localStorage.setItem('appbuero.auth', JSON.stringify(s)); });
   s2.account = {}; await p.reload(); await p.waitForSelector('#eoA-skip');
   ok(/Konto ist gesichert/.test(await p.textContent('#eoAuth')), 'Nach Bestätigung: Passwort festlegen angeboten');
   await p.click('#eoA-skip'); await p.waitForFunction(() => !document.getElementById('eoAuth') && S.loaded && S.profile && S.profile.company_name === 'Testbetrieb Nord');
@@ -79,13 +79,13 @@ const ok = (c, m) => console.log((c ? 'PASS ' : 'FAIL ') + m);
     ({ page: p, errors } = await newPage(b, new KvStore(), { uid: taken ? '55555555-2222-4222-8222-222222222225' : '55555555-2222-4222-8222-222222222224' })); p.setDefaultTimeout(15000);
     await loadApp(p, null, { stayOnLogin: true });
     await p.fill('#eoA-mail', '  ' + mail + ' '); await p.click('#eoA-trial');
-    await p.waitForFunction(() => typeof S !== 'undefined' && S.loaded && window.EOFFIS_HOST.isDemo());
+    await p.waitForFunction(() => typeof S !== 'undefined' && S.loaded && window.APPBUERO_HOST.isDemo());
     if (!taken) {
       await p.waitForFunction((m) => window.__updateUser && window.__updateUser.email === m, mail);
       await p.waitForFunction(() => /Bestätigungslink/.test(document.getElementById('toast')?.textContent || document.body.innerText));
-      ok(await p.evaluate(() => S.view === 'setup' && !localStorage.getItem('eoffis.startMail')), 'Start mit E-Mail: sofort Einrichtung, Bestätigungslink unterwegs');
+      ok(await p.evaluate(() => S.view === 'setup' && !localStorage.getItem('appbuero.startMail')), 'Start mit E-Mail: sofort Einrichtung, Bestätigungslink unterwegs');
     } else {
-      await p.waitForFunction(() => /schon ein eOffis-Konto/.test(document.getElementById('layer').textContent));
+      await p.waitForFunction(() => /schon ein AppBüro-Konto/.test(document.getElementById('layer').textContent));
       ok(await p.isVisible('#layer [data-a=logout][data-sure="1"]') && await p.isVisible('#layer [data-a=ktoClose]'), 'Start mit vergebener E-Mail: Hinweis, „Zu meinem Konto“ oder „Hier weiter testen“');
       await p.click('#layer [data-a=ktoClose]'); ok(await p.evaluate(() => !document.getElementById('layer').innerHTML && S.view === 'setup'), '„Hier weiter testen“ → weiter ohne E-Mail');
     }
@@ -112,7 +112,7 @@ const ok = (c, m) => console.log((c ? 'PASS ' : 'FAIL ') + m);
   // 5. Ohne config.js → klare Meldung statt leerer Seite
   // (01.12.2026: kam config.js kurz nicht an, lädt die Seite einmal selbst neu; erst danach der Hinweis)
   ({ page: p } = await newPage(b, new KvStore(), { uid: '4', noConfig: true })); let cfgLoads = 0; p.on('request', (r) => { if (/config\.js/.test(r.url())) cfgLoads++; });
-  await p.goto('https://eoffis.test/index.html');
+  await p.goto('https://appbuero.test/index.html');
   await p.waitForSelector('#eoAuth', { timeout: 15000 }); ok(/Verbindung zur Datenbank konnte nicht geladen werden/.test(await p.textContent('#eoAuth')) && cfgLoads === 2, 'Fehlende Einrichtung → einmal neu laden, dann klare Meldung (' + cfgLoads + ')');
   // 6. Fremde Daten: anderer Nutzer sieht nichts
   const s3 = new KvStore();

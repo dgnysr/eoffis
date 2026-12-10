@@ -26,7 +26,7 @@ jobs:
         env:
           TESTMAIL: ${{ inputs.testmail }}
         run: |
-          case "$TESTMAIL" in eoffis-qa-*@example.com) ;; *) echo "::error::Nur eoffis-qa-*@example.com erlaubt"; exit 1;; esac
+          case "$TESTMAIL" in appbuero-qa-*@example.com) ;; *) echo "::error::Nur appbuero-qa-*@example.com erlaubt"; exit 1;; esac
           URL=$(grep -o "supabaseUrl: '[^']*'" config.js | cut -d"'" -f2); KEY=$(grep -o "supabaseAnonKey: '[^']*'" config.js | cut -d"'" -f2)
           curl -sS -o r.json -w 'recover HTTP %{http_code}\n' -X POST "$URL/auth/v1/recover" -H "apikey: $KEY" -H 'content-type: application/json' -d "{\"email\":\"$TESTMAIL\"}"; head -c 200 r.json; echo
           sleep 45
@@ -38,8 +38,8 @@ jobs:
         run: |
           [ -n "$BREVO_API_KEY" ] || { echo "::error::BREVO_API_KEY fehlt"; exit 1; }
           H=(-H "api-key: $BREVO_API_KEY" -H 'accept: application/json')
-          echo "== DNS eoffis.de"; NS=$(dig +short NS eoffis.de @8.8.8.8 | head -1); echo "NS $NS"
-          for r in "TXT eoffis.de" "CNAME brevo1._domainkey.eoffis.de" "CNAME brevo2._domainkey.eoffis.de" "TXT _dmarc.eoffis.de" "MX eoffis.de"; do set -- $r; echo "-- $1 $2: $(dig +short $1 $2 @$NS | tr '\n' ' ')"; done
+          echo "== DNS appbuero.de"; NS=$(dig +short NS appbuero.de @8.8.8.8 | head -1); echo "NS $NS"
+          for r in "TXT appbuero.de" "CNAME brevo1._domainkey.appbuero.de" "CNAME brevo2._domainkey.appbuero.de" "TXT _dmarc.appbuero.de" "MX appbuero.de"; do set -- $r; echo "-- $1 $2: $(dig +short $1 $2 @$NS | tr '\n' ' ')"; done
           echo "== Konto"; curl -sS "${H[@]}" https://api.brevo.com/v3/account | python3 -c 'import json,sys;d=json.load(sys.stdin);print({k:d.get(k) for k in ("companyName","plan","relay","message","code")})'
           echo "== Absender roh"; curl -sS "${H[@]}" https://api.brevo.com/v3/senders | head -c 600; echo
           echo "== Domains roh"; curl -sS "${H[@]}" https://api.brevo.com/v3/senders/domains | head -c 800; echo

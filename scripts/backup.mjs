@@ -1,4 +1,4 @@
-// Nächtliche Sicherung der eOffis-Datenbank (Entscheidung Dogan 04.12.2026, bis zum Supabase-Pro-Tarif vor zahlenden Kunden).
+// Nächtliche Sicherung der AppBüro-Datenbank (Entscheidung Dogan 04.12.2026, bis zum Supabase-Pro-Tarif vor zahlenden Kunden).
 // Ablauf: alle Tabellen (public + Konten aus auth) seitenweise über die Supabase-Verwaltungs-API lesen → gzip →
 // AES-256-GCM verschlüsseln (Schlüssel aus BACKUP_KEY, nur Dogan kennt ihn) → zu bunny.net Storage (Rechenzentrum Falkenstein, DE) hochladen →
 // wieder herunterladen und prüfen → Sicherungen älter als KEEP_DAYS löschen.
@@ -11,7 +11,10 @@ import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 
 const env = process.env;
-const MAGIC = Buffer.from('EOFFISBK1');
+const MAGIC = Buffer.from('APPBUEROBK1');
+// Übergang Umbenennung (10.12.2026): Sicherungen von vor der Umbenennung tragen die frühere Kennung; lesbar, bis die
+// letzte davon nach 30 Tagen gelöscht ist (spätestens 10.01.2027), danach entfällt diese Zeile.
+const MAGIC_OLD = Buffer.from('EOFFISBK1');
 const fail = (m) => { console.log('::error::' + m); process.exit(1); };
 const keyFrom = (pass, salt) => crypto.scryptSync(pass, salt, 32, { N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
 
@@ -22,8 +25,9 @@ export function encrypt(plain, pass) {
   return Buffer.concat([MAGIC, salt, iv, c.getAuthTag(), body]);
 }
 export function decrypt(buf, pass) {
-  if (!buf.subarray(0, MAGIC.length).equals(MAGIC)) throw new Error('Keine eOffis-Sicherung');
-  let o = MAGIC.length; const salt = buf.subarray(o, o += 16), iv = buf.subarray(o, o += 12), tag = buf.subarray(o, o += 16);
+  const head = buf.subarray(0, MAGIC.length).equals(MAGIC) ? MAGIC : buf.subarray(0, MAGIC_OLD.length).equals(MAGIC_OLD) ? MAGIC_OLD : null;
+  if (!head) throw new Error('Keine AppBüro-Sicherung');
+  let o = head.length; const salt = buf.subarray(o, o += 16), iv = buf.subarray(o, o += 12), tag = buf.subarray(o, o += 16);
   const d = crypto.createDecipheriv('aes-256-gcm', keyFrom(pass, salt), iv); d.setAuthTag(tag);
   return zlib.gunzipSync(Buffer.concat([d.update(buf.subarray(o)), d.final()]));
 }
@@ -66,7 +70,7 @@ if (!tables.some(([s, t]) => s === 'public' && t === 'kv')) fail('Tabelle public
 
 // 2) Seitenweise lesen (große Zeilen wie Scans: kleine Seiten)
 const lines = [], counts = {};
-lines.push(JSON.stringify({ eoffis_backup: 1, project: ref, created_at: new Date().toISOString(), tables: tables.map((x) => x.join('.')) }));
+lines.push(JSON.stringify({ appbuero_backup: 1, project: ref, created_at: new Date().toISOString(), tables: tables.map((x) => x.join('.')) }));
 for (const [s, t] of tables) {
   const name = `${s}.${t}`, page = s === 'public' && t === 'kv' ? 5 : 500;
   let n = 0;
@@ -81,7 +85,7 @@ for (const [s, t] of tables) {
 const plain = Buffer.from(lines.join('\n') + '\n');
 const enc = encrypt(plain, KEY);
 const day = env.BACKUP_DATE || new Date().toISOString().slice(0, 10);
-const file = `eoffis-${day}.enc`;
+const file = `appbuero-${day}.enc`;
 console.log(`Gelesen: ${Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(', ')}`);
 console.log(`Sicherung ${file}: ${(plain.length / 1048576).toFixed(2)} MB → verschlüsselt ${(enc.length / 1048576).toFixed(2)} MB`);
 
@@ -109,7 +113,8 @@ r = await bunny('GET', '');
 if (r.ok) {
   const list = await r.json(), limit = new Date(Date.now() - KEEP * 86400000).toISOString().slice(0, 10);
   for (const f of Array.isArray(list) ? list : []) {
-    const m = /^eoffis-(\d{4}-\d{2}-\d{2})\.enc$/.exec(f.ObjectName || '');
+    // zweites Präfix: Übergang Umbenennung – Sicherungen von vor dem 10.12.2026 werden nach 30 Tagen ebenso gelöscht
+    const m = /^(?:appbuero|eoffis)-(\d{4}-\d{2}-\d{2})\.enc$/.exec(f.ObjectName || '');
     if (m && m[1] < limit && f.ObjectName !== file) { const d = await bunny('DELETE', f.ObjectName); console.log(`Alt gelöscht: ${f.ObjectName} (${d.status})`); }
   }
 }

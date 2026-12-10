@@ -45,7 +45,7 @@ const EVIL = '<img src=x onerror="window.__xss=1">"\'&';
     assert(r[3].length === 10, 'mehr als 10');
   });
   await check('Analyse-Anweisung fordert „requested_documents“ an und übernimmt sie in den Beleg', async () => {
-    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'eoffis-app.js'), 'utf8');
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'appbuero-app.js'), 'utf8');
     assert(/requested_documents: reqDocsClean\(r\.requested_documents\)/.test(src) && /ausdrücklich verlangt/.test(src) && /"requested_documents":\[\{"name":string,"keywords":\[string\]\}\]/.test(src), 'Prompt/Übernahme fehlt');
   });
   await check('Beleg: Karte „verlangt Unterlagen“ – Mietvertrag Kölner Str. und Gehaltsabrechnung gefunden, Gewerbeanmeldung fehlt, Beispiel nie', async () => {
@@ -205,7 +205,7 @@ const EVIL = '<img src=x onerror="window.__xss=1">"\'&';
       $('#txtIn').removeAttribute('maxlength'); $('#txtIn').value = ('Mahnung 💶 Frist 15.12.2026 ' + 'ä'.repeat(50) + '\n').repeat(400).slice(0, 30001); await textAdd();
       const pages = S.scan.items.length; S.scan.items = [];
       const q = [girocode({ sender: 'A', iban: 'DE89370400440532013000', amount_gross: 5, currency: 'eur' }) !== null, girocode({ sender: 'A', iban: 'DE89370400440532013000', amount_gross: 5, currency: 'CHF' })];
-      const c = await caches.open('eoffis-share'); for (let i = 0; i < 25; i++) await c.put('/__share/' + i, new Response(new Blob(['x' + i], { type: 'image/png' }), { headers: { 'x-name': 'f' + i + '.png' } }));
+      const c = await caches.open('appbuero-share'); for (let i = 0; i < 25; i++) await c.put('/__share/' + i, new Response(new Blob(['x' + i], { type: 'image/png' }), { headers: { 'x-name': 'f' + i + '.png' } }));
       history.replaceState(null, '', location.pathname + '?shared=1'); let n = 0; const o = importFiles; importFiles = async (fs) => { n = fs.length; }; try { await takeShared(); } finally { importFiles = o; }
       return { blank, pages, q, n };
     });

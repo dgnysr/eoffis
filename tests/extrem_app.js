@@ -62,7 +62,7 @@ const SKIP_A = new Set(['logout', 'ktoDelGo', 'ktoDel', 'leaveDemo', 'resetDemo'
   const { page: p, errors } = await newPage(browser, db, cfg);
   p.setDefaultTimeout(15000);
   await p.setViewportSize({ width: 360, height: 780 });
-  await p.route(/^(?!https:\/\/(eoffis\.test|proj\.supabase\.test)\/).*/, (r) => (r.request().url().startsWith('data:') || r.request().url().startsWith('blob:') ? r.continue() : r.abort()));
+  await p.route(/^(?!https:\/\/(appbuero\.test|proj\.supabase\.test)\/).*/, (r) => (r.request().url().startsWith('data:') || r.request().url().startsWith('blob:') ? r.continue() : r.abort()));
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
   p.on('filechooser', (fc) => fc.setFiles([{ name: 'beleg.jpg', mimeType: 'image/jpeg', buffer: fs.readFileSync(path.join(__dirname, 'beleg.jpg')) }]).catch(() => {}));
   await p.addInitScript(() => { window.open = () => null; window.__xss = 0; });

@@ -1,5 +1,5 @@
-// Richtet das Supabase-Projekt von eOffis vollständig ein bzw. bringt es auf den Stand dieses Repos (beliebig oft ausführbar):
-// Projekt aufwecken → Datenbank (schema.sql) → Geheimschlüssel → KI-Funktion + eoffis-api → Anmeldung → täglicher Lauf → Prüfung.
+// Richtet das Supabase-Projekt von AppBüro vollständig ein bzw. bringt es auf den Stand dieses Repos (beliebig oft ausführbar):
+// Projekt aufwecken → Datenbank (schema.sql) → Geheimschlüssel → KI-Funktion + appbuero-api → Anmeldung → täglicher Lauf → Prüfung.
 // Läuft im GitHub-Workflow „Server einrichten“. Benötigt nur SUPABASE_ACCESS_TOKEN (Supabase → Account → Access Tokens).
 // Optional: OPERATOR_EMAIL (eigenes Konto dauerhaft freischalten), ANTHROPIC_API_KEY, BEDROCK_API_KEY, BEDROCK_MODEL_ID, BREVO_API_KEY, MAIL_FROM (werden nur gesetzt, wenn übergeben),
 // BREVO_SMTP_USER + BREVO_SMTP_KEY (Anmelde-Mails über Brevo), GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET (Anmeldung mit Google), TURNSTILE_SECRET (Roboter-Prüfung).
@@ -58,7 +58,7 @@ log('Datenbank: schema.sql eingespielt');
 if (fs.existsSync(path.join(root, 'supabase/duties.sql'))) { await sql(fs.readFileSync(path.join(root, 'supabase/duties.sql'), 'utf8')); log('Datenbank: Pflichtenlisten (duties.sql) eingespielt'); }
 if (env.OPERATOR_EMAIL) {
   await sql(`insert into public.operators (email) values (lower(${lit(env.OPERATOR_EMAIL)})) on conflict do nothing`);
-  const r = await sql(`insert into public.subscriptions (owner, status) select id, 'active' from auth.users where public.eoffis_mailkey(email) = public.eoffis_mailkey(${lit(env.OPERATOR_EMAIL)})
+  const r = await sql(`insert into public.subscriptions (owner, status) select id, 'active' from auth.users where public.appbuero_mailkey(email) = public.appbuero_mailkey(${lit(env.OPERATOR_EMAIL)})
     on conflict (owner) do update set status = 'active' returning owner`);
   log(Array.isArray(r) && r.length ? 'Betreiber-Konto dauerhaft freigeschaltet' : 'Betreiber-Adresse vorgemerkt: wird beim Anlegen des Kontos automatisch freigeschaltet');
 }
@@ -69,26 +69,26 @@ function authMailTexts() {
 <p><a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#0b5d4b;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">${btn}</a></p>
 <p style="font-size:13px;color:#555">Falls der Knopf nicht funktioniert, kopieren Sie diesen Link in Ihren Browser:<br>{{ .ConfirmationURL }}</p>
 <p style="font-size:13px;color:#555">Sie haben das nicht angefordert? Dann können Sie diese E-Mail einfach ignorieren.</p>
-<p style="font-size:13px;color:#555">Ihr eOffis-Team</p></div>`;
+<p style="font-size:13px;color:#555">Ihr AppBüro-Team</p></div>`;
   return {
-    mailer_subjects_confirmation: 'eOffis: Bitte bestätigen Sie Ihre E-Mail-Adresse',
-    mailer_templates_confirmation_content: box('Willkommen bei eOffis', 'Bitte bestätigen Sie Ihre E-Mail-Adresse. Danach ist Ihr Konto gesichert.', 'E-Mail-Adresse bestätigen'),
-    mailer_subjects_email_change: 'eOffis: Bitte bestätigen Sie Ihre E-Mail-Adresse',
-    mailer_templates_email_change_content: box('Konto sichern', 'Bitte bestätigen Sie, dass Sie eOffis mit der Adresse {{ .NewEmail }} nutzen möchten. Danach ist Ihr Konto gesichert und Ihre Unterlagen bleiben erhalten.', 'Jetzt bestätigen'),
-    mailer_subjects_magic_link: 'eOffis: Ihr Anmelde-Link',
-    mailer_templates_magic_link_content: box('Anmelden bei eOffis', 'Tippen Sie auf den Knopf, um sich bei eOffis anzumelden. Der Link gilt nur kurze Zeit.', 'Jetzt anmelden'),
-    mailer_subjects_recovery: 'eOffis: Kennwort zurücksetzen',
+    mailer_subjects_confirmation: 'AppBüro: Bitte bestätigen Sie Ihre E-Mail-Adresse',
+    mailer_templates_confirmation_content: box('Willkommen bei AppBüro', 'Bitte bestätigen Sie Ihre E-Mail-Adresse. Danach ist Ihr Konto gesichert.', 'E-Mail-Adresse bestätigen'),
+    mailer_subjects_email_change: 'AppBüro: Bitte bestätigen Sie Ihre E-Mail-Adresse',
+    mailer_templates_email_change_content: box('Konto sichern', 'Bitte bestätigen Sie, dass Sie AppBüro mit der Adresse {{ .NewEmail }} nutzen möchten. Danach ist Ihr Konto gesichert und Ihre Unterlagen bleiben erhalten.', 'Jetzt bestätigen'),
+    mailer_subjects_magic_link: 'AppBüro: Ihr Anmelde-Link',
+    mailer_templates_magic_link_content: box('Anmelden bei AppBüro', 'Tippen Sie auf den Knopf, um sich bei AppBüro anzumelden. Der Link gilt nur kurze Zeit.', 'Jetzt anmelden'),
+    mailer_subjects_recovery: 'AppBüro: Kennwort zurücksetzen',
     mailer_templates_recovery_content: box('Kennwort zurücksetzen', 'Sie haben angefordert, Ihr Kennwort zurückzusetzen. Tippen Sie auf den Knopf, um ein neues Kennwort festzulegen.', 'Neues Kennwort festlegen'),
-    mailer_subjects_invite: 'eOffis: Sie wurden eingeladen',
-    mailer_templates_invite_content: box('Einladung zu eOffis', 'Sie wurden zu eOffis eingeladen. Tippen Sie auf den Knopf, um Ihr Konto zu aktivieren.', 'Einladung annehmen'),
+    mailer_subjects_invite: 'AppBüro: Sie wurden eingeladen',
+    mailer_templates_invite_content: box('Einladung zu AppBüro', 'Sie wurden zu AppBüro eingeladen. Tippen Sie auf den Knopf, um Ihr Konto zu aktivieren.', 'Einladung annehmen'),
   };
 }
 function lit(s) { return "'" + String(s).replace(/'/g, "''") + "'"; }
 
-// 3) Geheimschlüssel: vorhandene bleiben (EOFFIS_ENC_KEY darf sich nie ändern), fehlende werden erzeugt
+// 3) Geheimschlüssel: vorhandene bleiben (APPBUERO_ENC_KEY darf sich nie ändern), fehlende werden erzeugt
 const have = new Set((await api('GET', `/v1/projects/${ref}/secrets`)).map((s) => s.name));
 const put = [];
-if (!have.has('EOFFIS_ENC_KEY')) put.push({ name: 'EOFFIS_ENC_KEY', value: b64u(crypto.randomBytes(32)) });
+if (!have.has('APPBUERO_ENC_KEY')) put.push({ name: 'APPBUERO_ENC_KEY', value: b64u(crypto.randomBytes(32)) });
 let vapidPub = cfgVal('vapidPublicKey');
 if (!have.has('VAPID_PRIVATE_KEY') || !have.has('VAPID_PUBLIC_KEY') || !vapidPub) {
   const { publicKey, privateKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
@@ -99,7 +99,7 @@ if (!have.has('VAPID_PRIVATE_KEY') || !have.has('VAPID_PUBLIC_KEY') || !vapidPub
 // Beleg-Postfach: Kennwort in der Brevo-Webhook-Adresse. Prüfung 09.12.2026: NICHT mehr bei jedem Lauf erneuern –
 // zwischen neuem Server-Kennwort und Webhook-Umstellung lehnte der Server eingehende Mails ab (403, Mail verloren).
 // Vorhandenes Kennwort aus der Brevo-Webhook-Adresse weiterverwenden; neu nur, wenn es keins gibt.
-const INBOX_DOMAIN = (env.INBOX_DOMAIN || 'belege.eoffis.de').toLowerCase();
+const INBOX_DOMAIN = (env.INBOX_DOMAIN || 'belege.appbuero.de').toLowerCase();
 let inboundSecret = '';
 if (env.BREVO_API_KEY) {
   const brevoBase = (env.BREVO_API || 'https://api.brevo.com').replace(/\/$/, '');
@@ -118,10 +118,10 @@ const aiOk = (have.has('BEDROCK_API_KEY') || env.BEDROCK_API_KEY) && (have.has('
 const missing = [...(aiOk ? [] : ['BEDROCK_API_KEY + BEDROCK_MODEL_ID (oder übergangsweise ANTHROPIC_API_KEY)'].filter(() => !have.has('ANTHROPIC_API_KEY') && !env.ANTHROPIC_API_KEY)), ...['BREVO_API_KEY', 'MAIL_FROM'].filter((k) => !have.has(k) && !env[k])];
 
 // 4) Funktionen (Verify JWT aus – beide prüfen die Anmeldung selbst)
-const wd = fs.mkdtempSync(path.join(os.tmpdir(), 'eoffis-fn-'));
-const fns = { [aiName]: 'ai', 'eoffis-api': 'eoffis-api' };
+const wd = fs.mkdtempSync(path.join(os.tmpdir(), 'appbuero-fn-'));
+const fns = { [aiName]: 'ai', 'appbuero-api': 'appbuero-api' };
 fs.mkdirSync(path.join(wd, 'supabase'), { recursive: true });
-fs.writeFileSync(path.join(wd, 'supabase/config.toml'), `project_id = "eoffis"\n` + Object.keys(fns).map((n) => `[functions.${n}]\nverify_jwt = false\n`).join(''));
+fs.writeFileSync(path.join(wd, 'supabase/config.toml'), `project_id = "appbuero"\n` + Object.keys(fns).map((n) => `[functions.${n}]\nverify_jwt = false\n`).join(''));
 const cliBin = env.SUPABASE_CLI || 'supabase';
 let cliHelp = ''; try { cliHelp = execFileSync(cliBin, ['functions', 'deploy', '--help'], { encoding: 'utf8' }); } catch (e) { cliHelp = String(e.stdout || ''); }
 const yes = /--yes\b/.test(cliHelp) ? ['--yes'] : []; // neuere CLI-Versionen fragen sonst nach und brechen ab
@@ -138,7 +138,7 @@ const authCfg = { site_url: SITE, uri_allow_list: SITE + '**', external_anonymou
 if (env.BREVO_SMTP_USER && env.BREVO_SMTP_KEY && env.MAIL_FROM) {
   const m = env.MAIL_FROM.match(/^(.*)<(.+)>$/);
   Object.assign(authCfg, { smtp_host: 'smtp-relay.brevo.com', smtp_port: '587', smtp_user: env.BREVO_SMTP_USER, smtp_pass: env.BREVO_SMTP_KEY,
-    smtp_admin_email: (m ? m[2] : env.MAIL_FROM).trim(), smtp_sender_name: (m && m[1].trim()) || 'eOffis', rate_limit_email_sent: 100 });
+    smtp_admin_email: (m ? m[2] : env.MAIL_FROM).trim(), smtp_sender_name: 'AppBüro', rate_limit_email_sent: 100 });
   Object.assign(authCfg, authMailTexts());
   log('Anmelde-Mails laufen über Brevo (' + authCfg.smtp_admin_email + '), Texte auf Deutsch');
 }
@@ -157,8 +157,8 @@ log('Anmeldung eingestellt');
 
 // 6) Täglicher Lauf 06:00 UTC (Morgen-Erinnerung, Probezeit-Nachrichten, Löschung abgelaufener Konten)
 await sql(`create extension if not exists pg_cron; create extension if not exists pg_net;
-select cron.unschedule(jobname) from cron.job where jobname = 'eoffis-morgen';
-select cron.schedule('eoffis-morgen', '0 6 * * *', ${lit(`select net.http_post(url := ${lit(projUrl.replace(/\/$/, '') + '/functions/v1/eoffis-api')},
+select cron.unschedule(jobname) from cron.job where jobname in ('appbuero-morgen', 'eoffis-morgen'); -- zweiter Name: Übergang Umbenennung, sonst liefe der Lauf doppelt
+select cron.schedule('appbuero-morgen', '0 6 * * *', ${lit(`select net.http_post(url := ${lit(projUrl.replace(/\/$/, '') + '/functions/v1/appbuero-api')},
   headers := jsonb_build_object('content-type', 'application/json', 'x-cron-secret', ${lit(cronSecret)}),
   body := '{"action":"daily"}'::jsonb, timeout_milliseconds := 300000)`)});`);
 log('Täglicher Lauf eingeplant (06:00 UTC)');
@@ -197,18 +197,18 @@ if (tok) {
   ok('Branchen für die App', il.s === 200 && Array.isArray(il.b) && il.b.some((x) => x.key === 'immobilienmakler'), il);
   const ac = await call('/rest/v1/rpc/account_info', { method: 'POST', body: '{}' }, tok);
   ok('Probezeit-Status', ac.b?.state === 'trial', ac);
-  const ea = await call('/functions/v1/eoffis-api', { method: 'POST', body: JSON.stringify({ action: 'lexware_key_status' }) }, tok);
-  ok('Server-Funktion eoffis-api', ea.s === 200, ea);
+  const ea = await call('/functions/v1/appbuero-api', { method: 'POST', body: JSON.stringify({ action: 'lexware_key_status' }) }, tok);
+  ok('Server-Funktion appbuero-api', ea.s === 200, ea);
   // Freigabe-Link wie die Vertrauensperson (01.12.2026: Server durfte „shares“ nicht lesen → jeder Link „gesperrt“)
   const shId = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''), shPath = `${uidv}/${shId}.bin`;
   const up = await fetch(`${pu}/storage/v1/object/shares/${shPath}`, { method: 'POST', headers: { apikey: anonKey, authorization: 'Bearer ' + tok, 'content-type': 'application/octet-stream' }, body: new Uint8Array([1, 2, 3]) });
   const ins = await call('/rest/v1/shares', { method: 'POST', body: JSON.stringify({ id: shId, owner: uidv, path: shPath, filename: 'Selbsttest.zip', size: 3, count: 1, days: 7, expires_at: new Date(Date.now() + 86400000).toISOString() }) }, tok);
-  const sg = await call('/functions/v1/eoffis-api', { method: 'POST', body: JSON.stringify({ action: 'share_get', id: shId }) });
+  const sg = await call('/functions/v1/appbuero-api', { method: 'POST', body: JSON.stringify({ action: 'share_get', id: shId }) });
   ok('Freigabe-Link öffnen (ohne Konto)', up.ok && ins.s === 201 && sg.s === 200 && /^https:/.test(sg.b?.url || ''), { up: up.status, ins: ins.s, sg });
-  const sg0 = await call('/functions/v1/eoffis-api', { method: 'POST', body: JSON.stringify({ action: 'share_get', id: '0'.repeat(32) }) });
+  const sg0 = await call('/functions/v1/appbuero-api', { method: 'POST', body: JSON.stringify({ action: 'share_get', id: '0'.repeat(32) }) });
   ok('Unbekannter Freigabe-Link → „gesperrt oder existiert nicht“', sg0.s === 404 && sg0.b?.code === 'revoked', sg0);
   await call(`/rest/v1/shares?id=eq.${shId}`, { method: 'PATCH', body: JSON.stringify({ revoked_at: new Date().toISOString() }) }, tok);
-  const sg1 = await call('/functions/v1/eoffis-api', { method: 'POST', body: JSON.stringify({ action: 'share_get', id: shId }) });
+  const sg1 = await call('/functions/v1/appbuero-api', { method: 'POST', body: JSON.stringify({ action: 'share_get', id: shId }) });
   ok('Gesperrter Freigabe-Link wird abgewiesen', sg1.s === 404 && sg1.b?.code === 'revoked', sg1);
   await fetch(`${pu}/storage/v1/object/shares`, { method: 'DELETE', headers: { apikey: anonKey, authorization: 'Bearer ' + tok, 'content-type': 'application/json' }, body: JSON.stringify({ prefixes: [shPath] }) });
   const gr = await sql(`select count(*)::int n from information_schema.role_table_grants where table_schema='public' and grantee='service_role' and privilege_type='SELECT' and table_name in ('shares','push_subs','kv','subscriptions','secrets')`);
@@ -217,10 +217,10 @@ if (tok) {
   const ia = await call('/rest/v1/rpc/inbox_address', { method: 'POST', body: '{}' }, tok);
   const ikey = typeof ia.b === 'string' ? ia.b : '';
   ok('Beleg-Postfach: eigene Adresse', /^[a-z0-9]{6,16}$/.test(ikey), ia);
-  const iw = await call('/functions/v1/eoffis-api?inbound=falsch', { method: 'POST', body: '{"items":[]}' });
+  const iw = await call('/functions/v1/appbuero-api?inbound=falsch', { method: 'POST', body: '{"items":[]}' });
   ok('Beleg-Postfach: falsches Kennwort abgewiesen', iw.s === 403, iw);
   if (inboundSecret && ikey) {
-    const im = await call('/functions/v1/eoffis-api?inbound=' + inboundSecret, { method: 'POST', body: JSON.stringify({ items: [{ Recipients: [ikey + '@' + INBOX_DOMAIN, 'zzzzzzzz@' + INBOX_DOMAIN], From: { Address: 'test@example.com' }, Subject: 'Selbsttest Rechnung', RawTextBody: 'Rechnung Nr. 1, Betrag 10,00 EUR, bitte überweisen.', Attachments: [] }] }) });
+    const im = await call('/functions/v1/appbuero-api?inbound=' + inboundSecret, { method: 'POST', body: JSON.stringify({ items: [{ Recipients: [ikey + '@' + INBOX_DOMAIN, 'zzzzzzzz@' + INBOX_DOMAIN], From: { Address: 'test@example.com' }, Subject: 'Selbsttest Rechnung', RawTextBody: 'Rechnung Nr. 1, Betrag 10,00 EUR, bitte überweisen.', Attachments: [] }] }) });
     const rows = await call('/rest/v1/inbox?select=id,subject', {}, tok);
     ok('Beleg-Postfach: Mail kommt beim Kunden an', im.s === 200 && im.b?.stored === 1 && im.b?.unknown === 1 && Array.isArray(rows.b) && rows.b.some((r) => r.subject === 'Selbsttest Rechnung'), { im, rows: rows.s });
     if (Array.isArray(rows.b)) for (const r of rows.b) await call('/rest/v1/inbox?id=eq.' + r.id, { method: 'DELETE' }, tok);
@@ -241,7 +241,7 @@ if (tok) {
     if (brOk) {
       // Wie im echten Betrieb: Dokument-Auswertung als JSON (Text einfügen) und mit Seitenbild (Scan) – beides muss direkt über Bedrock laufen.
       const brief = 'Stadtwerke Musterstadt GmbH, Hauptstr. 1, 12345 Musterstadt\nRechnung Nr. 2026-4711 vom 25.11.2026\nKundennummer 998877\nStrom November 2026: 1.234 kWh, netto 345,67 EUR, USt 19 % 65,68 EUR, brutto 411,35 EUR.\nBitte zahlen Sie bis 10.12.2026 auf IBAN DE02 1203 0000 0000 2020 51.\n'.repeat(12);
-      const jr = await call('/functions/v1/' + aiName, { method: 'POST', body: JSON.stringify({ json: true, prompt: 'Du bist der Dokumentassistent von eOffis. Lies das Dokument genau, erfinde nichts. Text des Dokuments:\n' + brief + '\nSchreibe "explanation" (2–5 Sätze, Sie-Form), "next_steps", "invoice_checks" (Pflichtangaben § 14 UStG, je {"label","status","detail"}), "ocr_text" (vollständiger Originaltext). Antworte nur mit einem JSON-Objekt: {"title":string,"sender":string|null,"invoice_number":string|null,"amount_gross":number|null,"payment_due_date":string|null,"iban":string|null,"explanation":string,"next_steps":[string],"invoice_checks":[{"label":string,"status":string,"detail":string}],"ocr_text":string}' }) }, tok);
+      const jr = await call('/functions/v1/' + aiName, { method: 'POST', body: JSON.stringify({ json: true, prompt: 'Du bist der Dokumentassistent von AppBüro. Lies das Dokument genau, erfinde nichts. Text des Dokuments:\n' + brief + '\nSchreibe "explanation" (2–5 Sätze, Sie-Form), "next_steps", "invoice_checks" (Pflichtangaben § 14 UStG, je {"label","status","detail"}), "ocr_text" (vollständiger Originaltext). Antworte nur mit einem JSON-Objekt: {"title":string,"sender":string|null,"invoice_number":string|null,"amount_gross":number|null,"payment_due_date":string|null,"iban":string|null,"explanation":string,"next_steps":[string],"invoice_checks":[{"label":string,"status":string,"detail":string}],"ocr_text":string}' }) }, tok);
       const jOk = jr.s === 200 && jr.b?.provider === 'bedrock' && jr.b?.value && Math.abs(Number(jr.b.value.amount_gross) - 411.35) < 0.01;
       if (!jOk) console.log(`::warning::Bedrock Dokument-Auswertung (JSON): status ${jr.s}, provider ${jr.b?.provider}, Grund: ${String(jr.b?.fallback_reason || jr.b?.error || '').slice(0, 250)}`);
       ok('KI über Bedrock: Dokument-Auswertung als JSON (wie „Text einfügen“)', jOk, { status: jr.s, provider: jr.b?.provider, reason: jr.b?.fallback_reason || jr.b?.error });
@@ -267,29 +267,29 @@ if (env.BREVO_API_KEY) {
   const bk = await fetch(brevo + '/v3/smtp/statistics/aggregatedReport?days=1', { headers: { 'api-key': bkey, accept: 'application/json' } }).catch((e) => ({ ok: false, status: e.message, text: async () => '' }));
   // Brevo nennt den Grund (z. B. „unrecognised IP address“ oder „Key not found“) – ohne den Schlüssel selbst
   ok('E-Mail-Schlüssel (Brevo) gültig', bk.ok, bk.ok ? '' : `${bk.status} ${(await bk.text().catch(() => '')).slice(0, 200)}`);
-  // Beleg-Postfach: Brevo leitet Mails an <key>@belege.eoffis.de an eoffis-api weiter (MX-Einträge bei IONOS: inbound1/2.sendinblue.com)
+  // Beleg-Postfach: Brevo leitet Mails an <key>@belege.appbuero.de an appbuero-api weiter (MX-Einträge bei IONOS: inbound1/2.sendinblue.com)
   if (inboundSecret) {
-    const hook = pu + '/functions/v1/eoffis-api?inbound=' + inboundSecret;
+    const hook = pu + '/functions/v1/appbuero-api?inbound=' + inboundSecret;
     const bh = { 'api-key': bkey, 'content-type': 'application/json', accept: 'application/json' };
     const lst = await fetch(brevo + '/v3/webhooks?type=inbound', { headers: bh }).then((r) => r.json()).catch(() => ({}));
     const mine = ((lst && lst.webhooks) || []).filter((w) => String(w.domain || '').toLowerCase() === INBOX_DOMAIN);
     let wr;
-    if (mine.length) wr = await fetch(brevo + '/v3/webhooks/' + mine[0].id, { method: 'PUT', headers: bh, body: JSON.stringify({ url: hook, events: ['inboundEmailProcessed'], domain: INBOX_DOMAIN, description: 'eOffis Beleg-Postfach' }) }).catch((e) => ({ ok: false, status: e.message, text: async () => '' }));
-    else wr = await fetch(brevo + '/v3/webhooks', { method: 'POST', headers: bh, body: JSON.stringify({ type: 'inbound', url: hook, events: ['inboundEmailProcessed'], domain: INBOX_DOMAIN, description: 'eOffis Beleg-Postfach' }) }).catch((e) => ({ ok: false, status: e.message, text: async () => '' }));
+    if (mine.length) wr = await fetch(brevo + '/v3/webhooks/' + mine[0].id, { method: 'PUT', headers: bh, body: JSON.stringify({ url: hook, events: ['inboundEmailProcessed'], domain: INBOX_DOMAIN, description: 'AppBüro Beleg-Postfach' }) }).catch((e) => ({ ok: false, status: e.message, text: async () => '' }));
+    else wr = await fetch(brevo + '/v3/webhooks', { method: 'POST', headers: bh, body: JSON.stringify({ type: 'inbound', url: hook, events: ['inboundEmailProcessed'], domain: INBOX_DOMAIN, description: 'AppBüro Beleg-Postfach' }) }).catch((e) => ({ ok: false, status: e.message, text: async () => '' }));
     const wInfo = `${wr.status} ${(await wr.text().catch(() => '')).slice(0, 200)}`;
     // Solange das Beleg-Postfach für Kunden aus ist (config.js inbox: false), nur Hinweis statt Fehler (keine Fehlermail)
     if (wr.ok || /inbox:\s*true/.test(cfg)) ok('Beleg-Postfach: Brevo-Weiterleitung für ' + INBOX_DOMAIN, wr.ok, wInfo);
     else { log('HINWEIS Beleg-Postfach: Brevo-Weiterleitung noch nicht möglich – ' + wInfo); console.log('::warning::Beleg-Postfach: Brevo-Weiterleitung noch nicht möglich – ' + wInfo.replace(/\n/g, ' ')); }
   }
   if (env.TESTMAIL === 'true' && env.OPERATOR_EMAIL && env.MAIL_FROM) {
-    const m = env.MAIL_FROM.match(/^(.*)<(.+)>$/), sender = m ? { name: m[1].trim(), email: m[2].trim() } : { name: 'eOffis', email: env.MAIL_FROM.trim() };
+    const m = env.MAIL_FROM.match(/^(.*)<(.+)>$/), sender = { name: 'AppBüro', email: (m ? m[2] : env.MAIL_FROM).trim() };
     const r = await fetch(brevo + '/v3/smtp/email', { method: 'POST', headers: { 'api-key': bkey, 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ sender, to: [{ email: env.OPERATOR_EMAIL }], subject: 'eOffis: Test-E-Mail (Erinnerungen)', textContent: 'Diese Test-E-Mail kommt über Brevo von ' + sender.email + '. Erinnerungen und Hinweise an Kunden werden genauso verschickt.' }) }).catch((e) => ({ ok: false, status: e.message }));
+      body: JSON.stringify({ sender, to: [{ email: env.OPERATOR_EMAIL }], subject: 'AppBüro: Test-E-Mail (Erinnerungen)', textContent: 'Diese Test-E-Mail kommt über Brevo von ' + sender.email + '. Erinnerungen und Hinweise an Kunden werden genauso verschickt.' }) }).catch((e) => ({ ok: false, status: e.message }));
     ok('Test-E-Mail über Brevo verschickt', r.ok, r.status);
     // Antwort-Adresse (Absender) muss erreichbar sein: Test-Mail an den Absender selbst, z. B. info@… → Weiterleitung ins eigene Postfach
     if (sender.email.toLowerCase() !== env.OPERATOR_EMAIL.trim().toLowerCase()) {
       const ra = await fetch(brevo + '/v3/smtp/email', { method: 'POST', headers: { 'api-key': bkey, 'content-type': 'application/json', accept: 'application/json' },
-        body: JSON.stringify({ sender, to: [{ email: sender.email }], subject: 'eOffis: Test der Antwort-Adresse ' + sender.email, textContent: 'Wenn Sie diese E-Mail lesen, kommen Antworten von Kunden an ' + sender.email + ' bei Ihnen an.' }) }).catch((e) => ({ ok: false, status: e.message }));
+        body: JSON.stringify({ sender, to: [{ email: sender.email }], subject: 'AppBüro: Test der Antwort-Adresse ' + sender.email, textContent: 'Wenn Sie diese E-Mail lesen, kommen Antworten von Kunden an ' + sender.email + ' bei Ihnen an.' }) }).catch((e) => ({ ok: false, status: e.message }));
       ok('Test-E-Mail an die Antwort-Adresse verschickt', ra.ok, ra.status);
     }
     const rc = await call('/auth/v1/recover', { method: 'POST', body: cap({ email: env.OPERATOR_EMAIL }) });
@@ -299,7 +299,7 @@ if (env.BREVO_API_KEY) {
 } finally {
   if (capOn) { await api('PATCH', `/v1/projects/${ref}/config/auth`, { security_captcha_secret: env.TURNSTILE_SECRET }); log('Roboter-Prüfung: echter Schlüssel wieder aktiv'); }
 }
-const job = await sql(`select count(*)::int as n from cron.job where jobname = 'eoffis-morgen'`);
+const job = await sql(`select count(*)::int as n from cron.job where jobname = 'appbuero-morgen'`);
 ok('Täglicher Lauf vorhanden', Array.isArray(job) && job[0]?.n === 1, job);
 if (missing.length) log('Noch offen (optional bzw. für KI nötig): ' + missing.join(', '));
 const bad = checks.filter((c) => !c[1]).length;

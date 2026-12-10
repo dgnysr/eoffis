@@ -1,4 +1,4 @@
-# eOffis – Ergebnisse vom 08.11.2026
+# AppBüro – Ergebnisse vom 08.11.2026
 
 Zusammenfassung der Gespräche vom 08.11.2026 (Sicherheitsprüfung, Paket A/B, Betrieb, Kosten, Personal).
 Technische Änderungen im Detail: `STAND.md`. Einrichtungsschritte: `README.md` → „Einrichtung Sicherheit & Probezeit“.
@@ -16,7 +16,7 @@ Technische Änderungen im Detail: `STAND.md`. Einrichtungsschritte: `README.md` 
 |---|---|---|
 | GitHub Pages | liefert die App aus (`dgnysr.github.io/eoffis`) | nein |
 | Supabase | Anmeldung, Datenbank (Unterlagen, Scans, Fristen, Rechnungen, Profil), Dateispeicher (verschlüsselte Freigaben), Server-Funktionen | **ja – alle** |
-| Claude (Anthropic) | KI-Auswertung | verarbeitet, speichert nicht für eOffis |
+| Claude (Anthropic) | KI-Auswertung | verarbeitet, speichert nicht für AppBüro |
 | Brevo | E-Mails (Bestätigung, Probezeit) | nur E-Mail-Adresse + Text |
 | Cloudflare Turnstile | Roboter-Prüfung beim Start | nein |
 | Push-Dienste (Apple/Google) | Morgen-Erinnerung, Probezeit-Hinweise | nur Nachrichtentext |
@@ -28,7 +28,7 @@ Technische Änderungen im Detail: `STAND.md`. Einrichtungsschritte: `README.md` 
 
 ## 3. Server-Funktionen
 - **KI-Funktion** (`smooth-processor`): Claude-Schlüssel nur hier; Anmeldung, Grenzen, Tageszähler (150 mit / 5 ohne E-Mail), Sperre nach Probezeit.
-- **eoffis-api:** Lexware (Schlüssel verschlüsselt, Übertragung), Morgen-Erinnerung, täglicher Probezeit-Lauf (Nachrichten, Löschung), Freigabe-Links für den Steuerberater.
+- **appbuero-api:** Lexware (Schlüssel verschlüsselt, Übertragung), Morgen-Erinnerung, täglicher Probezeit-Lauf (Nachrichten, Löschung), Freigabe-Links für den Steuerberater.
 - Beide fertig und getestet, **noch nicht in Supabase eingespielt**.
 
 ## 4. Kosten pro Monat (Schätzung, gerundet)
@@ -57,7 +57,7 @@ KI übernimmt: Code, Tests, Antwortentwürfe, Prüfberichte, Texte. Nicht: Veran
 Pflichten: Auftragsverarbeitungsvertrag mit jedem Kunden, prüfen ob Datenschutzbeauftragter nötig, Notfallplan/Vertretung.
 
 ## 6. Nächste Schritte (am PC in der Claude-Desktop-App)
-1. Supabase: `schema.sql` ausführen **und direkt danach** KI-Funktion ersetzen; `eoffis-api` anlegen; Secrets setzen; eigenes Konto als „aktiv“ freischalten; täglichen Lauf einrichten.
+1. Supabase: `schema.sql` ausführen **und direkt danach** KI-Funktion ersetzen; `appbuero-api` anlegen; Secrets setzen; eigenes Konto als „aktiv“ freischalten; täglichen Lauf einrichten.
 2. Anmeldung: anonyme Anmeldung, „Allow manual linking“, Brevo-SMTP, Site-/Redirect-URL.
 3. Cloudflare Turnstile anlegen, Schlüssel eintragen.
 4. Brevo-Konto mit bestätigter Absenderadresse.

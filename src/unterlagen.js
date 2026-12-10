@@ -1,18 +1,18 @@
 /* =================== Paket 3 (08.11.2026): Verfahrensdokumentation, Verträge & Versicherungen, Firmenunterlagen-Paket, Freigabe-Link =================== */
 const UNT_TEXT = {
   de: {
-    vdTitle: 'Verfahrensdokumentation (GoBD)', vdH: 'Pflicht für jeden Betrieb: beschreibt, wie Belege bei Ihnen ankommen, geprüft, digitalisiert und aufbewahrt werden. eOffis erstellt sie aus Ihren Antworten.',
+    vdTitle: 'Verfahrensdokumentation (GoBD)', vdH: 'Pflicht für jeden Betrieb: beschreibt, wie Belege bei Ihnen ankommen, geprüft, digitalisiert und aufbewahrt werden. AppBüro erstellt sie aus Ihren Antworten.',
     vdBasic: 'Einfach (2–3 Seiten)', vdBasicH: 'Für Einzelunternehmen und kleine Betriebe', vdFull: 'Vollständig (4 Teile)', vdFullH: 'Mit Organisation, Technik, Kontrollen und Betrieb',
     vdStep: 'Frage {{n}} von {{count}}', vdBack: 'Zurück', vdNext: 'Weiter', vdMake: 'Verfahrensdokumentation erstellen', vdDone: 'Verfahrensdokumentation erstellt und unter „Firma & Stammdaten“ abgelegt.',
     vdNote: 'Muster auf Grundlage Ihrer Angaben – bitte mit Ihrem Steuerberater abstimmen. Keine Rechts- oder Steuerberatung.', vdOpen: 'Verfahrensdokumentation öffnen', vdRedo: 'Neu erstellen / aktualisieren',
     vdTask: 'Verfahrensdokumentation prüfen und aktualisieren', vdHave: 'Erstellt am {{date}} ({{kind}})', vdMissing: 'fehlt – jetzt erstellen', vdOther: 'Sonstiges (eintragen)',
     q_owner: 'Rechtsform und verantwortliche Person', q_ownerH: 'z. B. Einzelunternehmen, Inhaber Max Muster', q_staff: 'Wer legt die Belege ab und prüft sie?', q_staffH: 'Name(n) und Aufgabe',
     q_software: 'Buchhaltungsprogramm und Steuerberater', q_softwareH: 'z. B. Lexware Office; Steuerkanzlei Muster, Köln', q_inbound: 'Wie kommen Belege bei Ihnen an?',
-    q_scan: 'Werden Papierbelege mit eOffis gescannt?', q_original: 'Was passiert danach mit dem Papier-Original?', q_when: 'Wann wird gescannt?', q_check: 'Wer prüft die Scans auf Lesbarkeit und Vollständigkeit?',
-    q_cash: 'Bargeld und Kasse', q_bank: 'Geschäftskonto (Bank) und Kontoauszüge', q_bankH: 'z. B. Sparkasse, Kontoauszüge als PDF', q_backup: 'Zusätzliche Datensicherung', q_access: 'Wer hat Zugriff auf das eOffis-Konto?',
+    q_scan: 'Werden Papierbelege mit AppBüro gescannt?', q_original: 'Was passiert danach mit dem Papier-Original?', q_when: 'Wann wird gescannt?', q_check: 'Wer prüft die Scans auf Lesbarkeit und Vollständigkeit?',
+    q_cash: 'Bargeld und Kasse', q_bank: 'Geschäftskonto (Bank) und Kontoauszüge', q_bankH: 'z. B. Sparkasse, Kontoauszüge als PDF', q_backup: 'Zusätzliche Datensicherung', q_access: 'Wer hat Zugriff auf das AppBüro-Konto?',
     q_org: 'Mitarbeiter und Zuständigkeiten', q_orgH: 'z. B. Frau A: Eingangspost; Herr B: Kasse', q_hw: 'Eingesetzte Geräte', q_hwH: 'z. B. iPhone 15, Büro-PC Windows 11, Drucker', q_ics: 'Interne Kontrollen',
     q_change: 'Wie werden Änderungen an den Abläufen festgehalten?',
-    ctrTitle: 'Verträge & Versicherungen', ctrYear: 'Kosten im Jahr: {{sum}}', ctrNone: 'Noch keine Verträge. Scannen Sie einen Vertrag oder eine Versicherungspolice – eOffis liest Laufzeit, Kündigungsfrist und Kosten.',
+    ctrTitle: 'Verträge & Versicherungen', ctrYear: 'Kosten im Jahr: {{sum}}', ctrNone: 'Noch keine Verträge. Scannen Sie einen Vertrag oder eine Versicherungspolice – AppBüro liest Laufzeit, Kündigungsfrist und Kosten.',
     ctrCancelBy: 'kündbar bis {{date}}', ctrEnds: 'endet {{date}}', ctrAuto: 'verlängert sich automatisch', ctrEdit: 'Vertragsdaten bearbeiten', ctrCancel: 'Kündigung schreiben',
     ctrParty: 'Vertragspartner', ctrNo: 'Vertrags-/Policennummer', ctrStart: 'Beginn', ctrEnd: 'Ende', ctrCancelDate: 'Kündigung muss zugehen bis', ctrNotice: 'Kündigungsfrist',
     ctrNoticeH: 'z. B. 3 Monate zum Ende der Laufzeit', ctrRenew: 'Verlängert sich automatisch', ctrCost: 'Kosten', ctrInterval: 'Zahlweise', ctrCoverage: 'Leistung / Versicherungsschutz (kurz)',
@@ -28,18 +28,18 @@ const UNT_TEXT = {
     shMsg: 'Guten Tag,\nhier die Belege von {{company}} zum Herunterladen (gültig bis {{date}}):\n{{link}}\nDen Code teile ich Ihnen separat mit.\nMit freundlichen Grüßen',
   },
   tr: {
-    vdTitle: 'Süreç dokümantasyonu (GoBD)', vdH: 'Her işletme için zorunlu: belgelerin nasıl geldiğini, kontrol edildiğini, dijitalleştirildiğini ve saklandığını anlatır. eOffis bunu cevaplarından hazırlar.',
+    vdTitle: 'Süreç dokümantasyonu (GoBD)', vdH: 'Her işletme için zorunlu: belgelerin nasıl geldiğini, kontrol edildiğini, dijitalleştirildiğini ve saklandığını anlatır. AppBüro bunu cevaplarından hazırlar.',
     vdBasic: 'Basit (2–3 sayfa)', vdBasicH: 'Şahıs şirketleri ve küçük işletmeler için', vdFull: 'Tam (4 bölüm)', vdFullH: 'Organizasyon, teknik, kontroller ve işletim ile',
     vdStep: 'Soru {{n}} / {{count}}', vdBack: 'Geri', vdNext: 'İleri', vdMake: 'Süreç dokümantasyonunu oluştur', vdDone: 'Süreç dokümantasyonu oluşturuldu ve „Firma ve temel bilgiler“ klasörüne kaydedildi.',
     vdNote: 'Verdiğin bilgilere dayalı örnek – lütfen muhasebecinle kontrol et. Hukuki veya vergi danışmanlığı değildir.', vdOpen: 'Süreç dokümantasyonunu aç', vdRedo: 'Yeniden oluştur / güncelle',
     vdTask: 'Süreç dokümantasyonunu kontrol et ve güncelle', vdHave: '{{date}} tarihinde oluşturuldu ({{kind}})', vdMissing: 'eksik – şimdi oluştur', vdOther: 'Diğer (yaz)',
     q_owner: 'Şirket türü ve sorumlu kişi', q_ownerH: 'ör. şahıs şirketi, sahibi Max Muster', q_staff: 'Belgeleri kim dosyalıyor ve kontrol ediyor?', q_staffH: 'İsim(ler) ve görev',
     q_software: 'Muhasebe programı ve muhasebeci', q_softwareH: 'ör. Lexware Office; Muster muhasebe bürosu, Köln', q_inbound: 'Belgeler sana nasıl geliyor?',
-    q_scan: 'Kâğıt belgeler eOffis ile taranıyor mu?', q_original: 'Sonra kâğıt asıl belgeye ne oluyor?', q_when: 'Ne zaman taranıyor?', q_check: 'Taramaların okunaklı ve eksiksiz olduğunu kim kontrol ediyor?',
-    q_cash: 'Nakit ve kasa', q_bank: 'İşletme hesabı (banka) ve hesap dökümleri', q_bankH: 'ör. Sparkasse, dökümler PDF olarak', q_backup: 'Ek veri yedekleme', q_access: 'eOffis hesabına kimin erişimi var?',
+    q_scan: 'Kâğıt belgeler AppBüro ile taranıyor mu?', q_original: 'Sonra kâğıt asıl belgeye ne oluyor?', q_when: 'Ne zaman taranıyor?', q_check: 'Taramaların okunaklı ve eksiksiz olduğunu kim kontrol ediyor?',
+    q_cash: 'Nakit ve kasa', q_bank: 'İşletme hesabı (banka) ve hesap dökümleri', q_bankH: 'ör. Sparkasse, dökümler PDF olarak', q_backup: 'Ek veri yedekleme', q_access: 'AppBüro hesabına kimin erişimi var?',
     q_org: 'Çalışanlar ve görevler', q_orgH: 'ör. A Hanım: gelen posta; B Bey: kasa', q_hw: 'Kullanılan cihazlar', q_hwH: 'ör. iPhone 15, ofis PC Windows 11, yazıcı', q_ics: 'İç kontroller',
     q_change: 'Süreçlerdeki değişiklikler nasıl kayda geçiriliyor?',
-    ctrTitle: 'Sözleşmeler ve sigortalar', ctrYear: 'Yıllık maliyet: {{sum}}', ctrNone: 'Henüz sözleşme yok. Bir sözleşme veya sigorta poliçesi tara – eOffis süreyi, iptal süresini ve maliyeti okur.',
+    ctrTitle: 'Sözleşmeler ve sigortalar', ctrYear: 'Yıllık maliyet: {{sum}}', ctrNone: 'Henüz sözleşme yok. Bir sözleşme veya sigorta poliçesi tara – AppBüro süreyi, iptal süresini ve maliyeti okur.',
     ctrCancelBy: '{{date}} tarihine kadar iptal edilebilir', ctrEnds: '{{date}} tarihinde biter', ctrAuto: 'otomatik uzar', ctrEdit: 'Sözleşme bilgilerini düzenle', ctrCancel: 'İptal mektubu yaz',
     ctrParty: 'Sözleşme tarafı', ctrNo: 'Sözleşme/poliçe numarası', ctrStart: 'Başlangıç', ctrEnd: 'Bitiş', ctrCancelDate: 'İptalin ulaşması gereken son tarih', ctrNotice: 'İptal süresi',
     ctrNoticeH: 'ör. süre sonundan 3 ay önce', ctrRenew: 'Otomatik uzar', ctrCost: 'Maliyet', ctrInterval: 'Ödeme şekli', ctrCoverage: 'Hizmet / sigorta kapsamı (kısa)',
@@ -55,18 +55,18 @@ const UNT_TEXT = {
     shMsg: 'Guten Tag,\nhier die Belege von {{company}} zum Herunterladen (gültig bis {{date}}):\n{{link}}\nDen Code teile ich Ihnen separat mit.\nMit freundlichen Grüßen',
   },
   pl: {
-    vdTitle: 'Dokumentacja procedur (GoBD)', vdH: 'Obowiązkowa dla każdej firmy: opisuje, jak dokumenty trafiają do Ciebie, są sprawdzane, digitalizowane i przechowywane. eOffis tworzy ją z Twoich odpowiedzi.',
+    vdTitle: 'Dokumentacja procedur (GoBD)', vdH: 'Obowiązkowa dla każdej firmy: opisuje, jak dokumenty trafiają do Ciebie, są sprawdzane, digitalizowane i przechowywane. AppBüro tworzy ją z Twoich odpowiedzi.',
     vdBasic: 'Prosta (2–3 strony)', vdBasicH: 'Dla jednoosobowych i małych firm', vdFull: 'Pełna (4 części)', vdFullH: 'Z organizacją, techniką, kontrolą i eksploatacją',
     vdStep: 'Pytanie {{n}} z {{count}}', vdBack: 'Wstecz', vdNext: 'Dalej', vdMake: 'Utwórz dokumentację procedur', vdDone: 'Dokumentację utworzono i zapisano w „Firma i dane podstawowe”.',
     vdNote: 'Wzór na podstawie Twoich odpowiedzi – uzgodnij go z doradcą podatkowym. To nie jest porada prawna ani podatkowa.', vdOpen: 'Otwórz dokumentację', vdRedo: 'Utwórz ponownie / zaktualizuj',
     vdTask: 'Sprawdź i zaktualizuj dokumentację procedur', vdHave: 'Utworzono {{date}} ({{kind}})', vdMissing: 'brak – utwórz teraz', vdOther: 'Inne (wpisz)',
     q_owner: 'Forma prawna i osoba odpowiedzialna', q_ownerH: 'np. jednoosobowa firma, właściciel Max Muster', q_staff: 'Kto archiwizuje i sprawdza dokumenty?', q_staffH: 'Imię i zadanie',
     q_software: 'Program księgowy i doradca podatkowy', q_softwareH: 'np. Lexware Office; kancelaria Muster, Kolonia', q_inbound: 'Jak trafiają do Ciebie dokumenty?',
-    q_scan: 'Czy papierowe dokumenty są skanowane w eOffis?', q_original: 'Co dzieje się potem z oryginałem?', q_when: 'Kiedy skanujesz?', q_check: 'Kto sprawdza czytelność i kompletność skanów?',
-    q_cash: 'Gotówka i kasa', q_bank: 'Konto firmowe (bank) i wyciągi', q_bankH: 'np. Sparkasse, wyciągi w PDF', q_backup: 'Dodatkowa kopia zapasowa', q_access: 'Kto ma dostęp do konta eOffis?',
+    q_scan: 'Czy papierowe dokumenty są skanowane w AppBüro?', q_original: 'Co dzieje się potem z oryginałem?', q_when: 'Kiedy skanujesz?', q_check: 'Kto sprawdza czytelność i kompletność skanów?',
+    q_cash: 'Gotówka i kasa', q_bank: 'Konto firmowe (bank) i wyciągi', q_bankH: 'np. Sparkasse, wyciągi w PDF', q_backup: 'Dodatkowa kopia zapasowa', q_access: 'Kto ma dostęp do konta AppBüro?',
     q_org: 'Pracownicy i zadania', q_orgH: 'np. Pani A: poczta przychodząca; Pan B: kasa', q_hw: 'Używane urządzenia', q_hwH: 'np. iPhone 15, PC biurowy Windows 11, drukarka', q_ics: 'Kontrole wewnętrzne',
     q_change: 'Jak dokumentowane są zmiany procedur?',
-    ctrTitle: 'Umowy i ubezpieczenia', ctrYear: 'Koszt roczny: {{sum}}', ctrNone: 'Brak umów. Zeskanuj umowę lub polisę – eOffis odczyta okres, termin wypowiedzenia i koszty.',
+    ctrTitle: 'Umowy i ubezpieczenia', ctrYear: 'Koszt roczny: {{sum}}', ctrNone: 'Brak umów. Zeskanuj umowę lub polisę – AppBüro odczyta okres, termin wypowiedzenia i koszty.',
     ctrCancelBy: 'do wypowiedzenia do {{date}}', ctrEnds: 'kończy się {{date}}', ctrAuto: 'przedłuża się automatycznie', ctrEdit: 'Edytuj dane umowy', ctrCancel: 'Napisz wypowiedzenie',
     ctrParty: 'Strona umowy', ctrNo: 'Numer umowy/polisy', ctrStart: 'Początek', ctrEnd: 'Koniec', ctrCancelDate: 'Wypowiedzenie musi dotrzeć do', ctrNotice: 'Okres wypowiedzenia',
     ctrNoticeH: 'np. 3 miesiące przed końcem okresu', ctrRenew: 'Przedłuża się automatycznie', ctrCost: 'Koszt', ctrInterval: 'Płatność', ctrCoverage: 'Świadczenie / zakres ochrony (krótko)',
@@ -82,18 +82,18 @@ const UNT_TEXT = {
     shMsg: 'Guten Tag,\nhier die Belege von {{company}} zum Herunterladen (gültig bis {{date}}):\n{{link}}\nDen Code teile ich Ihnen separat mit.\nMit freundlichen Grüßen',
   },
   ru: {
-    vdTitle: 'Описание процедур (GoBD)', vdH: 'Обязательно для каждого предприятия: описывает, как документы поступают, проверяются, оцифровываются и хранятся. eOffis составит его по вашим ответам.',
+    vdTitle: 'Описание процедур (GoBD)', vdH: 'Обязательно для каждого предприятия: описывает, как документы поступают, проверяются, оцифровываются и хранятся. AppBüro составит его по вашим ответам.',
     vdBasic: 'Простое (2–3 страницы)', vdBasicH: 'Для ИП и малых предприятий', vdFull: 'Полное (4 части)', vdFullH: 'С организацией, техникой, контролем и эксплуатацией',
     vdStep: 'Вопрос {{n}} из {{count}}', vdBack: 'Назад', vdNext: 'Далее', vdMake: 'Создать описание процедур', vdDone: 'Описание создано и сохранено в «Фирма и основные данные».',
     vdNote: 'Образец по вашим данным – согласуйте с налоговым консультантом. Не является юридической или налоговой консультацией.', vdOpen: 'Открыть описание', vdRedo: 'Создать заново / обновить',
     vdTask: 'Проверить и обновить описание процедур', vdHave: 'Создано {{date}} ({{kind}})', vdMissing: 'нет – создать сейчас', vdOther: 'Другое (ввести)',
     q_owner: 'Правовая форма и ответственное лицо', q_ownerH: 'напр. ИП, владелец Max Muster', q_staff: 'Кто раскладывает и проверяет документы?', q_staffH: 'Имя и задача',
     q_software: 'Бухгалтерская программа и налоговый консультант', q_softwareH: 'напр. Lexware Office; бюро Muster, Кёльн', q_inbound: 'Как к вам поступают документы?',
-    q_scan: 'Бумажные документы сканируются в eOffis?', q_original: 'Что потом происходит с бумажным оригиналом?', q_when: 'Когда сканируется?', q_check: 'Кто проверяет читаемость и полноту сканов?',
-    q_cash: 'Наличные и касса', q_bank: 'Бизнес-счёт (банк) и выписки', q_bankH: 'напр. Sparkasse, выписки в PDF', q_backup: 'Дополнительное резервное копирование', q_access: 'У кого есть доступ к аккаунту eOffis?',
+    q_scan: 'Бумажные документы сканируются в AppBüro?', q_original: 'Что потом происходит с бумажным оригиналом?', q_when: 'Когда сканируется?', q_check: 'Кто проверяет читаемость и полноту сканов?',
+    q_cash: 'Наличные и касса', q_bank: 'Бизнес-счёт (банк) и выписки', q_bankH: 'напр. Sparkasse, выписки в PDF', q_backup: 'Дополнительное резервное копирование', q_access: 'У кого есть доступ к аккаунту AppBüro?',
     q_org: 'Сотрудники и обязанности', q_orgH: 'напр. г-жа A: входящая почта; г-н B: касса', q_hw: 'Используемые устройства', q_hwH: 'напр. iPhone 15, офисный ПК Windows 11, принтер', q_ics: 'Внутренний контроль',
     q_change: 'Как фиксируются изменения процедур?',
-    ctrTitle: 'Договоры и страховки', ctrYear: 'Расходы в год: {{sum}}', ctrNone: 'Договоров пока нет. Отсканируйте договор или полис – eOffis прочитает срок, срок расторжения и стоимость.',
+    ctrTitle: 'Договоры и страховки', ctrYear: 'Расходы в год: {{sum}}', ctrNone: 'Договоров пока нет. Отсканируйте договор или полис – AppBüro прочитает срок, срок расторжения и стоимость.',
     ctrCancelBy: 'расторгнуть до {{date}}', ctrEnds: 'заканчивается {{date}}', ctrAuto: 'продлевается автоматически', ctrEdit: 'Изменить данные договора', ctrCancel: 'Написать расторжение',
     ctrParty: 'Контрагент', ctrNo: 'Номер договора/полиса', ctrStart: 'Начало', ctrEnd: 'Окончание', ctrCancelDate: 'Расторжение должно поступить до', ctrNotice: 'Срок расторжения',
     ctrNoticeH: 'напр. 3 месяца до окончания срока', ctrRenew: 'Продлевается автоматически', ctrCost: 'Стоимость', ctrInterval: 'Оплата', ctrCoverage: 'Услуга / страховое покрытие (кратко)',
@@ -109,18 +109,18 @@ const UNT_TEXT = {
     shMsg: 'Guten Tag,\nhier die Belege von {{company}} zum Herunterladen (gültig bis {{date}}):\n{{link}}\nDen Code teile ich Ihnen separat mit.\nMit freundlichen Grüßen',
   },
   ar: {
-    vdTitle: 'توثيق الإجراءات (GoBD)', vdH: 'إلزامي لكل منشأة: يصف كيف تصل المستندات وكيف تُراجع وتُرقمن وتُحفظ. ينشئه eOffis من إجاباتك.',
+    vdTitle: 'توثيق الإجراءات (GoBD)', vdH: 'إلزامي لكل منشأة: يصف كيف تصل المستندات وكيف تُراجع وتُرقمن وتُحفظ. ينشئه AppBüro من إجاباتك.',
     vdBasic: 'مبسّط (2–3 صفحات)', vdBasicH: 'للمنشآت الفردية والصغيرة', vdFull: 'كامل (4 أجزاء)', vdFullH: 'مع التنظيم والتقنية والرقابة والتشغيل',
     vdStep: 'السؤال {{n}} من {{count}}', vdBack: 'رجوع', vdNext: 'التالي', vdMake: 'إنشاء توثيق الإجراءات', vdDone: 'تم إنشاء التوثيق وحفظه في „المنشأة والبيانات الأساسية“.',
     vdNote: 'نموذج مبني على إجاباتك – يرجى مراجعته مع المستشار الضريبي. ليس استشارة قانونية أو ضريبية.', vdOpen: 'فتح التوثيق', vdRedo: 'إنشاء من جديد / تحديث',
     vdTask: 'مراجعة وتحديث توثيق الإجراءات', vdHave: 'أُنشئ في {{date}} ({{kind}})', vdMissing: 'ناقص – أنشئه الآن', vdOther: 'أخرى (اكتب)',
     q_owner: 'الشكل القانوني والشخص المسؤول', q_ownerH: 'مثلًا منشأة فردية، المالك Max Muster', q_staff: 'من يحفظ المستندات ويراجعها؟', q_staffH: 'الاسم والمهمة',
     q_software: 'برنامج المحاسبة والمستشار الضريبي', q_softwareH: 'مثلًا Lexware Office؛ مكتب Muster، كولونيا', q_inbound: 'كيف تصلك المستندات؟',
-    q_scan: 'هل تُمسح المستندات الورقية بـ eOffis؟', q_original: 'ماذا يحدث بعد ذلك للأصل الورقي؟', q_when: 'متى يتم المسح؟', q_check: 'من يراجع وضوح المسح واكتماله؟',
-    q_cash: 'النقد والصندوق', q_bank: 'الحساب التجاري (البنك) وكشوف الحساب', q_bankH: 'مثلًا Sparkasse، كشوف بصيغة PDF', q_backup: 'نسخ احتياطي إضافي', q_access: 'من لديه وصول إلى حساب eOffis؟',
+    q_scan: 'هل تُمسح المستندات الورقية بـ AppBüro؟', q_original: 'ماذا يحدث بعد ذلك للأصل الورقي؟', q_when: 'متى يتم المسح؟', q_check: 'من يراجع وضوح المسح واكتماله؟',
+    q_cash: 'النقد والصندوق', q_bank: 'الحساب التجاري (البنك) وكشوف الحساب', q_bankH: 'مثلًا Sparkasse، كشوف بصيغة PDF', q_backup: 'نسخ احتياطي إضافي', q_access: 'من لديه وصول إلى حساب AppBüro؟',
     q_org: 'الموظفون والمسؤوليات', q_orgH: 'مثلًا السيدة A: البريد الوارد؛ السيد B: الصندوق', q_hw: 'الأجهزة المستخدمة', q_hwH: 'مثلًا iPhone 15، حاسوب المكتب Windows 11، طابعة', q_ics: 'الرقابة الداخلية',
     q_change: 'كيف تُوثّق التغييرات على الإجراءات؟',
-    ctrTitle: 'العقود والتأمينات', ctrYear: 'التكلفة السنوية: {{sum}}', ctrNone: 'لا توجد عقود بعد. امسح عقدًا أو وثيقة تأمين – يقرأ eOffis المدة ومهلة الإلغاء والتكلفة.',
+    ctrTitle: 'العقود والتأمينات', ctrYear: 'التكلفة السنوية: {{sum}}', ctrNone: 'لا توجد عقود بعد. امسح عقدًا أو وثيقة تأمين – يقرأ AppBüro المدة ومهلة الإلغاء والتكلفة.',
     ctrCancelBy: 'قابل للإلغاء حتى {{date}}', ctrEnds: 'ينتهي في {{date}}', ctrAuto: 'يتجدد تلقائيًا', ctrEdit: 'تعديل بيانات العقد', ctrCancel: 'كتابة خطاب إلغاء',
     ctrParty: 'الطرف المتعاقد', ctrNo: 'رقم العقد/الوثيقة', ctrStart: 'البداية', ctrEnd: 'النهاية', ctrCancelDate: 'يجب أن يصل الإلغاء حتى', ctrNotice: 'مهلة الإلغاء',
     ctrNoticeH: 'مثلًا 3 أشهر قبل نهاية المدة', ctrRenew: 'يتجدد تلقائيًا', ctrCost: 'التكلفة', ctrInterval: 'طريقة الدفع', ctrCoverage: 'الخدمة / التغطية التأمينية (باختصار)',
@@ -136,18 +136,18 @@ const UNT_TEXT = {
     shMsg: 'Guten Tag,\nhier die Belege von {{company}} zum Herunterladen (gültig bis {{date}}):\n{{link}}\nDen Code teile ich Ihnen separat mit.\nMit freundlichen Grüßen',
   },
   ro: {
-    vdTitle: 'Documentația procedurilor (GoBD)', vdH: 'Obligatorie pentru orice firmă: descrie cum ajung documentele, cum sunt verificate, digitalizate și păstrate. eOffis o creează din răspunsurile tale.',
+    vdTitle: 'Documentația procedurilor (GoBD)', vdH: 'Obligatorie pentru orice firmă: descrie cum ajung documentele, cum sunt verificate, digitalizate și păstrate. AppBüro o creează din răspunsurile tale.',
     vdBasic: 'Simplă (2–3 pagini)', vdBasicH: 'Pentru PFA și firme mici', vdFull: 'Completă (4 părți)', vdFullH: 'Cu organizare, tehnică, control și operare',
     vdStep: 'Întrebarea {{n}} din {{count}}', vdBack: 'Înapoi', vdNext: 'Mai departe', vdMake: 'Creează documentația', vdDone: 'Documentația a fost creată și salvată în „Firmă și date de bază”.',
     vdNote: 'Model pe baza datelor tale – stabilește-l cu consultantul fiscal. Nu este consultanță juridică sau fiscală.', vdOpen: 'Deschide documentația', vdRedo: 'Creează din nou / actualizează',
     vdTask: 'Verifică și actualizează documentația procedurilor', vdHave: 'Creată pe {{date}} ({{kind}})', vdMissing: 'lipsește – creează acum', vdOther: 'Altele (scrie)',
     q_owner: 'Forma juridică și persoana responsabilă', q_ownerH: 'ex. întreprindere individuală, proprietar Max Muster', q_staff: 'Cine arhivează și verifică documentele?', q_staffH: 'Nume și sarcină',
     q_software: 'Programul de contabilitate și consultantul fiscal', q_softwareH: 'ex. Lexware Office; cabinet Muster, Köln', q_inbound: 'Cum ajung documentele la tine?',
-    q_scan: 'Documentele pe hârtie sunt scanate cu eOffis?', q_original: 'Ce se întâmplă apoi cu originalul pe hârtie?', q_when: 'Când se scanează?', q_check: 'Cine verifică lizibilitatea și completitudinea scanărilor?',
-    q_cash: 'Numerar și casă', q_bank: 'Cont de firmă (bancă) și extrase', q_bankH: 'ex. Sparkasse, extrase ca PDF', q_backup: 'Copie de siguranță suplimentară', q_access: 'Cine are acces la contul eOffis?',
+    q_scan: 'Documentele pe hârtie sunt scanate cu AppBüro?', q_original: 'Ce se întâmplă apoi cu originalul pe hârtie?', q_when: 'Când se scanează?', q_check: 'Cine verifică lizibilitatea și completitudinea scanărilor?',
+    q_cash: 'Numerar și casă', q_bank: 'Cont de firmă (bancă) și extrase', q_bankH: 'ex. Sparkasse, extrase ca PDF', q_backup: 'Copie de siguranță suplimentară', q_access: 'Cine are acces la contul AppBüro?',
     q_org: 'Angajați și responsabilități', q_orgH: 'ex. dna A: corespondență; dl B: casă', q_hw: 'Dispozitive folosite', q_hwH: 'ex. iPhone 15, PC birou Windows 11, imprimantă', q_ics: 'Controale interne',
     q_change: 'Cum se consemnează modificările procedurilor?',
-    ctrTitle: 'Contracte și asigurări', ctrYear: 'Cost anual: {{sum}}', ctrNone: 'Încă nu există contracte. Scanează un contract sau o poliță – eOffis citește durata, termenul de reziliere și costul.',
+    ctrTitle: 'Contracte și asigurări', ctrYear: 'Cost anual: {{sum}}', ctrNone: 'Încă nu există contracte. Scanează un contract sau o poliță – AppBüro citește durata, termenul de reziliere și costul.',
     ctrCancelBy: 'se poate rezilia până la {{date}}', ctrEnds: 'se termină pe {{date}}', ctrAuto: 'se prelungește automat', ctrEdit: 'Editează datele contractului', ctrCancel: 'Scrie rezilierea',
     ctrParty: 'Partener contractual', ctrNo: 'Număr contract/poliță', ctrStart: 'Început', ctrEnd: 'Sfârșit', ctrCancelDate: 'Rezilierea trebuie să ajungă până la', ctrNotice: 'Termen de reziliere',
     ctrNoticeH: 'ex. 3 luni înainte de sfârșitul perioadei', ctrRenew: 'Se prelungește automat', ctrCost: 'Cost', ctrInterval: 'Mod de plată', ctrCoverage: 'Prestație / acoperire (scurt)',
@@ -174,20 +174,20 @@ const VD_Q = [
   { k: 'staff', type: 'text', help: 'q_staffH' },
   { k: 'software', type: 'text', help: 'q_softwareH', pre: () => { const P = (S.profile && S.profile.acc) || {}; return P.program ? progName(P) : ''; } },
   { k: 'inbound', type: 'multi', opts: ['Papier per Post', 'E-Mail mit PDF-Anhang', 'E-Rechnung (XRechnung/ZUGFeRD)', 'Kassenbons/Quittungen', 'Download aus Online-Portalen'] },
-  { k: 'scan', type: 'one', opts: ['Ja, alle Papierbelege werden mit eOffis (Handy-Kamera) gescannt', 'Teilweise', 'Nein'] },
+  { k: 'scan', type: 'one', opts: ['Ja, alle Papierbelege werden mit AppBüro (Handy-Kamera) gescannt', 'Teilweise', 'Nein'] },
   { k: 'original', type: 'one', opts: ['Original wird zusätzlich in Papier aufbewahrt', 'Original wird nach Prüfung des Scans vernichtet (ersetzendes Scannen)'] },
   { k: 'when', type: 'one', opts: ['Sofort bei Eingang', 'Täglich', 'Wöchentlich'] },
   { k: 'check', type: 'text', help: 'q_staffH' },
   { k: 'cash', type: 'one', opts: ['Kein Bargeld', 'Elektronische Registrierkasse mit TSE', 'Offene Ladenkasse mit Kassenbuch'] },
   { k: 'bank', type: 'text', help: 'q_bankH' },
-  { k: 'backup', type: 'multi', opts: ['eOffis-Konto (Server in der EU)', 'Zusätzlich PC-Ordner (Jahr/Monat/Belegart)', 'Externe Festplatte', 'Cloud-Speicher'] },
+  { k: 'backup', type: 'multi', opts: ['AppBüro-Konto (Server in der EU)', 'Zusätzlich PC-Ordner (Jahr/Monat/Belegart)', 'Externe Festplatte', 'Cloud-Speicher'] },
   { k: 'access', type: 'text', help: 'q_staffH' },
 ];
 const VD_FULL = [
   { k: 'org', type: 'text', help: 'q_orgH' },
   { k: 'hw', type: 'text', help: 'q_hwH' },
   { k: 'ics', type: 'multi', opts: ['Vier-Augen-Prinzip bei Zahlungen', 'Freigabe von Rechnungen vor Zahlung', 'Monatlicher Abgleich mit dem Kontoauszug', 'Belegnummern/Vollständigkeitskontrolle'] },
-  { k: 'change', type: 'one', opts: ['Neue Version dieser Dokumentation mit Datum (jährliche Prüfung)', 'Änderungsprotokoll in eOffis'] },
+  { k: 'change', type: 'one', opts: ['Neue Version dieser Dokumentation mit Datum (jährliche Prüfung)', 'Änderungsprotokoll in AppBüro'] },
 ];
 const vdQuestions = (kind) => (kind === 'full' ? VD_Q.concat(VD_FULL) : VD_Q);
 const vdDoc = () => S.docs.filter((d) => d.generated === 'vdoc' && !d.archived).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))[0] || null;
@@ -241,24 +241,24 @@ function vdSections(A, kind) {
   const S2 = ['2. Anwenderdokumentation (Ablauf)', [
     `Belegeingang: ${vdVal(A, 'inbound')}.`,
     `Zuständig für Ablage und Prüfung: ${vdVal(A, 'staff')}.`,
-    scanned ? `Digitalisierung: ${vdVal(A, 'scan')}. Zeitpunkt: ${vdVal(A, 'when')}. Jede Seite wird mit der Handy-Kamera aufgenommen, auf DIN A4 zugeschnitten und als Bild-PDF in eOffis gespeichert. Für jedes Dokument speichert eOffis eine Prüfsumme (SHA-256) und ein Änderungsprotokoll.` : `Digitalisierung: ${vdVal(A, 'scan')}.`,
+    scanned ? `Digitalisierung: ${vdVal(A, 'scan')}. Zeitpunkt: ${vdVal(A, 'when')}. Jede Seite wird mit der Handy-Kamera aufgenommen, auf DIN A4 zugeschnitten und als Bild-PDF in AppBüro gespeichert. Für jedes Dokument speichert AppBüro eine Prüfsumme (SHA-256) und ein Änderungsprotokoll.` : `Digitalisierung: ${vdVal(A, 'scan')}.`,
     `Kontrolle der Scans auf Lesbarkeit und Vollständigkeit durch: ${vdVal(A, 'check')}. Unleserliche Scans werden sofort wiederholt.`,
     `Papier-Original: ${vdVal(A, 'original')}.${destroy ? ' Vernichtet wird erst nach der Kontrolle des Scans; Originale, deren Aufbewahrung gesetzlich vorgeschrieben ist (z. B. Zollbelege, notarielle Urkunden), werden nicht vernichtet.' : ''}`,
     'E-Rechnungen (XRechnung/ZUGFeRD) werden im empfangenen Format unverändert gespeichert; die maschinenlesbaren Daten bleiben erhalten.',
     'Ordnung: Buchhaltungsbelege liegen im Ordner „Buchhaltung“ nach Jahr, Monat und Belegart (Rechnungen, Quittungen, Lieferscheine, Kontoauszüge, Gutschriften); andere Unterlagen in eigenen Ordnern (Firma, Finanzamt, Bank, Versicherungen, Personal, Behörden, Mietverträge).',
-    `Weitergabe an die Buchführung: Belege werden aus eOffis an ${vdVal(A, 'software', 'das Buchhaltungsprogramm')} übertragen bzw. monatlich an die Steuerberatung gesendet; eOffis vermerkt Datum und Empfänger jeder Übertragung.`,
+    `Weitergabe an die Buchführung: Belege werden aus AppBüro an ${vdVal(A, 'software', 'das Buchhaltungsprogramm')} übertragen bzw. monatlich an die Steuerberatung gesendet; AppBüro vermerkt Datum und Empfänger jeder Übertragung.`,
     `Kasse: ${vdVal(A, 'cash')}.`,
     `Bank: ${vdVal(A, 'bank')}.`,
   ]];
   const S3 = ['3. Technische Systemdokumentation', [
-    'eOffis (Web-App im Browser, auch als Startbildschirm-App). Daten im eOffis-Konto auf Servern in Frankfurt am Main (EU); Zugriff nur nach Anmeldung, Datenbank mit Zeilensicherheit je Konto.',
+    'AppBüro (Web-App im Browser, auch als Startbildschirm-App). Daten im AppBüro-Konto auf Servern in Frankfurt am Main (EU); Zugriff nur nach Anmeldung, Datenbank mit Zeilensicherheit je Konto.',
     'Belegauswertung mit KI (Amazon Web Services, Rechenzentren in der EU) nur zum Vorschlagen von Angaben; alle Angaben werden vom Betrieb geprüft.',
     kind === 'full' ? `Eingesetzte Geräte: ${vdVal(A, 'hw')}.` : '',
     `Datensicherung: ${vdVal(A, 'backup')}.`,
     `Zugriffsberechtigte: ${vdVal(A, 'access')}.`,
   ].filter(Boolean)];
   const S4 = ['4. Betriebsdokumentation', [
-    'Aufbewahrung: Rechnungen und Buchungsbelege 8 Jahre, Bücher, Jahresabschlüsse und Arbeitsanweisungen 10 Jahre, Handels- und Geschäftsbriefe 6 Jahre (§ 147 AO, § 257 HGB, Stand 2026). Archivierte Belege werden in eOffis gesperrt und nicht verändert.',
+    'Aufbewahrung: Rechnungen und Buchungsbelege 8 Jahre, Bücher, Jahresabschlüsse und Arbeitsanweisungen 10 Jahre, Handels- und Geschäftsbriefe 6 Jahre (§ 147 AO, § 257 HGB, Stand 2026). Archivierte Belege werden in AppBüro gesperrt und nicht verändert.',
     kind === 'full' ? `Organisation und Zuständigkeiten: ${vdVal(A, 'org')}.` : '',
     kind === 'full' ? `Internes Kontrollsystem: ${vdVal(A, 'ics')}.` : '',
     kind === 'full' ? `Änderungen der Verfahren: ${vdVal(A, 'change')}.` : 'Diese Dokumentation wird jährlich geprüft und bei Änderungen der Abläufe aktualisiert; frühere Fassungen bleiben aufbewahrt.',
@@ -277,7 +277,7 @@ function vdPdf(A, kind, createdIso) {
   line('Verfahrensdokumentation nach GoBD', 16, true, 3);
   line(`${p.company_name || ''} · ${kind === 'full' ? 'vollständige Fassung' : 'vereinfachte Fassung für kleine Betriebe'} · Stand ${fmtDate(createdIso)}`, 10, false, 6);
   for (const [head, paras] of vdSections(A, kind)) { line(head, 12.5, true, 2); for (const t2 of paras) line(t2, 10, false, 2.5); y += 3; }
-  line('Hinweis: Muster auf Grundlage der Angaben des Betriebs, erstellt mit eOffis. Bitte mit der Steuerberatung abstimmen. Keine Rechts- oder Steuerberatung.', 8.5, false, 4);
+  line('Hinweis: Muster auf Grundlage der Angaben des Betriebs, erstellt mit AppBüro. Bitte mit der Steuerberatung abstimmen. Keine Rechts- oder Steuerberatung.', 8.5, false, 4);
   line('Unterschrift / Datum: ______________________________', 10, false, 0);
   return pdf.output('blob');
 }
@@ -403,7 +403,7 @@ async function pkMake() {
 /* =================== 20. Freigabe-Link für den Steuerberater (verschlüsselt, mit Code, befristet) =================== */
 // Ablauf: ZIP im Browser bauen → mit AES-GCM verschlüsseln (Schlüssel aus Zufallswert im Link + 8-stelligem Code, PBKDF2; Server sperrt nach 5 falschen Codes)
 // → nur der verschlüsselte Inhalt geht an den Server (Supabase Storage). Ohne Link UND Code kann niemand – auch nicht der Server – die Belege lesen.
-const SHARE_PAGE = (window.EOFFIS_HOST ? window.EOFFIS_HOST.siteUrl.replace(/index\.html$/, '') : '') + 'freigabe.html';
+const SHARE_PAGE = (window.APPBUERO_HOST ? window.APPBUERO_HOST.siteUrl.replace(/index\.html$/, '') : '') + 'freigabe.html';
 const b64url = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 async function shareKey(secretB64u, code, salt) {
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(secretB64u + ':' + code), 'PBKDF2', false, ['deriveKey']);
@@ -417,7 +417,7 @@ function shareCodeNew() {
 }
 const shareCodeShow = (c) => (/^[A-Z0-9]{8}$/.test(c) ? c.slice(0, 4) + '-' + c.slice(4) : c);
 async function shareCreate(ids, days, mode) {
-  const H = window.EOFFIS_HOST;
+  const H = window.APPBUERO_HOST;
   if (!H || !H.share) throw Object.assign(new Error(t('unt.shMissing')), { code: 'not_configured' });
   const docs = ids.map(getDoc).filter(Boolean);
   const file = mode === 'nf' ? await nfZip(docs) : await advisorZip(docs);
@@ -453,7 +453,7 @@ function shModal() {
     <button class="btn ghost" data-a="shClose">${esc(t('common.close'))}</button></div></div>`;
 }
 async function shareListHtml() {
-  const H = window.EOFFIS_HOST;
+  const H = window.APPBUERO_HOST;
   if (!H || !H.share) return '';
   let rows = [];
   try { rows = await H.share.list(); } catch { return ''; }
@@ -500,7 +500,7 @@ document.addEventListener('click', async (e) => {
     case 'shCopyCode': return copy(shareCodeShow(S.sh.result.code));
     case 'shShare': { const R = S.sh.result; try { await navigator.share({ title: 'Belege', text: t(S.sh.mode === 'nf' ? 'nf.shMsg' : 'unt.shMsg', { company: (S.profile && S.profile.company_name) || '', date: fmtDate(R.expires), link: R.link }) }); } catch (err) { if (!err || err.name !== 'AbortError') toast(errText(err)); } return; }
     case 'shClose': S.sh = null; return shModal();
-    case 'shRevoke': return guard(async () => { await window.EOFFIS_HOST.share.revoke(v); toast(t('unt.shRevoked')); render(); });
+    case 'shRevoke': return guard(async () => { await window.APPBUERO_HOST.share.revoke(v); toast(t('unt.shRevoked')); render(); });
   }
 });
 
@@ -509,7 +509,7 @@ document.addEventListener('click', async (e) => {
   const accAfter = VIEWS.acc.after;
   VIEWS.acc.after = function () {
     if (accAfter) accAfter.apply(this, arguments);
-    if (!window.EOFFIS_HOST || !window.EOFFIS_HOST.share) return;
+    if (!window.APPBUERO_HOST || !window.APPBUERO_HOST.share) return;
     const app = document.getElementById('main');
     if (!app || document.getElementById('shList')) return;
     const box = document.createElement('div'); box.id = 'shList'; app.appendChild(box);

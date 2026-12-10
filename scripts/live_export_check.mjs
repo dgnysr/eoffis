@@ -25,7 +25,7 @@ try {
   await p.goto(BASE + '?nc=' + Date.now(), { waitUntil: 'load' });
   await p.waitForSelector('#eoA-noMail'); await p.click('#eoA-noMail'); await p.click('#eoA-demo');
   await p.waitForFunction(() => typeof S !== 'undefined' && S.loaded && S.view === 'setup', null, { timeout: 60000 });
-  uid = await ev(() => { for (const k of Object.keys(localStorage)) if (/auth-token|eoffis\.auth/.test(k)) { try { const j = JSON.parse(localStorage[k]); const u = (j.user || (j.currentSession || {}).user || {}).id; if (u) return u; } catch { /* weiter */ } } return ''; });
+  uid = await ev(() => { for (const k of Object.keys(localStorage)) if (/auth-token|appbuero\.auth/.test(k)) { try { const j = JSON.parse(localStorage[k]); const u = (j.user || (j.currentSession || {}).user || {}).id; if (u) return u; } catch { /* weiter */ } } return ''; });
   ok(/^[0-9a-f-]{36}$/.test(uid), 'Testzugang ohne E-Mail gestartet (Konto ' + uid.slice(0, 8) + '…)');
   step('Einrichtung speichern');
   await p.fill('#s_name', 'Livetest Herunterladen'); await p.click('[data-a=setupSave]'); await p.waitForFunction(() => ['home', 'dutwiz'].includes(S.view));
@@ -59,7 +59,7 @@ try {
   await p.click('#top [data-a=ktoAccount]'); await p.click('#layer [data-a=ktoDlDlg]');
   const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 90000 }), p.click('#layer [data-a=ktoDl]')]);
   const file = await dl.path(); const buf = fs.readFileSync(file);
-  ok(/^eOffis_Alles_\d{4}-\d\d-\d\d\.zip$/.test(dl.suggestedFilename()), 'Datei heißt ' + dl.suggestedFilename() + ' (' + Math.round(buf.length / 1024) + ' kB)');
+  ok(/^AppBuero_Alles_\d{4}-\d\d-\d\d\.zip$/.test(dl.suggestedFilename()), 'Datei heißt ' + dl.suggestedFilename() + ' (' + Math.round(buf.length / 1024) + ' kB)');
   const zip = await JSZip.loadAsync(buf); const names = Object.keys(zip.files);
   console.log('Inhalt: ' + names.join(', '));
   const pdfs = names.filter((n) => /^Unterlagen\/.+\.pdf$/.test(n));
@@ -67,10 +67,10 @@ try {
   if (pdfs[0]) { const pdf = await zip.file(pdfs[0]).async('nodebuffer'); ok(pdf.subarray(0, 5).toString() === '%PDF-' && pdf.length > 2000 && /\/Image/.test(pdf.toString('latin1')), 'PDF ist echt (' + Math.round(pdf.length / 1024) + ' kB, enthält das Bild)'); }
   const csv = zip.file('Uebersicht.csv') && await zip.file('Uebersicht.csv').async('string');
   ok(!!csv && csv.includes(TITLE) && csv.split('\r\n').length === 2, 'Uebersicht.csv: Kopfzeile + Beleg');
-  const js = zip.file('Daten/eoffis_daten.json') && JSON.parse(await zip.file('Daten/eoffis_daten.json').async('string'));
-  ok(!!js && (js.tasks || []).some((x) => x.title === TASK), 'Daten/eoffis_daten.json: Frist enthalten');
-  ok(!!js && (js.docs || []).some((d) => d.title === TITLE), 'Daten/eoffis_daten.json: Beleg enthalten');
-  ok(!!js && js.profile && js.profile.company_name === 'Livetest Herunterladen', 'Daten/eoffis_daten.json: Betriebsname enthalten');
+  const js = zip.file('Daten/appbuero_daten.json') && JSON.parse(await zip.file('Daten/appbuero_daten.json').async('string'));
+  ok(!!js && (js.tasks || []).some((x) => x.title === TASK), 'Daten/appbuero_daten.json: Frist enthalten');
+  ok(!!js && (js.docs || []).some((d) => d.title === TITLE), 'Daten/appbuero_daten.json: Beleg enthalten');
+  ok(!!js && js.profile && js.profile.company_name === 'Livetest Herunterladen', 'Daten/appbuero_daten.json: Betriebsname enthalten');
   const rd = zip.file('LIESMICH.txt') && await zip.file('LIESMICH.txt').async('string');
   ok(!!rd && /Aufbewahrung/.test(rd) && /§ 147 AO/.test(rd), 'LIESMICH.txt mit Aufbewahrungshinweis');
   fs.mkdirSync('ergebnis', { recursive: true }); fs.writeFileSync('ergebnis/' + dl.suggestedFilename(), buf);

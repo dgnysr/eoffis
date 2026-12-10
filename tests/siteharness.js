@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { FakeDB, chromium, DOC_CAP } = require('./harness');
-const SITE = process.env.EOFFIS_SITE || (fs.existsSync(path.join(__dirname, '..', '..', 'site', 'index.html')) ? path.join(__dirname, '..', '..', 'site') : path.join(__dirname, '..'));
+const SITE = process.env.APPBUERO_SITE || (fs.existsSync(path.join(__dirname, '..', '..', 'site', 'index.html')) ? path.join(__dirname, '..', '..', 'site') : path.join(__dirname, '..'));
 const BLANK = fs.readFileSync(path.join(__dirname, 'blank.b64'), 'utf8');
 const H = fs.readFileSync(path.join(__dirname, 'harness.js'), 'utf8');
 const JSPDF_STUB = eval(H.match(/const JSPDF_STUB = (`[\s\S]*?`);/)[1]);
@@ -31,7 +31,7 @@ class KvStore {
       T('gastro.reinigung', 'gastro', 'monthly', { day: 7 }, {}, 'Monatliche Kontrolle'),
     ];
   }
-  /** Kontostatus wie public.eoffis_account (Probezeit, Speicher); Tests setzen this.account.state / quota / used */
+  /** Kontostatus wie public.appbuero_account (Probezeit, Speicher); Tests setzen this.account.state / quota / used */
   acct(uid, anon) {
     const used = this.account.used != null ? this.account.used : [...this.rows.values()].filter((r) => r.owner === uid).reduce((n, r) => n + r.path.length + Buffer.byteLength(JSON.stringify(r.data)), 0);
     const day = 86400000, start = Date.now() - (this.account.day || 1) * day;
@@ -68,9 +68,9 @@ class KvStore {
     if (a.kind === 'upsert') {
       const r = a.row; if (!this.mine(uid, r.path)) return { error: { message: 'new row violates row-level security policy for table "kv"' } };
       if (Buffer.byteLength(JSON.stringify(r.data)) > 262144) return { error: { message: 'new row for relation "kv" violates check constraint "kv_size"' } };
-      const st = this.account.state; if ((st === 'readonly' || st === 'expired') && !this.account.abo_requested) return { error: { message: 'eoffis_read_only', code: 'P0001' } };
+      const st = this.account.state; if ((st === 'readonly' || st === 'expired') && !this.account.abo_requested) return { error: { message: 'appbuero_read_only', code: 'P0001' } };
       const A = this.acct(uid, a.anon), old = this.rows.get(r.path), delta = r.path.length + Buffer.byteLength(JSON.stringify(r.data)) - (old ? old.path.length + Buffer.byteLength(JSON.stringify(old.data)) : 0);
-      if (delta > 0 && A.used_bytes + delta > A.quota_bytes) return { error: { message: 'eoffis_quota', code: 'P0001' } };
+      if (delta > 0 && A.used_bytes + delta > A.quota_bytes) return { error: { message: 'appbuero_quota', code: 'P0001' } };
       if (!this.rows.has(r.path) && this.rows.size >= (this.cap || 1e9)) return { error: { message: 'quota' } };
       this.rows.set(r.path, { path: r.path, owner: uid, parent: r.path.replace(/\/[^/]+$/, ''), data: JSON.parse(JSON.stringify(r.data)) });
       return { data: null };
@@ -89,7 +89,7 @@ class KvStore {
 
 // Im Browser: supabase-js-Ersatz mit derselben Aufruf-Form, wie host.js sie nutzt
 const SBMOCK = `(() => {
-  const KEY = 'eoffis.auth';
+  const KEY = 'appbuero.auth';
   const subs = [];
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
   const store = (s) => { try { s ? localStorage.setItem(KEY, JSON.stringify(s)) : localStorage.removeItem(KEY); } catch {} };
@@ -168,7 +168,7 @@ async function newPage(browser, store, cfg) {
   await page.route(/jspdf/, (r) => r.fulfill({ body: JSPDF_STUB, contentType: 'text/javascript' }));
   await page.route(/pdf\.js\/|pdf\.min\.js/, (r) => r.fulfill({ body: PDFJS_STUB, contentType: 'text/javascript' }));
   await page.route(/supabase-js/, (r) => r.fulfill({ body: SBMOCK, contentType: 'text/javascript' }));
-  await page.route('https://eoffis.test/**', (r) => {
+  await page.route('https://appbuero.test/**', (r) => {
     const u = new URL(r.request().url()); let f = u.pathname.replace(/^\//, '') || 'index.html';
     if (f.startsWith('vendor/')) {
       const n = f.slice(7), js = (b) => r.fulfill({ body: b, contentType: 'text/javascript' });
@@ -184,7 +184,7 @@ async function newPage(browser, store, cfg) {
       const html = fs.readFileSync(path.join(SITE, f), 'utf8').replace(/ integrity="[^"]+"/g, '').replace(/https:\/\/[a-z0-9-]+\.supabase\.co/g, 'https://proj.supabase.test').replace(/wss:\/\/[a-z0-9-]+\.supabase\.co/g, 'wss://proj.supabase.test');
       return r.fulfill({ body: html, contentType: 'text/html' });
     }
-    if (f === 'config.js') return r.fulfill({ body: cfg.noConfig ? '' : "window.EOFFIS_CONFIG={supabaseUrl:'https://proj.supabase.test',supabaseAnonKey:'anon'" + (cfg.oauth ? ",oauth:" + JSON.stringify(cfg.oauth) : '') + (cfg.captcha ? ",turnstileSiteKey:'1x00000000000000000000AA'" : '') + "};", contentType: 'text/javascript' });
+    if (f === 'config.js') return r.fulfill({ body: cfg.noConfig ? '' : "window.APPBUERO_CONFIG={supabaseUrl:'https://proj.supabase.test',supabaseAnonKey:'anon'" + (cfg.oauth ? ",oauth:" + JSON.stringify(cfg.oauth) : '') + (cfg.captcha ? ",turnstileSiteKey:'1x00000000000000000000AA'" : '') + "};", contentType: 'text/javascript' });
     const p = path.join(SITE, f); if (!fs.existsSync(p)) return r.fulfill({ status: 404, body: 'nf' });
     const type = f.endsWith('.js') ? 'text/javascript' : f.endsWith('.css') ? 'text/css' : f.endsWith('.svg') ? 'image/svg+xml' : f.endsWith('.webmanifest') ? 'application/manifest+json' : 'text/html';
     r.fulfill({ body: fs.readFileSync(p), contentType: type });
@@ -204,12 +204,12 @@ async function newPage(browser, store, cfg) {
   });
   await page.exposeBinding('__sb', async (_s, uid, a) => store.op(uid, a));
   await page.addInitScript(CAPTURE, { uid: cfg.uid, noAnon: !!cfg.noAnon });
-  if (!cfg.onb) await page.addInitScript(() => { try { localStorage.setItem('eoffis.onbOff', '1'); } catch { /* egal */ } });
+  if (!cfg.onb) await page.addInitScript(() => { try { localStorage.setItem('appbuero.onbOff', '1'); } catch { /* egal */ } });
   return { ctx, page, errors };
 }
 /** Seite laden; ist niemand angemeldet, über die Anmeldeseite anmelden */
 async function loadApp(page, _html, opts = {}) {
-  await page.goto('https://eoffis.test/index.html');
+  await page.goto('https://appbuero.test/index.html');
   await page.waitForFunction(() => document.getElementById('eoAuth') || (typeof S !== 'undefined' && S.loaded), null, { timeout: 30000 });
   // Start „35 Tage kostenlos testen“ (05.12.2026): Anmelden ist ein eigener Schritt
   if (await page.$('#eoA-toLogin') && !opts.stayOnLogin) await page.click('#eoA-toLogin');

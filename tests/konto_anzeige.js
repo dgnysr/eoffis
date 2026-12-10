@@ -18,7 +18,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     await p.waitForFunction(() => typeof S !== 'undefined' && S.loaded && S.view === 'setup');
     await check('Schon bei der Einrichtung sichtbar: Testzugang', async () => { await p.waitForSelector('#top .accbtn.anon'); });
     await p.fill('#s_name', 'Friseur Test'); await p.click('[data-a=setupSave]'); await p.waitForFunction(() => S.view === 'home' && S.acct);
-    await check('„Kostenloser Test · noch n Tage“ und „Mehr“ führen zu „eOffis weiter nutzen“ (Handytest 05.12.2026)', async () => {
+    await check('„Kostenloser Test · noch n Tage“ und „Mehr“ führen zu „AppBüro weiter nutzen“ (Handytest 05.12.2026)', async () => {
       await p.waitForSelector('.kto-line [data-go=abo]'); await p.click('.kto-line [data-go=abo]'); await p.waitForFunction(() => S.view === 'abo');
       await p.click('.tab[data-go=more]'); await p.click('.wn-more [data-go=abo]'); await p.waitForFunction(() => S.view === 'abo'); await p.evaluate(() => go('home'));
     });

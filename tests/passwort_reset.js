@@ -35,7 +35,7 @@ async function open(b, url, opts = {}) {
 (async () => {
   const b = await chromium.launch();
   // 1. Abgelaufener / schon benutzter Link (so leitet Supabase bei „One-time token not found“ weiter)
-  let { p, auth } = await open(b, 'https://eoffis.test/index.html#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired');
+  let { p, auth } = await open(b, 'https://appbuero.test/index.html#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired');
   await p.waitForSelector('#eoA-login'); await p.waitForTimeout(2500);
   ok(auth.loads === 1, 'Abgelaufener Link: Seite lädt genau einmal (keine Endlosschleife), geladen: ' + auth.loads);
   ok(/abgelaufen oder wurde schon benutzt/.test(await p.textContent('.eoA-note.err')), 'Abgelaufener Link: verständlicher Hinweis „neue Mail anfordern“');
@@ -43,19 +43,19 @@ async function open(b, url, opts = {}) {
   ok(await p.isVisible('#eoA-forgot'), '„Passwort vergessen?“ direkt wieder nutzbar');
   await p.context().close();
   // 1b. Fehler als ?error=… (PKCE-Form) und unbekannter Code → allgemeiner Hinweis, auch keine Schleife; andere Parameter bleiben
-  ({ p, auth } = await open(b, 'https://eoffis.test/index.html?shared=1&error=server_error&error_description=x#error=server_error'));
+  ({ p, auth } = await open(b, 'https://appbuero.test/index.html?shared=1&error=server_error&error_description=x#error=server_error'));
   await p.waitForSelector('#eoA-login'); await p.waitForTimeout(2500);
   ok(auth.loads === 1 && /nicht funktioniert/.test(await p.textContent('.eoA-note.err')) && await p.evaluate(() => location.search === '?shared=1' && !location.hash),
     'Anderer Link-Fehler: einmal laden, allgemeiner Hinweis, fremde Parameter bleiben');
   await p.context().close();
   // 1c. Schadcode im Fehlercode wird nicht angezeigt
-  ({ p, auth } = await open(b, 'https://eoffis.test/index.html#error_code=%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E'));
+  ({ p, auth } = await open(b, 'https://appbuero.test/index.html#error_code=%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E'));
   await p.waitForSelector('#eoA-login'); await p.waitForTimeout(1000);
   ok(auth.loads === 1 && !(await p.$('#eoAuth img[src=x]')) && /nicht funktioniert/.test(await p.textContent('.eoA-note.err')), 'Schadcode im Link: kein Einschleusen, allgemeiner Hinweis');
   await p.context().close();
   // 2. Gültiger Link → Formular „Neues Passwort festlegen“ bleibt stehen, Speichern → App
   const hash = `#access_token=${jwt()}&expires_at=${Math.floor(Date.now() / 1000) + 3600}&expires_in=3600&refresh_token=rt1&token_type=bearer&type=recovery`;
-  ({ p, auth } = await open(b, 'https://eoffis.test/index.html' + hash));
+  ({ p, auth } = await open(b, 'https://appbuero.test/index.html' + hash));
   await p.waitForSelector('#eoA-save'); await p.waitForTimeout(2500);
   ok(auth.loads === 1 && await p.isVisible('#eoA-save') && /Neues Passwort festlegen/.test(await p.textContent('#eoAuth')), 'Gültiger Link: Formular „Neues Passwort festlegen“ bleibt stehen, kein Neuladen');
   ok(await p.evaluate(() => !/access_token/.test(location.href)), 'Gültiger Link: Schlüssel aus der Adresse entfernt');
@@ -65,7 +65,7 @@ async function open(b, url, opts = {}) {
   ok(auth.puts.length === 1 && auth.puts[0].password === 'NeuesPasswort2026' && auth.loads === 1, 'Neues Passwort gespeichert, Formular schließt, App öffnet');
   await p.context().close();
   // 3. Neues Passwort gleich dem alten → deutscher Hinweis
-  ({ p, auth } = await open(b, 'https://eoffis.test/index.html' + hash, { samePw: true }));
+  ({ p, auth } = await open(b, 'https://appbuero.test/index.html' + hash, { samePw: true }));
   await p.waitForSelector('#eoA-save'); await p.fill('#eoA-pw', 'AltesPasswort1'); await p.click('#eoA-save');
   await p.waitForSelector('.eoA-note.err'); ok(/anderes Passwort als das bisherige/.test(await p.textContent('.eoA-note.err')), 'Gleiches Passwort wie bisher → deutscher Hinweis');
   await p.context().close();

@@ -5,7 +5,7 @@
 const INV_TEXT = {
   de: {
     hub: 'Betriebs-Akte', invT: 'Inventar', invH: 'Geräte und Anschaffungen – automatisch aus Ihren Rechnungen',
-    invNone: 'Noch nichts im Inventar. Scannen Sie eine Rechnung über ein Gerät oder eine Anschaffung – eOffis trägt es hier automatisch ein.',
+    invNone: 'Noch nichts im Inventar. Scannen Sie eine Rechnung über ein Gerät oder eine Anschaffung – AppBüro trägt es hier automatisch ein.',
     invSum: '{{count}} Gegenstände · Anschaffungswert {{sum}}', invTaken: 'Ins Inventar übernommen', invOpen: 'Inventar öffnen', invUndo: 'Entfernen',
     invAsk: 'Möchten Sie an dieser Stelle alle früheren Rechnungen, Lieferscheine, Belege … hochladen, damit Ihre Inventarliste vervollständigt wird?',
     invAskYes: 'Ja, jetzt hochladen', invAskLater: 'Später', invAskNever: 'Nicht mehr fragen',
@@ -25,7 +25,7 @@ const INV_TEXT = {
   },
   tr: {
     hub: 'İşletme dosyası', invT: 'Envanter', invH: 'Cihazlar ve alımlar – faturalarından otomatik',
-    invNone: 'Envanterde henüz bir şey yok. Bir cihaz veya alım faturası tara – eOffis buraya otomatik ekler.',
+    invNone: 'Envanterde henüz bir şey yok. Bir cihaz veya alım faturası tara – AppBüro buraya otomatik ekler.',
     invSum: '{{count}} kalem · alış değeri {{sum}}', invTaken: 'Envantere eklendi', invOpen: 'Envanteri aç', invUndo: 'Kaldır',
     invAsk: 'Envanter listenin tamamlanması için şimdi tüm eski faturaları, irsaliyeleri, belgeleri … yüklemek ister misin?',
     invAskYes: 'Evet, şimdi yükle', invAskLater: 'Sonra', invAskNever: 'Bir daha sorma',
@@ -45,7 +45,7 @@ const INV_TEXT = {
   },
   pl: {
     hub: 'Akta firmy', invT: 'Inwentarz', invH: 'Urządzenia i zakupy – automatycznie z Twoich faktur',
-    invNone: 'Inwentarz jest jeszcze pusty. Zeskanuj fakturę za urządzenie lub zakup – eOffis wpisze je tu automatycznie.',
+    invNone: 'Inwentarz jest jeszcze pusty. Zeskanuj fakturę za urządzenie lub zakup – AppBüro wpisze je tu automatycznie.',
     invSum: '{{count}} pozycji · wartość zakupu {{sum}}', invTaken: 'Dodano do inwentarza', invOpen: 'Otwórz inwentarz', invUndo: 'Usuń',
     invAsk: 'Czy chcesz teraz wgrać wszystkie wcześniejsze faktury, dowody dostawy, paragony …, aby uzupełnić listę inwentarza?',
     invAskYes: 'Tak, wgraj teraz', invAskLater: 'Później', invAskNever: 'Nie pytaj więcej',
@@ -65,7 +65,7 @@ const INV_TEXT = {
   },
   ru: {
     hub: 'Дело предприятия', invT: 'Инвентарь', invH: 'Оборудование и покупки – автоматически из ваших счетов',
-    invNone: 'В инвентаре пока пусто. Отсканируйте счёт за оборудование или покупку – eOffis внесёт его сюда автоматически.',
+    invNone: 'В инвентаре пока пусто. Отсканируйте счёт за оборудование или покупку – AppBüro внесёт его сюда автоматически.',
     invSum: '{{count}} позиций · стоимость покупки {{sum}}', invTaken: 'Добавлено в инвентарь', invOpen: 'Открыть инвентарь', invUndo: 'Удалить',
     invAsk: 'Хотите сейчас загрузить все прежние счета, накладные, чеки …, чтобы дополнить список инвентаря?',
     invAskYes: 'Да, загрузить сейчас', invAskLater: 'Позже', invAskNever: 'Больше не спрашивать',
@@ -85,7 +85,7 @@ const INV_TEXT = {
   },
   ar: {
     hub: 'ملف المنشأة', invT: 'الجرد', invH: 'الأجهزة والمشتريات – تلقائيًا من فواتيرك',
-    invNone: 'لا يوجد شيء في الجرد بعد. امسح فاتورة جهاز أو مشترى – وسيضيفه eOffis هنا تلقائيًا.',
+    invNone: 'لا يوجد شيء في الجرد بعد. امسح فاتورة جهاز أو مشترى – وسيضيفه AppBüro هنا تلقائيًا.',
     invSum: '{{count}} عنصر · قيمة الشراء {{sum}}', invTaken: 'أُضيف إلى الجرد', invOpen: 'فتح الجرد', invUndo: 'إزالة',
     invAsk: 'هل تريد الآن تحميل كل الفواتير وإيصالات التسليم والمستندات السابقة … لاستكمال قائمة الجرد؟',
     invAskYes: 'نعم، حمّل الآن', invAskLater: 'لاحقًا', invAskNever: 'لا تسأل مرة أخرى',
@@ -105,7 +105,7 @@ const INV_TEXT = {
   },
   ro: {
     hub: 'Dosarul firmei', invT: 'Inventar', invH: 'Aparate și achiziții – automat din facturile tale',
-    invNone: 'Inventarul este încă gol. Scanează o factură pentru un aparat sau o achiziție – eOffis o trece aici automat.',
+    invNone: 'Inventarul este încă gol. Scanează o factură pentru un aparat sau o achiziție – AppBüro o trece aici automat.',
     invSum: '{{count}} obiecte · valoare de achiziție {{sum}}', invTaken: 'Adăugat în inventar', invOpen: 'Deschide inventarul', invUndo: 'Elimină',
     invAsk: 'Vrei să încarci acum toate facturile, avizele, bonurile … anterioare, ca lista de inventar să fie completă?',
     invAskYes: 'Da, încarcă acum', invAskLater: 'Mai târziu', invAskNever: 'Nu mai întreba',
@@ -433,7 +433,7 @@ document.addEventListener('click', async (e) => {
     case 'baAssetSave': return guard(baAssetSave);
     case 'baAssetDel': return guard(async () => { if (await baAssetDel(S.params.id)) back(); });
     case 'baInvUndo': return guard(async () => { if (await baAssetDel(v)) render(); });
-    case 'baCsv': return saveFile(`eOffis_Inventar_${todayISO()}.csv`, invCsv());
+    case 'baCsv': return saveFile(`AppBuero_Inventar_${todayISO()}.csv`, invCsv());
     case 'baBulkMore': return guard(async () => {
       const B = S.bulk = Object.assign(S.bulk || {}, { running: true, n: 0, total: 0, done: false, ok: 0, dup: 0, fail: [], assets: 0, aiStop: false });
       const ids = S.docs.filter((d) => d.bulk && !d.analyzed_at && d.file_kind !== 'xml').map((d) => d.id); B.total = ids.length; render();
@@ -455,7 +455,7 @@ document.addEventListener('click', async (e) => {
 const DUT_TEXT = {
   de: {
     dutT: 'Pflichten-Kalender', dutH: 'Pflichten Ihrer Branche mit Terminen und Nachweisen', allBiz: 'Alle Betriebe',
-    introT: 'Welche Pflichten hat Ihr Betrieb?', introH: 'eOffis holt die passende Pflichtenliste für Ihre Branche, legt die Termine unter „Fristen“ an und hebt zu jeder Pflicht den Nachweis auf.', start: 'Jetzt einrichten', homeClose: 'Ausblenden',
+    introT: 'Welche Pflichten hat Ihr Betrieb?', introH: 'AppBüro holt die passende Pflichtenliste für Ihre Branche, legt die Termine unter „Fristen“ an und hebt zu jeder Pflicht den Nachweis auf.', start: 'Jetzt einrichten', homeClose: 'Ausblenden',
     indT: 'Welche Branche(n) hat Ihr Betrieb?', indH: 'Mehrere möglich. Passt nichts, gelten die allgemeinen Pflichten aller Betriebe.', search: 'Branche suchen …', noHits: 'Nichts gefunden für „{{q}}“. Fehlt Ihre Branche? Unten vorschlagen.',
     missing: 'Meine Branche fehlt', missingH: 'Wie heißt Ihre Branche? Wir ergänzen sie.', send: 'Vorschlag senden', sent: 'Danke! Ihr Vorschlag ist angekommen.',
     factsT: 'Ein paar Angaben zu Ihrem Betrieb', emp: 'Mitarbeiter (ohne Inhaber)',
@@ -463,13 +463,13 @@ const DUT_TEXT = {
     f_ships_goods: 'Ware mit Verpackung an Kunden (auch Versand)', f_sells_by_weight: 'Verkauf nach Gewicht (Waage)', f_buys_precious_metals: 'Ankauf von Gold, Schmuck oder Uhren',
     f_handles_client_money: 'Nimmt Gelder von Kunden entgegen (z. B. Kautionen)', f_wohnimmobilienverwalter: 'Verwaltung von Wohnungen (WEG oder Miete)', f_has_grease_trap: 'Fettabscheider vorhanden',
     next: 'Weiter', loading: 'Pflichtenliste wird geladen …', fail: 'Die Pflichtenliste ist gerade nicht erreichbar. Bitte später erneut versuchen.',
-    listT: 'Ihre Pflichtenliste', listMsg: 'eOffis arbeitet für Ihren Betrieb nach dieser Pflichtenliste: {{names}} – {{count}} Punkte.',
+    listT: 'Ihre Pflichtenliste', listMsg: 'AppBüro arbeitet für Ihren Betrieb nach dieser Pflichtenliste: {{names}} – {{count}} Punkte.',
     applies: 'Trifft auf Ihren Betrieb zu', maybe: 'Trifft evtl. zu – bitte prüfen und ankreuzen, wenn es passt',
     moreQ: 'Möchten Sie noch weitere Punkte hinzufügen?', yes: 'Ja', no: 'Nein, weiter', customT: 'Eigener Punkt', cTitle: 'Was ist zu tun?', cRecur: 'Wie oft?',
     cDue: 'Nächster Termin (TT.MM.JJJJ, optional)', cProof: 'Welcher Nachweis? (optional)', cAdd: 'Hinzufügen', cAdded: '„{{title}}“ hinzugefügt.', cMiss: 'Bitte beschreiben, was zu tun ist.',
     r_once: 'einmalig', r_monthly: 'monatlich', r_quarterly: 'vierteljährlich', r_halfyearly: 'halbjährlich', r_yearly: 'jährlich', r_every: 'alle {{n}} Monate', r_event: 'bei Anlass',
-    foot: 'Hinweis: Die Pflichtenlisten sind eine Hilfe von eOffis und nicht rechtlich geprüft. eOffis übernimmt keine Haftung für Vollständigkeit und Richtigkeit. Die Pflichten Ihres Betriebs liegen in Ihrer Verantwortung. Lassen Sie die Liste am besten von Ihrem Steuerberater oder Ihrer Kammer (IHK, Handwerkskammer) prüfen.',
-    ackT: 'Wichtiger Hinweis', ack: 'eOffis übernimmt keine Haftung für die Vollständigkeit und Richtigkeit der Pflichtenliste. eOffis dient nur zur Hilfe und ersetzt keine Rechtsberatung. Die Pflichten Ihres Betriebs liegen in Ihrer Verantwortung.',
+    foot: 'Hinweis: Die Pflichtenlisten sind eine Hilfe von AppBüro und nicht rechtlich geprüft. AppBüro übernimmt keine Haftung für Vollständigkeit und Richtigkeit. Die Pflichten Ihres Betriebs liegen in Ihrer Verantwortung. Lassen Sie die Liste am besten von Ihrem Steuerberater oder Ihrer Kammer (IHK, Handwerkskammer) prüfen.',
+    ackT: 'Wichtiger Hinweis', ack: 'AppBüro übernimmt keine Haftung für die Vollständigkeit und Richtigkeit der Pflichtenliste. AppBüro dient nur zur Hilfe und ersetzt keine Rechtsberatung. Die Pflichten Ihres Betriebs liegen in Ihrer Verantwortung.',
     ackOk: 'Verstanden', make: 'Pflichten-Kalender anlegen', made: 'Pflichten-Kalender angelegt: {{count}} Punkte. Die Termine stehen auch unter „Fristen“.',
     based: 'Nach Pflichtenliste: {{names}}', change: 'Branche oder Angaben ändern', addOwn: 'Eigenen Punkt hinzufügen', upcoming: 'Anstehend', event: 'Bei Anlass', doneOnce: 'Erledigt', off: 'Trifft nicht zu',
     proofs: '{{count}} Nachweis(e)', noProof: 'noch kein Nachweis', upd: '{{count}} neue Punkte in Ihrer Pflichtenliste', review: 'Prüfen', updated: 'aktualisiert',
@@ -481,7 +481,7 @@ const DUT_TEXT = {
   },
   tr: {
     dutT: 'Yükümlülük takvimi', dutH: 'Sektörünün yükümlülükleri, tarihler ve belgelerle', allBiz: 'Tüm işletmeler',
-    introT: 'İşletmenin hangi yükümlülükleri var?', introH: 'eOffis sektörüne uygun yükümlülük listesini getirir, tarihleri „Süreler“e ekler ve her yükümlülüğün kanıtını saklar.', start: 'Şimdi kur', homeClose: 'Gizle',
+    introT: 'İşletmenin hangi yükümlülükleri var?', introH: 'AppBüro sektörüne uygun yükümlülük listesini getirir, tarihleri „Süreler“e ekler ve her yükümlülüğün kanıtını saklar.', start: 'Şimdi kur', homeClose: 'Gizle',
     indT: 'İşletmen hangi sektör(ler)de?', indH: 'Birden fazla seçilebilir. Hiçbiri uymuyorsa tüm işletmeler için genel yükümlülükler geçerlidir.', search: 'Sektör ara …', noHits: '„{{q}}“ için bir şey bulunamadı. Sektörünüz yok mu? Aşağıdan önerin.',
     missing: 'Sektörüm yok', missingH: 'Sektörünün adı ne? Ekleyeceğiz.', send: 'Öneriyi gönder', sent: 'Teşekkürler! Önerin ulaştı.',
     factsT: 'İşletmen hakkında birkaç bilgi', emp: 'Çalışan sayısı (sahibi hariç)',
@@ -489,13 +489,13 @@ const DUT_TEXT = {
     f_ships_goods: 'Müşteriye ambalajlı mal (kargo dahil)', f_sells_by_weight: 'Tartıyla satış (terazi)', f_buys_precious_metals: 'Altın, mücevher veya saat alımı',
     f_handles_client_money: 'Müşterilerden para alır (ör. depozito)', f_wohnimmobilienverwalter: 'Konut yönetimi (WEG veya kira)', f_has_grease_trap: 'Yağ ayırıcı var',
     next: 'İleri', loading: 'Yükümlülük listesi yükleniyor …', fail: 'Yükümlülük listesine şu an ulaşılamıyor. Lütfen daha sonra tekrar dene.',
-    listT: 'Yükümlülük listen', listMsg: 'eOffis işletmen için şu yükümlülük listesine göre çalışıyor: {{names}} – {{count}} madde.',
+    listT: 'Yükümlülük listen', listMsg: 'AppBüro işletmen için şu yükümlülük listesine göre çalışıyor: {{names}} – {{count}} madde.',
     applies: 'İşletmen için geçerli', maybe: 'Belki geçerli – lütfen kontrol et, uyuyorsa işaretle',
     moreQ: 'Başka madde eklemek ister misin?', yes: 'Evet', no: 'Hayır, devam', customT: 'Kendi maddem', cTitle: 'Ne yapılmalı?', cRecur: 'Ne sıklıkla?',
     cDue: 'Sonraki tarih (GG.AA.YYYY, isteğe bağlı)', cProof: 'Hangi kanıt? (isteğe bağlı)', cAdd: 'Ekle', cAdded: '„{{title}}“ eklendi.', cMiss: 'Lütfen ne yapılması gerektiğini yaz.',
     r_once: 'tek seferlik', r_monthly: 'aylık', r_quarterly: 'üç aylık', r_halfyearly: 'altı aylık', r_yearly: 'yıllık', r_every: 'her {{n}} ayda bir', r_event: 'gerektiğinde',
-    foot: 'Not: Yükümlülük listeleri eOffis’in bir yardımıdır ve hukuken kontrol edilmemiştir. eOffis eksiksizlik ve doğruluk için sorumluluk kabul etmez. İşletmenizin yükümlülükleri sizin sorumluluğunuzdadır. Listeyi en iyisi mali müşavirinize veya odanıza (IHK, Handwerkskammer) kontrol ettirin.',
-    ackT: 'Önemli not', ack: 'eOffis yükümlülük listesinin eksiksizliği ve doğruluğu için sorumluluk kabul etmez. eOffis yalnızca yardımcı olur ve hukuki danışmanlığın yerini tutmaz. İşletmenin yükümlülükleri senin sorumluluğundadır.',
+    foot: 'Not: Yükümlülük listeleri AppBüro’nun bir yardımıdır ve hukuken kontrol edilmemiştir. AppBüro eksiksizlik ve doğruluk için sorumluluk kabul etmez. İşletmenizin yükümlülükleri sizin sorumluluğunuzdadır. Listeyi en iyisi mali müşavirinize veya odanıza (IHK, Handwerkskammer) kontrol ettirin.',
+    ackT: 'Önemli not', ack: 'AppBüro yükümlülük listesinin eksiksizliği ve doğruluğu için sorumluluk kabul etmez. AppBüro yalnızca yardımcı olur ve hukuki danışmanlığın yerini tutmaz. İşletmenin yükümlülükleri senin sorumluluğundadır.',
     ackOk: 'Anladım', make: 'Yükümlülük takvimini oluştur', made: 'Yükümlülük takvimi oluşturuldu: {{count}} madde. Tarihler „Süreler“de de görünür.',
     based: 'Yükümlülük listesi: {{names}}', change: 'Sektörü veya bilgileri değiştir', addOwn: 'Kendi maddeni ekle', upcoming: 'Yaklaşan', event: 'Gerektiğinde', doneOnce: 'Tamamlandı', off: 'Geçerli değil',
     proofs: '{{count}} kanıt', noProof: 'henüz kanıt yok', upd: 'Yükümlülük listende {{count}} yeni madde', review: 'Kontrol et', updated: 'güncellendi',
@@ -507,7 +507,7 @@ const DUT_TEXT = {
   },
   pl: {
     dutT: 'Kalendarz obowiązków', dutH: 'Obowiązki Twojej branży z terminami i dowodami', allBiz: 'Wszystkie firmy',
-    introT: 'Jakie obowiązki ma Twoja firma?', introH: 'eOffis pobiera listę obowiązków dla Twojej branży, wpisuje terminy w „Terminy” i przechowuje dowód do każdego obowiązku.', start: 'Skonfiguruj teraz', homeClose: 'Ukryj',
+    introT: 'Jakie obowiązki ma Twoja firma?', introH: 'AppBüro pobiera listę obowiązków dla Twojej branży, wpisuje terminy w „Terminy” i przechowuje dowód do każdego obowiązku.', start: 'Skonfiguruj teraz', homeClose: 'Ukryj',
     indT: 'W jakiej branży (branżach) działa Twoja firma?', indH: 'Można wybrać kilka. Jeśli nic nie pasuje, obowiązują ogólne obowiązki wszystkich firm.', search: 'Szukaj branży …', noHits: 'Nic nie znaleziono dla „{{q}}“. Brak Twojej branży? Zaproponuj poniżej.',
     missing: 'Brak mojej branży', missingH: 'Jak nazywa się Twoja branża? Uzupełnimy ją.', send: 'Wyślij propozycję', sent: 'Dziękujemy! Propozycja dotarła.',
     factsT: 'Kilka informacji o Twojej firmie', emp: 'Pracownicy (bez właściciela)',
@@ -515,13 +515,13 @@ const DUT_TEXT = {
     f_ships_goods: 'Towar w opakowaniu dla klientów (także wysyłka)', f_sells_by_weight: 'Sprzedaż na wagę', f_buys_precious_metals: 'Skup złota, biżuterii lub zegarków',
     f_handles_client_money: 'Przyjmuje pieniądze klientów (np. kaucje)', f_wohnimmobilienverwalter: 'Zarządzanie mieszkaniami (WEG lub najem)', f_has_grease_trap: 'Separator tłuszczu',
     next: 'Dalej', loading: 'Ładowanie listy obowiązków …', fail: 'Lista obowiązków jest teraz niedostępna. Spróbuj później.',
-    listT: 'Twoja lista obowiązków', listMsg: 'eOffis pracuje dla Twojej firmy według tej listy obowiązków: {{names}} – {{count}} punktów.',
+    listT: 'Twoja lista obowiązków', listMsg: 'AppBüro pracuje dla Twojej firmy według tej listy obowiązków: {{names}} – {{count}} punktów.',
     applies: 'Dotyczy Twojej firmy', maybe: 'Może dotyczyć – sprawdź i zaznacz, jeśli pasuje',
     moreQ: 'Czy chcesz dodać kolejne punkty?', yes: 'Tak', no: 'Nie, dalej', customT: 'Własny punkt', cTitle: 'Co trzeba zrobić?', cRecur: 'Jak często?',
     cDue: 'Następny termin (DD.MM.RRRR, opcjonalnie)', cProof: 'Jaki dowód? (opcjonalnie)', cAdd: 'Dodaj', cAdded: 'Dodano „{{title}}”.', cMiss: 'Opisz, co trzeba zrobić.',
     r_once: 'jednorazowo', r_monthly: 'co miesiąc', r_quarterly: 'co kwartał', r_halfyearly: 'co pół roku', r_yearly: 'co roku', r_every: 'co {{n}} mies.', r_event: 'w razie potrzeby',
-    foot: 'Uwaga: listy obowiązków są pomocą eOffis i nie zostały sprawdzone prawnie. eOffis nie ponosi odpowiedzialności za ich kompletność i poprawność. Za obowiązki firmy odpowiada jej właściciel. Najlepiej zlecić sprawdzenie listy doradcy podatkowemu lub izbie (IHK, Handwerkskammer).',
-    ackT: 'Ważna informacja', ack: 'eOffis nie ponosi odpowiedzialności za kompletność i poprawność listy obowiązków. eOffis służy jedynie pomocą i nie zastępuje porady prawnej. Za obowiązki firmy odpowiadasz Ty.',
+    foot: 'Uwaga: listy obowiązków są pomocą AppBüro i nie zostały sprawdzone prawnie. AppBüro nie ponosi odpowiedzialności za ich kompletność i poprawność. Za obowiązki firmy odpowiada jej właściciel. Najlepiej zlecić sprawdzenie listy doradcy podatkowemu lub izbie (IHK, Handwerkskammer).',
+    ackT: 'Ważna informacja', ack: 'AppBüro nie ponosi odpowiedzialności za kompletność i poprawność listy obowiązków. AppBüro służy jedynie pomocą i nie zastępuje porady prawnej. Za obowiązki firmy odpowiadasz Ty.',
     ackOk: 'Rozumiem', make: 'Utwórz kalendarz obowiązków', made: 'Utworzono kalendarz obowiązków: {{count}} punktów. Terminy są też w „Terminy”.',
     based: 'Według listy: {{names}}', change: 'Zmień branżę lub dane', addOwn: 'Dodaj własny punkt', upcoming: 'Nadchodzące', event: 'W razie potrzeby', doneOnce: 'Załatwione', off: 'Nie dotyczy',
     proofs: 'Dowody: {{count}}', noProof: 'brak dowodu', upd: '{{count}} nowych punktów na Twojej liście', review: 'Sprawdź', updated: 'zaktualizowano',
@@ -533,7 +533,7 @@ const DUT_TEXT = {
   },
   ru: {
     dutT: 'Календарь обязанностей', dutH: 'Обязанности вашей отрасли со сроками и подтверждениями', allBiz: 'Все предприятия',
-    introT: 'Какие обязанности у вашего предприятия?', introH: 'eOffis загружает список обязанностей для вашей отрасли, вносит сроки в «Сроки» и хранит подтверждение по каждой обязанности.', start: 'Настроить сейчас', homeClose: 'Скрыть',
+    introT: 'Какие обязанности у вашего предприятия?', introH: 'AppBüro загружает список обязанностей для вашей отрасли, вносит сроки в «Сроки» и хранит подтверждение по каждой обязанности.', start: 'Настроить сейчас', homeClose: 'Скрыть',
     indT: 'В какой отрасли (отраслях) работает предприятие?', indH: 'Можно выбрать несколько. Если ничего не подходит, действуют общие обязанности всех предприятий.', search: 'Найти отрасль …', noHits: 'По запросу «{{q}}» ничего не найдено. Нет вашей отрасли? Предложите ниже.',
     missing: 'Моей отрасли нет', missingH: 'Как называется ваша отрасль? Мы добавим её.', send: 'Отправить предложение', sent: 'Спасибо! Предложение получено.',
     factsT: 'Немного о вашем предприятии', emp: 'Сотрудники (без владельца)',
@@ -541,13 +541,13 @@ const DUT_TEXT = {
     f_ships_goods: 'Товар в упаковке для клиентов (в т. ч. доставка)', f_sells_by_weight: 'Продажа на вес (весы)', f_buys_precious_metals: 'Скупка золота, украшений или часов',
     f_handles_client_money: 'Принимает деньги клиентов (напр. залоги)', f_wohnimmobilienverwalter: 'Управление квартирами (WEG или аренда)', f_has_grease_trap: 'Есть жироуловитель',
     next: 'Далее', loading: 'Загрузка списка обязанностей …', fail: 'Список обязанностей сейчас недоступен. Попробуйте позже.',
-    listT: 'Ваш список обязанностей', listMsg: 'eOffis работает для вашего предприятия по этому списку обязанностей: {{names}} – {{count}} пунктов.',
+    listT: 'Ваш список обязанностей', listMsg: 'AppBüro работает для вашего предприятия по этому списку обязанностей: {{names}} – {{count}} пунктов.',
     applies: 'Относится к вашему предприятию', maybe: 'Возможно относится – проверьте и отметьте, если подходит',
     moreQ: 'Хотите добавить ещё пункты?', yes: 'Да', no: 'Нет, далее', customT: 'Свой пункт', cTitle: 'Что нужно сделать?', cRecur: 'Как часто?',
     cDue: 'Следующий срок (ДД.ММ.ГГГГ, необязательно)', cProof: 'Какое подтверждение? (необязательно)', cAdd: 'Добавить', cAdded: '«{{title}}» добавлено.', cMiss: 'Опишите, что нужно сделать.',
     r_once: 'однократно', r_monthly: 'ежемесячно', r_quarterly: 'ежеквартально', r_halfyearly: 'раз в полгода', r_yearly: 'ежегодно', r_every: 'каждые {{n}} мес.', r_event: 'по случаю',
-    foot: 'Примечание: списки обязанностей — это помощь eOffis, они не проверены юристами. eOffis не несёт ответственности за их полноту и правильность. Ответственность за обязанности предприятия лежит на вас. Лучше всего попросите налогового консультанта или палату (IHK, Handwerkskammer) проверить список.',
-    ackT: 'Важное примечание', ack: 'eOffis не несёт ответственности за полноту и правильность списка обязанностей. eOffis служит только помощью и не заменяет юридическую консультацию. Ответственность за обязанности предприятия лежит на вас.',
+    foot: 'Примечание: списки обязанностей — это помощь AppBüro, они не проверены юристами. AppBüro не несёт ответственности за их полноту и правильность. Ответственность за обязанности предприятия лежит на вас. Лучше всего попросите налогового консультанта или палату (IHK, Handwerkskammer) проверить список.',
+    ackT: 'Важное примечание', ack: 'AppBüro не несёт ответственности за полноту и правильность списка обязанностей. AppBüro служит только помощью и не заменяет юридическую консультацию. Ответственность за обязанности предприятия лежит на вас.',
     ackOk: 'Понятно', make: 'Создать календарь обязанностей', made: 'Календарь обязанностей создан: {{count}} пунктов. Сроки также в разделе «Сроки».',
     based: 'По списку: {{names}}', change: 'Изменить отрасль или данные', addOwn: 'Добавить свой пункт', upcoming: 'Предстоящие', event: 'По случаю', doneOnce: 'Выполнено', off: 'Не относится',
     proofs: 'Подтверждений: {{count}}', noProof: 'подтверждения нет', upd: 'В вашем списке {{count}} новых пунктов', review: 'Проверить', updated: 'обновлено',
@@ -559,7 +559,7 @@ const DUT_TEXT = {
   },
   ar: {
     dutT: 'تقويم الالتزامات', dutH: 'التزامات قطاعك مع المواعيد والإثباتات', allBiz: 'كل المنشآت',
-    introT: 'ما الالتزامات التي على منشأتك؟', introH: 'يجلب eOffis قائمة الالتزامات المناسبة لقطاعك، ويضيف المواعيد إلى „المواعيد“، ويحفظ إثبات كل التزام.', start: 'الإعداد الآن', homeClose: 'إخفاء',
+    introT: 'ما الالتزامات التي على منشأتك؟', introH: 'يجلب AppBüro قائمة الالتزامات المناسبة لقطاعك، ويضيف المواعيد إلى „المواعيد“، ويحفظ إثبات كل التزام.', start: 'الإعداد الآن', homeClose: 'إخفاء',
     indT: 'ما قطاع (قطاعات) منشأتك؟', indH: 'يمكن اختيار أكثر من واحد. إن لم يناسب شيء، تسري الالتزامات العامة لكل المنشآت.', search: 'ابحث عن قطاع …', noHits: 'لم يُعثر على شيء لـ «{{q}}». مجالك غير موجود؟ اقترحه أدناه.',
     missing: 'قطاعي غير موجود', missingH: 'ما اسم قطاعك؟ سنضيفه.', send: 'إرسال الاقتراح', sent: 'شكرًا! وصل اقتراحك.',
     factsT: 'بعض المعلومات عن منشأتك', emp: 'عدد الموظفين (بدون المالك)',
@@ -567,13 +567,13 @@ const DUT_TEXT = {
     f_ships_goods: 'بضائع مغلّفة للعملاء (بما في ذلك الشحن)', f_sells_by_weight: 'البيع بالوزن (ميزان)', f_buys_precious_metals: 'شراء الذهب أو المجوهرات أو الساعات',
     f_handles_client_money: 'يستلم أموال العملاء (مثل التأمينات)', f_wohnimmobilienverwalter: 'إدارة الشقق (WEG أو إيجار)', f_has_grease_trap: 'يوجد فاصل دهون',
     next: 'التالي', loading: 'جارٍ تحميل قائمة الالتزامات …', fail: 'قائمة الالتزامات غير متاحة حاليًا. يرجى المحاولة لاحقًا.',
-    listT: 'قائمة التزاماتك', listMsg: 'يعمل eOffis لمنشأتك وفق قائمة الالتزامات هذه: {{names}} – {{count}} بندًا.',
+    listT: 'قائمة التزاماتك', listMsg: 'يعمل AppBüro لمنشأتك وفق قائمة الالتزامات هذه: {{names}} – {{count}} بندًا.',
     applies: 'ينطبق على منشأتك', maybe: 'قد ينطبق – يرجى التحقق ووضع علامة إن كان مناسبًا',
     moreQ: 'هل تريد إضافة بنود أخرى؟', yes: 'نعم', no: 'لا، تابع', customT: 'بند خاص', cTitle: 'ما المطلوب فعله؟', cRecur: 'كم مرة؟',
     cDue: 'الموعد التالي (يوم.شهر.سنة، اختياري)', cProof: 'ما الإثبات؟ (اختياري)', cAdd: 'إضافة', cAdded: 'تمت إضافة „{{title}}“.', cMiss: 'يرجى وصف ما يجب فعله.',
     r_once: 'مرة واحدة', r_monthly: 'شهريًا', r_quarterly: 'كل ثلاثة أشهر', r_halfyearly: 'كل ستة أشهر', r_yearly: 'سنويًا', r_every: 'كل {{n}} شهرًا', r_event: 'عند الحاجة',
-    foot: 'ملاحظة: قوائم الالتزامات مساعدة من eOffis ولم تُراجَع قانونيًا. لا يتحمّل eOffis أي مسؤولية عن اكتمالها وصحتها. التزامات منشأتك تقع على مسؤوليتك. يُفضَّل أن يراجع القائمة مستشارك الضريبي أو الغرفة المختصة (IHK، Handwerkskammer).',
-    ackT: 'ملاحظة مهمة', ack: 'لا يتحمّل eOffis أي مسؤولية عن اكتمال قائمة الالتزامات وصحتها. eOffis للمساعدة فقط ولا يحل محل الاستشارة القانونية. التزامات منشأتك تقع على مسؤوليتك.',
+    foot: 'ملاحظة: قوائم الالتزامات مساعدة من AppBüro ولم تُراجَع قانونيًا. لا يتحمّل AppBüro أي مسؤولية عن اكتمالها وصحتها. التزامات منشأتك تقع على مسؤوليتك. يُفضَّل أن يراجع القائمة مستشارك الضريبي أو الغرفة المختصة (IHK، Handwerkskammer).',
+    ackT: 'ملاحظة مهمة', ack: 'لا يتحمّل AppBüro أي مسؤولية عن اكتمال قائمة الالتزامات وصحتها. AppBüro للمساعدة فقط ولا يحل محل الاستشارة القانونية. التزامات منشأتك تقع على مسؤوليتك.',
     ackOk: 'فهمت', make: 'إنشاء تقويم الالتزامات', made: 'تم إنشاء تقويم الالتزامات: {{count}} بندًا. المواعيد موجودة أيضًا في „المواعيد“.',
     based: 'وفق القائمة: {{names}}', change: 'تغيير القطاع أو البيانات', addOwn: 'إضافة بند خاص', upcoming: 'قادم', event: 'عند الحاجة', doneOnce: 'منجز', off: 'لا ينطبق',
     proofs: '{{count}} إثبات', noProof: 'لا يوجد إثبات بعد', upd: '{{count}} بند جديد في قائمة التزاماتك', review: 'مراجعة', updated: 'محدَّث',
@@ -585,7 +585,7 @@ const DUT_TEXT = {
   },
   ro: {
     dutT: 'Calendarul obligațiilor', dutH: 'Obligațiile domeniului tău cu termene și dovezi', allBiz: 'Toate firmele',
-    introT: 'Ce obligații are firma ta?', introH: 'eOffis aduce lista de obligații potrivită domeniului tău, trece termenele la „Termene” și păstrează dovada pentru fiecare obligație.', start: 'Configurează acum', homeClose: 'Ascunde',
+    introT: 'Ce obligații are firma ta?', introH: 'AppBüro aduce lista de obligații potrivită domeniului tău, trece termenele la „Termene” și păstrează dovada pentru fiecare obligație.', start: 'Configurează acum', homeClose: 'Ascunde',
     indT: 'În ce domeniu (domenii) lucrează firma ta?', indH: 'Poți alege mai multe. Dacă nu se potrivește nimic, se aplică obligațiile generale ale tuturor firmelor.', search: 'Caută domeniul …', noHits: 'Nimic găsit pentru „{{q}}”. Lipsește domeniul dvs.? Propuneți mai jos.',
     missing: 'Domeniul meu lipsește', missingH: 'Cum se numește domeniul tău? Îl vom adăuga.', send: 'Trimite propunerea', sent: 'Mulțumim! Propunerea a ajuns.',
     factsT: 'Câteva date despre firma ta', emp: 'Angajați (fără proprietar)',
@@ -593,13 +593,13 @@ const DUT_TEXT = {
     f_ships_goods: 'Marfă ambalată pentru clienți (și expediere)', f_sells_by_weight: 'Vânzare la greutate (cântar)', f_buys_precious_metals: 'Cumpărare de aur, bijuterii sau ceasuri',
     f_handles_client_money: 'Primește bani de la clienți (de ex. garanții)', f_wohnimmobilienverwalter: 'Administrare de locuințe (WEG sau închiriere)', f_has_grease_trap: 'Separator de grăsimi',
     next: 'Mai departe', loading: 'Se încarcă lista de obligații …', fail: 'Lista de obligații nu este disponibilă acum. Încearcă mai târziu.',
-    listT: 'Lista ta de obligații', listMsg: 'eOffis lucrează pentru firma ta după această listă de obligații: {{names}} – {{count}} puncte.',
+    listT: 'Lista ta de obligații', listMsg: 'AppBüro lucrează pentru firma ta după această listă de obligații: {{names}} – {{count}} puncte.',
     applies: 'Se aplică firmei tale', maybe: 'Se poate aplica – verifică și bifează dacă se potrivește',
     moreQ: 'Vrei să adaugi și alte puncte?', yes: 'Da', no: 'Nu, mai departe', customT: 'Punct propriu', cTitle: 'Ce trebuie făcut?', cRecur: 'Cât de des?',
     cDue: 'Termenul următor (ZZ.LL.AAAA, opțional)', cProof: 'Ce dovadă? (opțional)', cAdd: 'Adaugă', cAdded: '„{{title}}” adăugat.', cMiss: 'Descrie ce trebuie făcut.',
     r_once: 'o singură dată', r_monthly: 'lunar', r_quarterly: 'trimestrial', r_halfyearly: 'semestrial', r_yearly: 'anual', r_every: 'la fiecare {{n}} luni', r_event: 'la nevoie',
-    foot: 'Notă: listele de obligații sunt un ajutor oferit de eOffis și nu sunt verificate juridic. eOffis nu își asumă răspunderea pentru completitudinea și corectitudinea lor. Obligațiile firmei sunt responsabilitatea dumneavoastră. Cel mai bine, cereți consultantului fiscal sau camerei (IHK, Handwerkskammer) să verifice lista.',
-    ackT: 'Notă importantă', ack: 'eOffis nu își asumă răspunderea pentru completitudinea și corectitudinea listei de obligații. eOffis este doar un ajutor și nu înlocuiește consultanța juridică. Obligațiile firmei tale sunt responsabilitatea ta.',
+    foot: 'Notă: listele de obligații sunt un ajutor oferit de AppBüro și nu sunt verificate juridic. AppBüro nu își asumă răspunderea pentru completitudinea și corectitudinea lor. Obligațiile firmei sunt responsabilitatea dumneavoastră. Cel mai bine, cereți consultantului fiscal sau camerei (IHK, Handwerkskammer) să verifice lista.',
+    ackT: 'Notă importantă', ack: 'AppBüro nu își asumă răspunderea pentru completitudinea și corectitudinea listei de obligații. AppBüro este doar un ajutor și nu înlocuiește consultanța juridică. Obligațiile firmei tale sunt responsabilitatea ta.',
     ackOk: 'Am înțeles', make: 'Creează calendarul obligațiilor', made: 'Calendarul obligațiilor a fost creat: {{count}} puncte. Termenele apar și la „Termene”.',
     based: 'După lista: {{names}}', change: 'Schimbă domeniul sau datele', addOwn: 'Adaugă un punct propriu', upcoming: 'Urmează', event: 'La nevoie', doneOnce: 'Rezolvat', off: 'Nu se aplică',
     proofs: '{{count}} dovadă/dovezi', noProof: 'încă fără dovadă', upd: '{{count}} puncte noi în lista ta', review: 'Verifică', updated: 'actualizat',
@@ -616,7 +616,7 @@ S.duties = [];
 const DUT_FACTS = [['has_cash_register', null], ['has_vehicle', null], ['has_minijob', null], ['kapitalgesellschaft', null], ['ships_goods', ['einzelhandel']], ['sells_by_weight', ['einzelhandel']],
   ['buys_precious_metals', ['juwelier']], ['handles_client_money', ['immobilienmakler']], ['wohnimmobilienverwalter', ['immobilienmakler']], ['has_grease_trap', ['gastro']]];
 const DUT_RECUR = [['once', 'once'], ['monthly', 'monthly'], ['quarterly', 'quarterly'], ['halfyearly', 'halfyearly'], ['yearly', 'yearly'], ['every24', 'every_n_months'], ['event', 'event']];
-const DH = () => (window.EOFFIS_HOST && window.EOFFIS_HOST.duties) || null;
+const DH = () => (window.APPBUERO_HOST && window.APPBUERO_HOST.duties) || null;
 const dutSetup = () => (S.profile && S.profile.duty_setup && S.profile.duty_setup.ack_at ? S.profile.duty_setup : null);
 const dutTitle = (d) => baTx(d.title) || '–';
 const recurLabel = (d) => (d.recur === 'every_n_months' ? t('dut.r_every', { n: d.every_months || 12 }) : t('dut.r_' + d.recur));

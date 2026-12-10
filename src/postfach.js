@@ -1,10 +1,10 @@
 /* =================== F1 Beleg-Postfach (02.12.2026) =================== */
-// Rechnungen, die per E-Mail kommen, an die eigene eOffis-Adresse weiterleiten (einmal als automatische Regel im eigenen Postfach).
-// Der Server (eoffis-api, Brevo „Inbound parsing“) legt Anhänge im privaten Speicher ab; hier werden sie mit einem Tipp wie
-// „Datei importieren“ übernommen (dann KI-Auswertung wie beim Scan) und danach auf dem Server gelöscht. eOffis sendet selbst nichts.
+// Rechnungen, die per E-Mail kommen, an die eigene AppBüro-Adresse weiterleiten (einmal als automatische Regel im eigenen Postfach).
+// Der Server (appbuero-api, Brevo „Inbound parsing“) legt Anhänge im privaten Speicher ab; hier werden sie mit einem Tipp wie
+// „Datei importieren“ übernommen (dann KI-Auswertung wie beim Scan) und danach auf dem Server gelöscht. AppBüro sendet selbst nichts.
 const PF = { list: null, addr: '', busy: false, loaded: false };
 // Herztest EO-CL-01/09: nur mit E-Mail-Konto (im Testzugang ohne E-Mail gibt es keine Adresse – weder im Menü, in der Einrichtung noch über ?go=postfach)
-const pfHost = () => { const H = window.EOFFIS_HOST; return H && H.inbox && !(H.isDemo && H.isDemo()) ? H.inbox : null; };
+const pfHost = () => { const H = window.APPBUERO_HOST; return H && H.inbox && !(H.isDemo && H.isDemo()) ? H.inbox : null; };
 /** Mail-Text lesbar machen (03.12.2026): Brevo liefert HTML-Mails teils als maskiertes HTML („&lt;html&gt;…“) → Klartext, Links bleiben sichtbar.
  *  Linear (Zerlegen an Tags, keine verschachtelten Suchmuster), damit auch riesige oder kaputte Mails nicht hängen. */
 const MAIL_ENT = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'", nbsp: ' ' };
@@ -50,7 +50,7 @@ async function pfRefresh() {
 VIEWS.postfach = {
   title: () => t('pf.title'),
   render() {
-    if (store.space === 'demo' || !pfHost()) return `<div class="card"><p>${esc(t('pf.demo'))}</p>${window.EOFFIS_HOST && window.EOFFIS_HOST.isDemo() ? `<button class="btn" data-a="ktoSecure">${esc(t('kto.secure'))}</button>` : ''}</div>`;
+    if (store.space === 'demo' || !pfHost()) return `<div class="card"><p>${esc(t('pf.demo'))}</p>${window.APPBUERO_HOST && window.APPBUERO_HOST.isDemo() ? `<button class="btn" data-a="ktoSecure">${esc(t('kto.secure'))}</button>` : ''}</div>`;
     const L = PF.list || [];
     const prov = ['gmail', 'outlook', 'ionos', 'webde', 'iphone'];
     const fromSetup = S.params && S.params.setup;

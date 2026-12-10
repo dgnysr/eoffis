@@ -3,7 +3,7 @@
 # Aufruf: bash tests/run_all.sh   (Ergebnis-Zusammenfassung am Ende, Exit-Code 1 bei Fehlern)
 cd "$(dirname "$0")/.." || exit 1
 (cd src && python3 build_site.py) || exit 1
-git diff --quiet -- index.html eoffis-app.js 2>/dev/null || echo "Hinweis: index.html/eoffis-app.js neu gebaut"
+git diff --quiet -- index.html appbuero-app.js 2>/dev/null || echo "Hinweis: index.html/appbuero-app.js neu gebaut"
 cd tests
 total=0; failed=0
 run() { local name=$1; shift; local out; out=$("$@" 2>&1); local rc=$?
@@ -45,5 +45,6 @@ run Passwort node passwort_reset.js
 run Sprachen node i18n_audit.js
 run Blindtest node blindtest_fix.js
 run Herztest node herztest_fix.js
+run Umbenennung node umbenennung.js
 echo "Gesamt: $total Prüfungen, $failed Fehler"
 [ $failed -eq 0 ]

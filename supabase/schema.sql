@@ -1,4 +1,4 @@
--- eOffis Web-App – Datenbank für Supabase
+-- AppBüro Web-App – Datenbank für Supabase
 -- Einmal im Supabase-Dashboard unter „SQL Editor“ einfügen und ausführen (mehrfaches Ausführen ist unschädlich).
 -- Jeder Betrieb sieht nur seine eigenen Daten (Row Level Security). Ablage als Dokumente je Pfad:
 --   data/users/<Konto-ID>/<Bereich>                 Profil des Betriebs (Bereich: main oder demo)
@@ -155,11 +155,11 @@ create policy "eigene Geräte" on public.push_subs for all to authenticated
 grant select, insert, update, delete on public.push_subs to authenticated;
 
 -- Täglicher Aufruf um 06:00 UTC (= 07:00 Winterzeit / 08:00 Sommerzeit in Deutschland).
--- GEHEIM durch denselben Wert wie das Secret CRON_SECRET der Funktion eoffis-api ersetzen; PROJEKT durch die Projekt-ID.
+-- GEHEIM durch denselben Wert wie das Secret CRON_SECRET der Funktion appbuero-api ersetzen; PROJEKT durch die Projekt-ID.
 -- create extension if not exists pg_cron; create extension if not exists pg_net;
--- select cron.unschedule('eoffis-morgen') where exists (select 1 from cron.job where jobname = 'eoffis-morgen');
--- select cron.schedule('eoffis-morgen', '0 6 * * *', $$
---   select net.http_post(url := 'https://PROJEKT.supabase.co/functions/v1/eoffis-api',
+-- select cron.unschedule('appbuero-morgen') where exists (select 1 from cron.job where jobname = 'appbuero-morgen');
+-- select cron.schedule('appbuero-morgen', '0 6 * * *', $$
+--   select net.http_post(url := 'https://PROJEKT.supabase.co/functions/v1/appbuero-api',
 --     headers := jsonb_build_object('content-type', 'application/json', 'x-cron-secret', 'GEHEIM'),
 --     body := '{"action":"push_daily"}'::jsonb) $$);
 
@@ -195,16 +195,16 @@ create policy "eigene Freigabe-Dateien" on storage.objects for all to authentica
   using (bucket_id = 'shares' and (storage.foldername(name))[1] = (select auth.uid())::text)
   with check (bucket_id = 'shares' and (storage.foldername(name))[1] = (select auth.uid())::text);
 -- Abgelaufene Freigaben täglich löschen (optional, mit pg_cron):
--- select cron.schedule('eoffis-freigaben', '30 3 * * *', $$ delete from storage.objects o using public.shares s
+-- select cron.schedule('appbuero-freigaben', '30 3 * * *', $$ delete from storage.objects o using public.shares s
 --   where o.bucket_id = 'shares' and o.name = s.path and (s.expires_at < now() - interval '1 day' or s.revoked_at is not null);
 --   delete from public.shares where expires_at < now() - interval '30 days' $$);
 
 -- ===== Sicherheit & Probezeit (Paket A/B, 08.11.2026) =====
 -- Zeiträume an EINER Stelle (Regel Dogan 05.12.2026, für alle Konten gleich – mit und ohne E-Mail):
 -- Tag 1–35 Test mit vollem Umfang (Hinweis ab Tag 28), Tag 36–65 nur lesen + „Alles herunterladen“, Tag 66 Löschung
--- (letzte Warnung 7 Tage vorher; nie, solange eine Anfrage „eOffis weiter nutzen“ vorliegt). Art. 5/28 DSGVO.
+-- (letzte Warnung 7 Tage vorher; nie, solange eine Anfrage „AppBüro weiter nutzen“ vorliegt). Art. 5/28 DSGVO.
 -- Auf ausdrücklichen Wunsch löscht der Kunde sofort selbst (Aktion account_delete). Speicher: 200 MB je Konto, 20 MB ohne E-Mail.
-create or replace function public.eoffis_plan() returns jsonb language sql immutable as $$
+create or replace function public.appbuero_plan() returns jsonb language sql immutable as $$
   select jsonb_build_object('warn_days', 28, 'trial_days', 35, 'readonly_days', 30, 'delete_warn_days', 7,
     'quota_bytes', 200 * 1024 * 1024, 'quota_anon_bytes', 20 * 1024 * 1024)
 $$;
@@ -238,9 +238,9 @@ revoke insert, update, delete on public.kv_usage from anon, authenticated;
 grant select on public.kv_usage to authenticated;
 
 -- Zustand eines Kontos: trial | active | readonly | expired (+ Fristen, Speicher)
-create or replace function public.eoffis_account(p_owner uuid) returns jsonb
+create or replace function public.appbuero_account(p_owner uuid) returns jsonb
 language plpgsql stable security definer set search_path = public, auth as $$
-declare u record; s public.subscriptions; pl jsonb := public.eoffis_plan(); st timestamptz; state text; used bigint; lim bigint;
+declare u record; s public.subscriptions; pl jsonb := public.appbuero_plan(); st timestamptz; state text; used bigint; lim bigint;
 begin
   select id, created_at, coalesce(is_anonymous, false) as anon, email into u from auth.users where id = p_owner;
   if not found then return null; end if;
@@ -262,19 +262,19 @@ begin
     'delete_at', st + make_interval(days => (pl->>'trial_days')::int + (pl->>'readonly_days')::int),
     'used_bytes', coalesce(used, 0), 'quota_bytes', lim, 'abo_requested', s.abo_requested_at is not null);
 end $$;
-revoke all on function public.eoffis_account(uuid) from public, anon, authenticated;
-grant execute on function public.eoffis_account(uuid) to service_role;
+revoke all on function public.appbuero_account(uuid) from public, anon, authenticated;
+grant execute on function public.appbuero_account(uuid) to service_role;
 -- Für die App: nur das eigene Konto
 create or replace function public.account_info() returns jsonb
-language sql stable security definer set search_path = public as $$ select public.eoffis_account(auth.uid()) $$;
+language sql stable security definer set search_path = public as $$ select public.appbuero_account(auth.uid()) $$;
 revoke all on function public.account_info() from public, anon;
 grant execute on function public.account_info() to authenticated;
--- „eOffis weiter nutzen“ – Anfrage (bis das Bezahlsystem steht: Anfrage vormerken, Betreiber schaltet frei)
+-- „AppBüro weiter nutzen“ – Anfrage (bis das Bezahlsystem steht: Anfrage vormerken, Betreiber schaltet frei)
 create or replace function public.abo_request() returns jsonb
 language sql security definer set search_path = public as $$
   insert into public.subscriptions (owner, abo_requested_at) values (auth.uid(), now())
   on conflict (owner) do update set abo_requested_at = now(), updated_at = now();
-  select public.eoffis_account(auth.uid());
+  select public.appbuero_account(auth.uid());
 $$;
 revoke all on function public.abo_request() from public, anon;
 grant execute on function public.abo_request() to authenticated;
@@ -284,9 +284,9 @@ create or replace function public.kv_guard_write() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare st text;
 begin
-  st := public.eoffis_account(new.owner)->>'state';
+  st := public.appbuero_account(new.owner)->>'state';
   if st in ('readonly', 'expired') then
-    raise exception 'eoffis_read_only' using errcode = 'P0001', hint = 'Probezeit abgelaufen – nur lesen';
+    raise exception 'appbuero_read_only' using errcode = 'P0001', hint = 'Probezeit abgelaufen – nur lesen';
   end if;
   return new;
 end $$;
@@ -311,9 +311,9 @@ begin
   on conflict (owner) do update set bytes = greatest(public.kv_usage.bytes + delta, 0)
   returning bytes into total;
   if delta > 0 then
-    lim := (public.eoffis_account(o)->>'quota_bytes')::bigint;
+    lim := (public.appbuero_account(o)->>'quota_bytes')::bigint;
     if total > lim then
-      raise exception 'eoffis_quota' using errcode = 'P0001', hint = 'Speicher voll';
+      raise exception 'appbuero_quota' using errcode = 'P0001', hint = 'Speicher voll';
     end if;
   end if;
   return null;
@@ -338,17 +338,17 @@ alter table public.secrets enable row level security;
 revoke all on public.secrets from anon, authenticated;
 
 -- Täglicher Lauf: wer bekommt welche Nachricht, wer wird gelöscht (nur Server)
-drop function if exists public.eoffis_trial_due();
-create or replace function public.eoffis_trial_due() returns table (owner uuid, email text, anon boolean, stage text, delete_at timestamptz)
+drop function if exists public.appbuero_trial_due();
+create or replace function public.appbuero_trial_due() returns table (owner uuid, email text, anon boolean, stage text, delete_at timestamptz)
 language sql stable security definer set search_path = public, auth as $$
   with a as (
     select u.id, u.email, coalesce(u.is_anonymous, false) as anon, s.notified_end, s.notified_warn, s.abo_requested_at,
-      public.eoffis_account(u.id) as acc, s.notified_delwarn
+      public.appbuero_account(u.id) as acc, s.notified_delwarn
     from auth.users u left join public.subscriptions s on s.owner = u.id
     where coalesce(s.status, 'trial') <> 'active' and s.abo_requested_at is null
   ), b as (
     select a.*, (acc->>'delete_at')::timestamptz as del_at,
-      make_interval(days => (public.eoffis_plan()->>'delete_warn_days')::int) as dw
+      make_interval(days => (public.appbuero_plan()->>'delete_warn_days')::int) as dw
     from a
   ), c as (
     -- Eine Löschwarnung zählt nur, wenn sie im letzten Zeitfenster vor der Löschung verschickt wurde (alte Warnungen nach früheren Regeln nicht)
@@ -358,7 +358,7 @@ language sql stable security definer set search_path = public, auth as $$
     from b
   )
   -- Gelöscht wird nur nach einer Warnung, die mindestens 7 Tage vorher verschickt wurde (auch nach Ausfall des täglichen Laufs),
-  -- und nie, solange eine Anfrage „eOffis weiter nutzen“ vorliegt (Bezahlsystem fehlt noch: Betreiber schaltet frei).
+  -- und nie, solange eine Anfrage „AppBüro weiter nutzen“ vorliegt (Bezahlsystem fehlt noch: Betreiber schaltet frei).
   -- Ohne E-Mail gehen dieselben Nachrichten nur als Push (Stufen anon_*); die App zeigt sie zusätzlich an.
   select id, email, anon, case
       when abo_requested_at is not null or (acc->>'state') not in ('trial', 'readonly', 'expired') then null
@@ -372,17 +372,17 @@ language sql stable security definer set search_path = public, auth as $$
     end as stage, del_at
   from c
 $$;
-revoke all on function public.eoffis_trial_due() from public, anon, authenticated;
-grant execute on function public.eoffis_trial_due() to service_role;
+revoke all on function public.appbuero_trial_due() from public, anon, authenticated;
+grant execute on function public.appbuero_trial_due() to service_role;
 grant select, insert, update, delete on public.subscriptions, public.secrets, public.kv_usage to service_role;
 
 -- Eigenes Betreiber-Konto dauerhaft freischalten (E-Mail anpassen, dann ausführen):
 -- insert into public.subscriptions (owner, status) select id, 'active' from auth.users where email = 'DEINE@MAIL.DE'
 --   on conflict (owner) do update set status = 'active';
 -- Täglicher Lauf (ersetzt den Morgen-Erinnerungs-Aufruf oben; GEHEIM und PROJEKT ersetzen):
--- select cron.unschedule('eoffis-morgen') where exists (select 1 from cron.job where jobname = 'eoffis-morgen');
--- select cron.schedule('eoffis-morgen', '0 6 * * *', $$
---   select net.http_post(url := 'https://PROJEKT.supabase.co/functions/v1/eoffis-api',
+-- select cron.unschedule('appbuero-morgen') where exists (select 1 from cron.job where jobname = 'appbuero-morgen');
+-- select cron.schedule('appbuero-morgen', '0 6 * * *', $$
+--   select net.http_post(url := 'https://PROJEKT.supabase.co/functions/v1/appbuero-api',
 --     headers := jsonb_build_object('content-type', 'application/json', 'x-cron-secret', 'GEHEIM'),
 --     body := '{"action":"daily"}'::jsonb, timeout_milliseconds := 300000) $$);
 
@@ -488,28 +488,34 @@ alter table public.operators enable row level security;
 revoke all on public.operators from anon, authenticated;
 grant select, insert, update, delete on public.operators to service_role;
 -- Google meldet manche Gmail-Konten als @googlemail.com (Deutschland): gilt als dieselbe Adresse wie @gmail.com (27.11.2026)
-create or replace function public.eoffis_mailkey(m text) returns text language sql immutable set search_path = public as $$
+create or replace function public.appbuero_mailkey(m text) returns text language sql immutable set search_path = public as $$
   select regexp_replace(lower(trim(m)), '@googlemail\.com$', '@gmail.com') $$;
 create or replace function public.operator_activate() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if new.email is not null and exists (select 1 from public.operators where public.eoffis_mailkey(email) = public.eoffis_mailkey(new.email)) then
+  if new.email is not null and exists (select 1 from public.operators where public.appbuero_mailkey(email) = public.appbuero_mailkey(new.email)) then
     insert into public.subscriptions (owner, status) values (new.id, 'active')
     on conflict (owner) do update set status = 'active', updated_at = now();
   end if;
   return new;
 end $$;
 revoke all on function public.operator_activate() from public, anon, authenticated;
+drop trigger if exists appbuero_operator_activate on auth.users;
+-- Übergang Umbenennung (10.12.2026): Auslöser unter dem früheren Namen entfernen, sonst liefe er doppelt
 drop trigger if exists eoffis_operator_activate on auth.users;
-create trigger eoffis_operator_activate after insert or update of email on auth.users
+create trigger appbuero_operator_activate after insert or update of email on auth.users
   for each row execute function public.operator_activate();
 
--- 01.12.2026: Server-Funktion „eoffis-api“ (Service-Rolle) braucht Lesezugriff auf Freigaben, Geräte und Daten.
+-- 01.12.2026: Server-Funktion „appbuero-api“ (Service-Rolle) braucht Lesezugriff auf Freigaben, Geräte und Daten.
 -- Ohne diese Rechte meldete der Freigabe-Link „Dieser Link wurde gesperrt oder existiert nicht.“ (permission denied for table shares),
 -- und die tägliche Morgen-Erinnerung/Probezeit-Push konnten die Geräte nicht lesen.
 grant select, update on public.shares to service_role;
 -- Ein Abrufversuch: zählt atomar (auch bei vielen gleichzeitigen Versuchen höchstens 5), Ergebnis ok | wrong:<Rest> | locked | revoked
-create or replace function public.share_attempt(p_id text, p_hash text) returns text
+-- p_hash_alt: Übergang Umbenennung (10.12.2026) – Freigabe-Links von vor der Umbenennung tragen einen Prüfwert mit dem
+-- früheren Präfix; die Freigabe-Seite schickt beide Werte, gezählt wird trotzdem nur EIN Versuch. Entfällt, sobald der
+-- letzte ältere Link abgelaufen ist (spätestens 15.12.2026).
+drop function if exists public.share_attempt(text, text);
+create or replace function public.share_attempt(p_id text, p_hash text, p_hash_alt text default null) returns text
 language plpgsql security definer set search_path = public as $$
 declare r public.shares%rowtype; n int;
 begin
@@ -518,17 +524,18 @@ begin
   if r.locked_at is not null then return 'locked'; end if;
   if r.code_hash is null then return 'ok'; end if;
   if p_hash is not null and p_hash = r.code_hash then return 'ok'; end if;
+  if p_hash_alt is not null and p_hash_alt = r.code_hash then return 'ok'; end if;
   update public.shares set fails = fails + 1, locked_at = case when fails + 1 >= 5 then now() else null end where id = p_id returning fails into n;
   return case when n >= 5 then 'locked' else 'wrong:' || (5 - n) end;
 end $$;
-revoke all on function public.share_attempt(text, text) from public, anon, authenticated;
-grant execute on function public.share_attempt(text, text) to service_role;
+revoke all on function public.share_attempt(text, text, text) from public, anon, authenticated;
+grant execute on function public.share_attempt(text, text, text) to service_role;
 grant select, update, delete on public.push_subs to service_role;
 grant select on public.kv to service_role;
 
 -- ===== F1 Beleg-Postfach (02.12.2026) =====
--- Jeder Kunde bekommt eine eigene Adresse <key>@belege.eoffis.de. Brevo empfängt die Mails (MX auf belege.eoffis.de)
--- und schickt sie an eoffis-api (?inbound=<INBOUND_SECRET>). Der Server legt Anhänge im privaten Speicher „inbox“ ab;
+-- Jeder Kunde bekommt eine eigene Adresse <key>@belege.appbuero.de. Brevo empfängt die Mails (MX auf belege.appbuero.de)
+-- und schickt sie an appbuero-api (?inbound=<INBOUND_SECRET>). Der Server legt Anhänge im privaten Speicher „inbox“ ab;
 -- die App übernimmt sie wie „Datei importieren“ und löscht sie danach. Nicht übernommene Mails werden nach 30 Tagen gelöscht.
 create table if not exists public.inbox_keys (
   owner uuid primary key references auth.users(id) on delete cascade,

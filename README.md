@@ -1,4 +1,4 @@
-# eOffis – Web-App
+# AppBüro – Web-App
 
 Digitaler Büroassistent für kleine Betriebe: Belege scannen und verstehen, Fristen, Rechnungen mit XRechnung/ZUGFeRD,
 Mahnungen, Kontoabgleich, Steuerberater-Paket und DATEV-Export. Läuft im Browser auf Handy und PC (zum Startbildschirm hinzufügbar).
@@ -14,7 +14,7 @@ Mahnungen, Kontoabgleich, Steuerberater-Paket und DATEV-Export. Läuft im Browse
 ## Einrichtung (einmalig)
 1. **Supabase**: neues Projekt (Region Frankfurt). *SQL Editor* → Inhalt von `supabase/schema.sql` → *Run*.
 2. **Anmeldung**: *Authentication → Sign In / Providers*: E-Mail aktiv, **Allow anonymous sign-ins** einschalten (für „Kostenlos testen“).
-   *Authentication → URL Configuration*: *Site URL* = Adresse der Web-App (z. B. `https://NAME.github.io/eoffis/`).
+   *Authentication → URL Configuration*: *Site URL* = Adresse der Web-App (z. B. `https://NAME.github.io/appbuero/`).
 3. **KI**: *Edge Functions → Secrets*: `ANTHROPIC_API_KEY` setzen. Dann *Edge Functions → Deploy a new function → Via Editor*,
    Name `ai`, Inhalt von `supabase/functions/ai/index.ts`, *Deploy*.
 4. **Verbindung**: `config.js` mit *Project URL* und *anon public key* (Project Settings → API) füllen (Vorlage: `config.example.js`).
@@ -26,8 +26,8 @@ Die App läuft auch vorher weiter; geschützt ist sie aber erst nach diesen Schr
 1. **Datenbank:** *SQL Editor* → Inhalt von `supabase/schema.sql` → *Run*. Danach eigenes Betreiber-Konto dauerhaft freischalten
    (letzter Block in `schema.sql`, E-Mail eintragen).
 2. **KI-Funktion** (`smooth-processor`) mit `supabase/functions/ai/index.ts` ersetzen → *Deploy* („Verify JWT“ bleibt aus).
-3. **Server-Funktion** `eoffis-api` mit `supabase/functions/eoffis-api/index.ts` anlegen/ersetzen („Verify JWT“ aus). *Secrets*:
-   `EOFFIS_ENC_KEY` (langer Zufallswert, danach nie ändern), `CRON_SECRET`, `SITE_URL` (`https://dgnysr.github.io/eoffis/`),
+3. **Server-Funktion** `appbuero-api` mit `supabase/functions/appbuero-api/index.ts` anlegen/ersetzen („Verify JWT“ aus). *Secrets*:
+   `APPBUERO_ENC_KEY` (langer Zufallswert, danach nie ändern), `CRON_SECRET`, `SITE_URL` (`https://dgnysr.github.io/eoffis/`),
    für E-Mails `BREVO_API_KEY` und `MAIL_FROM` (bestätigte Absenderadresse), für Push `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT`.
 4. **Täglicher Lauf:** *Integrations → Cron* bzw. SQL-Block „Täglicher Lauf“ am Ende von `schema.sql` (Aktion `daily`).
 5. **Anmeldung:** *Authentication → Sign In / Providers*: anonyme Anmeldung an, **Allow manual linking** an (Konto sichern mit Apple/Google).

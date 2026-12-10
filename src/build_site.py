@@ -1,4 +1,4 @@
-# Erzeugt ../index.html und ../eoffis-app.js aus shell.html + i18n.json + app.js + Zusatzmodulen.
+# Erzeugt ../index.html und ../appbuero-app.js aus shell.html + i18n.json + app.js + Zusatzmodulen.
 # Sicherheit (08.11.2026): Bibliotheken kommen aus ../vendor (vom GitHub-Workflow aus npm geladen, Prüfsummen in SHA384SUMS),
 # jedes Skript trägt eine Prüfsumme (integrity), und eine Sicherheitsrichtlinie (CSP) erlaubt nur die eigenen Dateien,
 # den eigenen Supabase-Server und die Roboter-Prüfung von Cloudflare.
@@ -34,14 +34,14 @@ assert app.rstrip().endswith('boot();'), 'app.js muss mit boot(); enden'
 app = app.rstrip()[:-len('boot();')] + extra + '\nboot();\n'
 app = app.replace("'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'", "'vendor/pdf.worker.min.js'")
 assert 'cdnjs.cloudflare.com' not in app and 'cdn.jsdelivr.net' not in app, 'App lädt noch fremde Skripte'
-with open(os.path.join(ROOT, 'eoffis-app.js'), 'w') as f:
-    f.write('/* eOffis – erzeugt von src/build_site.py, nicht von Hand ändern */\n' + app)
+with open(os.path.join(ROOT, 'appbuero-app.js'), 'w') as f:
+    f.write('/* AppBüro – erzeugt von src/build_site.py, nicht von Hand ändern */\n' + app)
 
 i18n = open('i18n.json').read().replace('</', '<\\/')
 libs = '\n'.join(tag('vendor/' + n) for n in ['pdf.min.js', 'jspdf.umd.min.js', 'jszip.min.js', 'pdf-lib.min.js', 'qrcode.min.js'])
 body = re.sub(r'(<script src="https://cdnjs\.cloudflare\.com/[^"]+"></script>\n?)+', libs + '\n', shell)
 assert 'cdnjs.cloudflare.com' not in body, 'Bibliothek noch von fremdem Server'
-body = body.replace('__I18N__', i18n).replace('<script>\n__APP__\n</script>', tag('eoffis-app.js'))
+body = body.replace('__I18N__', i18n).replace('<script>\n__APP__\n</script>', tag('appbuero-app.js'))
 assert '__APP__' not in body
 title = re.search(r'<title>.*?</title>', body).group(0)
 body = body.replace(title, '').replace('<meta name="claude:viewport-fit-sides" content="cover">', '')
@@ -59,4 +59,4 @@ CSP = ("default-src 'self'; script-src 'self' https://challenges.cloudflare.com;
 head = open('head.html').read().replace('__TITLE__', title).replace('__CSP__', CSP)
 open(os.path.join(ROOT, 'index.html'), 'w').write(head + body + '\n</body>\n</html>\n')
 open(os.path.join(here, 'csp.txt'), 'w').write(CSP + '\n')
-print('index.html und eoffis-app.js gebaut')
+print('index.html und appbuero-app.js gebaut')
