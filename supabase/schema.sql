@@ -21,7 +21,7 @@ create index if not exists kv_owner on public.kv (owner);
 alter table public.kv enable row level security;
 -- Zugriff nur auf den eigenen Bereich data/users/<eigene ID>
 create or replace function public.kv_mine(p_path text) returns boolean
-language sql stable as $$
+language sql stable set search_path = '' as $$
   select split_part(p_path, '/', 1) = 'data' and split_part(p_path, '/', 2) = 'users'
      and split_part(p_path, '/', 3) = (select auth.uid())::text
 $$;
@@ -30,7 +30,7 @@ create policy "eigene Daten" on public.kv for all to authenticated
   using (owner = (select auth.uid()) and public.kv_mine(path))
   with check (owner = (select auth.uid()) and public.kv_mine(path));
 
-create or replace function public.kv_touch() returns trigger language plpgsql as $$
+create or replace function public.kv_touch() returns trigger language plpgsql set search_path = '' as $$
 begin
   new.updated_at := now();
   new.parent := regexp_replace(new.path, '/[^/]+$', '');
@@ -204,7 +204,7 @@ create policy "eigene Freigabe-Dateien" on storage.objects for all to authentica
 -- Tag 1–35 Test mit vollem Umfang (Hinweis ab Tag 28), Tag 36–65 nur lesen + „Alles herunterladen“, Tag 66 Löschung
 -- (letzte Warnung 7 Tage vorher; nie, solange eine Anfrage „AppBüro weiter nutzen“ vorliegt). Art. 5/28 DSGVO.
 -- Auf ausdrücklichen Wunsch löscht der Kunde sofort selbst (Aktion account_delete). Speicher: 200 MB je Konto, 20 MB ohne E-Mail.
-create or replace function public.appbuero_plan() returns jsonb language sql immutable as $$
+create or replace function public.appbuero_plan() returns jsonb language sql immutable set search_path = '' as $$
   select jsonb_build_object('warn_days', 28, 'trial_days', 35, 'readonly_days', 30, 'delete_warn_days', 7,
     'quota_bytes', 200 * 1024 * 1024, 'quota_anon_bytes', 20 * 1024 * 1024)
 $$;
@@ -595,3 +595,44 @@ begin
 end $$;
 revoke all on function public.inbox_address() from public, anon;
 grant execute on function public.inbox_address() to authenticated;
+
+-- P1 Sicherheit (11.12.2026, Supabase-Sicherheitsprüfung):
+-- Trigger-Funktionen mit erweiterten Rechten darf niemand direkt aufrufen (Trigger laufen trotzdem – das Recht wird nur beim Anlegen geprüft).
+revoke all on function public.kv_guard_write() from public, anon, authenticated;
+revoke all on function public.kv_account_bytes() from public, anon, authenticated;
+revoke all on function public.kv_touch() from public, anon, authenticated;
+-- rls_auto_enable legt Supabase selbst an (schaltet RLS bei neuen Tabellen automatisch ein). Nur das direkte Aufrufen sperren, die Funktion bleibt.
+do $$ begin
+  if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'rls_auto_enable' and p.pronargs = 0) then
+    execute 'revoke all on function public.rls_auto_enable() from public, anon, authenticated';
+  end if;
+end $$;
+
+-- P1 Sicherheit (11.12.2026): eigenes Fehlerprotokoll der App. Die App meldet unerwartete Fehler (nur Fehlertext, Datei/Zeile,
+-- App-Version, grobe Geräteart) – ohne Konto-Bezug und ohne Kundendaten; E-Mail-Adressen und Ziffernfolgen entfernt die App vorher.
+-- Niemand außer dem Server kann lesen; höchstens 300 Meldungen je Stunde insgesamt (Schutz vor Überflutung); Löschung nach 30 Tagen (täglicher Lauf).
+create table if not exists public.client_errors (
+  id bigint generated always as identity primary key,
+  at timestamptz not null default now(),
+  kind text not null check (kind in ('error', 'rejection')),
+  msg text not null check (length(msg) between 1 and 300),
+  src text check (src is null or length(src) <= 120),
+  ver text check (ver is null or length(ver) <= 40),
+  ua text check (ua is null or length(ua) <= 40)
+);
+create index if not exists client_errors_at on public.client_errors (at);
+alter table public.client_errors enable row level security;
+revoke all on public.client_errors from public, anon, authenticated;
+grant insert (kind, msg, src, ver, ua) on public.client_errors to anon, authenticated;
+grant select, delete on public.client_errors to service_role;
+drop policy if exists "Fehler melden" on public.client_errors;
+create policy "Fehler melden" on public.client_errors for insert to anon, authenticated with check (true);
+create or replace function public.client_errors_limit() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if (select count(*) from public.client_errors where at > now() - interval '1 hour') >= 300 then return null; end if;
+  new.at := now();
+  return new;
+end $$;
+revoke all on function public.client_errors_limit() from public, anon, authenticated;
+drop trigger if exists client_errors_limit on public.client_errors;
+create trigger client_errors_limit before insert on public.client_errors for each row execute function public.client_errors_limit();

@@ -190,11 +190,11 @@ async function newPage(browser, store, cfg) {
     r.fulfill({ body: fs.readFileSync(p), contentType: type });
   });
   const AI = eval(`(${AI_SRC.replace('const AI = ', '').replace(/;\s*$/, '').replace('window.__mock.ai.push(prompt.slice(0, 80));', '')})`);
-  await page.route('https://proj.supabase.test/functions/v1/ai', async (r) => {
+  await page.route(/^https:\/\/proj\.supabase\.test\/functions\/v1\/ai\?forceFunctionRegion=eu-central-1$/ /* P1: nur Frankfurt */, async (r) => {
     const body = JSON.parse(r.request().postData() || '{}');
     const auth = r.request().headers()['authorization'] || '';
     if (!/Bearer tok-/.test(auth)) return r.fulfill({ status: 401, body: JSON.stringify({ error: 'Nicht angemeldet', code: 'not_granted' }), contentType: 'application/json' });
-    if (cfg.aiFail) return r.fulfill({ status: cfg.aiFail === 'rate_limited' ? 429 : 503, body: JSON.stringify({ error: cfg.aiFail === 'not_configured' ? 'KI ist noch nicht eingerichtet (ANTHROPIC_API_KEY fehlt).' : 'Tageslimit erreicht', code: cfg.aiFail }), contentType: 'application/json' });
+    if (cfg.aiFail) return r.fulfill({ status: cfg.aiFail === 'rate_limited' ? 429 : 503, body: JSON.stringify({ error: cfg.aiFail === 'not_configured' ? 'Die KI-Auswertung ist gerade nicht verfügbar.' : 'Tageslimit erreicht', code: cfg.aiFail }), contentType: 'application/json' });
     (store.aiLog || (store.aiLog = [])).push({ images: (body.images || []).length, json: body.json, len: body.prompt.length });
     if (body.prompt.length > 100000 || (body.images || []).length > 20 || (body.images || []).some((i) => (i.data || '').length > 1500000)) { (store.aiTooLarge = (store.aiTooLarge || 0) + 1); return r.fulfill({ status: 413, body: JSON.stringify({ error: 'Anfrage zu groß', code: 'too_large' }), contentType: 'application/json' }); }
     if (cfg.aiAnonLimit || store.aiAnonLimit) return r.fulfill({ status: 429, body: JSON.stringify({ error: 'Ohne E-Mail sind 5 KI-Auswertungen pro Tag möglich. Mit Ihrer E-Mail-Adresse nutzen Sie den vollen Umfang.', code: 'rate_limited', anon: true }), contentType: 'application/json' });

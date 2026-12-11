@@ -37,7 +37,7 @@ const LETTER = {
   p.setDefaultTimeout(9000); PAGE = p;
   // Server-Funktion „appbuero-api“ (Lexware) simulieren
   const api = { mode: 'ok', calls: [] };
-  await p.route('https://proj.supabase.test/functions/v1/appbuero-api', async (r) => {
+  await p.route(/^https:\/\/proj\.supabase\.test\/functions\/v1\/appbuero-api\?forceFunctionRegion=eu-central-1$/ /* P1: nur Frankfurt */, async (r) => {
     const body = JSON.parse(r.request().postData() || '{}'); api.calls.push({ action: body.action, key: body.key, filename: body.filename, size: (body.data || '').length });
     if (api.mode === 'missing') return r.fulfill({ status: 404, body: 'Not found' });
     if (api.mode === 'badkey') return r.fulfill({ status: 401, body: JSON.stringify({ error: 'API-Schlüssel ungültig', code: 'bad_key' }), contentType: 'application/json' });

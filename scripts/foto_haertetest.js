@@ -73,7 +73,7 @@ function grade(t, d) {
   p.setDefaultTimeout(30000);
   const sent = [];
   // Später registrierte Route gewinnt: KI-Anfragen der App an Bedrock statt an die Test-KI
-  await p.route('https://proj.supabase.test/functions/v1/ai', async (r) => {
+  await p.route(/^https:\/\/proj\.supabase\.test\/functions\/v1\/ai\?forceFunctionRegion=eu-central-1$/ /* P1: nur Frankfurt */, async (r) => {
     const body = JSON.parse(r.request().postData() || '{}');
     const imgs = body.images || [];
     if (process.env.DEBUG) console.log('KI-Anfrage: ' + String(body.prompt).slice(0, 70).replace(/\s+/g, ' '));

@@ -46,5 +46,6 @@ run Sprachen node i18n_audit.js
 run Blindtest node blindtest_fix.js
 run Herztest node herztest_fix.js
 run Umbenennung node umbenennung.js
+run P1Sicherheit node p1_sicherheit.js
 echo "Gesamt: $total Prüfungen, $failed Fehler"
 [ $failed -eq 0 ]

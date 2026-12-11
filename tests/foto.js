@@ -17,7 +17,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   const { page: p, errors } = await newPage(browser, db, cfg);
   p.setDefaultTimeout(15000);
   const prompts = [];
-  p.on('request', (r) => { if (/functions\/v1\/ai$/.test(r.url())) { try { const b = JSON.parse(r.postData() || '{}'); prompts.push({ prompt: String(b.prompt || ''), images: (b.images || []).map((i) => i.data) }); } catch { /* egal */ } } });
+  p.on('request', (r) => { if (/functions\/v1\/ai\?forceFunctionRegion=eu-central-1$/.test(r.url())) { try { const b = JSON.parse(r.postData() || '{}'); prompts.push({ prompt: String(b.prompt || ''), images: (b.images || []).map((i) => i.data) }); } catch { /* egal */ } } });
   p.on('dialog', (d) => d.dismiss().catch(() => {}));
   const ev = (fn, a) => p.evaluate(fn, a);
   const settle = async () => { for (let i = 0; i < 3; i++) { await p.waitForTimeout(30); await p.waitForFunction(() => !window.__pending, null, { timeout: 15000 }).catch(() => {}); } };

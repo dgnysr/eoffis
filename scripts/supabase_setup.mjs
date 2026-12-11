@@ -1,7 +1,7 @@
 // Richtet das Supabase-Projekt von AppBüro vollständig ein bzw. bringt es auf den Stand dieses Repos (beliebig oft ausführbar):
 // Projekt aufwecken → Datenbank (schema.sql) → Geheimschlüssel → KI-Funktion + appbuero-api → Anmeldung → täglicher Lauf → Prüfung.
 // Läuft im GitHub-Workflow „Server einrichten“. Benötigt nur SUPABASE_ACCESS_TOKEN (Supabase → Account → Access Tokens).
-// Optional: OPERATOR_EMAIL (eigenes Konto dauerhaft freischalten), ANTHROPIC_API_KEY, BEDROCK_API_KEY, BEDROCK_MODEL_ID, BREVO_API_KEY, MAIL_FROM (werden nur gesetzt, wenn übergeben),
+// Optional: OPERATOR_EMAIL (eigenes Konto dauerhaft freischalten), BEDROCK_API_KEY, BEDROCK_MODEL_ID, BREVO_API_KEY, MAIL_FROM (werden nur gesetzt, wenn übergeben),
 // BREVO_SMTP_USER + BREVO_SMTP_KEY (Anmelde-Mails über Brevo), GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET (Anmeldung mit Google), TURNSTILE_SECRET (Roboter-Prüfung).
 // Für Tests überschreibbar: SUPABASE_API, PROJECT_URL, CONFIG_PATH, SUPABASE_CLI, SETUP_WAIT_MS.
 import fs from 'node:fs';
@@ -110,12 +110,12 @@ if (env.BREVO_API_KEY) {
 }
 if (inboundSecret) put.push({ name: 'INBOUND_SECRET', value: inboundSecret });
 const cronSecret = b64u(crypto.randomBytes(24)); // wird bei jedem Lauf erneuert und gleichzeitig im Zeitplan eingetragen
-put.push({ name: 'AI_PROVIDER', value: 'anthropic' }, { name: 'CRON_SECRET', value: cronSecret }, { name: 'SITE_URL', value: SITE }, { name: 'VAPID_SUBJECT', value: SITE });
-for (const k of ['ANTHROPIC_API_KEY', 'BEDROCK_API_KEY', 'BEDROCK_MODEL_ID', 'BREVO_API_KEY', 'MAIL_FROM']) if (env[k]) put.push({ name: k, value: env[k] });
+put.push({ name: 'CRON_SECRET', value: cronSecret }, { name: 'SITE_URL', value: SITE }, { name: 'VAPID_SUBJECT', value: SITE });
+for (const k of ['BEDROCK_API_KEY', 'BEDROCK_MODEL_ID', 'BREVO_API_KEY', 'MAIL_FROM']) if (env[k]) put.push({ name: k, value: env[k] });
 await api('POST', `/v1/projects/${ref}/secrets`, put);
 log('Geheimschlüssel gesetzt: ' + put.map((s) => s.name).join(', '));
 const aiOk = (have.has('BEDROCK_API_KEY') || env.BEDROCK_API_KEY) && (have.has('BEDROCK_MODEL_ID') || env.BEDROCK_MODEL_ID);
-const missing = [...(aiOk ? [] : ['BEDROCK_API_KEY + BEDROCK_MODEL_ID (oder übergangsweise ANTHROPIC_API_KEY)'].filter(() => !have.has('ANTHROPIC_API_KEY') && !env.ANTHROPIC_API_KEY)), ...['BREVO_API_KEY', 'MAIL_FROM'].filter((k) => !have.has(k) && !env[k])];
+const missing = [...(aiOk ? [] : ['BEDROCK_API_KEY + BEDROCK_MODEL_ID']), ...['BREVO_API_KEY', 'MAIL_FROM'].filter((k) => !have.has(k) && !env[k])];
 
 // 4) Funktionen (Verify JWT aus – beide prüfen die Anmeldung selbst)
 const wd = fs.mkdtempSync(path.join(os.tmpdir(), 'appbuero-fn-'));
@@ -131,6 +131,9 @@ for (const [name, src] of Object.entries(fns)) {
   execFileSync(cliBin, ['functions', 'deploy', name, '--project-ref', ref, '--no-verify-jwt', '--use-api', '--workdir', wd, ...yes], { stdio: 'inherit', env: { ...env, SUPABASE_ACCESS_TOKEN: TOKEN } });
   log('Funktion bereitgestellt: ' + name);
 }
+// P1 Sicherheit (11.12.2026): KI nur über Bedrock EU. Reste des früheren Anthropic-Wegs (USA) werden entfernt (erst nach dem Bereitstellen der neuen KI-Funktion), damit kein Ausweichweg mehr möglich ist.
+const OLD_AI = ['ANTHROPIC_API_KEY', 'ANTHROPIC_MODEL', 'AI_PROVIDER', 'AI_US_FALLBACK'].filter((k) => have.has(k));
+if (OLD_AI.length) { await api('DELETE', `/v1/projects/${ref}/secrets`, OLD_AI); log('Alte KI-Schlüssel entfernt: ' + OLD_AI.join(', ')); }
 
 // 5) Anmeldung: Testen ohne E-Mail, Konto später sichern, Rücksprung zur App
 const authCfg = { site_url: SITE, uri_allow_list: SITE + '**', external_anonymous_users_enabled: true, security_manual_linking_enabled: true };
@@ -155,10 +158,17 @@ if (google) { Object.assign(authCfg, { external_google_enabled: true, external_g
 await api('PATCH', `/v1/projects/${ref}/config/auth`, authCfg);
 log('Anmeldung eingestellt');
 
+// P1 (11.12.2026): Server-Funktionen immer in Frankfurt ausführen (sonst wählt Supabase das nächstgelegene Rechenzentrum, z. B. USA).
+const FN_REGION = 'eu-central-1';
+const withRegion = (u) => u + (u.includes('?') ? '&' : '?') + 'forceFunctionRegion=' + FN_REGION;
 // 6) Täglicher Lauf 06:00 UTC (Morgen-Erinnerung, Probezeit-Nachrichten, Löschung abgelaufener Konten)
-await sql(`create extension if not exists pg_cron; create extension if not exists pg_net;
+// P1 (11.12.2026): pg_net gehört nicht ins öffentliche Schema (Supabase-Sicherheitsprüfung). pg_net lässt sich nicht verschieben,
+// daher einmalig entfernen und im Schema „extensions“ neu anlegen; die Funktionen (net.http_post) bleiben gleich, der Zeitplan ruft sie per Namen auf.
+await sql(`create extension if not exists pg_cron;
+do $$ begin if exists (select 1 from pg_extension e join pg_namespace n on n.oid = e.extnamespace where e.extname = 'pg_net' and n.nspname = 'public') then drop extension pg_net; end if; end $$;
+create extension if not exists pg_net with schema extensions;
 select cron.unschedule(jobname) from cron.job where jobname in ('appbuero-morgen', 'eoffis-morgen'); -- zweiter Name: Übergang Umbenennung, sonst liefe der Lauf doppelt
-select cron.schedule('appbuero-morgen', '0 6 * * *', ${lit(`select net.http_post(url := ${lit(projUrl.replace(/\/$/, '') + '/functions/v1/appbuero-api')},
+select cron.schedule('appbuero-morgen', '0 6 * * *', ${lit(`select net.http_post(url := ${lit(withRegion(projUrl.replace(/\/$/, '') + '/functions/v1/appbuero-api'))},
   headers := jsonb_build_object('content-type', 'application/json', 'x-cron-secret', ${lit(cronSecret)}),
   body := '{"action":"daily"}'::jsonb, timeout_milliseconds := 300000)`)});`);
 log('Täglicher Lauf eingeplant (06:00 UTC)');
@@ -172,7 +182,7 @@ fs.writeFileSync(CONFIG, cfg);
 // Reste abgebrochener Selbsttests entfernen (nur Konten, deren einzige Kennung der Selbsttest-Eintrag ist)
 await sql(`delete from auth.users u where coalesce(u.is_anonymous, false) and exists (select 1 from public.kv where owner = u.id and path like '%/main/assets/selftest')`);
 const pu = projUrl.replace(/\/$/, '');
-const call = async (p, init = {}, tok) => { const r = await fetch(pu + p, { ...init, headers: { apikey: anonKey, 'content-type': 'application/json', ...(tok ? { authorization: 'Bearer ' + tok } : {}), ...(init.headers || {}) } }); let b = null; try { b = await r.json(); } catch { /* leer */ } return { s: r.status, b }; };
+const call = async (p, init = {}, tok) => { const r = await fetch(pu + (p.startsWith('/functions/v1/') ? withRegion(p) : p), { ...init, headers: { apikey: anonKey, 'content-type': 'application/json', ...(tok ? { authorization: 'Bearer ' + tok } : {}), ...(init.headers || {}) } }); let b = null; try { b = await r.json(); } catch { /* leer */ } return { s: r.status, b }; };
 const checks = [];
 const ok = (name, cond, info = '') => { checks.push([name, !!cond]); log(`${cond ? 'PASS' : 'FAIL'} ${name}${cond ? '' : ' – ' + JSON.stringify(info).slice(0, 300)}`); };
 // Mit Roboter-Prüfung: für die Dauer der Prüfung den offiziellen Test-Schlüssel von Cloudflare setzen (lässt nur den Test-Token durch),
@@ -226,10 +236,9 @@ if (tok) {
     if (Array.isArray(rows.b)) for (const r of rows.b) await call('/rest/v1/inbox?id=eq.' + r.id, { method: 'DELETE' }, tok);
   }
   const ai = await call('/functions/v1/' + aiName, { method: 'POST', body: '{}' }, tok);
-  ok(ai.b?.code === 'not_configured' ? 'KI-Funktion: KI-Schlüssel (Bedrock oder Anthropic) fehlt' : 'KI-Funktion erreichbar', ai.s === 400, ai);
-  if (env.AI_PROVIDER === 'bedrock' && env.BEDROCK_API_KEY && env.BEDROCK_MODEL_ID) {
-    // Bedrock wird erst nach bestandenem Testaufruf scharf geschaltet; sonst bleibt die KI beim bisherigen Anbieter (nichts fällt aus).
-    await api('POST', `/v1/projects/${ref}/secrets`, [{ name: 'AI_PROVIDER', value: 'bedrock' }]);
+  ok(ai.b?.code === 'not_configured' ? 'KI-Funktion: Bedrock-Schlüssel fehlt' : 'KI-Funktion erreichbar', ai.s === 400, ai);
+  if (aiOk) {
+    // KI läuft nur über Bedrock (EU). Echte Prüfaufrufe wie im Betrieb; scheitern sie, ist der Lauf rot (es gibt keinen Ausweichweg).
     let br = null;
     for (let i = 0; i < 4; i++) {
       br = await call('/functions/v1/' + aiName, { method: 'POST', body: JSON.stringify({ prompt: 'Antworte nur mit dem Wort OK.', max_tokens: 256 }) }, tok);
@@ -237,7 +246,6 @@ if (tok) {
       if (i < 3) await new Promise((r) => setTimeout(r, 6000));
     }
     const brOk = br.s === 200 && br.b?.provider === 'bedrock' && !!br.b?.text;
-    if (!brOk) await api('POST', `/v1/projects/${ref}/secrets`, [{ name: 'AI_PROVIDER', value: 'anthropic' }]);
     if (brOk) {
       // Wie im echten Betrieb: Dokument-Auswertung als JSON (Text einfügen) und mit Seitenbild (Scan) – beides muss direkt über Bedrock laufen.
       const brief = 'Stadtwerke Musterstadt GmbH, Hauptstr. 1, 12345 Musterstadt\nRechnung Nr. 2026-4711 vom 25.11.2026\nKundennummer 998877\nStrom November 2026: 1.234 kWh, netto 345,67 EUR, USt 19 % 65,68 EUR, brutto 411,35 EUR.\nBitte zahlen Sie bis 10.12.2026 auf IBAN DE02 1203 0000 0000 2020 51.\n'.repeat(12);
@@ -250,10 +258,8 @@ if (tok) {
       const iOk = ir.s === 200 && ir.b?.provider === 'bedrock' && !!ir.b?.text;
       if (!iOk) console.log(`::warning::Bedrock Bild-Auswertung: status ${ir.s}, provider ${ir.b?.provider}, Grund: ${String(ir.b?.fallback_reason || ir.b?.error || '').slice(0, 250)}`);
       ok('KI über Bedrock: Auswertung mit Seitenbild (wie Scan)', iOk, { status: ir.s, provider: ir.b?.provider, reason: ir.b?.fallback_reason || ir.b?.error });
-      // Nur wenn alle echten Aufrufe direkt über Bedrock gehen, bleibt Bedrock aktiv; sonst zurück zum bisherigen Anbieter (schnell, ohne Umweg).
-      if (!(jOk && iOk)) await api('POST', `/v1/projects/${ref}/secrets`, [{ name: 'AI_PROVIDER', value: 'anthropic' }]);
     }
-    ok('KI über Amazon Bedrock (EU) antwortet' + ` (Modell ${env.BEDROCK_MODEL_ID})` + (brOk ? '' : ' – nicht aktiviert, KI bleibt beim bisherigen Anbieter'), brOk, { status: br.s, code: br.b?.code, error: String(br.b?.error || '').slice(0, 300) });
+    ok('KI über Amazon Bedrock (EU) antwortet' + (env.BEDROCK_MODEL_ID ? ` (Modell ${env.BEDROCK_MODEL_ID})` : ''), brOk, { status: br.s, code: br.b?.code, error: String(br.b?.error || '').slice(0, 300) });
   }
   const fremd = await call('/rest/v1/kv?select=path&limit=5', {}, tok);
   ok('Nur eigene Daten sichtbar', Array.isArray(fremd.b) && fremd.b.every((x) => x.path.startsWith(`data/users/${uidv}/`)), fremd);
@@ -269,7 +275,7 @@ if (env.BREVO_API_KEY) {
   ok('E-Mail-Schlüssel (Brevo) gültig', bk.ok, bk.ok ? '' : `${bk.status} ${(await bk.text().catch(() => '')).slice(0, 200)}`);
   // Beleg-Postfach: Brevo leitet Mails an <key>@belege.appbuero.de an appbuero-api weiter (MX-Einträge bei INWX: inbound1/2.sendinblue.com)
   if (inboundSecret) {
-    const hook = pu + '/functions/v1/appbuero-api?inbound=' + inboundSecret;
+    const hook = withRegion(pu + '/functions/v1/appbuero-api?inbound=' + inboundSecret);
     const bh = { 'api-key': bkey, 'content-type': 'application/json', accept: 'application/json' };
     const lst = await fetch(brevo + '/v3/webhooks?type=inbound', { headers: bh }).then((r) => r.json()).catch(() => ({}));
     const mine = ((lst && lst.webhooks) || []).filter((w) => String(w.domain || '').toLowerCase() === INBOX_DOMAIN);

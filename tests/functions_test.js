@@ -11,7 +11,7 @@ function makeSupabase(world) {
   function qb(table, role) {
     const st = { f: [], kind: 'select', row: null, single: false, range: null, limit: 0, onConflict: null };
     const rows = () => (tables[table] = tables[table] || []);
-    const match = (r) => st.f.every(([c, v, op]) => { const x = c.startsWith('data->>') ? String((r.data || {})[c.slice(7)]) : r[c]; return op === 'lt' ? x < v : op === 'neq' ? x !== v : x === v; });
+    const match = (r) => st.f.every(([c, v, op]) => { const x = c.startsWith('data->>') ? String((r.data || {})[c.slice(7)]) : r[c]; return op === 'lt' ? x < v : op === 'gte' ? x >= v : op === 'neq' ? x !== v : x === v; });
     const run = () => {
       world.log.push(`${role}:${st.kind}:${table}`);
       if (table === 'secrets' && role !== 'service') return { data: null, error: { message: 'permission denied for table secrets' } };
@@ -30,7 +30,7 @@ function makeSupabase(world) {
       return { data: JSON.parse(JSON.stringify(out)), error: null };
     };
     const b = {
-      select() { return b; }, eq(c, v) { st.f.push([c, v]); return b; }, lt(c, v) { st.f.push([c, v, 'lt']); return b; }, neq(c, v) { st.f.push([c, v, 'neq']); return b; }, order() { return b; },
+      select() { return b; }, eq(c, v) { st.f.push([c, v]); return b; }, lt(c, v) { st.f.push([c, v, 'lt']); return b; }, gte(c, v) { st.f.push([c, v, 'gte']); return b; }, neq(c, v) { st.f.push([c, v, 'neq']); return b; }, order() { return b; },
       range(a, z) { st.range = [a, z]; return b; }, limit(n) { st.limit = n; return b; }, maybeSingle() { st.single = true; return b; },
       upsert(r, o) { st.kind = 'upsert'; st.row = r; st.onConflict = o && o.onConflict; return b; },
       update(r) { st.kind = 'update'; st.row = r; return b; }, delete() { st.kind = 'delete'; return b; },
@@ -76,7 +76,7 @@ function load(file, world, env) {
   vm.runInNewContext(js, sandbox, { filename: file });
   return (body, token, headers = {}) => handler(new Request('https://fn.test/', { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}, headers), body: JSON.stringify(body) }));
 }
-const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABASE_SERVICE_ROLE_KEY: 'SERVICE', ANTHROPIC_API_KEY: 'sk-test', CRON_SECRET: 'cron-geheim',
+const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABASE_SERVICE_ROLE_KEY: 'SERVICE', BEDROCK_API_KEY: 'br-test', BEDROCK_MODEL_ID: 'eu.anthropic.claude-test-v1:0', CRON_SECRET: 'cron-geheim',
   APPBUERO_ENC_KEY: 'ein-sehr-langer-zufaelliger-schluessel-123456', BREVO_API_KEY: 'brevo', MAIL_FROM: 'AppBüro <hallo@appbuero.test>', VAPID_PUBLIC_KEY: 'pub', VAPID_PRIVATE_KEY: 'priv' };
 
 (async () => {
@@ -131,10 +131,10 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
       { let k = 0; world.fetch = async (u, o) => { world.urls.push(u); k++; return new Response(JSON.stringify({ content: [{ type: 'text', text: k === 1 ? 'kein json' : '[1]' }] }), { status: 200 }); };
         const n2 = world.urls.length; r = await ai({ prompt: 'x', json: true }, 't1'); const jg = await r.json();
         ok(r.status === 200 && Array.isArray(jg.value) && jg.provider === 'bedrock-retry' && world.urls.slice(n2).every((x) => x.includes('bedrock')), 'Bedrock-Antwort ohne JSON: zweiter Versuch über Bedrock (EU) klappt', JSON.stringify(jg)); }
-      { const E2 = Object.assign({}, E, { AI_US_FALLBACK: '1' }); const ai2 = load('ai/index.ts', world, E2);
+      { const E2 = Object.assign({}, E, { AI_US_FALLBACK: '1', ANTHROPIC_API_KEY: 'sk-alt', AI_PROVIDER: 'anthropic' }); const ai2 = load('ai/index.ts', world, E2);
         world.fetch = async (u, o) => { world.urls.push(u); return u.includes('bedrock') ? new Response('{"message":"ValidationException"}', { status: 400 }) : new Response(JSON.stringify({ content: [{ type: 'text', text: '{"a":1}' }] }), { status: 200 }); };
-        r = await ai2({ prompt: 'x', json: true }, 't1'); const ju = await r.json();
-        ok(r.status === 200 && ju.provider === 'anthropic-fallback', 'Notbetrieb nur mit Secret AI_US_FALLBACK=1: Ausweich über Anthropic', JSON.stringify(ju)); }
+        const n3 = world.urls.length; r = await ai2({ prompt: 'x', json: true }, 't1'); const ju = await r.json();
+        ok(r.status !== 200 && world.urls.slice(n3).length >= 2 && world.urls.slice(n3).every((x) => x.includes('bedrock-runtime.eu-')), 'P1: alte Schalter (AI_US_FALLBACK, AI_PROVIDER, ANTHROPIC_API_KEY) wirken nicht mehr – nie USA', JSON.stringify(ju)); }
       world.fetch = async (u) => { world.urls.push(u); return new Response(JSON.stringify({ content: [{ type: 'text', text: 'Hier das Ergebnis:\n{"adr":"Hauptstr. 1\n12345 Ort\tDE","l":[1,2,],}' }] }), { status: 200 }); };
       r = await ai({ prompt: 'x', json: true }, 't1'); const jh = await r.json();
       ok(r.status === 200 && jh.provider === 'bedrock' && jh.value?.adr === 'Hauptstr. 1\n12345 Ort\tDE' && jh.value.l.length === 2, 'KI-JSON mit echten Zeilenumbrüchen/Kommas wird repariert (kein Fehler, kein Umweg)', JSON.stringify(jh));
@@ -157,9 +157,12 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
         ok(r.status === 200, 'Kostenbremse nicht prüfbar → KI läuft weiter (AWS-Limit als Sicherung)');
         delete world.rpc.ai_budget; delete world.rpc.ai_spend_add; }
       world.fetch = f0; }
-    ai = load('ai/index.ts', world, Object.assign({}, ENV, { BEDROCK_API_KEY: 'br-test' }));
-    const n0 = world.urls.length; r = await ai({ prompt: 'x' }, 't1');
-    ok(r.status === 200 && world.urls[n0] === 'https://api.anthropic.com/v1/messages', 'Übergang: Bedrock-Schlüssel ohne AI_PROVIDER/Modell-ID → KI läuft weiter über Anthropic (nichts bricht)');
+    // P1 (11.12.2026): ohne Bedrock-Modell, mit Nicht-EU-Region oder Nicht-EU-Modell gilt die KI als nicht eingerichtet – kein Aufruf irgendwohin
+    for (const [extra, name] of [[{ BEDROCK_MODEL_ID: '' }, 'ohne Modell-ID'], [{ BEDROCK_REGION: 'us-east-1' }, 'mit US-Region'], [{ BEDROCK_MODEL_ID: 'us.anthropic.claude-test' }, 'mit US-Modellprofil'], [{ BEDROCK_MODEL_ID: 'global.anthropic.claude-test' }, 'mit weltweitem Modellprofil']]) {
+      ai = load('ai/index.ts', world, Object.assign({}, ENV, { ANTHROPIC_API_KEY: 'sk-alt' }, extra));
+      const n0 = world.urls.length; r = await ai({ prompt: 'x' }, 't1'); const jn = await r.json();
+      ok(r.status === 503 && jn.code === 'not_configured' && world.urls.length === n0 && !/BEDROCK|ANTHROPIC|Schlüssel/.test(jn.error), 'P1: KI ' + name + ' → nicht verfügbar, kein Aufruf, keine technischen Einzelheiten für Kunden', JSON.stringify(jn));
+    }
   }
 
   /* ===== Server-Funktion appbuero-api ===== */
@@ -233,6 +236,19 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
   world.brevoMode = ''; world.mails = [];
   r = await api({ action: 'daily' }, null, { 'x-cron-secret': 'cron-geheim' }); j = await r.json();
   ok(j.trial.mails === 1 && world.tables.subscriptions.find((s) => s.owner === 'u9')?.notified_warn, 'Nach dem Ausfall: Erinnerung wird nachgeholt und vermerkt');
+  // P1: Fehlerprotokoll – 30 Tage aufbewahren, tägliche Kurzmail an den Betreiber nur wenn Fehler da sind
+  { const iso = (d) => new Date(Date.now() - d * 864e5).toISOString();
+    world.tables.operators = [{ email: 'chef@appbuero.test' }]; world.mails = []; world.due = []; world.tables.push_subs = [];
+    world.tables.client_errors = [{ at: iso(31), msg: 'alt', src: null }, { at: iso(2), msg: 'vorgestern', src: null },
+      { at: iso(0.1), msg: 'TypeError: x is undefined', src: 'appbuero-app.js:10:5' }, { at: iso(0.2), msg: 'TypeError: x is undefined', src: 'appbuero-app.js:10:5' }, { at: iso(0.3), msg: 'Netz weg', src: null }];
+    r = await api({ action: 'daily' }, null, { 'x-cron-secret': 'cron-geheim' }); j = await r.json();
+    const em = world.mails.find((m) => m.to[0].email === 'chef@appbuero.test');
+    ok(j.errors && j.errors.count === 3 && j.errors.mailed === 1 && !world.tables.client_errors.some((e) => e.msg === 'alt') && world.tables.client_errors.length === 4, 'P1 Fehlerprotokoll: älter als 30 Tage gelöscht, Fehler der letzten 24 Std. gezählt ' + JSON.stringify(j.errors));
+    ok(em && /3 Fehler in der App/.test(em.subject) && /2× TypeError: x is undefined \(appbuero-app\.js:10:5\)/.test(em.textContent) && /supabase\.com\/dashboard\/project\/p\/editor/.test(em.textContent), 'P1 Fehlerprotokoll: Kurzmail an den Betreiber mit häufigsten Meldungen');
+    world.tables.client_errors = [{ at: iso(2), msg: 'vorgestern', src: null }]; world.mails = [];
+    r = await api({ action: 'daily' }, null, { 'x-cron-secret': 'cron-geheim' }); j = await r.json();
+    ok(j.errors.count === 0 && !world.mails.some((m) => /Fehler in der App/.test(m.subject)), 'P1 Fehlerprotokoll: ohne neue Fehler keine Mail');
+    world.tables.operators = []; world.tables.client_errors = []; }
   // Viele Geräte: Seitenweise und parallel ohne Zeitüberschreitung
   world.tables.push_subs = Array.from({ length: 2500 }, (_, i) => ({ endpoint: 'https://push/x' + i, p256dh: 'k', auth: 'a', lang: 'de', space: 'main', owner: 'v' + i }));
   world.due = []; world.pushes = [];

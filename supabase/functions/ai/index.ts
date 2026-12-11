@@ -1,22 +1,23 @@
-// Supabase Edge Function „ai“ für die AppBüro Web-App – einzige Stelle mit dem Claude-API-Schlüssel.
-// KI-Anbieter (seit 28.11.2026): bevorzugt Claude über Amazon Bedrock in der EU (Stockholm) – Secrets BEDROCK_API_KEY und BEDROCK_MODEL_ID
-// (EU-Inferenzprofil, seit 30.11.2026 eu.anthropic.claude-sonnet-4-6; später 5.5 per Repo-Variable BEDROCK_MODEL_ID), optional BEDROCK_REGION (Standard eu-north-1, Stockholm). Sind beide gesetzt, geht NICHTS mehr an
-// api.anthropic.com (auch nicht als Ausweichweg, Entscheidung 04.12.2026). Nur ohne Bedrock-Schlüssel (Übergang) gilt ANTHROPIC_API_KEY, optional ANTHROPIC_MODEL,
-// AI_DAILY_LIMIT (Standard 150), AI_DEMO_DAILY_LIMIT (Standard 5, Konten ohne E-Mail). Dann Funktion „ai“ mit diesem Code anlegen
-// und „Verify JWT“ AUSschalten – die Funktion prüft die Anmeldung selbst (auth.getUser), das funktioniert auch mit den neuen API-Schlüsseln.
+// Supabase Edge Function „ai“ (live: smooth-processor) für die AppBüro Web-App – einzige Stelle mit dem KI-Schlüssel.
+// KI-Anbieter: NUR Claude über Amazon Bedrock im EU-Verbund (Aufruf eu-north-1 Stockholm, Verarbeitung nur in EU-Regionen).
+// Secrets: BEDROCK_API_KEY, BEDROCK_MODEL_ID (EU-Inferenzprofil, z. B. eu.anthropic.claude-sonnet-4-6), optional BEDROCK_REGION (Standard eu-north-1),
+// AI_DAILY_LIMIT (Standard 150), AI_DEMO_DAILY_LIMIT (Standard 5, Konten ohne E-Mail), AI_DAY_CAP_USD / AI_MONTH_CAP_USD (Kostenbremse).
+// P1 Sicherheit (11.12.2026): Der frühere Weg zu api.anthropic.com (USA) ist vollständig entfernt – auch kein Notbetrieb.
+// Fehlt Bedrock oder fällt es aus, ist nur die KI nicht verfügbar; Unterlagen verlassen dafür nie die EU.
+// „Verify JWT“ AUS – die Funktion prüft die Anmeldung selbst (auth.getUser).
 // Sicherheit (08.11.2026): KI-Zähler nur über den Service-Schlüssel; Anfragen auf den Bedarf von AppBüro begrenzt;
 // nach der Probezeit (nur lesen) keine KI-Auswertungen mehr.
-// Kostenbremse (08.12.2026): vor jeder Auswertung Tages-/Monatsdeckel prüfen (AI_DAY_CAP_USD Standard 20, AI_MONTH_CAP_USD Standard 50 – Dogan 08.12.: zusätzlich zu den vorher verbrauchten ~17 $),
-// danach geschätzte Kosten aus den Token-Angaben buchen (AI_PRICE_IN_PER_M / AI_PRICE_OUT_PER_M, Standard 3,30 / 16,50 USD je Mio. Token).
+// Kostenbremse (08.12.2026): vor jeder Auswertung Tages-/Monatsdeckel prüfen, danach geschätzte Kosten aus den Token-Angaben buchen
+// (AI_PRICE_IN_PER_M / AI_PRICE_OUT_PER_M, Standard 3,30 / 16,50 USD je Mio. Token).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const MODEL = Deno.env.get('ANTHROPIC_MODEL') ?? 'claude-sonnet-5-5';
-const BEDROCK_MODEL = Deno.env.get('BEDROCK_MODEL_ID');
-// Bedrock gilt erst, wenn AI_PROVIDER=bedrock UND Schlüssel UND Modell-ID da sind; sonst (Übergang) läuft Anthropic.
-const BEDROCK_KEY = BEDROCK_MODEL && Deno.env.get('AI_PROVIDER') === 'bedrock' ? Deno.env.get('BEDROCK_API_KEY') : undefined;
+const BEDROCK_MODEL = Deno.env.get('BEDROCK_MODEL_ID') ?? '';
+const BEDROCK_KEY = Deno.env.get('BEDROCK_API_KEY') ?? '';
 const BEDROCK_REGION = Deno.env.get('BEDROCK_REGION') ?? 'eu-north-1';
-const API_KEY = BEDROCK_KEY ?? Deno.env.get('ANTHROPIC_API_KEY');
-const NOT_SET = 'ANTHROPIC_API_KEY fehlt';
+// Nur EU: Region muss eine EU-Region sein, Modell ein EU-Inferenzprofil (eu.…). Sonst gilt die KI als nicht eingerichtet.
+const EU_ONLY = /^eu-[a-z]+-\d$/.test(BEDROCK_REGION) && /^eu\./.test(BEDROCK_MODEL);
+const READY = !!BEDROCK_KEY && !!BEDROCK_MODEL && EU_ONLY;
+const NOT_SET = !BEDROCK_KEY || !BEDROCK_MODEL ? 'BEDROCK_API_KEY / BEDROCK_MODEL_ID fehlt' : 'nur EU-Region und EU-Modell (eu.…) erlaubt';
 const MAX_IMAGES = 20;               // AppBüro wertet höchstens 20 Seiten je Dokument aus
 const MAX_PROMPT = 100000;           // Zeichen (E-Rechnung bis 60.000 + Anweisungen)
 const MAX_IMAGE_B64 = 1_500_000;     // je Seitenbild (AppBüro speichert Seiten unter 240 KB)
@@ -37,9 +38,7 @@ const PRICE_OUT = Number(Deno.env.get('AI_PRICE_OUT_PER_M') ?? 16.5) / 1e6;
 const DAY_CAP = Number(Deno.env.get('AI_DAY_CAP_USD') ?? 20);
 const MONTH_CAP = Number(Deno.env.get('AI_MONTH_CAP_USD') ?? 50);
 
-const ANTHROPIC_KEY = Deno.env.get('ANTHROPIC_API_KEY');
-
-async function callClaude(prompt: string, images: Img[], wantJson: boolean, maxTokens: number, useBedrock = !!BEDROCK_KEY, cost: Cost = { usd: 0 }): Promise<string> {
+async function callClaude(prompt: string, images: Img[], wantJson: boolean, maxTokens: number, cost: Cost = { usd: 0 }): Promise<string> {
   const content: Record<string, unknown>[] = images.map((i) => ({
     type: 'image', source: { type: 'base64', media_type: i.type === 'image/png' ? 'image/png' : 'image/jpeg', data: i.data },
   }));
@@ -54,17 +53,11 @@ async function callClaude(prompt: string, images: Img[], wantJson: boolean, maxT
     const timer = setTimeout(() => ctrl.abort(), Math.min(90000, end - Date.now()));
     let res: Response;
     try {
-      res = useBedrock
-        ? await fetch(`https://bedrock-runtime.${BEDROCK_REGION}.amazonaws.com/model/${encodeURIComponent(BEDROCK_MODEL!)}/invoke`, {
-          method: 'POST', signal: ctrl.signal,
-          headers: { 'authorization': `Bearer ${BEDROCK_KEY}`, 'content-type': 'application/json', 'accept': 'application/json' },
-          body: JSON.stringify({ anthropic_version: 'bedrock-2023-05-31', max_tokens: maxTokens, system, messages: [{ role: 'user', content }] }),
-        })
-        : await fetch('https://api.anthropic.com/v1/messages', {
-          method: 'POST', signal: ctrl.signal,
-          headers: { 'x-api-key': (useBedrock ? API_KEY : ANTHROPIC_KEY ?? API_KEY)!, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-          body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, system, messages: [{ role: 'user', content }] }),
-        });
+      res = await fetch(`https://bedrock-runtime.${BEDROCK_REGION}.amazonaws.com/model/${encodeURIComponent(BEDROCK_MODEL)}/invoke`, {
+        method: 'POST', signal: ctrl.signal,
+        headers: { 'authorization': `Bearer ${BEDROCK_KEY}`, 'content-type': 'application/json', 'accept': 'application/json' },
+        body: JSON.stringify({ anthropic_version: 'bedrock-2023-05-31', max_tokens: maxTokens, system, messages: [{ role: 'user', content }] }),
+      });
     } catch {
       clearTimeout(timer); await sleep(1000 * 2 ** attempt); continue;
     }
@@ -74,12 +67,12 @@ async function callClaude(prompt: string, images: Img[], wantJson: boolean, maxT
       const u = data.usage || {};
       cost.usd += (Number(u.input_tokens) || 0) * PRICE_IN + (Number(u.cache_creation_input_tokens) || 0) * PRICE_IN * 1.25
         + (Number(u.cache_read_input_tokens) || 0) * PRICE_IN * 0.1 + (Number(u.output_tokens) || 0) * PRICE_OUT;
-      if (data.stop_reason === 'max_tokens') console.error(`KI-Antwort abgeschnitten (${useBedrock ? 'Bedrock' : 'Anthropic'}, max_tokens ${maxTokens})`);
+      if (data.stop_reason === 'max_tokens') console.error(`KI-Antwort abgeschnitten (Bedrock, max_tokens ${maxTokens})`);
       return (data.content as { type: string; text?: string }[]).filter((b) => b.type === 'text').map((b) => b.text).join('');
     }
     last = res.status;
     const text = await res.text();
-    if (!RETRY.has(res.status)) throw new Error(`Claude API (${useBedrock ? 'Bedrock' : 'Anthropic'}) ${res.status}: ${text.slice(0, 200)}`);
+    if (!RETRY.has(res.status)) throw new Error(`Bedrock ${res.status}: ${text.slice(0, 200)}`);
     const ra = Number(res.headers.get('retry-after'));
     await sleep(Math.min(Number.isFinite(ra) && ra > 0 ? ra * 1000 : 1000 * 2 ** attempt, Math.max(0, end - Date.now() - 5000)));
   }
@@ -148,7 +141,7 @@ function repairJson(t: string): string {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
-  if (!API_KEY) return json({ error: 'KI ist noch nicht eingerichtet (' + NOT_SET + ').', code: 'not_configured' }, 503);
+  if (!READY) { console.error('KI nicht eingerichtet: ' + NOT_SET); return json({ error: 'Die KI-Auswertung ist gerade nicht verfügbar.', code: 'not_configured' }, 503); }
   const auth = req.headers.get('Authorization');
   if (!auth) return json({ error: 'Nicht angemeldet', code: 'not_granted' }, 401);
   const supa = createClient(Deno.env.get('SUPABASE_URL')!, (Deno.env.get('SUPABASE_ANON_KEY') ?? Deno.env.get('SUPABASE_PUBLISHABLE_KEY'))!, { global: { headers: { Authorization: auth } } });
@@ -201,21 +194,18 @@ Deno.serve(async (req) => {
   const cost: Cost = { usd: 0 };
   const book = async () => { if (cost.usd > 0) { try { await admin.rpc('ai_spend_add', { p_usd: Math.round(cost.usd * 10000) / 10000 }); } catch { /* egal */ } } };
   try {
-    let provider = BEDROCK_KEY ? 'bedrock' : 'anthropic';
+    let provider = 'bedrock';
     let out: { value?: unknown; text?: string };
     let fallbackReason: string | undefined;
     try {
-      const text = await callClaude(body.prompt, images, wantJson, maxTokens, !!BEDROCK_KEY, cost);
+      const text = await callClaude(body.prompt, images, wantJson, maxTokens, cost);
       out = wantJson ? { value: parseJson(text) } : { text };
     } catch (e) {
       // Ausfallsicherung: Scheitert Bedrock (Fehler, Auslastung, kein JSON), wird der Auftrag EINMAL erneut über Bedrock (EU) gestellt.
-      // Entscheidung Dogan 04.12.2026: Belege verlassen nie die EU – kein Ausweichweg mehr zu Anthropic (USA).
-      // Nur zum Notbetrieb abschaltbar über das Secret AI_US_FALLBACK=1 (dann Hinweis in der Datenschutzerklärung nötig).
-      console.error('KI-Fehler (' + provider + '):', (e as Error).message);
-      if (!BEDROCK_KEY) throw e;
-      const us = Deno.env.get('AI_US_FALLBACK') === '1' && !!ANTHROPIC_KEY;
-      provider = us ? 'anthropic-fallback' : 'bedrock-retry'; fallbackReason = String((e as Error).message || '').slice(0, 300);
-      const text = await callClaude(body.prompt, images, wantJson, maxTokens, !us, cost);
+      // Es gibt keinen Weg außerhalb der EU (Entscheidung 04.12.2026, Code entfernt 11.12.2026).
+      console.error('KI-Fehler (bedrock):', (e as Error).message);
+      provider = 'bedrock-retry'; fallbackReason = String((e as Error).message || '').slice(0, 300);
+      const text = await callClaude(body.prompt, images, wantJson, maxTokens, cost);
       out = wantJson ? { value: parseJson(text) } : { text };
     }
     await book();

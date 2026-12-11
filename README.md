@@ -15,7 +15,7 @@ Mahnungen, Kontoabgleich, Steuerberater-Paket und DATEV-Export. Läuft im Browse
 1. **Supabase**: neues Projekt (Region Frankfurt). *SQL Editor* → Inhalt von `supabase/schema.sql` → *Run*.
 2. **Anmeldung**: *Authentication → Sign In / Providers*: E-Mail aktiv, **Allow anonymous sign-ins** einschalten (für „Kostenlos testen“).
    *Authentication → URL Configuration*: *Site URL* = Adresse der Web-App (z. B. `https://NAME.github.io/appbuero/`).
-3. **KI**: *Edge Functions → Secrets*: `ANTHROPIC_API_KEY` setzen. Dann *Edge Functions → Deploy a new function → Via Editor*,
+3. **KI**: *Edge Functions → Secrets*: `BEDROCK_API_KEY`, `BEDROCK_MODEL_ID` (nur EU-Modell `eu.…`) und `BEDROCK_REGION` (nur `eu-…`) setzen. Dann *Edge Functions → Deploy a new function → Via Editor*,
    Name `ai`, Inhalt von `supabase/functions/ai/index.ts`, *Deploy*.
 4. **Verbindung**: `config.js` mit *Project URL* und *anon public key* (Project Settings → API) füllen (Vorlage: `config.example.js`).
 5. **GitHub Pages**: Repository → *Settings → Pages* → *Deploy from a branch*, Branch `main`, Ordner `/ (root)`.

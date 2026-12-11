@@ -166,7 +166,7 @@ const RECH = Object.assign({}, BASE, { title: 'Rechnung Goldhandel', doc_type: '
   });
   await check('P3-11', 'Empfängerseite freigabe.html: falscher Code abgelehnt, richtiger Code → Datei, gesperrt/abgelaufen verständlich', async () => {
     const enc = Buffer.from(share.bytes); let mode = 'ok';
-    await p.route('https://proj.supabase.test/functions/v1/appbuero-api', (r) => {
+    await p.route(/^https:\/\/proj\.supabase\.test\/functions\/v1\/appbuero-api\?forceFunctionRegion=eu-central-1$/ /* P1: nur Frankfurt */, (r) => {
       const b = JSON.parse(r.request().postData() || '{}');
       if (b.action !== 'share_get') return r.fulfill({ status: 400, body: '{}' });
       if (mode === 'revoked') return r.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'Dieser Link wurde gesperrt oder existiert nicht.', code: 'revoked' }) });

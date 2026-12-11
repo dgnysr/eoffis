@@ -367,4 +367,36 @@ do $$ declare r text; n int; begin
   perform t_ok('Alte Freigabe ohne Code-Prüfwert → ok (wie bisher)', share_attempt('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', null) in ('ok', 'revoked'));
   perform t_ok('Unbekannte Freigabe → revoked', share_attempt('dddddddddddddddddddddddddddddddd', null) = 'revoked');
 end $$;
+reset role;
+do $$ begin
+  -- P1 (11.12.2026): Befunde der Supabase-Sicherheitsprüfung
+  perform t_ok('P1: Trigger-Funktionen mit erweiterten Rechten sind für Kunden nicht aufrufbar',
+    not has_function_privilege('anon', 'public.kv_guard_write()', 'execute') and not has_function_privilege('authenticated', 'public.kv_guard_write()', 'execute')
+    and not has_function_privilege('anon', 'public.kv_account_bytes()', 'execute') and not has_function_privilege('authenticated', 'public.kv_account_bytes()', 'execute')
+    and not has_function_privilege('anon', 'public.kv_touch()', 'execute'));
+  perform t_ok('P1: feste Suchpfade (search_path) für kv_mine, kv_touch, appbuero_plan',
+    (select bool_and(p.proconfig is not null and exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%')) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.proname in ('kv_mine', 'kv_touch', 'appbuero_plan')));
+end $$;
+-- P1: Fehlerprotokoll
+reset role;
+set role anon;
+insert into public.client_errors (kind, msg, src, ver, ua) values ('error', 'TypeError: x', 'appbuero-app.js:1:2', '2026-12-11', 'Android Chrome');
+reset role;
+do $$ declare ok_read boolean := true; ok_long boolean := false; ok_at boolean := false; n int; begin
+  perform t_ok('P1 Fehlerprotokoll: ohne Anmeldung kann die App einen Fehler melden', (select count(*) from public.client_errors) = 1);
+  begin set local role anon; perform 1 from public.client_errors; ok_read := false; exception when insufficient_privilege then null; end;
+  reset role;
+  perform t_ok('P1 Fehlerprotokoll: Kunden/Fremde können nichts lesen', ok_read);
+  begin set local role authenticated; insert into public.client_errors (kind, msg) values ('error', repeat('x', 301)); exception when check_violation then ok_long := true; end;
+  reset role;
+  perform t_ok('P1 Fehlerprotokoll: überlange Meldung abgelehnt', ok_long);
+  begin set local role anon; insert into public.client_errors (kind, msg, at) values ('error', 'x', now() - interval '40 days'); exception when insufficient_privilege then ok_at := true; end;
+  reset role;
+  perform t_ok('P1 Fehlerprotokoll: Zeitpunkt nicht fälschbar', ok_at);
+  insert into public.client_errors (kind, msg) select 'error', 'flut ' || g from generate_series(1, 400) g;
+  select count(*) into n from public.client_errors where at > now() - interval '1 hour';
+  perform t_ok('P1 Fehlerprotokoll: höchstens 300 Meldungen je Stunde (Schutz vor Überflutung)', n = 300, n::text);
+  delete from public.client_errors;
+end $$;
 select (case when ok then 'PASS ' else 'FAIL ' end) || name || case when ok then '' else ' – ' || coalesce(info, '') end from public.t_results order by n;

@@ -4,6 +4,35 @@
 (function () {
   'use strict';
   const CFG = window.APPBUERO_CONFIG || {};
+  /* P1 Sicherheit (11.12.2026): eigenes Fehlerprotokoll. Unerwartete Fehler der App gehen an die Tabelle client_errors
+     (nur lesbar für den Betreiber; täglicher Lauf mailt eine Kurzfassung, Löschung nach 30 Tagen). Gesendet werden nur
+     Fehlertext, eigene Datei/Zeile, App-Version und grobe Geräteart – kein Konto-Bezug; E-Mail-Adressen, Links und
+     Ziffernfolgen werden vorher entfernt. Höchstens 5 Meldungen je Seitenaufruf, jede nur einmal. */
+  (function errorLog() {
+    if (!CFG.supabaseUrl || !CFG.supabaseAnonKey || !window.fetch) return;
+    const seen = new Set(); let sent = 0;
+    const NOISE = /ResizeObserver loop|^Script error\.?$|AbortError|aborted|NotAllowedError|Failed to fetch|Load failed|NetworkError|Keine Verbindung/i;
+    const clean = (t) => String(t || '').replace(/https?:\/\/\S+/g, '[Link]').replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '[E-Mail]').replace(/\d{4,}/g, '#').replace(/\s+/g, ' ').trim().slice(0, 300);
+    const own = (f) => { try { const u = new URL(f, location.href); return u.origin === location.origin ? u.pathname.split('/').pop() : null; } catch { return null; } };
+    const ver = () => { const sc = document.querySelector('script[src*="appbuero-app.js?v="]'); return sc ? (sc.getAttribute('src').split('?v=')[1] || '').slice(0, 40) : null; };
+    const ua = () => { const u = navigator.userAgent || ''; const os = /iPhone|iPad|iPod/.test(u) ? 'iOS' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac OS/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : 'anderes';
+      const br = /Edg\//.test(u) ? 'Edge' : /Firefox\//.test(u) ? 'Firefox' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'anderer'; return os + ' ' + br; };
+    function report(kind, message, file, line, col) {
+      try {
+        const msg = clean(message);
+        if (!msg || NOISE.test(msg) || sent >= 5) return;
+        const f = file ? own(file) : null;
+        if (file && !f) return; // Fehler aus Browser-Erweiterungen oder fremden Seiten gehören nicht zu AppBüro
+        const src = f ? (f + (line ? ':' + line + ':' + (col || 0) : '')).slice(0, 120) : null;
+        const key = kind + msg + src; if (seen.has(key)) return; seen.add(key); sent++;
+        fetch(CFG.supabaseUrl + '/rest/v1/client_errors', { method: 'POST', keepalive: true,
+          headers: { apikey: CFG.supabaseAnonKey, Authorization: 'Bearer ' + CFG.supabaseAnonKey, 'content-type': 'application/json', Prefer: 'return=minimal' },
+          body: JSON.stringify({ kind, msg, src, ver: ver(), ua: ua() }) }).catch(() => {});
+      } catch { /* Fehlerprotokoll darf nie selbst stören */ }
+    }
+    window.addEventListener('error', (ev) => { if (ev && ev.message) report('error', ev.message, ev.filename, ev.lineno, ev.colno); });
+    window.addEventListener('unhandledrejection', (ev) => { const r = ev && ev.reason; report('rejection', r && (r.name && r.message ? r.name + ': ' + r.message : r.message) || String(r)); });
+  })();
   /* Fehler aus einem E-Mail-Link (z. B. „Passwort zurücksetzen“: Link abgelaufen oder schon benutzt) VOR dem Start von
      supabase-js aus der Adresse nehmen. Sonst meldet supabase-js ab, die App lädt neu, der Fehler steht wieder in der
      Adresse – die Seite lädt endlos (Fehler vom 30.11.2026). Stattdessen: Hinweis auf der Anmeldeseite. */
@@ -305,21 +334,25 @@
 
   /* ---------- KI über die Edge Function „ai“ ---------- */
   const toB64 = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res({ type: blob.type || 'image/jpeg', data: String(r.result).split(',')[1] }); r.onerror = rej; r.readAsDataURL(blob); });
+  // P1 (11.12.2026): Server-Funktionen laufen immer in Frankfurt (eu-central-1), auch wenn jemand aus dem Ausland zugreift.
+  // Ohne diese Angabe würde Supabase die Funktion im nächstgelegenen Rechenzentrum starten (z. B. USA). Query-Parameter statt
+  // Kopfzeile x-region, weil eine eigene Kopfzeile im Browser eine CORS-Freigabe bräuchte.
+  const fnUrl = (name) => CFG.supabaseUrl + '/functions/v1/' + name + '?forceFunctionRegion=' + encodeURIComponent(CFG.functionRegion || 'eu-central-1');
   async function ai(input, opts, wantJson) {
     const prompt = typeof input === 'string' ? input : (input || []).map((m) => m.content).join('\n\n');
     const images = await Promise.all(((opts && opts.images) || []).slice(0, 20).map(toB64));
     const { data: s } = await sb.auth.getSession();
     let res;
     try {
-      res = await fetch(CFG.supabaseUrl + '/functions/v1/' + (CFG.aiFunction || 'ai'), {
+      res = await fetch(fnUrl(CFG.aiFunction || 'ai'), {
         method: 'POST', signal: opts && opts.signal,
         headers: { 'content-type': 'application/json', apikey: CFG.supabaseAnonKey, Authorization: 'Bearer ' + (s.session ? s.session.access_token : '') },
         body: JSON.stringify({ prompt, images, json: wantJson }),
       });
     } catch (err) { const e = new Error('Keine Verbindung zur KI'); e.code = 'unavailable'; throw e; }
     let body = null; try { body = await res.json(); } catch { /* leer */ }
-    if (res.status === 404) { const e = new Error('KI ist noch nicht eingerichtet (Supabase-Funktion „ai“ fehlt).'); e.code = 'not_configured'; throw e; }
-    if (body && /credit balance is too low/i.test(body.error || '')) { const e = new Error('Das KI-Guthaben bei Anthropic ist leer. Bitte unter console.anthropic.com → Billing Guthaben aufladen.'); e.code = 'not_configured'; throw e; }
+    // P1 (11.12.2026): Kunden sehen keine technischen Einzelheiten (Funktionsnamen, Schlüssel); die App zeigt ihren eigenen Hinweis.
+    if (res.status === 404 || (body && body.code === 'not_configured')) { const e = new Error(''); e.code = 'unavailable'; throw e; }
     if (!res.ok || !body) { const e = new Error((body && body.error) || ('KI-Fehler ' + res.status)); e.code = (body && body.code) || (res.status === 429 ? 'rate_limited' : 'unavailable'); e.anon = !!(body && body.anon); throw e; }
     return body;
   }
@@ -347,7 +380,7 @@
     const { data: s } = await sb.auth.getSession();
     let res;
     try {
-      res = await fetch(CFG.supabaseUrl + '/functions/v1/' + name, {
+      res = await fetch(fnUrl(name), {
         method: 'POST', headers: { 'content-type': 'application/json', apikey: CFG.supabaseAnonKey, Authorization: 'Bearer ' + (s.session ? s.session.access_token : '') },
         body: JSON.stringify(payload || {}),
       });

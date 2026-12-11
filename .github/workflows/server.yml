@@ -1,6 +1,6 @@
 # Richtet das Supabase-Projekt ein bzw. bringt es auf den Stand des Repos (Datenbank, Funktionen, Schlüssel, Anmeldung, täglicher Lauf)
 # und prüft danach alles wie ein echter Kunde. Läuft bei Änderungen unter supabase/ und per Knopf „Run workflow“.
-# Einmalig nötig: Repository-Secret SUPABASE_ACCESS_TOKEN. Optional: ANTHROPIC_API_KEY, BREVO_API_KEY, MAIL_FROM (Secrets), OPERATOR_EMAIL (Secret oder Variable).
+# Einmalig nötig: Repository-Secret SUPABASE_ACCESS_TOKEN. Optional: BEDROCK_API_KEY, BREVO_API_KEY, MAIL_FROM (Secrets), OPERATOR_EMAIL (Secret oder Variable).
 name: Server einrichten
 on:
   push:
@@ -28,8 +28,6 @@ jobs:
       - name: Supabase einrichten und prüfen
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          AI_PROVIDER: ${{ vars.AI_PROVIDER || 'bedrock' }}
           BEDROCK_API_KEY: ${{ secrets.BEDROCK_API_KEY }}
           # Modell: Repo-Variable BEDROCK_MODEL_ID (z. B. eu.anthropic.claude-sonnet-5-5, sobald AWS es freigibt); Standard Sonnet 4.6 EU
           BEDROCK_MODEL_ID: ${{ vars.BEDROCK_MODEL_ID || 'eu.anthropic.claude-sonnet-4-6' }}

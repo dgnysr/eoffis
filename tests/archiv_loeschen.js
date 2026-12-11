@@ -17,7 +17,7 @@ const JPG = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(__dirname, 'be
   const { page: p, errors } = await newPage(browser, db, { uid: '55555555-5555-4555-8555-555555555551' });
   p.setDefaultTimeout(9000);
   const deletes = [];
-  await p.route('https://proj.supabase.test/functions/v1/appbuero-api', async (r) => {
+  await p.route(/^https:\/\/proj\.supabase\.test\/functions\/v1\/appbuero-api\?forceFunctionRegion=eu-central-1$/ /* P1: nur Frankfurt */, async (r) => {
     const b = JSON.parse(r.request().postData() || '{}');
     if (b.action === 'account_delete') { deletes.push(b); return r.fulfill({ body: '{"ok":true}', contentType: 'application/json' }); }
     r.fulfill({ body: '{}', contentType: 'application/json' });

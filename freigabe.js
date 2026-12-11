@@ -26,7 +26,7 @@
     try {
       if (!data || dataCode !== code) {
         data = null;
-        const r = await fetch(CFG.supabaseUrl + '/functions/v1/appbuero-api', { method: 'POST', headers: { 'content-type': 'application/json', apikey: CFG.supabaseAnonKey }, body: JSON.stringify({ action: 'share_get', id, check: await check(code), check_alt: await check(code, 'eoffis-share:') /* Übergang: Links von vor der Umbenennung, bis 15.12.2026 */ }) });
+        const r = await fetch(CFG.supabaseUrl + '/functions/v1/appbuero-api?forceFunctionRegion=' + encodeURIComponent(CFG.functionRegion || 'eu-central-1') /* P1: immer Frankfurt */, { method: 'POST', headers: { 'content-type': 'application/json', apikey: CFG.supabaseAnonKey }, body: JSON.stringify({ action: 'share_get', id, check: await check(code), check_alt: await check(code, 'eoffis-share:') /* Übergang: Links von vor der Umbenennung, bis 15.12.2026 */ }) });
         meta = await r.json().catch(() => ({}));
         if (!r.ok) { show(meta.error || 'Der Link ist nicht mehr gültig.', true); if (meta.code === 'locked' || meta.code === 'revoked' || meta.code === 'expired') go.disabled = true; return; }
         dataCode = code;

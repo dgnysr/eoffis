@@ -11,13 +11,16 @@ function mock(opts) {
   const st = { calls: [], sql: [], secrets: null, status: opts.status || ['ACTIVE_HEALTHY'], restored: false, auth: null };
   const srv = http.createServer((req, res) => {
     let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => {
-      const u = req.url, send = (s, j) => { res.writeHead(s, { 'content-type': 'application/json' }); res.end(j === undefined ? '' : JSON.stringify(j)); };
+      // P1: Funktionsaufrufe müssen immer mit Frankfurt-Vorgabe kommen; für die Auswertung unten wird sie entfernt
+      if (req.url.startsWith('/functions/v1/')) { if (/[?&]forceFunctionRegion=eu-central-1$/.test(req.url)) st.fnRegion = (st.fnRegion || 0) + 1; else (st.fnNoRegion = st.fnNoRegion || []).push(req.url); }
+      const u = req.url.replace(/[?&]forceFunctionRegion=eu-central-1$/, ''), send = (s, j) => { res.writeHead(s, { 'content-type': 'application/json' }); res.end(j === undefined ? '' : JSON.stringify(j)); };
       st.calls.push(req.method + ' ' + u);
       if (u.startsWith('/v1/') && req.headers.authorization !== 'Bearer good') return send(401, { message: 'bad token' });
       if (u === '/v1/projects/ref' && req.method === 'GET') return send(200, { status: st.status.length > 1 ? st.status.shift() : st.status[0] });
       if (u === '/v1/projects/ref/restore') { st.restored = true; return send(200, {}); }
       if (u === '/v1/projects/ref/database/query') { const q = JSON.parse(b).query; st.sql.push(q); return send(201, /role_table_grants/.test(q) ? [{ n: 5 }] : /count\(\*\)/.test(q) ? [{ n: 1 }] : []); }
       if (u === '/v1/projects/ref/secrets' && req.method === 'GET') return send(200, (opts.have || []).map((name) => ({ name, value: 'x' })));
+      if (u === '/v1/projects/ref/secrets' && req.method === 'DELETE') { st.deleted = JSON.parse(b); return send(200); }
       if (u === '/v1/projects/ref/secrets') { st.secrets = JSON.parse(b); (st.allSecrets = st.allSecrets || []).push(...st.secrets); return send(201); }
       if (u === '/v1/projects/ref/config/auth') { st.auth = Object.assign(st.auth || {}, JSON.parse(b)); (st.authLog = st.authLog || []).push(JSON.parse(b)); return send(200, {}); }
       if (u.startsWith('/v3/smtp/statistics')) return req.headers['api-key'] === 'brevo-ok' ? send(200, {}) : send(401, {});
@@ -63,7 +66,7 @@ async function run(name, opts, check) {
   fs.chmodSync(cli, 0o755);
   const env = { ...process.env, SUPABASE_ACCESS_TOKEN: opts.token || 'good', SUPABASE_API: m.url, PROJECT_URL: m.url, BREVO_API: m.url, CONFIG_PATH: cfg, SUPABASE_CLI: cli, SETUP_WAIT_MS: '10', ...(opts.env || {}) };
   delete env.GITHUB_STEP_SUMMARY;
-  for (const k of ['ANTHROPIC_API_KEY', 'BREVO_API_KEY', 'MAIL_FROM', 'OPERATOR_EMAIL', 'BREVO_SMTP_USER', 'BREVO_SMTP_KEY', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'TURNSTILE_SECRET', 'TESTMAIL']) if (!(opts.env || {})[k]) delete env[k];
+  for (const k of ['ANTHROPIC_API_KEY', 'AI_PROVIDER', 'AI_US_FALLBACK', 'BEDROCK_API_KEY', 'BEDROCK_MODEL_ID', 'BREVO_API_KEY', 'MAIL_FROM', 'OPERATOR_EMAIL', 'BREVO_SMTP_USER', 'BREVO_SMTP_KEY', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'TURNSTILE_SECRET', 'TESTMAIL']) if (!(opts.env || {})[k]) delete env[k];
   const out = await new Promise((r) => { const p = spawn('node', [path.join(root, 'scripts/supabase_setup.mjs')], { env }); let o = ''; p.stdout.on('data', (d) => (o += d)); p.stderr.on('data', (d) => (o += d)); p.on('close', (code) => r({ code, o })); });
   m.srv.close();
   const read = (f) => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '');
@@ -71,61 +74,65 @@ async function run(name, opts, check) {
 }
 
 (async () => {
-  await run('erste Einrichtung', { status: ['INACTIVE', 'COMING_UP', 'ACTIVE_HEALTHY'], have: ['APPBUERO_ENC_KEY', 'ANTHROPIC_API_KEY'], env: { OPERATOR_EMAIL: "o'neil@x.de" } }, (r) => {
+  await run('erste Einrichtung', { status: ['INACTIVE', 'COMING_UP', 'ACTIVE_HEALTHY'], have: ['APPBUERO_ENC_KEY', 'BEDROCK_API_KEY', 'BEDROCK_MODEL_ID'], env: { OPERATOR_EMAIL: "o'neil@x.de" } }, (r) => {
     ok('Lauf erfolgreich', r.code === 0, r.o);
     ok('Schlafendes Projekt wird aufgeweckt und abgewartet', r.st.restored && r.st.calls.filter((c) => c === 'GET /v1/projects/ref').length >= 3);
     ok('schema.sql zuerst eingespielt', r.st.sql[0] === fs.readFileSync(path.join(root, 'supabase/schema.sql'), 'utf8'));
     ok('Betreiber-Konto: E-Mail sicher eingesetzt', r.st.sql.some((q) => q.includes("lower('o''neil@x.de')")));
     const names = (r.st.secrets || []).map((s) => s.name);
     ok('Vorhandener Verschlüsselungsschlüssel bleibt unverändert', !names.includes('APPBUERO_ENC_KEY'));
-    ok('Vorhandener KI-Schlüssel wird nicht überschrieben', !names.includes('ANTHROPIC_API_KEY'));
+    ok('Vorhandener KI-Schlüssel wird nicht überschrieben', !names.includes('BEDROCK_API_KEY'));
     const pub = (r.st.secrets || []).find((s) => s.name === 'VAPID_PUBLIC_KEY');
     ok('Push-Schlüsselpaar erzeugt (65 Byte, gültig)', pub && Buffer.from(pub.value, 'base64url').length === 65 && Buffer.from((r.st.secrets.find((s) => s.name === 'VAPID_PRIVATE_KEY') || {}).value || '', 'base64url').length === 32);
     ok('config.js: Push-Schlüssel und Freigaben aktiv', pub && r.cfg.includes(`vapidPublicKey: '${pub.value}'`) && /shares:\s*true/.test(r.cfg));
     const cron = (r.st.secrets || []).find((s) => s.name === 'CRON_SECRET');
     const cs = r.st.sql.find((q) => q.startsWith('create extension if not exists pg_cron')) || '';
+    ok('P1: alle Funktionsaufrufe des Selbsttests laufen in Frankfurt (eu-central-1)', r.st.fnRegion > 3 && !r.st.fnNoRegion, r.st.fnNoRegion);
+    { const cq = r.st.sql.filter((q) => q.includes("cron.schedule('appbuero-morgen'") && !q.includes('AppBüro Web-App')).pop() || ''; ok('P1: täglicher Lauf ruft die Funktion in Frankfurt auf', /appbuero-api\?forceFunctionRegion=eu-central-1/.test(cq), cq.slice(0, 600)); }
+    ok('P1: pg_net wird aus dem öffentlichen Schema nach „extensions“ verlegt', r.st.sql.some((q) => /drop extension pg_net;[\s\S]*create extension if not exists pg_net with schema extensions/.test(q)));
     ok('Täglicher Lauf mit passendem Kennwort und Adresse', cron && cs.includes(cron.value) && cs.includes('/functions/v1/appbuero-api') && cs.includes('"action":"daily"'));
     ok('Täglicher Lauf wird ersetzt, nicht verdoppelt', /cron\.unschedule[\s\S]*cron\.schedule/.test(cs));
     ok('Beide Funktionen ohne „Verify JWT“ bereitgestellt (ohne Rückfrage)', /--yes/.test(r.cli) && /deploy smooth-processor --project-ref ref --no-verify-jwt/.test(r.cli) && /deploy appbuero-api --project-ref ref --no-verify-jwt/.test(r.cli) && /\[functions\.smooth-processor\]\nverify_jwt = false/.test(r.toml));
     ok('Anmeldung: Testen ohne E-Mail, Konto sichern, Rücksprung', r.st.auth && r.st.auth.external_anonymous_users_enabled && r.st.auth.security_manual_linking_enabled && r.st.auth.site_url === 'https://dgnysr.github.io/eoffis/');
-    ok('Kundenprüfung bestanden und Testkonto gelöscht', /Prüfung: 16\/16/.test(r.o) && r.st.sql.some((q) => q.includes(`delete from auth.users where id = '${UID}'`)), r.o);
+    ok('Kundenprüfung bestanden und Testkonto gelöscht', /Prüfung: 19\/19/.test(r.o) && r.st.sql.some((q) => q.includes(`delete from auth.users where id = '${UID}'`)), r.o);
     ok('Ohne Brevo-/Google-Angaben: Anmeldung unverändert', !('smtp_host' in r.st.auth) && !('mailer_subjects_recovery' in r.st.auth) && !('external_google_enabled' in r.st.auth) && /oauth:\s*\[\]/.test(r.cfg));
     ok('Fehlende optionale Schlüssel werden genannt', /Noch offen.*BREVO_API_KEY/.test(r.o));
   });
-  await run('zweiter Lauf', { have: ['APPBUERO_ENC_KEY', 'ANTHROPIC_API_KEY', 'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'BREVO_API_KEY', 'MAIL_FROM'], vapid: 'BEreits' }, (r) => {
+  await run('zweiter Lauf', { have: ['APPBUERO_ENC_KEY', 'BEDROCK_API_KEY', 'BEDROCK_MODEL_ID', 'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'BREVO_API_KEY', 'MAIL_FROM'], vapid: 'BEreits' }, (r) => {
     ok('Zweiter Lauf: Push-Schlüssel bleiben', r.code === 0 && !(r.st.secrets || []).some((s) => /VAPID_P/.test(s.name)) && r.cfg.includes("vapidPublicKey: 'BEreits'"), r.o);
     ok('Zweiter Lauf: Kennwort des täglichen Laufs erneuert', (r.st.secrets || []).some((s) => s.name === 'CRON_SECRET'));
   });
-  await run('mit Brevo und Google', { have: ['APPBUERO_ENC_KEY', 'ANTHROPIC_API_KEY'], env: { BREVO_API_KEY: 'brevo-ok', TESTMAIL: 'true', OPERATOR_EMAIL: 'chef@x.de', MAIL_FROM: 'AppBüro <info@appbuero.de>', BREVO_SMTP_USER: 'abc@smtp-brevo.com', BREVO_SMTP_KEY: 'xsmtp', GOOGLE_CLIENT_ID: 'gid.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'gsec' } }, (r) => {
+  await run('mit Brevo und Google', { have: ['APPBUERO_ENC_KEY', 'BEDROCK_API_KEY', 'BEDROCK_MODEL_ID'], env: { BREVO_API_KEY: 'brevo-ok', TESTMAIL: 'true', OPERATOR_EMAIL: 'chef@x.de', MAIL_FROM: 'AppBüro <info@appbuero.de>', BREVO_SMTP_USER: 'abc@smtp-brevo.com', BREVO_SMTP_KEY: 'xsmtp', GOOGLE_CLIENT_ID: 'gid.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'gsec' } }, (r) => {
     const a = r.st.auth || {};
     ok('Anmelde-Mails über Brevo mit eigener Absender-Adresse', r.code === 0 && a.smtp_host === 'smtp-relay.brevo.com' && a.smtp_admin_email === 'info@appbuero.de' && a.smtp_sender_name === 'AppBüro' && a.smtp_user === 'abc@smtp-brevo.com', r.o);
     ok('Anmeldung mit Google eingeschaltet und in der App sichtbar', a.external_google_enabled === true && a.external_google_client_id === 'gid.apps.googleusercontent.com' && /oauth:\s*\['google'\]/.test(r.cfg));
     ok('Geheimnisse nicht im Protokoll', !/xsmtp|gsec|brevo-ok/.test(r.o));
     const sec = ((r.st.allSecrets || []).find((x) => x.name === 'INBOUND_SECRET') || {}).value || '';
-    ok('Beleg-Postfach: Brevo-Weiterleitung mit Kennwort angelegt, Mail kommt beim Kunden an', sec.length >= 32 && r.st.hookNew && r.st.hookNew.type === 'inbound' && r.st.hookNew.domain === 'belege.appbuero.de' && r.st.hookNew.url.endsWith('/functions/v1/appbuero-api?inbound=' + sec) && /PASS Beleg-Postfach: Mail kommt beim Kunden an/.test(r.o) && !r.o.includes(sec), r.o.slice(-600));
+    ok('Beleg-Postfach: Brevo-Weiterleitung mit Kennwort angelegt, Mail kommt beim Kunden an', sec.length >= 32 && r.st.hookNew && r.st.hookNew.type === 'inbound' && r.st.hookNew.domain === 'belege.appbuero.de' && r.st.hookNew.url.endsWith('/functions/v1/appbuero-api?inbound=' + sec + '&forceFunctionRegion=eu-central-1') && /PASS Beleg-Postfach: Mail kommt beim Kunden an/.test(r.o) && !r.o.includes(sec), r.o.slice(-600));
     ok('Brevo-Schlüssel geprüft, Test-E-Mails an den Betreiber (Brevo + Anmelde-Mail)', /PASS E-Mail-Schlüssel/.test(r.o) && r.st.mails && r.st.mails[0].to[0].email === 'chef@x.de' && r.st.mails[0].sender.email === 'info@appbuero.de' && r.st.recover === 'chef@x.de', r.o.slice(-400));
     ok('Anmelde-Mails auf Deutsch mit „Sie“ und Link', ['confirmation','email_change','magic_link','recovery','invite'].every((k) => /^AppBüro: /.test(r.st.auth['mailer_subjects_' + k] || '') && (r.st.auth['mailer_templates_' + k + '_content'] || '').includes('{{ .ConfirmationURL }}') && / Sie /.test(r.st.auth['mailer_templates_' + k + '_content']) && !/\b(du|dein)\b/i.test(r.st.auth['mailer_templates_' + k + '_content'])));
     ok('Test-E-Mail an die Antwort-Adresse info@ (Weiterleitung prüfen)', r.st.mails && r.st.mails.length === 2 && r.st.mails[1].to[0].email === 'info@appbuero.de' && /PASS Test-E-Mail an die Antwort-Adresse/.test(r.o), r.o.slice(-400));
   });
   { const alt = 'ab'.repeat(24);
-    await run('Beleg-Postfach-Kennwort bleibt', { have: ['APPBUERO_ENC_KEY', 'ANTHROPIC_API_KEY', 'INBOUND_SECRET'], hooks: [{ id: 7, domain: 'belege.appbuero.de', url: 'https://x/functions/v1/appbuero-api?inbound=' + alt }], env: { BREVO_API_KEY: 'brevo-ok' } }, (r) => {
+    await run('Beleg-Postfach-Kennwort bleibt', { have: ['APPBUERO_ENC_KEY', 'BEDROCK_API_KEY', 'BEDROCK_MODEL_ID', 'INBOUND_SECRET'], hooks: [{ id: 7, domain: 'belege.appbuero.de', url: 'https://x/functions/v1/appbuero-api?inbound=' + alt + '&forceFunctionRegion=eu-central-1' }], env: { BREVO_API_KEY: 'brevo-ok' } }, (r) => {
       const sec = ((r.st.allSecrets || []).find((x) => x.name === 'INBOUND_SECRET') || {}).value || '';
-      ok('Beleg-Postfach: vorhandenes Kennwort wird weiterverwendet (keine verlorenen Mails während der Einrichtung)', sec === alt && r.st.hookPut && r.st.hookPut.url.endsWith('?inbound=' + alt) && !r.o.includes(alt), r.o.slice(-300));
+      ok('Beleg-Postfach: vorhandenes Kennwort wird weiterverwendet (keine verlorenen Mails während der Einrichtung)', sec === alt && r.st.hookPut && r.st.hookPut.url.endsWith('?inbound=' + alt + '&forceFunctionRegion=eu-central-1') && !r.o.includes(alt), r.o.slice(-300));
     }); }
-  await run('Brevo-Schlüssel ungültig', { have: ['APPBUERO_ENC_KEY', 'ANTHROPIC_API_KEY'], env: { BREVO_API_KEY: 'abgelaufen' } }, (r) => ok('Ungültiger Brevo-Schlüssel fällt auf', r.code === 1 && /FAIL E-Mail-Schlüssel/.test(r.o), r.o.slice(-300)));
-  await run('Roboter-Prüfung', { have: ['APPBUERO_ENC_KEY', 'ANTHROPIC_API_KEY'], siteKey: '0x4AAAsite', env: { TURNSTILE_SECRET: 'tsec-geheim' } }, (r) => {
+  await run('Brevo-Schlüssel ungültig', { have: ['APPBUERO_ENC_KEY', 'BEDROCK_API_KEY', 'BEDROCK_MODEL_ID'], env: { BREVO_API_KEY: 'abgelaufen' } }, (r) => ok('Ungültiger Brevo-Schlüssel fällt auf', r.code === 1 && /FAIL E-Mail-Schlüssel/.test(r.o), r.o.slice(-300)));
+  await run('Roboter-Prüfung', { have: ['APPBUERO_ENC_KEY', 'BEDROCK_API_KEY', 'BEDROCK_MODEL_ID'], siteKey: '0x4AAAsite', env: { TURNSTILE_SECRET: 'tsec-geheim' } }, (r) => {
     const a = r.st.auth || {};
     ok('Turnstile: Roboter-Prüfung in Supabase eingeschaltet', r.code === 0 && a.security_captcha_enabled === true && a.security_captcha_provider === 'turnstile' && a.security_captcha_secret === 'tsec-geheim', r.o);
     ok('Turnstile-Secret nicht im Protokoll', !/tsec-geheim/.test(r.o));
     ok('Turnstile: Selbsttest mit Test-Schlüssel und Test-Token, danach wieder echter Schlüssel', r.st.signupCap && r.st.signupCap.tk === 'XXXX.DUMMY.TOKEN.XXXX' && r.st.signupCap.secret === '1x0000000000000000000000000000000AA' && r.st.authLog[r.st.authLog.length - 1].security_captcha_secret === 'tsec-geheim' && /Prüfung: (\d+)\/\1 bestanden/.test(r.o), r.o.slice(-600));
   });
-  await run('Roboter-Prüfung ohne Site Key', { have: ['APPBUERO_ENC_KEY', 'ANTHROPIC_API_KEY'], env: { TURNSTILE_SECRET: 'tsec' } }, (r) => ok('Ohne Site Key in der App bleibt die Prüfung aus (sonst scheitert jede Anmeldung)', r.code === 0 && !('security_captcha_enabled' in (r.st.auth || {})) && /Roboter-Prüfung bleibt aus/.test(r.o), r.o));
-  await run('Bedrock ok', { have: ['APPBUERO_ENC_KEY'], env: { AI_PROVIDER: 'bedrock', BEDROCK_API_KEY: 'br', BEDROCK_MODEL_ID: 'eu.anthropic.x' } }, (r) => { const names = (r.st.allSecrets || []).map((x) => x.name); ok('Bedrock: Schlüssel und Modell-ID werden gesetzt, Testaufruf besteht', r.code === 0 && names.includes('BEDROCK_API_KEY') && names.includes('BEDROCK_MODEL_ID') && (r.st.allSecrets || []).filter((x) => x.name === 'AI_PROVIDER').pop().value === 'bedrock' && /KI über Amazon Bedrock \(EU\) antwortet \(Modell eu\.anthropic\.x\)/.test(r.o), r.o); });
+  await run('Roboter-Prüfung ohne Site Key', { have: ['APPBUERO_ENC_KEY', 'BEDROCK_API_KEY', 'BEDROCK_MODEL_ID'], env: { TURNSTILE_SECRET: 'tsec' } }, (r) => ok('Ohne Site Key in der App bleibt die Prüfung aus (sonst scheitert jede Anmeldung)', r.code === 0 && !('security_captcha_enabled' in (r.st.auth || {})) && /Roboter-Prüfung bleibt aus/.test(r.o), r.o));
+  await run('Bedrock ok', { have: ['APPBUERO_ENC_KEY', 'ANTHROPIC_API_KEY', 'AI_PROVIDER', 'AI_US_FALLBACK'], env: { BEDROCK_API_KEY: 'br', BEDROCK_MODEL_ID: 'eu.anthropic.x' } }, (r) => { const names = (r.st.allSecrets || []).map((x) => x.name); ok('Bedrock: Schlüssel und Modell-ID werden gesetzt, Testaufruf besteht', r.code === 0 && names.includes('BEDROCK_API_KEY') && names.includes('BEDROCK_MODEL_ID') && !names.includes('AI_PROVIDER') && /KI über Amazon Bedrock \(EU\) antwortet \(Modell eu\.anthropic\.x\)/.test(r.o), r.o);
+    ok('Alte Anthropic-Schlüssel (USA-Weg) werden nach dem Bereitstellen gelöscht', JSON.stringify(r.st.deleted) === JSON.stringify(['ANTHROPIC_API_KEY', 'AI_PROVIDER', 'AI_US_FALLBACK']) && r.o.indexOf('Alte KI-Schlüssel entfernt') > r.o.indexOf('Funktion bereitgestellt'), r.o); });
   { const wf = fs.readFileSync(path.join(root, '.github/workflows/server.yml'), 'utf8');
     ok('Workflow: Modell per Repo-Variable BEDROCK_MODEL_ID einstellbar, Standard Sonnet 4.6 EU', /BEDROCK_MODEL_ID: \$\{\{ vars\.BEDROCK_MODEL_ID \|\| 'eu\.anthropic\.claude-sonnet-4-6' \}\}/.test(wf) && !/secrets\.BEDROCK_MODEL_ID/.test(wf)); }
-  await run('Bedrock Fehler', { have: ['APPBUERO_ENC_KEY'], bedrockFail: true, env: { AI_PROVIDER: 'bedrock', BEDROCK_API_KEY: 'br', BEDROCK_MODEL_ID: 'eu.anthropic.x' } }, (r) => ok('Bedrock: fehlerhafter Testaufruf lässt den Lauf scheitern und stellt auf den bisherigen Anbieter zurück', r.code === 1 && /FAIL KI über Amazon Bedrock/.test(r.o) && (r.st.allSecrets || []).filter((x) => x.name === 'AI_PROVIDER').pop().value === 'anthropic', r.o));
+  await run('Bedrock Fehler', { have: ['APPBUERO_ENC_KEY'], bedrockFail: true, env: { BEDROCK_API_KEY: 'br', BEDROCK_MODEL_ID: 'eu.anthropic.x' } }, (r) => ok('Bedrock: fehlerhafter Testaufruf lässt den Lauf scheitern (kein Ausweichweg, kein Umschalter mehr)', r.code === 1 && /FAIL KI über Amazon Bedrock/.test(r.o) && !(r.st.allSecrets || []).some((x) => x.name === 'AI_PROVIDER'), r.o));
   await run('falscher Schlüssel', { token: 'bad' }, (r) => ok('Ungültiger Zugangsschlüssel: klare Meldung', r.code === 1 && /SUPABASE_ACCESS_TOKEN\) ungültig/.test(r.o), r.o));
-  await run('ohne KI-Schlüssel', { noAi: true }, (r) => ok('Fehlender KI-Schlüssel lässt die Prüfung scheitern', r.code === 1 && /FAIL KI-Funktion: KI-Schlüssel/.test(r.o), r.o));
+  await run('ohne KI-Schlüssel', { noAi: true }, (r) => ok('Fehlender KI-Schlüssel lässt die Prüfung scheitern', r.code === 1 && /FAIL KI-Funktion: Bedrock-Schlüssel fehlt/.test(r.o), r.o));
   await run('Datenbank falsch', { accState: 'readonly' }, (r) => ok('Fehlerhafte Prüfung → Lauf scheitert', r.code === 1 && /FAIL Probezeit-Status/.test(r.o), r.o));
   process.exit(failed ? 1 : 0);
 })();

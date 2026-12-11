@@ -397,6 +397,28 @@ async function inboxCleanup(admin: ReturnType<typeof createClient>) {
   if (rows.length) await admin.from('inbox').delete().in('id', rows.map((r) => r.id));
   return { removed: rows.length };
 }
+/** P1 Sicherheit (11.12.2026): eigenes Fehlerprotokoll der App (Tabelle client_errors, nur Fehlertext ohne Kundendaten).
+ *  Täglich: Einträge älter als 30 Tage löschen; gab es in den letzten 24 Std. Fehler, bekommt der Betreiber eine kurze Mail. */
+async function errorsDaily(admin: ReturnType<typeof createClient>) {
+  await admin.from('client_errors').delete().lt('at', new Date(Date.now() - 30 * 864e5).toISOString());
+  const { data, error } = await admin.from('client_errors').select('msg,src').gte('at', new Date(Date.now() - 864e5).toISOString()).order('at', { ascending: false }).limit(500);
+  if (error) throw error;
+  const rows = (data || []) as { msg: string; src: string | null }[];
+  if (!rows.length) return { count: 0, mailed: 0 };
+  const groups = new Map<string, number>();
+  for (const r of rows) { const k = String(r.msg || '').slice(0, 160) + (r.src ? ' (' + String(r.src).slice(0, 60) + ')' : ''); groups.set(k, (groups.get(k) || 0) + 1); }
+  const top = [...groups.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => `${n}× ${k}`);
+  const ref = (() => { try { return new URL(Deno.env.get('SUPABASE_URL') || '').hostname.split('.')[0]; } catch { return ''; } })();
+  const url = 'https://supabase.com/dashboard/project/' + ref + '/editor';
+  const count = rows.length >= 500 ? 'Über 500' : String(rows.length);
+  const { data: ops } = await admin.from('operators').select('email');
+  let mailed = 0;
+  for (const o of (ops || []) as { email: string }[]) {
+    if (await sendMail(o.email, `AppBüro: ${count} Fehler in der App (letzte 24 Std.)`, `Die App hat Fehler gemeldet (ohne Kundendaten). Häufigste Meldungen: ${top.join(' · ')}`, 'Fehlerprotokoll öffnen (Tabelle client_errors)', url)) mailed++;
+  }
+  console.log(`Fehlerprotokoll: ${rows.length} Fehler in 24 Std., Mail an Betreiber: ${mailed}`);
+  return { count: rows.length, mailed };
+}
 async function daily() {
   const admin = adminClient();
   const out: Record<string, unknown> = {};
@@ -404,6 +426,7 @@ async function daily() {
   try { out.inbox = await inboxCleanup(admin); } catch (e) { out.inboxError = (e as Error).message; }
   try { out.trial = await trialDaily(admin); } catch (e) { out.trialError = (e as Error).message; }
   try { out.push = await pushDaily(admin); } catch (e) { out.pushError = (e as Error).message; }
+  try { out.errors = await errorsDaily(admin); } catch (e) { out.errorsError = (e as Error).message; }
   // Brevo schaltet API-Schlüssel nach 90 Tagen ohne Nutzung ab: täglich einmal kurz lesen (zugleich Funktionsprüfung)
   const bk = Deno.env.get('BREVO_API_KEY');
   if (bk) { try { const r = await fetch('https://api.brevo.com/v3/smtp/statistics/aggregatedReport?days=1', { headers: { 'api-key': bk, accept: 'application/json' } }); out.mailKey = r.ok ? 'ok' : r.status; } catch (e) { out.mailKey = (e as Error).message; } }
