@@ -267,7 +267,7 @@ if (env.BREVO_API_KEY) {
   const bk = await fetch(brevo + '/v3/smtp/statistics/aggregatedReport?days=1', { headers: { 'api-key': bkey, accept: 'application/json' } }).catch((e) => ({ ok: false, status: e.message, text: async () => '' }));
   // Brevo nennt den Grund (z. B. „unrecognised IP address“ oder „Key not found“) – ohne den Schlüssel selbst
   ok('E-Mail-Schlüssel (Brevo) gültig', bk.ok, bk.ok ? '' : `${bk.status} ${(await bk.text().catch(() => '')).slice(0, 200)}`);
-  // Beleg-Postfach: Brevo leitet Mails an <key>@belege.appbuero.de an appbuero-api weiter (MX-Einträge bei IONOS: inbound1/2.sendinblue.com)
+  // Beleg-Postfach: Brevo leitet Mails an <key>@belege.appbuero.de an appbuero-api weiter (MX-Einträge bei INWX: inbound1/2.sendinblue.com)
   if (inboundSecret) {
     const hook = pu + '/functions/v1/appbuero-api?inbound=' + inboundSecret;
     const bh = { 'api-key': bkey, 'content-type': 'application/json', accept: 'application/json' };
