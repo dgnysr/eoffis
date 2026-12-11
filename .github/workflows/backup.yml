@@ -1,6 +1,7 @@
-# Nächtliche, verschlüsselte Sicherung der Datenbank zu bunny.net Storage (Falkenstein, DE) – Entscheidung Dogan 04.12.2026.
-# Benötigt: Secrets SUPABASE_ACCESS_TOKEN, BACKUP_KEY (nur Dogan kennt ihn; ohne ihn ist keine Sicherung lesbar), BUNNY_STORAGE_KEY;
-# Speicherzone „appbuero-sicherung“ (Frankfurt, Hostname storage.bunnycdn.com; per Variable BUNNY_STORAGE_ZONE/BUNNY_STORAGE_HOST änderbar). Rot = Sicherung fehlgeschlagen → nachsehen.
+# Nächtliche, verschlüsselte Sicherung der Datenbank zu bunny.net Storage (Frankfurt) – Entscheidung Dogan 04.12.2026.
+# Seit 11.12.2026 (Pflichtpunkt 3): Lesen, Verschlüsseln, Hochladen, Prüfen und Wiederherstellungs-Probe laufen in der
+# Server-Funktion „appbuero-backup“ in Frankfurt. Dieser GitHub-Rechner stößt nur an und sieht nur Zahlen, keine Inhalte.
+# Benötigt: Secret BACKUP_KEY (zum Anstoßen; „Server einrichten“ hinterlegt ihn und den bunny-Schlüssel in Supabase). Rot = Sicherung fehlgeschlagen → nachsehen.
 name: Nächtliche Sicherung
 on:
   schedule:
@@ -17,13 +18,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - name: Sichern, verschlüsseln, hochladen, prüfen
+      - name: Sicherung in Frankfurt anstoßen und Ergebnis prüfen
         env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
-          BUNNY_STORAGE_KEY: ${{ secrets.BUNNY_STORAGE_KEY }}
-          BUNNY_STORAGE_ZONE: ${{ vars.BUNNY_STORAGE_ZONE || 'appbuero-sicherung' }}
-          BUNNY_STORAGE_HOST: ${{ vars.BUNNY_STORAGE_HOST }}
         run: |
-          if [ -z "$BUNNY_STORAGE_KEY" ] && [ -z "$BACKUP_KEY" ]; then echo "::notice::Sicherung noch nicht eingerichtet (Secrets BACKUP_KEY und BUNNY_STORAGE_KEY fehlen)"; exit 0; fi
+          if [ -z "$BACKUP_KEY" ]; then echo "::notice::Sicherung noch nicht eingerichtet (Secret BACKUP_KEY fehlt)"; exit 0; fi
           node scripts/backup.mjs

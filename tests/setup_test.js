@@ -46,6 +46,7 @@ function mock(opts) {
       if (u === '/rest/v1/rpc/duty_list') return send(200, [{ id: 'juwelier.goaml', applies: true }, { id: 'alle.gbu', applies: true }]);
       if (u === '/rest/v1/rpc/industry_list') return send(200, [{ key: 'alle' }, { key: 'immobilienmakler' }]);
       if (u === '/rest/v1/rpc/account_info') return send(200, { state: opts.accState || 'trial' });
+      if (u === '/functions/v1/appbuero-backup') return send(opts.env && opts.env.BACKUP_KEY ? 401 : 503, { error: 'x' });
       if (u === '/functions/v1/appbuero-api') return send(200, { set: false });
       if (u === '/functions/v1/smooth-processor') return opts.noAi ? send(503, { code: 'not_configured' }) : (() => { try { const q = JSON.parse(String(b || '{}')); return q.json === true || Array.isArray(q.images); } catch { return false; } })() ? (opts.bedrockFail ? send(200, { text: 'x', value: {}, provider: 'anthropic-fallback', fallback_reason: 'Bedrock 400' }) : send(200, JSON.parse(String(b)).json ? { value: { amount_gross: 411.35 }, provider: 'bedrock' } : { text: 'Schwarz', provider: 'bedrock' })) : /Antworte nur/.test(String(b || '')) ? (opts.bedrockFail ? send(502, { error: 'AccessDenied', code: 'unavailable' }) : send(200, { text: 'OK', provider: 'bedrock' })) : send(400, { error: 'Kein Text' });
       send(404, {});
@@ -66,7 +67,7 @@ async function run(name, opts, check) {
   fs.chmodSync(cli, 0o755);
   const env = { ...process.env, SUPABASE_ACCESS_TOKEN: opts.token || 'good', SUPABASE_API: m.url, PROJECT_URL: m.url, BREVO_API: m.url, CONFIG_PATH: cfg, SUPABASE_CLI: cli, SETUP_WAIT_MS: '10', ...(opts.env || {}) };
   delete env.GITHUB_STEP_SUMMARY;
-  for (const k of ['ANTHROPIC_API_KEY', 'AI_PROVIDER', 'AI_US_FALLBACK', 'BEDROCK_API_KEY', 'BEDROCK_MODEL_ID', 'BREVO_API_KEY', 'MAIL_FROM', 'OPERATOR_EMAIL', 'BREVO_SMTP_USER', 'BREVO_SMTP_KEY', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'TURNSTILE_SECRET', 'TESTMAIL']) if (!(opts.env || {})[k]) delete env[k];
+  for (const k of ['BACKUP_KEY', 'BUNNY_STORAGE_KEY', 'BUNNY_STORAGE_ZONE', 'BUNNY_STORAGE_HOST', 'ANTHROPIC_API_KEY', 'AI_PROVIDER', 'AI_US_FALLBACK', 'BEDROCK_API_KEY', 'BEDROCK_MODEL_ID', 'BREVO_API_KEY', 'MAIL_FROM', 'OPERATOR_EMAIL', 'BREVO_SMTP_USER', 'BREVO_SMTP_KEY', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'TURNSTILE_SECRET', 'TESTMAIL']) if (!(opts.env || {})[k]) delete env[k];
   const out = await new Promise((r) => { const p = spawn('node', [path.join(root, 'scripts/supabase_setup.mjs')], { env }); let o = ''; p.stdout.on('data', (d) => (o += d)); p.stderr.on('data', (d) => (o += d)); p.on('close', (code) => r({ code, o })); });
   m.srv.close();
   const read = (f) => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '');
@@ -92,9 +93,9 @@ async function run(name, opts, check) {
     ok('P1: pg_net wird aus dem öffentlichen Schema nach „extensions“ verlegt', r.st.sql.some((q) => /drop extension pg_net;[\s\S]*create extension if not exists pg_net with schema extensions/.test(q)));
     ok('Täglicher Lauf mit passendem Kennwort und Adresse', cron && cs.includes(cron.value) && cs.includes('/functions/v1/appbuero-api') && cs.includes('"action":"daily"'));
     ok('Täglicher Lauf wird ersetzt, nicht verdoppelt', /cron\.unschedule[\s\S]*cron\.schedule/.test(cs));
-    ok('Beide Funktionen ohne „Verify JWT“ bereitgestellt (ohne Rückfrage)', /--yes/.test(r.cli) && /deploy smooth-processor --project-ref ref --no-verify-jwt/.test(r.cli) && /deploy appbuero-api --project-ref ref --no-verify-jwt/.test(r.cli) && /\[functions\.smooth-processor\]\nverify_jwt = false/.test(r.toml));
+    ok('Beide Funktionen ohne „Verify JWT“ bereitgestellt (ohne Rückfrage)', /--yes/.test(r.cli) && /deploy smooth-processor --project-ref ref --no-verify-jwt/.test(r.cli) && /deploy appbuero-api --project-ref ref --no-verify-jwt/.test(r.cli) && /deploy appbuero-backup --project-ref ref --no-verify-jwt/.test(r.cli) && /\[functions\.smooth-processor\]\nverify_jwt = false/.test(r.toml));
     ok('Anmeldung: Testen ohne E-Mail, Konto sichern, Rücksprung', r.st.auth && r.st.auth.external_anonymous_users_enabled && r.st.auth.security_manual_linking_enabled && r.st.auth.site_url === 'https://dgnysr.github.io/eoffis/');
-    ok('Kundenprüfung bestanden und Testkonto gelöscht', /Prüfung: 19\/19/.test(r.o) && r.st.sql.some((q) => q.includes(`delete from auth.users where id = '${UID}'`)), r.o);
+    ok('Kundenprüfung bestanden und Testkonto gelöscht', /Prüfung: 20\/20/.test(r.o) && r.st.sql.some((q) => q.includes(`delete from auth.users where id = '${UID}'`)), r.o);
     ok('Ohne Brevo-/Google-Angaben: Anmeldung unverändert', !('smtp_host' in r.st.auth) && !('mailer_subjects_recovery' in r.st.auth) && !('external_google_enabled' in r.st.auth) && /oauth:\s*\[\]/.test(r.cfg));
     ok('Fehlende optionale Schlüssel werden genannt', /Noch offen.*BREVO_API_KEY/.test(r.o));
   });
@@ -131,6 +132,10 @@ async function run(name, opts, check) {
   { const wf = fs.readFileSync(path.join(root, '.github/workflows/server.yml'), 'utf8');
     ok('Workflow: Modell per Repo-Variable BEDROCK_MODEL_ID einstellbar, Standard Sonnet 4.6 EU', /BEDROCK_MODEL_ID: \$\{\{ vars\.BEDROCK_MODEL_ID \|\| 'eu\.anthropic\.claude-sonnet-4-6' \}\}/.test(wf) && !/secrets\.BEDROCK_MODEL_ID/.test(wf)); }
   await run('Bedrock Fehler', { have: ['APPBUERO_ENC_KEY'], bedrockFail: true, env: { BEDROCK_API_KEY: 'br', BEDROCK_MODEL_ID: 'eu.anthropic.x' } }, (r) => ok('Bedrock: fehlerhafter Testaufruf lässt den Lauf scheitern (kein Ausweichweg, kein Umschalter mehr)', r.code === 1 && /FAIL KI über Amazon Bedrock/.test(r.o) && !(r.st.allSecrets || []).some((x) => x.name === 'AI_PROVIDER'), r.o));
+  await run('Sicherung in Frankfurt', { have: ['APPBUERO_ENC_KEY', 'BEDROCK_API_KEY', 'BEDROCK_MODEL_ID'], env: { BACKUP_KEY: 'sicherungs-schluessel-123', BUNNY_STORAGE_KEY: 'bk', BUNNY_STORAGE_ZONE: 'zone-x' } }, (r) => {
+    const names = (r.st.allSecrets || []).map((x) => x.name);
+    ok('Pflichtpunkt 3: Sicherungs-Schlüssel und bunny-Zugang als Supabase-Secrets hinterlegt, Funktion verschlossen', r.code === 0 && ['BACKUP_KEY', 'BUNNY_STORAGE_KEY', 'BUNNY_STORAGE_ZONE'].every((k) => names.includes(k)) && /PASS Sicherungs-Funktion \(Frankfurt\) bereitgestellt und verschlossen$/m.test(r.o) && !/sicherungs-schluessel-123/.test(r.o), r.o.slice(-500));
+  });
   await run('falscher Schlüssel', { token: 'bad' }, (r) => ok('Ungültiger Zugangsschlüssel: klare Meldung', r.code === 1 && /SUPABASE_ACCESS_TOKEN\) ungültig/.test(r.o), r.o));
   await run('ohne KI-Schlüssel', { noAi: true }, (r) => ok('Fehlender KI-Schlüssel lässt die Prüfung scheitern', r.code === 1 && /FAIL KI-Funktion: Bedrock-Schlüssel fehlt/.test(r.o), r.o));
   await run('Datenbank falsch', { accState: 'readonly' }, (r) => ok('Fehlerhafte Prüfung → Lauf scheitert', r.code === 1 && /FAIL Probezeit-Status/.test(r.o), r.o));

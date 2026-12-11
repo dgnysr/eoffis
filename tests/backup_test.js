@@ -1,72 +1,114 @@
-// Nächtliche Sicherung (04.12.2026): liest alle Tabellen, verschlüsselt, lädt hoch, prüft, löscht alte – gegen nachgebildete Supabase-API und bunny Storage.
-const http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), { execFile } = require('child_process');
+// Nächtliche Sicherung – seit 11.12.2026 (Pflichtpunkt 3) ganz in Frankfurt: Server-Funktion „appbuero-backup“ liest, verschlüsselt,
+// lädt zu bunny hoch, prüft und probt die Wiederherstellung; scripts/backup.mjs (GitHub) stößt nur an und sieht nur Zahlen.
+// Getestet gegen nachgebildete Datenbank (postgres) und bunny Storage; die echte Funktion (TypeScript) läuft in Node.
+const http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm'), crypto = require('crypto');
+const { execFile } = require('child_process');
+const ts = require(fs.existsSync('/opt/npm-tools/node_modules/typescript') ? '/opt/npm-tools/node_modules/typescript' : 'typescript');
 let failed = 0;
-const ok = (c, m, extra) => { if (c) console.log('PASS ' + m); else { failed++; console.log('FAIL ' + m + (extra ? ' – ' + String(extra).slice(0, 300) : '')); } };
-const run = (env, args = []) => new Promise((res) => execFile('node', [path.join(__dirname, '../scripts/backup.mjs'), ...args], { env: { PATH: process.env.PATH, ...env }, maxBuffer: 1 << 26, encoding: 'buffer' }, (e, out) => res({ code: e ? e.code : 0, out })));
+const ok = (c, m, extra) => { if (c) console.log('PASS ' + m); else { failed++; console.log('FAIL ' + m + (extra ? ' – ' + String(extra).slice(0, 400) : '')); } };
+const ROOT = path.join(__dirname, '..');
+const KEY = 'ein-langes-test-passwort-123';
+const SECRET_MARK = 'GEHEIM-Kundendaten-4711';
 
 (async () => {
   const big = 'x'.repeat(300000);
-  const db = { 'public.kv': Array.from({ length: 12 }, (_, i) => ({ path: 'data/users/u' + i + '/main', data: { n: i, scan: i === 3 ? big : 'ä€"\n' } })), 'public.subscriptions': [{ owner: 'u1', status: 'trial' }], 'auth.users': [{ id: 'u1', email: 'a@b.de' }], 'auth.identities': [], 'public.secrets': [{ k: 'enc', v: 'geheim' }] };
-  const store = { 'appbuero-2026-10-01.enc': Buffer.from('alt'), 'appbuero-2026-12-01.enc': Buffer.from('neu'), 'fremd.txt': Buffer.from('bleibt'),
-    // Übergang Umbenennung: Sicherungen von vor dem 10.12.2026 mit früherem Namen
-    'eoffis-2026-10-02.enc': Buffer.from('alt2'), 'eoffis-2026-12-02.enc': Buffer.from('neu2') };
-  let breakUpload = false, queries = 0;
-  const srv = http.createServer((req, res) => {
-    let body = []; req.on('data', (c) => body.push(c)); req.on('end', () => {
-      body = Buffer.concat(body);
-      if (req.url.startsWith('/v1/projects/abc123/database/query')) {
-        queries++;
-        if (req.headers.authorization !== 'Bearer tok') { res.writeHead(401); return res.end('{}'); }
-        const q = JSON.parse(body).query;
-        if (/information_schema/.test(q)) { res.writeHead(200); return res.end(JSON.stringify(Object.keys(db).map((k) => ({ s: k.split('.')[0], t: k.split('.')[1] })))); }
-        const m = /from "(\w+)"\."(\w+)" x order by x\.ctid limit (\d+) offset (\d+)/.exec(q);
-        const rows = (db[m[1] + '.' + m[2]] || []).slice(+m[4], +m[4] + +m[3]).map((r) => ({ r }));
-        res.writeHead(200); return res.end(JSON.stringify(rows));
-      }
-      if (req.url.startsWith('/zone1/')) {
-        if (req.headers.accesskey !== 'bkey') { res.writeHead(401); return res.end('Unauthorized'); }
-        const f = decodeURIComponent(req.url.slice(7));
-        if (req.method === 'PUT') { if (breakUpload) { res.writeHead(500); return res.end('x'); } store[f] = body; res.writeHead(201); return res.end('{}'); }
-        if (req.method === 'GET' && !f) { res.writeHead(200); return res.end(JSON.stringify(Object.keys(store).map((ObjectName) => ({ ObjectName })))); }
-        if (req.method === 'GET') { if (!store[f]) { res.writeHead(404); return res.end(); } res.writeHead(200); return res.end(store[f]); }
-        if (req.method === 'DELETE') { delete store[f]; res.writeHead(200); return res.end('{}'); }
-      }
-      res.writeHead(404); res.end();
-    });
-  }).listen(0);
-  const port = srv.address().port;
-  const cfg = path.join(os.tmpdir(), 'bk_cfg.js'); fs.writeFileSync(cfg, "supabaseUrl: 'https://abc123.supabase.co',");
-  const env = { SUPABASE_ACCESS_TOKEN: 'tok', BACKUP_KEY: 'ein-langes-test-passwort-123', BUNNY_STORAGE_KEY: 'bkey', BUNNY_STORAGE_ZONE: 'zone1', SUPABASE_API: `http://127.0.0.1:${port}`, CONFIG_PATH: cfg, BACKUP_DATE: '2026-12-04', KEEP_DAYS: String(Math.ceil((Date.now() - Date.parse('2026-11-01')) / 86400000)) };
-  // Hostname mit http: Storage-Adresse wird als https gebaut → für den Test über einen kleinen Umweg: Host = 127.0.0.1:port und Schema-Ersatz
-  const shim = path.join(os.tmpdir(), 'bk_shim.mjs');
-  fs.writeFileSync(shim, `const f = globalThis.fetch; globalThis.fetch = (u, o) => f(String(u).replace('https://127.0.0.1', 'http://127.0.0.1'), o); await import(${JSON.stringify(path.join(__dirname, '../scripts/backup.mjs'))});`);
-  const runS = (e, args = []) => new Promise((res) => execFile('node', [shim, ...args], { env: { PATH: process.env.PATH, ...e }, maxBuffer: 1 << 26, encoding: 'buffer' }, (err, out) => res({ code: err ? err.code : 0, out: out.toString() })));
-  const E = { ...env, BUNNY_STORAGE_HOST: `127.0.0.1:${port}` };
+  const W = {
+    db: { 'auth.users': [{ id: 'u1', email: 'a@b.de' }, { id: 'u2', email: 'c@d.de' }], 'public.kv': Array.from({ length: 12 }, (_, i) => ({ path: 'data/users/u' + (i % 2 + 1) + '/main/x' + i, owner: 'u' + (i % 2 + 1), data: { n: i, txt: SECRET_MARK, scan: i === 3 ? big : 'ä€"\n' } })), 'public.subscriptions': [{ owner: 'u1', status: 'trial' }] },
+    store: { 'appbuero-2026-10-01.enc': Buffer.from('alt'), 'eoffis-2026-10-02.enc': Buffer.from('alt2'), 'appbuero-2026-12-01.enc': Buffer.from('neu'), 'fremd.txt': Buffer.from('bleibt'),
+      'appbuero-2026-10-03/part-0001.enc': Buffer.from('alt3'), 'appbuero-2026-10-03/manifest.json': Buffer.from('{}') },
+    breakUpload: false, dropRestore: false,
+  };
+  /* ---------- Nachbau postgres ---------- */
+  function fakePostgres() {
+    const probes = {};
+    const run = async (q, params) => {
+      if (/information_schema\.tables/.test(q)) return Object.keys(W.db).sort().map((n) => ({ n }));
+      let m = /from "(\w+)"\."(\w+)" x order by x\.ctid limit (\d+) offset (\d+)/.exec(q);
+      if (m) return (W.db[m[1] + '.' + m[2]] || []).slice(+m[4], +m[4] + +m[3]).map((r) => ({ r: JSON.parse(JSON.stringify(r)) }));
+      m = /create temp table "(\w+)" \(like "(\w+)"\."(\w+)"\) on commit drop/.exec(q); if (m) { probes[m[1]] = []; return []; }
+      m = /insert into "(\w+)" select \* from jsonb_populate_recordset/.exec(q); if (m) { const rows = JSON.parse(params[0]); probes[m[1]].push(...(W.dropRestore ? rows.slice(1) : rows)); return []; }
+      m = /select count\(\*\)::int as n from "(\w+)"\."(\w+)"/.exec(q); if (m) return [{ n: (W.db[m[1] + '.' + m[2]] || []).length }];
+      m = /select count\(\*\)::int as n from "(\w+)"/.exec(q); if (m) return [{ n: probes[m[1]].length }];
+      throw new Error('unbekannte Abfrage: ' + q.slice(0, 80));
+    };
+    return { unsafe: run, begin: async (fn) => { const r = await fn({ unsafe: run }); for (const k of Object.keys(probes)) delete probes[k]; return r; } };
+  }
+  /* ---------- Funktion laden ---------- */
+  const src = fs.readFileSync(path.join(ROOT, 'supabase/functions/backup/index.ts'), 'utf8');
+  const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const fnEnv = { BACKUP_KEY: KEY, BUNNY_STORAGE_KEY: 'bkey', BUNNY_STORAGE_ZONE: 'zone1', BUNNY_STORAGE_HOST: 'bunny.test', SUPABASE_URL: 'https://abc123.supabase.co', SUPABASE_DB_URL: 'postgres://x', SB_REGION: 'eu-central-1', BACKUP_PART_BYTES: '100000' };
+  const bunnyFetch = async (u, o = {}) => {
+    const url = new URL(u); if (url.host !== 'bunny.test' || !url.pathname.startsWith('/zone1/')) return new Response('nf', { status: 404 });
+    if (o.headers.AccessKey !== 'bkey') return new Response('Unauthorized', { status: 401 });
+    const f = decodeURIComponent(url.pathname.slice(7)), m = o.method || 'GET';
+    if (m === 'PUT') { if (W.breakUpload) return new Response('x', { status: 500 }); W.store[f] = Buffer.from(o.body); return new Response('{}', { status: 201 }); }
+    if (m === 'GET' && (f === '' || f.endsWith('/'))) {
+      const pre = f, seen = new Map();
+      for (const k of Object.keys(W.store).filter((k) => k.startsWith(pre))) { const rest = k.slice(pre.length), i = rest.indexOf('/'); seen.set(i < 0 ? rest : rest.slice(0, i), i >= 0); }
+      return new Response(JSON.stringify([...seen].map(([ObjectName, IsDirectory]) => ({ ObjectName, IsDirectory }))), { status: 200 });
+    }
+    if (m === 'GET') return W.store[f] ? new Response(W.store[f], { status: 200 }) : new Response('', { status: 404 });
+    if (m === 'DELETE') { if (f.endsWith('/')) { for (const k of Object.keys(W.store)) if (k.startsWith(f)) delete W.store[k]; } else delete W.store[f]; return new Response('{}', { status: 200 }); }
+    return new Response('', { status: 400 });
+  };
+  let handler = null;
+  vm.runInNewContext(js, {
+    require: (m) => { if (m.startsWith('npm:postgres')) return { __esModule: true, default: () => fakePostgres() }; const mod = require(m.replace(/^node:/, '')); return Object.assign({ __esModule: true, default: mod }, mod); },
+    exports: {}, module: { exports: {} }, console, URL, Response, Request, Headers, setTimeout, clearTimeout, Promise, JSON, Date, Math, Number, String, Object, Array, Error, Uint8Array, TextEncoder, TextDecoder,
+    fetch: bunnyFetch, Deno: { env: { get: (k) => fnEnv[k] }, serve: (h) => { handler = h; } },
+  });
+  /* ---------- Funktion als HTTP-Server (wie Supabase), Aufrufe mitschreiben ---------- */
+  const calls = [];
+  const srv = http.createServer((req, res) => { let b = []; req.on('data', (c) => b.push(c)); req.on('end', async () => {
+    calls.push({ url: req.url, body: Buffer.concat(b).toString() });
+    if (!req.url.startsWith('/functions/v1/appbuero-backup?forceFunctionRegion=eu-central-1')) { res.writeHead(404); return res.end(); }
+    const r = await handler(new Request('https://fn.test' + req.url, { method: req.method, headers: req.headers, body: Buffer.concat(b) }));
+    const t = await r.text(); calls[calls.length - 1].resp = t; res.writeHead(r.status, { 'content-type': 'application/json' }); res.end(t);
+  }); }).listen(0);
+  const PROJECT_URL = `http://127.0.0.1:${srv.address().port}`;
+  const run = (env, args = []) => new Promise((res) => execFile('node', [path.join(ROOT, 'scripts/backup.mjs'), ...args], { env: { PATH: process.env.PATH, ...env }, maxBuffer: 1 << 26, encoding: 'buffer' }, (e, out) => res({ code: e ? e.code : 0, out })));
+  const env = { BACKUP_KEY: KEY, PROJECT_URL, BACKUP_DATE: '2026-12-11' };
 
-  let r = await runS(E);
-  ok(r.code === 0 && /Sicherung erfolgreich: appbuero-2026-12-04\.enc/.test(r.out), 'Sicherung läuft durch, lädt hoch und prüft', r.out);
-  const enc = store['appbuero-2026-12-04.enc'];
-  ok(enc && !enc.includes(Buffer.from('geheim')) && !enc.includes(Buffer.from('a@b.de')), 'Hochgeladene Datei ist verschlüsselt (kein Klartext)');
-  ok(/public\.kv 12/.test(r.out) && queries > 4, 'Große Tabelle seitenweise vollständig gelesen', r.out);
-  ok(!store['appbuero-2026-10-01.enc'] && store['appbuero-2026-12-01.enc'] && store['fremd.txt'], 'Alte Sicherung gelöscht, neue und fremde Dateien bleiben', Object.keys(store).join(','));
-  ok(!store['eoffis-2026-10-02.enc'] && store['eoffis-2026-12-02.enc'], 'Übergang: alte Sicherung mit früherem Namen ebenfalls nach 30 Tagen gelöscht, jüngere bleibt', Object.keys(store).join(','));
-  const fp = path.join(os.tmpdir(), 'bk_test.enc'); fs.writeFileSync(fp, enc);
-  r = await run({ BACKUP_KEY: env.BACKUP_KEY }, ['--decrypt', fp]);
-  let lines = []; try { lines = r.out.toString().split('\n').filter(Boolean).map((l) => JSON.parse(l)); } catch (e) { lines = [{}]; }
-  const kv = lines.filter((l) => l.t === 'public.kv');
-  ok(r.code === 0 && lines[0].appbuero_backup === 1 && kv.length === 12 && kv[3].r.data.scan.length === 300000 && kv[0].r.data.scan === 'ä€"\n' && lines.some((l) => l.t === 'auth.users' && l.r.email === 'a@b.de'), 'Wiederherstellen: Entschlüsseln liefert alle Daten unverändert (Umlaute, große Scans, Konten)');
-  // Übergang: Sicherung mit früherer Kennung (EOFFISBK1, 9 Zeichen) bleibt lesbar
-  const oldFp = path.join(os.tmpdir(), 'bk_test_alt.enc'); fs.writeFileSync(oldFp, Buffer.concat([Buffer.from('EOFFISBK1'), enc.subarray(Buffer.from('APPBUEROBK1').length)]));
-  r = await run({ BACKUP_KEY: env.BACKUP_KEY }, ['--decrypt', oldFp]);
-  ok(r.code === 0 && /"public\.kv"/.test(r.out.toString()), 'Übergang: Sicherung mit früherer Kennung lässt sich wiederherstellen', r.out.toString().slice(0, 200));
-  fs.writeFileSync(oldFp, Buffer.concat([Buffer.from('XXXXXXBK1'), enc.subarray(11)]));
-  r = await run({ BACKUP_KEY: env.BACKUP_KEY }, ['--decrypt', oldFp]); ok(r.code !== 0, 'Fremde Datei ohne Kennung wird abgelehnt');
-  r = await run({ BACKUP_KEY: 'falsches-passwort-xyz' }, ['--decrypt', fp]);
-  ok(r.code !== 0, 'Falscher Schlüssel: nicht lesbar');
-  r = await runS({ ...E, BACKUP_KEY: 'kurz' }); ok(r.code !== 0 && /BACKUP_KEY/.test(r.out), 'Zu kurzer Schlüssel wird abgelehnt');
-  r = await runS({ ...E, BUNNY_STORAGE_KEY: 'falsch' }); ok(r.code !== 0 && /Hochladen zu bunny\.net → 401/.test(r.out), 'Falsches Storage-Passwort: verständlicher Fehler, Lauf rot', r.out);
-  breakUpload = true; r = await runS({ ...E, BACKUP_DATE: '2026-12-05' }); breakUpload = false;
-  ok(r.code !== 0 && !store['appbuero-2026-12-05.enc'], 'Server-Fehler beim Hochladen: Lauf rot, nichts halb gespeichert');
+  // 1) Normaler Lauf
+  let r = await run(env); let o = r.out.toString();
+  const parts = Object.keys(W.store).filter((k) => /^appbuero-2026-12-11\/part-\d{4}\.enc$/.test(k)).sort();
+  ok(r.code === 0 && /Sicherung erfolgreich: appbuero-2026-12-11/.test(o) && parts.length >= 2, `Lauf grün, Sicherung in ${parts.length} Teilen (große Scans auf mehrere Teile verteilt)`, o);
+  ok(/public\.kv 12/.test(o) && /auth\.users 2/.test(o) && /Wiederherstellungs-Probe in Frankfurt bestanden/.test(o), 'Alle Tabellen vollständig, Wiederherstellungs-Probe bestanden', o);
+  const allResp = calls.map((c) => c.resp || '').join('\n') + o;
+  ok(!allResp.includes(SECRET_MARK) && !allResp.includes('a@b.de') && !allResp.includes('ä€'), 'GitHub-Rechner erhält nur Zahlen – keine Inhalte, keine E-Mail-Adressen in Antworten oder Protokoll');
+  ok(calls.every((c) => c.url.includes('forceFunctionRegion=eu-central-1')), 'Alle Aufrufe gehen an die Funktion in Frankfurt');
+  ok(parts.every((k) => W.store[k].subarray(0, 11).toString() === 'APPBUEROBK1' && !W.store[k].includes(Buffer.from(SECRET_MARK))), 'Teile bei bunny verschlüsselt (kein Klartext)');
+  const man = JSON.parse(W.store['appbuero-2026-12-11/manifest.json'] || '{}');
+  ok(man.parts === parts.length && man.counts['public.kv'] === 12 && !JSON.stringify(man).includes(SECRET_MARK) && man.region === 'eu-central-1', 'Übersicht (manifest.json) nur mit Zahlen, Region Frankfurt vermerkt', JSON.stringify(man));
+  // 2) Entschlüsseln auf eigenem Rechner: Teile aneinander = bisheriges Format
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-')); const files = parts.map((k, i) => { const f = path.join(dir, `p${i}.enc`); fs.writeFileSync(f, W.store[k]); return f; });
+  r = await run({ BACKUP_KEY: KEY }, ['--decrypt', ...files]);
+  const lines = r.out.toString().split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  ok(r.code === 0 && lines[0].appbuero_backup === 1 && lines[0].tables.length === 3 && lines.filter((l) => l.t === 'public.kv').length === 12 && lines.some((l) => l.r && l.r.data && l.r.data.scan === big) && lines.some((l) => l.r && l.r.data && l.r.data.scan === 'ä€"\n'), 'Entschlüsseln aller Teile ergibt die vollständige Sicherung (Umlaute, Zeilenumbrüche, große Zeilen)', r.out.toString().slice(0, 200));
+  r = await run({ BACKUP_KEY: 'falsch-falsch-falsch-1' }, ['--decrypt', files[0]]);
+  ok(r.code !== 0 && /falscher BACKUP_KEY/.test(r.out.toString()), 'Falscher Schlüssel: verständliche Meldung');
+  // frühere Einzeldatei (bis 10.12.2026) bleibt lesbar
+  const { encrypt } = await import(path.join(ROOT, 'scripts/backup.mjs'));
+  const oldF = path.join(dir, 'alt.enc'); fs.writeFileSync(oldF, encrypt(Buffer.from('{"appbuero_backup":1}\n'), KEY));
+  r = await run({ BACKUP_KEY: KEY }, ['--decrypt', oldF]); ok(r.code === 0 && /appbuero_backup/.test(r.out.toString()), 'Frühere Einzeldatei weiter entschlüsselbar');
+  // 3) Aufräumen
+  ok(!W.store['appbuero-2026-10-01.enc'] && !W.store['eoffis-2026-10-02.enc'] && !W.store['appbuero-2026-10-03/part-0001.enc'] && !W.store['appbuero-2026-10-03/manifest.json'] && W.store['appbuero-2026-12-01.enc'] && W.store['fremd.txt'], 'Alte Sicherungen (> 30 Tage, Ordner und Einzeldateien) gelöscht, neuere und fremde Dateien bleiben', Object.keys(W.store).join(','));
+  // 4) Status für die System-Wache
+  const st = JSON.parse(await (await handler(new Request('https://fn.test/', { method: 'POST', headers: { 'x-backup-auth': crypto.createHash('sha256').update('appbuero-backup-trigger:' + KEY).digest('hex') }, body: '{"action":"status"}' }))).text());
+  ok(st.day === '2026-12-11' && st.live['public.kv'] === 12 && st.counts['public.kv'] === 12 && st.age_hours < 1, 'Status: neueste vollständige Sicherung mit Zahlen und Live-Zahlen', JSON.stringify(st));
+  // 5) Fehlerfälle
+  r = await run({ ...env, BACKUP_KEY: 'anderer-schluessel-12345' }); ok(r.code === 1 && /401/.test(r.out.toString()), 'Anderer Schlüssel bei GitHub als in Supabase → rot mit Hinweis');
+  let s1 = await handler(new Request('https://fn.test/', { method: 'POST', body: '{"action":"status"}' })); ok(s1.status === 401, 'Ohne Anstoß-Kennwort: 401');
+  W.breakUpload = true; r = await run({ ...env, BACKUP_DATE: '2026-12-12' }); W.breakUpload = false;
+  ok(r.code === 1 && /Hochladen/.test(r.out.toString()) && !W.store['appbuero-2026-12-12/manifest.json'], 'Hochladen scheitert → rot, keine Übersicht (gilt nicht als Sicherung)', r.out.toString().slice(-300));
+  W.dropRestore = true; r = await run({ ...env, BACKUP_DATE: '2026-12-13' }); W.dropRestore = false;
+  ok(r.code === 1 && /Wiederherstellungs-Probe/.test(r.out.toString()) && !W.store['appbuero-2026-12-13/manifest.json'], 'Wiederherstellungs-Probe weicht ab → rot, keine Übersicht', r.out.toString().slice(-300));
+  const st2 = JSON.parse(await (await handler(new Request('https://fn.test/', { method: 'POST', headers: { 'x-backup-auth': crypto.createHash('sha256').update('appbuero-backup-trigger:' + KEY).digest('hex') }, body: '{"action":"status"}' }))).text());
+  ok(st2.day === '2026-12-11', 'Unvollständige Sicherungen (ohne Übersicht) zählen nicht als neueste', JSON.stringify(st2).slice(0, 200));
+  r = await run({ PROJECT_URL }); ok(r.code === 1 && /BACKUP_KEY fehlt/.test(r.out.toString()), 'Ohne BACKUP_KEY: klare Meldung');
+  const wf = fs.readFileSync(path.join(ROOT, '.github/workflows/backup.yml'), 'utf8');
+  ok(!/SUPABASE_ACCESS_TOKEN|BUNNY_STORAGE_KEY/.test(wf), 'Workflow bekommt weder Datenbank-Zugang noch bunny-Schlüssel');
   srv.close();
+  console.log(failed ? `${failed} Fehler` : 'ALLE GRÜN');
   process.exit(failed ? 1 : 0);
-})();
+})().catch((e) => { console.log('FAIL Abbruch: ' + (e && e.stack || e)); process.exit(1); });

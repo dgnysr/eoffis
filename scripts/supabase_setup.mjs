@@ -111,7 +111,7 @@ if (env.BREVO_API_KEY) {
 if (inboundSecret) put.push({ name: 'INBOUND_SECRET', value: inboundSecret });
 const cronSecret = b64u(crypto.randomBytes(24)); // wird bei jedem Lauf erneuert und gleichzeitig im Zeitplan eingetragen
 put.push({ name: 'CRON_SECRET', value: cronSecret }, { name: 'SITE_URL', value: SITE }, { name: 'VAPID_SUBJECT', value: SITE });
-for (const k of ['BEDROCK_API_KEY', 'BEDROCK_MODEL_ID', 'BREVO_API_KEY', 'MAIL_FROM']) if (env[k]) put.push({ name: k, value: env[k] });
+for (const k of ['BEDROCK_API_KEY', 'BEDROCK_MODEL_ID', 'BREVO_API_KEY', 'MAIL_FROM', 'BACKUP_KEY', 'BUNNY_STORAGE_KEY', 'BUNNY_STORAGE_ZONE', 'BUNNY_STORAGE_HOST']) if (env[k]) put.push({ name: k, value: env[k] }); // BACKUP_/BUNNY_: Sicherung in Frankfurt (Pflichtpunkt 3)
 await api('POST', `/v1/projects/${ref}/secrets`, put);
 log('Geheimschlüssel gesetzt: ' + put.map((s) => s.name).join(', '));
 const aiOk = (have.has('BEDROCK_API_KEY') || env.BEDROCK_API_KEY) && (have.has('BEDROCK_MODEL_ID') || env.BEDROCK_MODEL_ID);
@@ -119,7 +119,7 @@ const missing = [...(aiOk ? [] : ['BEDROCK_API_KEY + BEDROCK_MODEL_ID']), ...['B
 
 // 4) Funktionen (Verify JWT aus – beide prüfen die Anmeldung selbst)
 const wd = fs.mkdtempSync(path.join(os.tmpdir(), 'appbuero-fn-'));
-const fns = { [aiName]: 'ai', 'appbuero-api': 'appbuero-api' };
+const fns = { [aiName]: 'ai', 'appbuero-api': 'appbuero-api', 'appbuero-backup': 'backup' }; // appbuero-backup: Sicherung in Frankfurt (11.12.2026)
 fs.mkdirSync(path.join(wd, 'supabase'), { recursive: true });
 fs.writeFileSync(path.join(wd, 'supabase/config.toml'), `project_id = "appbuero"\n` + Object.keys(fns).map((n) => `[functions.${n}]\nverify_jwt = false\n`).join(''));
 const cliBin = env.SUPABASE_CLI || 'supabase';
@@ -209,6 +209,9 @@ if (tok) {
   ok('Probezeit-Status', ac.b?.state === 'trial', ac);
   const ea = await call('/functions/v1/appbuero-api', { method: 'POST', body: JSON.stringify({ action: 'lexware_key_status' }) }, tok);
   ok('Server-Funktion appbuero-api', ea.s === 200, ea);
+  // Sicherung in Frankfurt (Pflichtpunkt 3): Funktion da und ohne Anstoß-Kennwort verschlossen; mit Schlüsseln eingerichtet (sonst 503)
+  const bkf = await call('/functions/v1/appbuero-backup', { method: 'POST', body: '{"action":"status"}' });
+  ok('Sicherungs-Funktion (Frankfurt) bereitgestellt und verschlossen' + (env.BACKUP_KEY && env.BUNNY_STORAGE_KEY ? '' : ' – BACKUP_KEY/BUNNY_STORAGE_KEY fehlen'), env.BACKUP_KEY && env.BUNNY_STORAGE_KEY ? bkf.s === 401 : bkf.s === 503 || bkf.s === 401, bkf);
   // Freigabe-Link wie die Vertrauensperson (01.12.2026: Server durfte „shares“ nicht lesen → jeder Link „gesperrt“)
   const shId = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''), shPath = `${uidv}/${shId}.bin`;
   const up = await fetch(`${pu}/storage/v1/object/shares/${shPath}`, { method: 'POST', headers: { apikey: anonKey, authorization: 'Bearer ' + tok, 'content-type': 'application/octet-stream' }, body: new Uint8Array([1, 2, 3]) });

@@ -47,5 +47,6 @@ run Blindtest node blindtest_fix.js
 run Herztest node herztest_fix.js
 run Umbenennung node umbenennung.js
 run P1Sicherheit node p1_sicherheit.js
+run EinzelLoeschen node einzel_loeschen.js
 echo "Gesamt: $total Prüfungen, $failed Fehler"
 [ $failed -eq 0 ]

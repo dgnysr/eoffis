@@ -7,17 +7,17 @@
 //  3. Mail-Kette echt: Brevo-Versand (wie Tag-28/35-Erinnerung) an eine eigene Adresse @belege.appbuero.de →
 //     Internet (MX) → Brevo-Eingang → appbuero-api → Beleg-Postfach-Eintrag inkl. PDF-Anhang
 //  4. Anmelde-Mail-Kette echt: Supabase-Anmeldung verschickt eine Mail (Einladung) über Brevo-SMTP an dieselbe Adresse → kommt an
-//  5. Nächtliche Sicherung: aktuelle Datei vorhanden, entschlüsselbar, vollständig, UND in eine leere Datenbank wiederherstellbar
+//  5. Nächtliche Sicherung: aktuell, vollständig und wiederherstellbar – seit 11.12.2026 (Pflichtpunkt 3) prüft die Server-Funktion
+//     „appbuero-backup“ das in Frankfurt (Teile entschlüsseln, in Probe-Tabellen einspielen, zurückrollen); hier kommen nur Zahlen an.
 //  6. Roboter-Prüfung: an (App + Server), oder höchstens 36 Std. bewusst aus
 //  7. Anmelde-Einstellungen: Mailversand über Brevo-SMTP, Absender laut Secret MAIL_FROM (Ziel: info@appbuero.de)
 //  8. KI-Kosten im Monat unter der Warnschwelle
 //  9. Ablaufdaten (Schlüssel, Domains) aus .github/ablaufdaten.txt – Warnung 45 Tage vorher, rot wenn abgelaufen
-// Benötigt: SUPABASE_ACCESS_TOKEN, BREVO_API_KEY, BACKUP_KEY, BUNNY_STORAGE_KEY, BUNNY_STORAGE_ZONE; für die Wiederherstellung PG_URL (leere Postgres).
+// Benötigt: SUPABASE_ACCESS_TOKEN, BREVO_API_KEY, BACKUP_KEY (nur zum Anstoßen der Sicherungs-Prüfung in Frankfurt).
 // Schalter: SKIP_MAIL=1, SKIP_BACKUP=1 (z. B. für Probeläufe).
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import zlib from 'node:zlib';
 
 const env = process.env;
 // Absender wie im Secret MAIL_FROM („AppBüro <info@…>“); Anzeigename immer „AppBüro“
@@ -31,19 +31,6 @@ const WACHE_KEY = 'wachepostfach'; // → wachepostfach@belege.appbuero.de
 const results = [];
 const res = (kind, name, info = '') => { results.push([kind, name, info]); console.log(`${kind} ${name}${info ? ' – ' + String(info).slice(0, 400) : ''}`); };
 const pass = (n, i) => res('PASS', n, i), warn = (n, i) => res('WARN', n, i), failc = (n, i) => res('FAIL', n, i);
-// Entschlüsseln wie scripts/backup.mjs (dort nicht importieren: das Skript startet beim Laden eine Sicherung)
-const MAGIC = Buffer.from('APPBUEROBK1');
-// Übergang Umbenennung (10.12.2026): Sicherungen von vor der Umbenennung tragen die frühere Kennung; lesbar, bis die
-// letzte davon nach 30 Tagen gelöscht ist (spätestens 10.01.2027), danach entfällt diese Zeile.
-const MAGIC_OLD = Buffer.from('EOFFISBK1');
-function decrypt(buf, pass) {
-  const head = buf.subarray(0, MAGIC.length).equals(MAGIC) ? MAGIC : buf.subarray(0, MAGIC_OLD.length).equals(MAGIC_OLD) ? MAGIC_OLD : null;
-  if (!head) throw new Error('Keine AppBüro-Sicherung');
-  let o = head.length; const salt = buf.subarray(o, o += 16), iv = buf.subarray(o, o += 12), tag = buf.subarray(o, o += 16);
-  const key = crypto.scryptSync(pass, salt, 32, { N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
-  const d = crypto.createDecipheriv('aes-256-gcm', key, iv); d.setAuthTag(tag);
-  return zlib.gunzipSync(Buffer.concat([d.update(buf.subarray(o)), d.final()]));
-}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const lit = (s) => "'" + String(s).replace(/'/g, "''") + "'";
 
@@ -146,45 +133,23 @@ else await check('Mail-Kette', async () => {
 // ---------- 5. Sicherung ----------
 if (env.SKIP_BACKUP === '1') warn('Sicherung', 'übersprungen (SKIP_BACKUP=1)');
 else await check('Sicherung wiederherstellbar', async () => {
-  const host = env.BUNNY_STORAGE_HOST || 'storage.bunnycdn.com', zone = env.BUNNY_STORAGE_ZONE || 'appbuero-sicherung';
-  if (!env.BUNNY_STORAGE_KEY || !env.BACKUP_KEY) return failc('Sicherung wiederherstellbar', 'BUNNY_STORAGE_KEY oder BACKUP_KEY fehlt');
-  const base = env.BUNNY_BASE || `https://${host}/${encodeURIComponent(zone)}/`; // BUNNY_BASE nur für Tests
-  const ls = await fetch(base, { headers: { AccessKey: env.BUNNY_STORAGE_KEY, accept: 'application/json' } });
-  if (!ls.ok) return failc('Sicherung wiederherstellbar', 'bunny.net-Liste → ' + ls.status);
-  // zweites Präfix: Übergang Umbenennung (Sicherungen von vor dem 10.12.2026); sortiert nach Datum, nicht nach Namen
-  const dayOf = (f) => (/(\d{4}-\d{2}-\d{2})\.enc$/.exec(f.ObjectName) || [])[1] || '';
-  const files = (await ls.json()).filter((f) => /^(?:appbuero|eoffis)-\d{4}-\d{2}-\d{2}\.enc$/.test(f.ObjectName || '')).sort((a, b) => (dayOf(a) < dayOf(b) ? 1 : -1));
-  if (!files.length) return failc('Sicherung wiederherstellbar', 'keine Sicherung gefunden');
-  const f = files[0], age = (Date.now() - new Date(f.LastChanged + (/Z$/.test(f.LastChanged) ? '' : 'Z')).getTime()) / 36e5;
-  (age <= 36 ? pass : failc)('Sicherung aktuell', `${f.ObjectName}, ${age.toFixed(1)} Std. alt, ${files.length} Sicherungen gespeichert`);
-  const dl = await fetch(base + f.ObjectName, { headers: { AccessKey: env.BUNNY_STORAGE_KEY } });
-  if (!dl.ok) return failc('Sicherung wiederherstellbar', 'Herunterladen → ' + dl.status);
-  const lines = decrypt(Buffer.from(await dl.arrayBuffer()), env.BACKUP_KEY).toString().split('\n').filter(Boolean).map((l) => JSON.parse(l));
-  const head = lines.shift();
-  const byT = {}; for (const l of lines) (byT[l.t] ||= []).push(l.r);
-  // Vergleich mit dem heutigen Stand: Konten und Daten dürfen nicht fehlen
-  const live = {}; for (const t of head.tables) { const [s, n] = t.split('.'); const [c] = await sql(`select count(*)::int n from "${s}"."${n}"`).catch(() => [{ n: -1 }]); live[t] = c.n; }
-  const miss = ['public.kv', 'auth.users', 'public.subscriptions'].filter((t) => (byT[t] || []).length < 0.7 * live[t]);
-  (miss.length ? failc : pass)('Sicherung vollständig', head.tables.map((t) => `${t} ${(byT[t] || []).length}/${live[t]}`).join(', '));
-  if (!env.PG_URL) return warn('Sicherung wiederherstellbar', 'PG_URL fehlt – Wiederherstellung nicht geprobt');
-  // Wiederherstellen in eine leere Datenbank: Tabellen mit den Spaltentypen der Live-Datenbank anlegen, Zeilen einspielen, zählen
-  const { default: pg } = await import('pg');
-  const db = new pg.Client({ connectionString: env.PG_URL }); await db.connect();
-  const cols = await sql(`select n.nspname s, c.relname t, a.attname col, case when tn.nspname = 'pg_catalog' then format_type(a.atttypid, a.atttypmod) else 'text' end typ
-    from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace join pg_type ty on ty.oid = a.atttypid join pg_namespace tn on tn.oid = ty.typnamespace
-    where a.attnum > 0 and not a.attisdropped and c.relkind = 'r' and (n.nspname = 'public' or (n.nspname = 'auth' and c.relname in ('users','identities'))) order by a.attnum`);
-  let bad = [];
-  for (const t of head.tables) {
-    const [s, n] = t.split('.'); const cs = cols.filter((c) => c.s === s && c.t === n);
-    await db.query(`create schema if not exists "${s}"; drop table if exists "${s}"."${n}"; create table "${s}"."${n}" (${cs.map((c) => `"${c.col}" ${c.typ}`).join(', ')})`);
-    for (const r of byT[t] || []) await db.query(`insert into "${s}"."${n}" select * from jsonb_populate_record(null::"${s}"."${n}", $1::jsonb)`, [JSON.stringify(r)]);
-    const { rows: [c] } = await db.query(`select count(*)::int n from "${s}"."${n}"`);
-    if (c.n !== (byT[t] || []).length) bad.push(`${t} ${c.n}/${(byT[t] || []).length}`);
-  }
-  // Stichprobe: Daten eines Kontos sind nach der Wiederherstellung lesbar
-  const { rows: [kv] } = await db.query(`select count(*)::int n, count(distinct owner)::int o from public.kv where data is not null`);
-  await db.end();
-  (bad.length || !kv.n ? failc : pass)('Sicherung wiederherstellbar', bad.length ? 'abweichend: ' + bad.join(', ') : `${lines.length} Zeilen in leere Datenbank eingespielt, ${kv.n} Datensätze von ${kv.o} Konten lesbar`);
+  if (!env.BACKUP_KEY) return failc('Sicherung wiederherstellbar', 'BACKUP_KEY fehlt');
+  const fu = (env.PROJECT_URL || pu).replace(/\/$/, '') + '/functions/v1/appbuero-backup?forceFunctionRegion=eu-central-1';
+  const token = crypto.createHash('sha256').update('appbuero-backup-trigger:' + env.BACKUP_KEY).digest('hex');
+  const callB = async (body) => {
+    const r = await fetch(fu, { method: 'POST', headers: { 'content-type': 'application/json', 'x-backup-auth': token }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => null);
+    if (!r.ok || !j) throw new Error(`${body.action} → ${r.status} ${String((j && j.error) || '').slice(0, 200)}`);
+    return j;
+  };
+  const st = await callB({ action: 'status' });
+  if (!st.day) return failc('Sicherung wiederherstellbar', 'keine vollständige Sicherung gefunden');
+  (st.age_hours <= 36 ? pass : failc)('Sicherung aktuell', `appbuero-${st.day}, ${Number(st.age_hours).toFixed(1)} Std. alt, ${st.backups} Sicherungen gespeichert (bunny Frankfurt)`);
+  const miss = ['public.kv', 'auth.users', 'public.subscriptions'].filter((t) => (st.counts[t] || 0) < 0.7 * (st.live[t] || 0));
+  (miss.length ? failc : pass)('Sicherung vollständig', Object.keys(st.counts).map((t) => `${t} ${st.counts[t]}/${st.live[t]}`).join(', '));
+  let rows = 0; const bad = [];
+  for (let i = 1; i <= st.parts; i++) { const v = await callB({ action: 'verify_part', day: st.day, n: i }); if (!v.ok) bad.push(i); for (const c of Object.values(v.restored || {})) rows += c; }
+  (bad.length || !rows ? failc : pass)('Sicherung wiederherstellbar', bad.length ? 'Teile nicht wiederherstellbar: ' + bad.join(', ') : `${rows} Zeilen in Frankfurt probeweise eingespielt (${st.parts} Teil(e), entschlüsselt, danach zurückgerollt)`);
 });
 
 // ---------- 6. Roboter-Prüfung ----------

@@ -7,8 +7,8 @@
 ## PFLICHTPUNKTE VOR DEM START (Dogan 11.12.2026, aus den Technischen Fakten) – vor jeder Umsetzung Dogans Freigabe
 Stand 11.12.2026, 15:30 Uhr. ✅ = live erledigt (Freigabe P1 vom 11.12.), ☐ = offen.
 1. ✅ App-Text unter „Mehr“ („Daten verlassen die EU nicht … alle Dienstleister mit AVV“) ersetzt – 6 Sprachen, live seit Commit 74402b3 (siehe P1).
-2. ☐ Einzelne Unterlagen durch den Kunden endgültig löschbar machen (Art. 17 DSGVO), inkl. Seitenbilder – Ja 11.12., in Arbeit.
-3. ☐ Nächtliche Sicherung ohne unverschlüsseltes Lesen auf GitHub-Rechnern (USA) – Vorschlag: Sicherung läuft in einer Server-Funktion in Frankfurt, verschlüsselt dort und legt direkt bei bunny (Frankfurt) ab; GitHub stößt nur noch an. Ja 11.12., in Arbeit.
+2. ✅ Einzelne Unterlagen endgültig löschbar (Ja 11.12.): Knopf „Endgültig löschen“ im Schritt „Ablegen“ der Unterlage, Rückfrage mit Hinweis auf Aufbewahrungspflicht (bei archivierten Unterlagen mit Datum) und auf Freigabe-Links; löscht Dokument, alle Seitenbilder, zugehörige Fristen/Aufgaben (auch erledigte) und Antwortschreiben im Konto (= auf allen Geräten); Inventar bleibt ohne Verweis. 6 Sprachen. `src/veroeff.js`, Test `tests/einzel_loeschen.js`.
+3. ✅ Nächtliche Sicherung ganz in Frankfurt (Ja 11.12.): neue Server-Funktion `appbuero-backup` (fest eu-central-1) liest die Datenbank, verschlüsselt (gleiches Format, AES-256-GCM, BACKUP_KEY), legt Teile `appbuero-<Tag>/part-NNNN.enc` + `manifest.json` (nur Zahlen) bei bunny Frankfurt ab, prüft jeden Teil und spielt ihn probeweise in Probe-Tabellen ein (zurückgerollt). GitHub (`backup.yml`, `systemwache.yml`) stößt nur an, sieht nur Zahlen, hat keinen Datenbank-/bunny-Zugang mehr in diesen Workflows; die Wiederherstellungs-Probe der System-Wache läuft ebenfalls in Frankfurt. Anstoß-Kennwort = sha256('appbuero-backup-trigger:' + BACKUP_KEY). „Server einrichten“ legt BACKUP_KEY, BUNNY_STORAGE_KEY/ZONE/HOST als Supabase-Secrets ab. Wiederherstellen auf eigenem Rechner: `node scripts/backup.mjs --decrypt part-0001.enc part-0002.enc … > sicherung.ndjson`.
 4. ☐ Supabase Pro (tägliche Sicherungen, Passwort-Leck-Schutz) – erst wenn das Konto auf die UG läuft; Kosten vorher nennen (Paket P5).
 5. ✅ Server-Funktionen fest auf eu-central-1 (Frankfurt) – live, im Funktions-Log belegt (Region eu-central-1 auch bei Aufruf aus den USA).
 6. ✅ Funde des Supabase-Sicherheitsberaters behoben (Suchpfade, 3 ungeschützte Funktionen, pg_net) – live geprüft. Rest: `eoffis_plan` (wird in Phase 2 der Umbenennung gelöscht), Passwort-Leck-Schutz (nur mit Pro, Punkt 4).
@@ -19,7 +19,7 @@ Stand 11.12.2026, 15:30 Uhr. ✅ = live erledigt (Freigabe P1 vom 11.12.), ☐ =
 11. ☐ Deutlicher Hinweis an jeder KI-erkannten Frist („von der KI erkannt – bitte prüfen“) – Teil von P2 (freigegeben).
 12. ☐ Löschfrist für zahlende Kunden nach Kündigung als Funktion vorbereiten – Frist aus dem Löschkonzept, zusammen mit Bezahlsystem (P8).
 13. ☐ Repository auf privat stellen – nach dem Umzug auf bunny.net (P4).
-Vorgeschlagene Reihenfolge der offenen Punkte: 9 → 11 → 2 → 3 → 10 → 7 (pdf.js) → 13 (nach P4) → 4 (wenn UG) → 12 (mit P8).
+Vorgeschlagene Reihenfolge der offenen Punkte: 11 (mit P2) → 10 → 7 (pdf.js) → 13 (nach P4) → 4 (wenn UG) → 12 (mit P8).
 
 ## 11.12.2026 – Veröffentlichungsreife P1: Sicherheit aufräumen (Dogans Freigabe P1–P3)
 - **KI nur Bedrock EU, ohne Rest:** Der frühere Weg zu api.anthropic.com (USA) ist aus der KI-Funktion entfernt (auch kein Notbetrieb, keine Umschalter `AI_PROVIDER`/`AI_US_FALLBACK`). Die Funktion startet nur mit EU-Region (`eu-…`) und EU-Modell (`eu.…`), sonst 503 `not_configured` ohne technische Einzelheiten. „Server einrichten“ löscht nach dem Bereitstellen die alten Secrets `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `AI_PROVIDER`, `AI_US_FALLBACK`; der Workflow übergibt sie nicht mehr.

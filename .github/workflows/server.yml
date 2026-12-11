@@ -39,6 +39,11 @@ jobs:
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
           OPERATOR_EMAIL: ${{ secrets.OPERATOR_EMAIL || vars.OPERATOR_EMAIL }}
+          # Pflichtpunkt 3 (11.12.2026): Sicherung läuft in Frankfurt – Schlüssel werden als Supabase-Secrets hinterlegt
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+          BUNNY_STORAGE_KEY: ${{ secrets.BUNNY_STORAGE_KEY }}
+          BUNNY_STORAGE_ZONE: ${{ vars.BUNNY_STORAGE_ZONE || 'appbuero-sicherung' }}
+          BUNNY_STORAGE_HOST: ${{ vars.BUNNY_STORAGE_HOST }}
           TESTMAIL: ${{ inputs.testmail || 'false' }}
         run: |
           if [ -z "$SUPABASE_ACCESS_TOKEN" ] && [ "$GITHUB_EVENT_NAME" = push ]; then
