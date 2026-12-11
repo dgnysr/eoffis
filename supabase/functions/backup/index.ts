@@ -130,7 +130,7 @@ async function verifyPart(day: string, n: number) {
       for (const [name, rows] of Object.entries(byT)) {
         const [s, t] = name.split('.'), probe = 'probe_' + s + '_' + t;
         await tx.unsafe(`create temp table ${ident(probe)} (like ${ident(s)}.${ident(t)}) on commit drop`);
-        await tx.unsafe(`insert into ${ident(probe)} select * from jsonb_populate_recordset(null::${ident(probe)}, $1::jsonb)`, [JSON.stringify(rows)]);
+        await tx.unsafe(`insert into ${ident(probe)} select * from jsonb_populate_recordset(null::${ident(probe)}, $1::text::jsonb)`, [JSON.stringify(rows)]);
         const [c] = await tx.unsafe(`select count(*)::int as n from ${ident(probe)}`);
         restored[name] = c.n;
       }
