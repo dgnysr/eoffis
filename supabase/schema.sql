@@ -206,7 +206,9 @@ create policy "eigene Freigabe-Dateien" on storage.objects for all to authentica
 -- Auf ausdrücklichen Wunsch löscht der Kunde sofort selbst (Aktion account_delete). Speicher: 200 MB je Konto, 20 MB ohne E-Mail.
 create or replace function public.appbuero_plan() returns jsonb language sql immutable set search_path = '' as $$
   select jsonb_build_object('warn_days', 28, 'trial_days', 35, 'readonly_days', 30, 'delete_warn_days', 7,
-    'quota_bytes', 200 * 1024 * 1024, 'quota_anon_bytes', 20 * 1024 * 1024)
+    'quota_bytes', 200 * 1024 * 1024, 'quota_anon_bytes', 20 * 1024 * 1024,
+    -- Pflichtpunkt 12 (Dogan 11.12.2026): zahlende Kunden nach Vertragsende 90 Tage nur lesen, dann Löschung
+    'contract_readonly_days', 90)
 $$;
 
 -- Freischaltung (status 'active') und Probezeit-Status je Konto (Zeile fehlt = Probezeit ab Kontoerstellung)
@@ -220,6 +222,10 @@ create table if not exists public.subscriptions (
   updated_at timestamptz not null default now()
 );
 alter table public.subscriptions add column if not exists notified_remind timestamptz;
+-- Pflichtpunkt 12: bezahlt bis (leer = unbefristet freigeschaltet; später setzt das Bezahlsystem den Wert)
+-- und verschickte Hinweise nach Vertragsende ({"cend": Zeit, "c30": …}; zählen nur, wenn nach paid_until verschickt)
+alter table public.subscriptions add column if not exists paid_until timestamptz;
+alter table public.subscriptions add column if not exists contract_notified jsonb not null default '{}'::jsonb;
 alter table public.subscriptions enable row level security;
 drop policy if exists "eigenes Abo lesen" on public.subscriptions;
 create policy "eigenes Abo lesen" on public.subscriptions for select to authenticated using (owner = (select auth.uid()));
@@ -246,6 +252,19 @@ begin
   if not found then return null; end if;
   select * into s from public.subscriptions where owner = p_owner;
   st := coalesce(s.trial_start, u.created_at);
+  select coalesce(bytes, 0) into used from public.kv_usage where owner = p_owner;
+  lim := (case when u.anon then pl->>'quota_anon_bytes' else pl->>'quota_bytes' end)::bigint + coalesce(s.extra_bytes, 0);
+  -- Pflichtpunkt 12 (Dogan 11.12.2026): Vertrag beendet (paid_until vorbei) → 90 Tage nur lesen + „Alles herunterladen“, dann Löschung.
+  -- Wie beim Test (EO-BT-13): Nach „Ich möchte AppBüro weiter nutzen“ (Anfrage nach Vertragsende) alles nutzbar, keine Löschung.
+  if s.status = 'active' and s.paid_until is not null and now() >= s.paid_until then
+    state := case when s.abo_requested_at >= s.paid_until then 'requested'
+      when now() < s.paid_until + make_interval(days => (pl->>'contract_readonly_days')::int) then 'readonly'
+      else 'expired' end;
+    return jsonb_build_object('state', state, 'contract', true, 'anon', u.anon, 'has_email', u.email is not null and u.email <> '',
+      'trial_start', st, 'paid_until', s.paid_until, 'warn_at', s.paid_until, 'trial_end', s.paid_until,
+      'delete_at', s.paid_until + make_interval(days => (pl->>'contract_readonly_days')::int),
+      'used_bytes', coalesce(used, 0), 'quota_bytes', lim, 'abo_requested', coalesce(s.abo_requested_at >= s.paid_until, false));
+  end if;
   -- Blindtest 07.12.2026 (EO-BT-13, Dogan): Nach „Unverbindlich anfragen“ sofort wieder voller Umfang, kein Lesemodus, keine Löschung,
   -- bis der Betreiber freischaltet (Zustand 'requested').
   state := case when s.status = 'active' then 'active'
@@ -253,10 +272,8 @@ begin
     when now() < st + make_interval(days => (pl->>'trial_days')::int) then 'trial'
     when now() < st + make_interval(days => (pl->>'trial_days')::int + (pl->>'readonly_days')::int) then 'readonly'
     else 'expired' end;
-  select coalesce(bytes, 0) into used from public.kv_usage where owner = p_owner;
-  lim := (case when u.anon then pl->>'quota_anon_bytes' else pl->>'quota_bytes' end)::bigint + coalesce(s.extra_bytes, 0);
-  return jsonb_build_object('state', state, 'anon', u.anon, 'has_email', u.email is not null and u.email <> '',
-    'trial_start', st,
+  return jsonb_build_object('state', state, 'contract', false, 'anon', u.anon, 'has_email', u.email is not null and u.email <> '',
+    'trial_start', st, 'paid_until', s.paid_until,
     'warn_at', st + make_interval(days => (pl->>'warn_days')::int),
     'trial_end', st + make_interval(days => (pl->>'trial_days')::int),
     'delete_at', st + make_interval(days => (pl->>'trial_days')::int + (pl->>'readonly_days')::int),
@@ -379,6 +396,33 @@ $$;
 revoke all on function public.appbuero_trial_due() from public, anon, authenticated;
 grant execute on function public.appbuero_trial_due() to service_role;
 grant select, insert, update, delete on public.subscriptions, public.secrets, public.kv_usage to service_role;
+
+-- Pflichtpunkt 12 (Dogan 11.12.2026): Hinweise nach Vertragsende und Löschung (nur Server, täglicher Lauf)
+-- P = paid_until, D = P + 90 Tage. Stufen: cend (ab P), c30 (ab P+30), c14/c7/c2 (ab D-14/-7/-2), c_delete (ab D,
+-- frühestens 2 Tage nach dem letzten Hinweis c2). Es wird immer nur die jüngste fällige Stufe geschickt (nach Ausfall des
+-- täglichen Laufs keine Nachrichten-Flut). Ein Hinweis zählt nur, wenn er nach P verschickt wurde (nach Verlängerung beginnt alles neu).
+create or replace function public.appbuero_contract_due() returns table (owner uuid, email text, anon boolean, stage text, delete_at timestamptz)
+language sql stable security definer set search_path = public, auth as $$
+  with a as (
+    select u.id, u.email, coalesce(u.is_anonymous, false) as anon, s.paid_until as p, s.contract_notified as n,
+      s.paid_until + make_interval(days => (public.appbuero_plan()->>'contract_readonly_days')::int) as d
+    from public.subscriptions s join auth.users u on u.id = s.owner
+    where s.status = 'active' and s.paid_until is not null and s.paid_until <= now()
+      and (s.abo_requested_at is null or s.abo_requested_at < s.paid_until)
+  ), b as (
+    select a.*, case when now() >= d - interval '2 days' then 'c2' when now() >= d - interval '7 days' then 'c7'
+        when now() >= d - interval '14 days' then 'c14' when now() >= p + interval '30 days' then 'c30' else 'cend' end as cur,
+      nullif(n->>'c2', '')::timestamptz as c2_at
+    from a
+  )
+  select id, email, anon, case
+      when c2_at is not null and c2_at >= p and now() >= d and c2_at <= now() - interval '2 days' then 'c_delete'
+      when coalesce(nullif(n->>cur, '')::timestamptz < p, true) then cur
+    end as stage, d
+  from b
+$$;
+revoke all on function public.appbuero_contract_due() from public, anon, authenticated;
+grant execute on function public.appbuero_contract_due() to service_role;
 
 -- Eigenes Betreiber-Konto dauerhaft freischalten (E-Mail anpassen, dann ausführen):
 -- insert into public.subscriptions (owner, status) select id, 'active' from auth.users where email = 'DEINE@MAIL.DE'

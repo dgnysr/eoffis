@@ -516,4 +516,95 @@ do $$ declare ok_kv boolean := false; ok_anon boolean := false; ok_fremd boolean
   perform t_ok('P3: Schalter appbuero_invite_only() = false → kein Code nötig', public.invite_ok('e1e1e1e1-0000-0000-0000-000000000003'));
   create or replace function public.appbuero_invite_only() returns boolean language sql immutable set search_path = '' as $fn$ select true $fn$;
 end $$;
+
+-- ===== Pflichtpunkt 12 (Dogan 11.12.2026): zahlende Kunden nach Vertragsende 90 Tage lesen, 5 Hinweise, dann Löschung =====
+create or replace function public.appbuero_invite_only() returns boolean language sql immutable set search_path = '' as $$ select false $$;
+insert into auth.users (id, is_anonymous, email, created_at) values
+  ('f1000000-0000-0000-0000-000000000001', false, 'p1@test.de', now() - interval '400 days'),
+  ('f1000000-0000-0000-0000-000000000002', false, 'p2@test.de', now() - interval '400 days'),
+  ('f1000000-0000-0000-0000-000000000003', false, 'p3@test.de', now() - interval '400 days'),
+  ('f1000000-0000-0000-0000-000000000004', false, 'p4@test.de', now() - interval '400 days'),
+  ('f1000000-0000-0000-0000-000000000005', false, 'p5@test.de', now() - interval '400 days'),
+  ('f1000000-0000-0000-0000-000000000006', false, 'p6@test.de', now() - interval '400 days'),
+  ('f1000000-0000-0000-0000-000000000007', false, 'p7@test.de', now() - interval '400 days'),
+  ('f1000000-0000-0000-0000-000000000008', false, 'p8@test.de', now() - interval '400 days'),
+  ('f1000000-0000-0000-0000-000000000009', false, 'p9@test.de', now() - interval '400 days');
+insert into subscriptions (owner, status, paid_until, abo_requested_at, contract_notified) values
+  ('f1000000-0000-0000-0000-000000000001', 'active', now() + interval '10 days', null, '{}'),
+  ('f1000000-0000-0000-0000-000000000002', 'active', now() - interval '1 hour', now() - interval '300 days', jsonb_build_object('cend', now() - interval '200 days')),
+  ('f1000000-0000-0000-0000-000000000003', 'active', now() - interval '31 days', null, jsonb_build_object('cend', now() - interval '30 days')),
+  ('f1000000-0000-0000-0000-000000000004', 'active', now() - interval '77 days', null, '{}'),
+  ('f1000000-0000-0000-0000-000000000005', 'active', now() - interval '84 days', null, '{}'),
+  ('f1000000-0000-0000-0000-000000000006', 'active', now() - interval '91 days', null, jsonb_build_object('c2', now() - interval '1 day')),
+  ('f1000000-0000-0000-0000-000000000007', 'active', now() - interval '93 days', null, jsonb_build_object('c2', now() - interval '3 days')),
+  ('f1000000-0000-0000-0000-000000000008', 'active', now() - interval '95 days', now() - interval '5 days', jsonb_build_object('c2', now() - interval '6 days')),
+  ('f1000000-0000-0000-0000-000000000009', 'active', null, null, '{}');
+set role service_role;
+do $$ declare got text; a jsonb; begin
+  select string_agg(right(owner::text, 1) || ':' || stage, ',' order by owner) into got from appbuero_contract_due() where stage is not null;
+  perform t_ok('P12: fällige Hinweise (Ende, +30, 14 Tage, 7 Tage vorher; Löschung 2 Tage nach letztem Hinweis; nie nach Anfrage, nie vor Vertragsende)', got = '2:cend,3:c30,4:c14,5:c7,7:c_delete', got);
+  a := appbuero_account('f1000000-0000-0000-0000-000000000001');
+  perform t_ok('P12: Vertrag läuft → freigeschaltet', a->>'state' = 'active', a::text);
+  a := appbuero_account('f1000000-0000-0000-0000-000000000002');
+  perform t_ok('P12: nach Vertragsende Lesemodus, Löschung nach 90 Tagen, alte Anfrage (vor Vertragsende) zählt nicht',
+    a->>'state' = 'readonly' and (a->>'contract')::boolean and not (a->>'abo_requested')::boolean
+    and (a->>'delete_at')::timestamptz = (a->>'paid_until')::timestamptz + interval '90 days', a::text);
+  a := appbuero_account('f1000000-0000-0000-0000-000000000007');
+  perform t_ok('P12: nach 90 Tagen abgelaufen', a->>'state' = 'expired', a::text);
+  a := appbuero_account('f1000000-0000-0000-0000-000000000008');
+  perform t_ok('P12: „Ich möchte AppBüro weiter nutzen“ nach Vertragsende → alles nutzbar, keine Löschung', a->>'state' = 'requested' and (a->>'abo_requested')::boolean, a::text);
+  a := appbuero_account('f1000000-0000-0000-0000-000000000009');
+  perform t_ok('P12: ohne Enddatum (heutige Freischaltung) bleibt alles wie bisher', a->>'state' = 'active' and not (a->>'contract')::boolean, a::text);
+  perform t_ok('P12: Probezeit-Lauf fasst zahlende Kunden nicht an', not exists (select 1 from appbuero_trial_due() where owner::text like 'f1000000%' and stage is not null));
+  perform t_ok('P12: Regel 90 Tage an einer Stelle', (appbuero_plan()->>'contract_readonly_days')::int = 90);
+  -- Verlängert → alles wieder normal, alte Hinweise zählen beim nächsten Vertragsende nicht
+  update subscriptions set paid_until = now() + interval '30 days' where owner = 'f1000000-0000-0000-0000-000000000007';
+  a := appbuero_account('f1000000-0000-0000-0000-000000000007');
+  perform t_ok('P12: nach Verlängerung freigeschaltet, keine Löschung', a->>'state' = 'active' and not exists (select 1 from appbuero_contract_due() where owner = 'f1000000-0000-0000-0000-000000000007' and stage is not null), a::text);
+end $$;
+reset role;
+-- Lesemodus: Speichern gesperrt, nach Anfrage wieder möglich
+set role authenticated; set request.jwt.claim.sub = 'f1000000-0000-0000-0000-000000000002';
+do $$ declare blocked boolean := false; begin
+  begin insert into public.kv (path, data) values ('data/users/f1000000-0000-0000-0000-000000000002/main/docs/x', '{}'); exception when others then blocked := sqlerrm like '%appbuero_read_only%'; end;
+  perform t_ok('P12: im Lesemodus nach Vertragsende wird nichts gespeichert', blocked);
+end $$;
+reset role;
+set role authenticated; set request.jwt.claim.sub = 'f1000000-0000-0000-0000-000000000008';
+do $$ declare ok boolean := true; begin
+  begin insert into public.kv (path, data) values ('data/users/f1000000-0000-0000-0000-000000000008/main/docs/x', '{}'); exception when others then ok := false; end;
+  perform t_ok('P12: nach Anfrage wird wieder gespeichert', ok);
+end $$;
+reset role;
+-- Zeitreise: 96 Tage ab Vertragsende, jeden Tag ein Lauf (Uhr vorgestellt = alle Zeitpunkte um einen Tag zurück)
+insert into auth.users (id, is_anonymous, email, created_at) values ('f1000000-0000-0000-0000-00000000000a', false, 'pa@test.de', now() - interval '400 days');
+insert into subscriptions (owner, status, paid_until) values ('f1000000-0000-0000-0000-00000000000a', 'active', now() + interval '2 hours');
+set role service_role;
+do $$ declare st text; seq text := ''; day int; a jsonb; ro text := ''; begin
+  for day in 0 .. 96 loop
+    update subscriptions set paid_until = paid_until - interval '1 day',
+      contract_notified = coalesce((select jsonb_object_agg(k, ((v #>> '{}')::timestamptz - interval '1 day')) from jsonb_each(contract_notified) e(k, v)), '{}')
+      where owner = 'f1000000-0000-0000-0000-00000000000a';
+    a := appbuero_account('f1000000-0000-0000-0000-00000000000a');
+    if day in (0, 1, 89, 90, 91) then ro := ro || day || ':' || (a->>'state') || ','; end if;
+    select stage into st from appbuero_contract_due() where owner = 'f1000000-0000-0000-0000-00000000000a';
+    if st is null then continue; end if;
+    seq := seq || day || ':' || st || ',';
+    if st = 'c_delete' then exit; end if;
+    update subscriptions set contract_notified = contract_notified || jsonb_build_object(st, now()) where owner = 'f1000000-0000-0000-0000-00000000000a';
+  end loop;
+  perform t_ok('P12 Zeitreise: Hinweise genau an Tag 0, 30, 76, 83, 88 (je einmal), Löschung an Tag 90', seq = '0:cend,30:c30,76:c14,83:c7,88:c2,90:c_delete,', seq);
+  perform t_ok('P12 Zeitreise: Tag 0–89 Lesemodus, ab Tag 90 abgelaufen', ro = '0:readonly,1:readonly,89:readonly,90:expired,', ro);
+end $$;
+reset role;
+-- Zeitreise mit Ausfall: täglicher Lauf 10 Tage weg (Tag 80–89) → nur der jüngste Hinweis, Löschung frühestens 2 Tage danach
+update subscriptions set paid_until = now() - interval '90 days 1 hour', contract_notified = jsonb_build_object('cend', now() - interval '90 days', 'c30', now() - interval '60 days', 'c14', now() - interval '14 days')
+  where owner = 'f1000000-0000-0000-0000-00000000000a';
+set role service_role;
+do $$ declare st text; begin
+  select stage into st from appbuero_contract_due() where owner = 'f1000000-0000-0000-0000-00000000000a';
+  perform t_ok('P12: nach Ausfall des Laufs keine sofortige Löschung, erst letzter Hinweis', st = 'c2', coalesce(st, 'null'));
+end $$;
+reset role;
+create or replace function public.appbuero_invite_only() returns boolean language sql immutable set search_path = '' as $$ select true $$;
 select (case when ok then 'PASS ' else 'FAIL ' end) || name || case when ok then '' else ' – ' || coalesce(info, '') end from public.t_results order by n;

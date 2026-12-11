@@ -51,7 +51,7 @@ function makeSupabase(world) {
         from: (t) => qb(t, role),
         rpc: async (name, args) => {
           world.log.push(`${role}:rpc:${name}`);
-          if (['ai_take', 'ai_give_back', 'appbuero_account', 'appbuero_trial_due'].includes(name) && role !== 'service') return { data: null, error: { message: 'permission denied for function ' + name } };
+          if (['ai_take', 'ai_give_back', 'appbuero_account', 'appbuero_trial_due', 'appbuero_contract_due'].includes(name) && role !== 'service') return { data: null, error: { message: 'permission denied for function ' + name } };
           return world.rpc[name](args);
         },
         storage: { from: () => ({
@@ -175,6 +175,7 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
   world.rpc = {
       invite_ok: ({ p_owner }) => ({ data: !(world.noInvite || {})[p_owner], error: null }),
     appbuero_trial_due: () => ({ data: world.due, error: null }),
+    appbuero_contract_due: () => ({ data: world.cdue || [], error: null }),
     // wie public.share_attempt in schema.sql
     share_attempt: ({ p_id, p_hash, p_hash_alt }) => {
       world.lastAttempt = { p_id, p_hash, p_hash_alt };
@@ -244,6 +245,58 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
   world.brevoMode = ''; world.mails = [];
   r = await api({ action: 'daily' }, null, { 'x-cron-secret': 'cron-geheim' }); j = await r.json();
   ok(j.trial.mails === 1 && world.tables.subscriptions.find((s) => s.owner === 'u9')?.notified_warn, 'Nach dem Ausfall: Erinnerung wird nachgeholt und vermerkt');
+  // Pflichtpunkt 12 (Dogan 11.12.2026): Hinweise nach Vertragsende, Löschung, Bestätigung
+  { const iso = (d) => new Date(Date.now() + d * 864e5).toISOString();
+    world.mails = []; world.pushes = []; world.due = []; world.deleted = []; world.brevoMode = '';
+    world.tables.push_subs = [{ endpoint: 'https://push/w2', p256dh: 'k', auth: 'a', lang: 'ru', space: 'main', owner: 'w2' }];
+    world.tables.kv.push({ path: 'data/users/w1/main', owner: 'w1', data: { language: 'de', company_name: 'Juwelier <Muster>' } },
+      { path: 'data/users/w2/main', owner: 'w2', data: { language: 'ar', company_name: 'Salon A' } });
+    world.tables.subscriptions.push({ owner: 'w1', status: 'active', paid_until: iso(-1), contract_notified: {} },
+      { owner: 'w2', status: 'active', paid_until: iso(-89), contract_notified: { cend: iso(-89) } },
+      { owner: 'w3', status: 'active', paid_until: iso(-92), contract_notified: { c2: iso(-3) } },
+      { owner: 'w4', status: 'active', paid_until: iso(-92), abo_requested_at: iso(-1), contract_notified: { c2: iso(-3) } });
+    world.cdue = [{ owner: 'w1', email: 'w1@test.de', anon: false, stage: 'cend', delete_at: iso(89) }, { owner: 'w2', email: 'w2@test.de', anon: false, stage: 'c2', delete_at: iso(1) },
+      { owner: 'w3', email: 'w3@test.de', anon: false, stage: 'c_delete', delete_at: iso(-2) }, { owner: 'w4', email: 'w4@test.de', anon: false, stage: 'c_delete', delete_at: iso(-2) }];
+    r = await api({ action: 'daily' }, null, { 'x-cron-secret': 'cron-geheim' }); j = await r.json();
+    const c = j.contract || {};
+    ok(c.cend === 1 && c.c2 === 1 && c.deleted === 1 && c.goneMails === 1 && world.deleted.join() === 'w3', 'P12: Hinweise + Löschung nach Vertragsende ' + JSON.stringify(j.contract || j.contractError));
+    const m1 = world.mails.find((m) => m.to[0].email === 'w1@test.de'), m2 = world.mails.find((m) => m.to[0].email === 'w2@test.de'), m3 = world.mails.find((m) => m.to[0].email === 'w3@test.de');
+    const d89 = new Date(Date.now() + 89 * 864e5).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' });
+    ok(m1 && m1.subject === 'AppBüro ist jetzt im Lesemodus – Ihre Unterlagen sind sicher' && /Guten Tag Juwelier\s+Muster,/.test(m1.htmlContent) && /wegen Vertragsende ab jetzt nur noch im Lesemodus\. Keine Sorge, Ihre Unterlagen bleiben erhalten\./.test(m1.textContent)
+      && m1.textContent.includes('am ' + d89 + ' gelöscht') && /Ich möchte AppBüro weiter nutzen<\/a>/.test(m1.htmlContent) && /\?abo=1/.test(m1.htmlContent) && /Alles herunterladen<\/a>/.test(m1.htmlContent) && /\?export=1/.test(m1.htmlContent)
+      && /rechtliches\/impressum\.html/.test(m1.htmlContent) && !/\{\{|BETREIBER/.test(m1.htmlContent + m1.textContent), 'P12 Mail 1: Dogans Text, Löschdatum, Knopf „Ich möchte AppBüro weiter nutzen“ + „Alles herunterladen“, Impressum/Datenschutz, kein Platzhalter');
+    ok(m1 && m1.htmlContent.indexOf('Ich möchte AppBüro weiter nutzen') < m1.htmlContent.indexOf('wenn Sie bis dahin nicht verlängern'), 'P12 Mail 1: Löschdatum-Satz unter den Knöpfen (wie freigegeben)');
+    ok(m2 && /dir="rtl"/.test(m2.htmlContent) && /تذكير أخير/.test(m2.subject) && /أريد مواصلة استخدام AppBüro/.test(m2.htmlContent) && /مرحبًا Salon A/.test(m2.textContent), 'P12 Mail 5 in der Sprache des Kunden (Arabisch, von rechts nach links)');
+    ok(world.pushes.some(([e, pl]) => e === 'https://push/w2' && /تذكير أخير/.test(pl.title) && pl.url === './?abo=1'), 'P12: Hinweis zusätzlich als Push');
+    const d2 = new Date(Date.now() + 2 * 864e5).toLocaleDateString('ar', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' });
+    ok(m2 && m2.subject.includes(d2), 'P12 Mail 5: Löschtag frühestens 2 Tage nach der letzten Nachricht (Lauf ausgefallen → späteres Datum statt Überraschung)', m2 && m2.subject);
+    ok(m3 && m3.subject === 'Ihre AppBüro-Unterlagen wurden gelöscht' && /Sicherungskopien werden innerhalb von 30 Tagen/.test(m3.textContent) && !/<a href="[^"]*\?abo=1/.test(m3.htmlContent), 'P12 Mail 6: kurze Bestätigung nach der Löschung, ohne Knopf');
+    ok(!world.deleted.includes('w4') && !world.mails.some((m) => m.to[0].email === 'w4@test.de'), 'P12: nach „Ich möchte AppBüro weiter nutzen“ nie gelöscht (zweite Prüfung direkt vor dem Löschen)');
+    const s1 = world.tables.subscriptions.find((x) => x.owner === 'w1'), s2 = world.tables.subscriptions.find((x) => x.owner === 'w2');
+    ok(s1.contract_notified.cend && s2.contract_notified.cend && s2.contract_notified.c2, 'P12: verschickte Hinweise vermerkt, frühere bleiben');
+    ok(!world.mails.some((m) => /\bAbo\b/.test(m.subject + m.textContent + m.htmlContent)), 'P12: kein Wort „Abo“');
+    // Mail-Ausfall: nicht vermerken, morgen erneut
+    world.brevoMode = 'reject'; world.mails = []; world.tables.push_subs = [];
+    world.tables.subscriptions.push({ owner: 'w5', status: 'active', paid_until: iso(-31), contract_notified: {} });
+    world.cdue = [{ owner: 'w5', email: 'w5@test.de', anon: false, stage: 'c30', delete_at: iso(59) }];
+    r = await api({ action: 'daily' }, null, { 'x-cron-secret': 'cron-geheim' }); j = await r.json();
+    ok(j.contract.mailFailed === 1 && !world.tables.subscriptions.find((x) => x.owner === 'w5').contract_notified.c30, 'P12: Mail-Ausfall → Hinweis nicht vermerkt, nächster Tag erneut');
+    world.brevoMode = ''; world.mails = [];
+    r = await api({ action: 'daily' }, null, { 'x-cron-secret': 'cron-geheim' }); j = await r.json();
+    const m5b = world.mails.find((m) => m.to[0].email === 'w5@test.de');
+    ok(j.contract.c30 === 1 && m5b && m5b.subject === 'Ihre Unterlagen warten auf Sie, noch 60 Tage' && /^Guten Tag,/.test(m5b.textContent), 'P12 Mail 2: nachgeholt; ohne Betriebsnamen „Guten Tag,“');
+    // alle 6 Sprachen vollständig
+    for (const lang of ['de', 'tr', 'pl', 'ru', 'ar', 'ro']) {
+      world.mails = []; world.tables.kv.push({ path: 'data/users/x' + lang + '/main', owner: 'x' + lang, data: { language: lang } });
+      world.tables.subscriptions.push({ owner: 'x' + lang, status: 'active', paid_until: iso(-92), contract_notified: { c2: iso(-3) } });
+      world.cdue = ['cend', 'c30', 'c14', 'c7', 'c2'].map((st, i) => ({ owner: 'x' + lang, email: `x${lang}${i}@test.de`, anon: false, stage: st, delete_at: iso(5) }));
+      r = await api({ action: 'daily' }, null, { 'x-cron-secret': 'cron-geheim' });
+      world.cdue = [{ owner: 'x' + lang, email: `x${lang}g@test.de`, anon: false, stage: 'c_delete', delete_at: iso(-2) }];
+      r = await api({ action: 'daily' }, null, { 'x-cron-secret': 'cron-geheim' });
+      const subj = world.mails.map((m) => m.subject);
+      ok(world.mails.length === 6 && new Set(subj).size === 6 && world.mails.every((m) => !/\{\{|undefined/.test(m.subject + m.textContent)) && world.mails.slice(0, 5).every((m) => /\?abo=1/.test(m.htmlContent)) && (lang === 'de' || world.mails.every((m) => !/Unterlagen/.test(m.subject))), `P12: alle 6 Mails auf ${lang} vollständig`, subj.join(' | '));
+    }
+    world.cdue = []; world.mails = []; }
   // P1: Fehlerprotokoll – 30 Tage aufbewahren, tägliche Kurzmail an den Betreiber nur wenn Fehler da sind
   { const iso = (d) => new Date(Date.now() - d * 864e5).toISOString();
     world.tables.operators = [{ email: 'chef@appbuero.test' }]; world.mails = []; world.due = []; world.tables.push_subs = [];

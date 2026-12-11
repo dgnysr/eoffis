@@ -292,6 +292,239 @@ async function trialDaily(admin: ReturnType<typeof createClient>) {
   });
   return stats;
 }
+/* ---------- Pflichtpunkt 12 (Dogan 11.12.2026): zahlende Kunden nach Vertragsende ----------
+   90 Tage nur lesen + „Alles herunterladen“, 5 Hinweise (Vertragsende, +30 Tage, 14/7/2 Tage vor der Löschung), dann Löschung
+   und kurze Bestätigung. Texte von Dogan freigegeben am 11.12.2026 (PUNKT12_MAILTEXTE). Wann was fällig ist, entscheidet allein
+   die Datenbank (public.appbuero_contract_due). Knopf immer „Ich möchte AppBüro weiter nutzen“, nie „Abo“. {{date}} = Löschtag. */
+type CStage = 'cend' | 'c30' | 'c14' | 'c7' | 'c2';
+type CMail = { s: string; p: string[]; after?: string[] };
+type CLang = Record<CStage | 'gone', CMail> & { hi: string; hi0: string; go: string; dl: string; foot: string; op: string; imp: string; dse: string };
+const CONTRACT_TEXT: Record<string, CLang> = {
+  de: { hi: 'Guten Tag {{name}},', hi0: 'Guten Tag,', go: 'Ich möchte AppBüro weiter nutzen', dl: 'Alles herunterladen',
+    foot: 'Diese Mail erhalten Sie, weil Sie AppBüro genutzt haben.', op: 'Anbieter', imp: 'Impressum', dse: 'Datenschutz',
+    cend: { s: 'AppBüro ist jetzt im Lesemodus – Ihre Unterlagen sind sicher',
+      p: ['die Dienste von AppBüro sind wegen Vertragsende ab jetzt nur noch im Lesemodus. Keine Sorge, Ihre Unterlagen bleiben erhalten.',
+        'In den nächsten 90 Tagen können Sie alles weiter ansehen und jederzeit komplett herunterladen. Neue Unterlagen, Fristen und KI-Auswertungen sind in dieser Zeit nicht möglich.',
+        'Möchten Sie weitermachen? Dann ist mit einem Klick alles wieder wie vorher.'],
+      after: ['Ihre Unterlagen werden am {{date}} gelöscht, wenn Sie bis dahin nicht verlängern.'] },
+    c30: { s: 'Ihre Unterlagen warten auf Sie, noch 60 Tage',
+      p: ['Ihr AppBüro ist seit einem Monat im Lesemodus. Ihre Unterlagen sind weiterhin vollständig da.',
+        'Sie haben noch 60 Tage, um weiterzumachen oder alles herunterzuladen. Danach löschen wir Ihre Unterlagen, so wie es der Datenschutz verlangt.'] },
+    c14: { s: 'In 14 Tagen werden Ihre AppBüro-Unterlagen gelöscht',
+      p: ['am {{date}} werden Ihre Unterlagen bei AppBüro gelöscht. Bis dahin können Sie:',
+        '• mit einem Klick weitermachen – alles bleibt, wie es ist, oder\n• alles als ZIP herunterladen, damit Sie Ihre Unterlagen selbst aufbewahren.',
+        'Bitte denken Sie an Ihre gesetzlichen Aufbewahrungspflichten (z. B. Rechnungen 8 Jahre).'] },
+    c7: { s: 'Noch 7 Tage: Ihre Unterlagen sichern oder weitermachen',
+      p: ['in einer Woche, am {{date}}, werden Ihre AppBüro-Unterlagen gelöscht.',
+        'Wenn Sie weitermachen möchten, genügt ein Klick. Wenn nicht, laden Sie Ihre Unterlagen bitte jetzt herunter.'] },
+    c2: { s: 'Letzte Erinnerung: Löschung Ihrer Unterlagen am {{date}}',
+      p: ['dies ist unsere letzte Nachricht: Übermorgen, am {{date}}, löschen wir Ihre Unterlagen bei AppBüro endgültig. Danach können wir sie nicht wiederherstellen.',
+        'Sie haben noch zwei Möglichkeiten:'],
+      after: ['Falls Sie Fragen haben, antworten Sie einfach auf diese Mail.'] },
+    gone: { s: 'Ihre AppBüro-Unterlagen wurden gelöscht',
+      p: ['wie angekündigt haben wir Ihre Unterlagen und Ihr Konto bei AppBüro heute gelöscht. Es sind keine Daten mehr bei uns gespeichert (Sicherungskopien werden innerhalb von 30 Tagen automatisch überschrieben).',
+        'Vielen Dank, dass Sie AppBüro genutzt haben.'] } },
+  tr: { hi: 'Merhaba {{name}},', hi0: 'Merhaba,', go: 'AppBüro’yu kullanmaya devam etmek istiyorum', dl: 'Her şeyi indir',
+    foot: 'Bu e-postayı AppBüro’yu kullandığınız için alıyorsunuz.', op: 'Sağlayıcı', imp: 'Künye', dse: 'Gizlilik',
+    cend: { s: 'AppBüro artık okuma modunda – belgeleriniz güvende',
+      p: ['Sözleşmenizin sona ermesi nedeniyle AppBüro hizmetleri bundan sonra yalnızca okuma modunda. Endişelenmeyin, belgeleriniz korunuyor.',
+        'Önümüzdeki 90 gün boyunca her şeyi görüntülemeye devam edebilir ve istediğiniz zaman tamamını indirebilirsiniz. Bu süre içinde yeni belge, süre ve yapay zekâ değerlendirmesi mümkün değildir.',
+        'Devam etmek ister misiniz? Tek tıkla her şey eskisi gibi olur.'],
+      after: ['O zamana kadar uzatmazsanız belgeleriniz {{date}} tarihinde silinecek.'] },
+    c30: { s: 'Belgeleriniz sizi bekliyor, 60 gün kaldı',
+      p: ['AppBüro’nuz bir aydır okuma modunda. Belgelerinizin tamamı hâlâ yerinde.',
+        'Devam etmek veya her şeyi indirmek için 60 gününüz var. Sonrasında, veri korumanın gerektirdiği şekilde belgelerinizi sileceğiz.'] },
+    c14: { s: 'AppBüro belgeleriniz 14 gün içinde silinecek',
+      p: ['Belgeleriniz {{date}} tarihinde AppBüro’dan silinecek. O zamana kadar şunları yapabilirsiniz:',
+        '• tek tıkla devam edin – her şey olduğu gibi kalır, veya\n• belgelerinizi kendiniz saklamak için her şeyi ZIP olarak indirin.',
+        'Lütfen yasal saklama yükümlülüklerinizi unutmayın (ör. faturalar 8 yıl).'] },
+    c7: { s: '7 gün kaldı: Belgelerinizi kaydedin veya devam edin',
+      p: ['Bir hafta sonra, {{date}} tarihinde AppBüro belgeleriniz silinecek.',
+        'Devam etmek isterseniz tek bir tık yeterli. İstemiyorsanız lütfen belgelerinizi şimdi indirin.'] },
+    c2: { s: 'Son hatırlatma: Belgeleriniz {{date}} tarihinde silinecek',
+      p: ['Bu son mesajımız: Öbür gün, {{date}} tarihinde AppBüro’daki belgelerinizi kalıcı olarak sileceğiz. Sonrasında onları geri getiremeyiz.',
+        'Hâlâ iki seçeneğiniz var:'],
+      after: ['Sorularınız varsa bu e-postayı yanıtlamanız yeterli.'] },
+    gone: { s: 'AppBüro belgeleriniz silindi',
+      p: ['Duyurduğumuz gibi AppBüro’daki belgelerinizi ve hesabınızı bugün sildik. Artık bizde hiçbir veriniz kayıtlı değil (yedek kopyalar 30 gün içinde otomatik olarak üzerine yazılır).',
+        'AppBüro’yu kullandığınız için çok teşekkür ederiz.'] } },
+  pl: { hi: 'Dzień dobry {{name}},', hi0: 'Dzień dobry,', go: 'Chcę dalej korzystać z AppBüro', dl: 'Pobierz wszystko',
+    foot: 'Otrzymują Państwo tę wiadomość, ponieważ korzystali Państwo z AppBüro.', op: 'Dostawca', imp: 'Nota prawna', dse: 'Ochrona danych',
+    cend: { s: 'AppBüro działa teraz tylko do odczytu – Państwa dokumenty są bezpieczne',
+      p: ['z powodu zakończenia umowy usługi AppBüro działają od teraz tylko w trybie do odczytu. Spokojnie, Państwa dokumenty pozostają zachowane.',
+        'Przez najbliższe 90 dni mogą Państwo nadal wszystko przeglądać i w każdej chwili pobrać w całości. W tym czasie nie można dodawać nowych dokumentów, terminów ani analiz KI.',
+        'Chcą Państwo kontynuować? Jednym kliknięciem wszystko będzie jak wcześniej.'],
+      after: ['Jeśli nie przedłużą Państwo do tego czasu, dokumenty zostaną usunięte dnia {{date}}.'] },
+    c30: { s: 'Państwa dokumenty czekają, jeszcze 60 dni',
+      p: ['Państwa AppBüro od miesiąca działa tylko do odczytu. Dokumenty są nadal kompletne.',
+        'Mają Państwo jeszcze 60 dni, aby kontynuować lub wszystko pobrać. Potem usuniemy dokumenty, tak jak wymaga tego ochrona danych.'] },
+    c14: { s: 'Za 14 dni Państwa dokumenty w AppBüro zostaną usunięte',
+      p: ['dnia {{date}} Państwa dokumenty w AppBüro zostaną usunięte. Do tego czasu mogą Państwo:',
+        '• jednym kliknięciem kontynuować – wszystko zostaje tak, jak jest, lub\n• pobrać wszystko jako ZIP, aby samodzielnie przechowywać dokumenty.',
+        'Proszę pamiętać o ustawowych obowiązkach przechowywania (np. faktury 8 lat).'] },
+    c7: { s: 'Jeszcze 7 dni: zabezpieczyć dokumenty lub kontynuować',
+      p: ['za tydzień, dnia {{date}}, Państwa dokumenty w AppBüro zostaną usunięte.',
+        'Jeśli chcą Państwo kontynuować, wystarczy jedno kliknięcie. Jeśli nie, proszę teraz pobrać dokumenty.'] },
+    c2: { s: 'Ostatnie przypomnienie: usunięcie dokumentów dnia {{date}}',
+      p: ['to nasza ostatnia wiadomość: pojutrze, dnia {{date}}, trwale usuniemy Państwa dokumenty w AppBüro. Potem nie będziemy mogli ich przywrócić.',
+        'Mają Państwo jeszcze dwie możliwości:'],
+      after: ['W razie pytań wystarczy odpowiedzieć na tę wiadomość.'] },
+    gone: { s: 'Państwa dokumenty w AppBüro zostały usunięte',
+      p: ['zgodnie z zapowiedzią usunęliśmy dziś Państwa dokumenty i konto w AppBüro. Nie przechowujemy już żadnych danych (kopie zapasowe są automatycznie nadpisywane w ciągu 30 dni).',
+        'Dziękujemy, że korzystali Państwo z AppBüro.'] } },
+  ru: { hi: 'Здравствуйте, {{name}}!', hi0: 'Здравствуйте!', go: 'Я хочу и дальше пользоваться AppBüro', dl: 'Скачать всё',
+    foot: 'Вы получили это письмо, потому что пользовались AppBüro.', op: 'Поставщик', imp: 'Выходные данные', dse: 'Защита данных',
+    cend: { s: 'AppBüro теперь в режиме чтения – ваши документы в безопасности',
+      p: ['В связи с окончанием договора сервисы AppBüro теперь доступны только в режиме чтения. Не волнуйтесь, ваши документы сохраняются.',
+        'В течение следующих 90 дней вы можете всё просматривать и в любой момент скачать полностью. Новые документы, сроки и анализ ИИ в это время недоступны.',
+        'Хотите продолжить? Одним нажатием всё снова будет как раньше.'],
+      after: ['Если вы не продлите договор до этого времени, ваши документы будут удалены {{date}}.'] },
+    c30: { s: 'Ваши документы ждут вас, осталось 60 дней',
+      p: ['Ваш AppBüro уже месяц в режиме чтения. Все ваши документы по-прежнему на месте.',
+        'У вас есть ещё 60 дней, чтобы продолжить или всё скачать. После этого мы удалим ваши документы, как того требует защита данных.'] },
+    c14: { s: 'Через 14 дней ваши документы в AppBüro будут удалены',
+      p: ['{{date}} ваши документы в AppBüro будут удалены. До этого вы можете:',
+        '• продолжить одним нажатием – всё останется как есть, или\n• скачать всё в виде ZIP, чтобы хранить документы самостоятельно.',
+        'Пожалуйста, помните о законных сроках хранения (например, счета – 8 лет).'] },
+    c7: { s: 'Осталось 7 дней: сохраните документы или продолжайте',
+      p: ['Через неделю, {{date}}, ваши документы в AppBüro будут удалены.',
+        'Если хотите продолжить, достаточно одного нажатия. Если нет, пожалуйста, скачайте документы сейчас.'] },
+    c2: { s: 'Последнее напоминание: удаление документов {{date}}',
+      p: ['Это наше последнее сообщение: послезавтра, {{date}}, мы окончательно удалим ваши документы в AppBüro. После этого восстановить их будет невозможно.',
+        'У вас остаются две возможности:'],
+      after: ['Если у вас есть вопросы, просто ответьте на это письмо.'] },
+    gone: { s: 'Ваши документы в AppBüro удалены',
+      p: ['Как было объявлено, сегодня мы удалили ваши документы и аккаунт в AppBüro. У нас больше не хранится никаких ваших данных (резервные копии автоматически перезаписываются в течение 30 дней).',
+        'Спасибо, что пользовались AppBüro.'] } },
+  ar: { hi: 'مرحبًا {{name}}،', hi0: 'مرحبًا،', go: 'أريد مواصلة استخدام AppBüro', dl: 'تنزيل الكل',
+    foot: 'تصلك هذه الرسالة لأنك استخدمت AppBüro.', op: 'مقدّم الخدمة', imp: 'بيانات الناشر', dse: 'حماية البيانات',
+    cend: { s: 'AppBüro الآن في وضع القراءة فقط – مستنداتك في أمان',
+      p: ['بسبب انتهاء العقد أصبحت خدمات AppBüro من الآن في وضع القراءة فقط. لا تقلق، تبقى مستنداتك محفوظة.',
+        'خلال الأيام الـ 90 القادمة يمكنك مواصلة عرض كل شيء وتنزيله بالكامل في أي وقت. لا يمكن خلال هذه الفترة إضافة مستندات أو مواعيد جديدة أو تحليلات بالذكاء الاصطناعي.',
+        'هل تريد المتابعة؟ بنقرة واحدة يعود كل شيء كما كان.'],
+      after: ['ستُحذف مستنداتك في {{date}} إذا لم تمدّد حتى ذلك الحين.'] },
+    c30: { s: 'مستنداتك بانتظارك، بقي 60 يومًا',
+      p: ['AppBüro الخاص بك في وضع القراءة فقط منذ شهر. مستنداتك لا تزال كاملة.',
+        'أمامك 60 يومًا للمتابعة أو لتنزيل كل شيء. بعد ذلك نحذف مستنداتك كما تقتضي حماية البيانات.'] },
+    c14: { s: 'ستُحذف مستنداتك في AppBüro خلال 14 يومًا',
+      p: ['في {{date}} ستُحذف مستنداتك في AppBüro. حتى ذلك الحين يمكنك:',
+        '• المتابعة بنقرة واحدة – يبقى كل شيء كما هو، أو\n• تنزيل كل شيء كملف ZIP لتحتفظ بمستنداتك بنفسك.',
+        'يرجى تذكّر واجبات الحفظ القانونية (مثل الفواتير 8 سنوات).'] },
+    c7: { s: 'بقي 7 أيام: احفظ مستنداتك أو تابع',
+      p: ['بعد أسبوع، في {{date}}، ستُحذف مستنداتك في AppBüro.',
+        'إذا أردت المتابعة فنقرة واحدة تكفي. وإن لم ترد، فيرجى تنزيل مستنداتك الآن.'] },
+    c2: { s: 'تذكير أخير: حذف مستنداتك في {{date}}',
+      p: ['هذه رسالتنا الأخيرة: بعد غد، في {{date}}، سنحذف مستنداتك في AppBüro نهائيًا. ولن نتمكن بعد ذلك من استعادتها.',
+        'لا يزال أمامك خياران:'],
+      after: ['إذا كانت لديك أسئلة، فما عليك إلا الرد على هذه الرسالة.'] },
+    gone: { s: 'تم حذف مستنداتك في AppBüro',
+      p: ['كما أعلنّا، حذفنا اليوم مستنداتك وحسابك في AppBüro. لم تعد لدينا أي بيانات محفوظة لك (تُستبدل النسخ الاحتياطية تلقائيًا خلال 30 يومًا).',
+        'شكرًا جزيلًا لاستخدامك AppBüro.'] } },
+  ro: { hi: 'Bună ziua, {{name}},', hi0: 'Bună ziua,', go: 'Doresc să folosesc AppBüro în continuare', dl: 'Descărcați tot',
+    foot: 'Primiți acest e-mail deoarece ați folosit AppBüro.', op: 'Furnizor', imp: 'Informații legale', dse: 'Protecția datelor',
+    cend: { s: 'AppBüro este acum doar în modul citire – documentele dumneavoastră sunt în siguranță',
+      p: ['din cauza încheierii contractului, serviciile AppBüro sunt de acum doar în modul citire. Nu vă faceți griji, documentele dumneavoastră rămân păstrate.',
+        'În următoarele 90 de zile puteți vedea în continuare totul și îl puteți descărca complet oricând. În această perioadă nu sunt posibile documente noi, termene sau analize AI.',
+        'Doriți să continuați? Cu un singur clic totul este din nou ca înainte.'],
+      after: ['Documentele dumneavoastră vor fi șterse la {{date}}, dacă nu prelungiți până atunci.'] },
+    c30: { s: 'Documentele vă așteaptă, încă 60 de zile',
+      p: ['AppBüro este de o lună în modul citire. Documentele dumneavoastră sunt în continuare complete.',
+        'Mai aveți 60 de zile pentru a continua sau a descărca totul. După aceea vom șterge documentele, așa cum cere protecția datelor.'] },
+    c14: { s: 'În 14 zile documentele dumneavoastră din AppBüro vor fi șterse',
+      p: ['la {{date}} documentele dumneavoastră din AppBüro vor fi șterse. Până atunci puteți:',
+        '• continua cu un singur clic – totul rămâne cum este, sau\n• descărca totul ca ZIP, pentru a vă păstra singur documentele.',
+        'Vă rugăm să țineți cont de obligațiile legale de păstrare (de ex. facturile 8 ani).'] },
+    c7: { s: 'Încă 7 zile: salvați documentele sau continuați',
+      p: ['peste o săptămână, la {{date}}, documentele dumneavoastră din AppBüro vor fi șterse.',
+        'Dacă doriți să continuați, este suficient un clic. Dacă nu, vă rugăm să descărcați acum documentele.'] },
+    c2: { s: 'Ultima reamintire: ștergerea documentelor la {{date}}',
+      p: ['acesta este ultimul nostru mesaj: poimâine, la {{date}}, vom șterge definitiv documentele dumneavoastră din AppBüro. După aceea nu le mai putem recupera.',
+        'Mai aveți două posibilități:'],
+      after: ['Dacă aveți întrebări, răspundeți pur și simplu la acest e-mail.'] },
+    gone: { s: 'Documentele dumneavoastră din AppBüro au fost șterse',
+      p: ['așa cum am anunțat, am șters astăzi documentele și contul dumneavoastră din AppBüro. Nu mai stocăm niciun fel de date (copiile de siguranță sunt suprascrise automat în 30 de zile).',
+        'Vă mulțumim că ați folosit AppBüro.'] } },
+};
+const C_STAGES: CStage[] = ['cend', 'c30', 'c14', 'c7', 'c2'];
+/** Mehrteilige Mail (Absätze, Knöpfe in der Mitte, Fußzeile mit Anbieter + Impressum/Datenschutz) */
+async function sendLetter(to: string, lang: string, subject: string, paras: string[], after: string[], buttons: [string, string][]) {
+  const key = Deno.env.get('BREVO_API_KEY'), from = Deno.env.get('MAIL_FROM');
+  if (!key || !from) return false;
+  const T = CONTRACT_TEXT[lang] || CONTRACT_TEXT.de, m = from.match(/^(.*)<(.+)>$/);
+  const sender = { name: 'AppBüro', email: (m ? m[2] : from).trim() };
+  const op = (Deno.env.get('OPERATOR_NAME') || '').trim(); // Betreiber erst nach Übernahme der UG – bis dahin ohne Namen (kein Platzhalter in echten Mails)
+  const imp = SITE() + 'rechtliches/impressum.html', dse = SITE() + 'rechtliches/datenschutz.html';
+  const ph = (t: string) => `<p style="margin:0 0 14px">${escHtml(t).replace(/\n/g, '<br>')}</p>`;
+  const btn = buttons.map(([l, u], i) => i === 0
+    ? `<a href="${u}" style="display:inline-block;background:#0a6b5b;color:#fff;padding:14px 22px;border-radius:12px;text-decoration:none;font-weight:600;margin:0 8px 8px 0">${escHtml(l)}</a>`
+    : `<a href="${u}" style="display:inline-block;color:#0a6b5b;font-weight:600;padding:14px 4px">${escHtml(l)}</a>`).join('');
+  const foot = `${escHtml(T.foot)}${op ? ` ${escHtml(T.op)}: ${escHtml(op)}` : ''} · <a href="${imp}" style="color:#6e6e73">${escHtml(T.imp)}</a> · <a href="${dse}" style="color:#6e6e73">${escHtml(T.dse)}</a>`;
+  const html = `<div dir="${lang === 'ar' ? 'rtl' : 'ltr'}" style="font:16px/1.5 system-ui,sans-serif;max-width:560px;margin:auto;padding:24px;color:#1c1c1e"><h2 style="margin:0 0 16px">${escHtml(subject)}</h2>${paras.map(ph).join('')}${btn ? `<p style="margin:20px 0">${btn}</p>` : ''}${after.map(ph).join('')}<p style="color:#6e6e73;font-size:12px;margin-top:28px">${foot}</p></div>`;
+  const text = [...paras, ...buttons.map(([l, u]) => `${l}: ${u}`), ...after, '', `${T.foot}${op ? ` ${T.op}: ${op}` : ''}\n${T.imp}: ${imp}\n${T.dse}: ${dse}`].join('\n\n');
+  const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST', headers: { 'api-key': key, 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ sender, to: [{ email: to }], subject, htmlContent: html, textContent: text }),
+  });
+  if (!res.ok) console.error('Brevo lehnt Mail ab:', res.status, (await res.text().catch(() => '')).slice(0, 200));
+  return res.ok;
+}
+async function userProfile(admin: ReturnType<typeof createClient>, owner: string) {
+  const { data } = await admin.from('kv').select('data').eq('path', `data/users/${owner}/main`).maybeSingle();
+  const d = (data && data.data) as Record<string, string> | null;
+  const lang = d && d.language && CONTRACT_TEXT[d.language] ? d.language : 'de';
+  const name = d && typeof d.company_name === 'string' ? d.company_name.replace(/[\r\n<>]/g, ' ').trim().slice(0, 80) : '';
+  return { lang, name };
+}
+function contractLetter(lang: string, name: string, stage: CStage | 'gone', date: string) {
+  const T = CONTRACT_TEXT[lang] || CONTRACT_TEXT.de, M = T[stage], fill = (x: string) => x.replace(/\{\{date\}\}/g, date);
+  return { subject: fill(M.s), paras: [name ? T.hi.replace('{{name}}', name) : T.hi0, ...M.p.map(fill)], after: (M.after || []).map(fill), first: fill(M.p[0]) };
+}
+async function contractDaily(admin: ReturnType<typeof createClient>) {
+  const { data: due, error } = await admin.rpc('appbuero_contract_due');
+  if (error) throw error;
+  const rows = ((due || []) as { owner: string; email: string | null; anon: boolean; stage: string | null; delete_at: string | null }[]).filter((r) => r.stage);
+  const stats = { cend: 0, c30: 0, c14: 0, c7: 0, c2: 0, deleted: 0, goneMails: 0, mails: 0, pushes: 0, mailFailed: 0 };
+  const blocked = rows.some((r) => r.email) ? await mailBlocked() : false;
+  if (blocked) console.error('Brevo hat in den letzten 24 Std. Mails abgelehnt – Hinweise nach Vertragsende werden morgen wiederholt');
+  const fmt = (iso: number | string, lang: string) => new Date(iso).toLocaleDateString(LOCALE[lang] || 'de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' });
+  for (const r of rows) {
+    const { lang, name } = await userProfile(admin, r.owner);
+    if (r.stage === 'c_delete') {
+      // Zweite Sicherung direkt vor dem Löschen: Vertrag verlängert, Anfrage „weiter nutzen“ oder 90 Tage noch nicht um → nie löschen
+      const { data: sub } = await admin.from('subscriptions').select('status, paid_until, abo_requested_at').eq('owner', r.owner).maybeSingle();
+      const pu = sub && sub.paid_until ? Date.parse(sub.paid_until) : NaN;
+      if (!sub || sub.status !== 'active' || !(pu + 90 * 86400000 <= Date.now()) || (sub.abo_requested_at && Date.parse(sub.abo_requested_at) >= pu)) continue;
+      if (!(await deleteAccount(admin, r.owner))) continue;
+      stats.deleted++;
+      if (r.email && !blocked) {
+        const L = contractLetter(lang, name, 'gone', '');
+        try { if (await sendLetter(r.email, lang, L.subject, L.paras, L.after, [])) stats.goneMails++; } catch (e) { console.error('Mail gelöscht', (e as Error).message); }
+      }
+      continue;
+    }
+    if (!C_STAGES.includes(r.stage as CStage)) continue;
+    const stage = r.stage as CStage;
+    // Letzter Hinweis: Löschtag frühestens 2 Tage nach dieser Nachricht (falls der tägliche Lauf ausgefallen war)
+    const del = r.delete_at ? Date.parse(r.delete_at) : Date.now();
+    const date = fmt(stage === 'c2' ? Math.max(del, Date.now() + 2 * 86400000) : del, lang);
+    const L = contractLetter(lang, name, stage, date), T = CONTRACT_TEXT[lang] || CONTRACT_TEXT.de;
+    const body = L.first.charAt(0).toUpperCase() + L.first.slice(1);
+    const { data: subs } = await admin.from('push_subs').select('endpoint,p256dh,auth,lang,space,owner').eq('owner', r.owner);
+    let pushed = 0;
+    if (vapid()) for (const s of (subs || []) as Sub[]) { if (await sendTo(admin, s, { title: L.subject, body, lang, tag: 'appbuero-vertrag', url: './?abo=1' })) { stats.pushes++; pushed++; } }
+    if (r.email) {
+      let sent = false;
+      if (!blocked) { try { sent = await sendLetter(r.email, lang, L.subject, L.paras, L.after, [[T.go, SITE() + '?abo=1'], [T.dl, SITE() + '?export=1']]); } catch (e) { console.error('Mail', stage, (e as Error).message); } }
+      if (sent) stats.mails++;
+      else { console.error(`Mail nicht angenommen (Vertrag, Stufe ${stage}) – Wiederholung beim nächsten Tageslauf`); if (!pushed) { stats.mailFailed++; continue; } }
+    } // ohne E-Mail (kommt bei zahlenden Kunden praktisch nicht vor): Hinweis steht oben in der App, Ablauf geht weiter
+    const { data: cur } = await admin.from('subscriptions').select('contract_notified').eq('owner', r.owner).maybeSingle();
+    const notified = Object.assign({}, (cur && cur.contract_notified) || {}, { [stage]: new Date().toISOString() });
+    await admin.from('subscriptions').update({ contract_notified: notified, updated_at: new Date().toISOString() }).eq('owner', r.owner);
+    stats[stage]++;
+  }
+  return stats;
+}
 /** Abgelaufene Freigabe-Links: verschlüsselte Datei löschen (Datensparsamkeit), Eintrag bleibt als „abgelaufen“ sichtbar */
 async function sharesCleanup(admin: ReturnType<typeof createClient>) {
   const cutoff = new Date(Date.now() - 86400000).toISOString();
@@ -425,6 +658,7 @@ async function daily() {
   try { out.shares = await sharesCleanup(admin); } catch (e) { out.sharesError = (e as Error).message; }
   try { out.inbox = await inboxCleanup(admin); } catch (e) { out.inboxError = (e as Error).message; }
   try { out.trial = await trialDaily(admin); } catch (e) { out.trialError = (e as Error).message; }
+  try { out.contract = await contractDaily(admin); } catch (e) { out.contractError = (e as Error).message; }
   try { out.push = await pushDaily(admin); } catch (e) { out.pushError = (e as Error).message; }
   try { out.errors = await errorsDaily(admin); } catch (e) { out.errorsError = (e as Error).message; }
   // Brevo schaltet API-Schlüssel nach 90 Tagen ohne Nutzung ab: täglich einmal kurz lesen (zugleich Funktionsprüfung)
