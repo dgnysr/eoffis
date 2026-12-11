@@ -44,6 +44,15 @@ class KvStore {
   op(uid, a) {
     this.calls++;
     if (!uid) return { error: { message: 'JWT expired' } };
+    // P2: Tabelle public.consents (nur eigene lesen, nur anfügen, Zeit vom Server, Fassung je Art nur einmal)
+    if (a.kind === 'c_sel') return { data: (this.consents || []).filter((c) => c.owner === uid).map((c) => ({ kind: c.kind, version: c.version, accepted_at: c.accepted_at })) };
+    if (a.kind === 'c_ins') {
+      if (this.consentFail) return { error: { message: 'Failed to fetch' } };
+      this.consents = this.consents || [];
+      for (const r of [].concat(a.row)) { if (this.consents.some((c) => c.owner === uid && c.kind === r.kind && c.version === r.version)) return { error: { code: '23505', message: 'duplicate key' } }; }
+      for (const r of [].concat(a.row)) this.consents.push({ owner: uid, kind: r.kind, version: r.version, via: r.via, accepted_at: new Date().toISOString() });
+      return { data: null };
+    }
     if (a.kind === 'rpc' && a.fn === 'account_info') return { data: this.account.missing ? null : this.acct(uid, a.anon) };
     if (a.kind === 'rpc' && a.fn === 'industry_list') return this.dutyFail ? { error: { message: 'down' } } : { data: JSON.parse(JSON.stringify(this.industries)) };
     if (a.kind === 'rpc' && a.fn === 'industry_suggest') { this.suggestions.push(a.args); return { data: null }; }
@@ -122,8 +131,9 @@ const SBMOCK = `(() => {
       limit(n) { st.limit = n; return b; },
       maybeSingle() { single = true; return b; },
       upsert(r) { kind = 'upsert'; row = r; return b; },
+      insert(r) { kind = 'insert'; row = r; return b; },
       delete() { kind = 'delete'; return b; },
-      then(res, rej) { if (table !== 'kv') return Promise.resolve({ data: null, error: { message: 'table' } }).then(res, rej); return call(Object.assign({ kind, row, single }, st)).then((r) => ({ data: r.data === undefined ? null : r.data, error: r.error || null })).then(res, rej); },
+      then(res, rej) { if (table === 'consents') return call({ kind: kind === 'insert' ? 'c_ins' : 'c_sel', row }).then((r) => ({ data: r.data, error: r.error || null })).then(res, rej); if (table !== 'kv') return Promise.resolve({ data: null, error: { message: 'table' } }).then(res, rej); return call(Object.assign({ kind, row, single }, st)).then((r) => ({ data: r.data === undefined ? null : r.data, error: r.error || null })).then(res, rej); },
     };
     return b;
   }
@@ -184,7 +194,7 @@ async function newPage(browser, store, cfg) {
       const html = fs.readFileSync(path.join(SITE, f), 'utf8').replace(/ integrity="[^"]+"/g, '').replace(/https:\/\/[a-z0-9-]+\.supabase\.co/g, 'https://proj.supabase.test').replace(/wss:\/\/[a-z0-9-]+\.supabase\.co/g, 'wss://proj.supabase.test');
       return r.fulfill({ body: html, contentType: 'text/html' });
     }
-    if (f === 'config.js') return r.fulfill({ body: cfg.noConfig ? '' : "window.APPBUERO_CONFIG={supabaseUrl:'https://proj.supabase.test',supabaseAnonKey:'anon'" + (cfg.oauth ? ",oauth:" + JSON.stringify(cfg.oauth) : '') + (cfg.captcha ? ",turnstileSiteKey:'1x00000000000000000000AA'" : '') + "};", contentType: 'text/javascript' });
+    if (f === 'config.js') return r.fulfill({ body: cfg.noConfig ? '' : "window.APPBUERO_CONFIG={supabaseUrl:'https://proj.supabase.test',supabaseAnonKey:'anon'" + (cfg.oauth ? ",oauth:" + JSON.stringify(cfg.oauth) : '') + (cfg.captcha ? ",turnstileSiteKey:'1x00000000000000000000AA'" : '') + (cfg.legal ? ',legal:' + JSON.stringify(cfg.legal) : '') + "};", contentType: 'text/javascript' });
     const p = path.join(SITE, f); if (!fs.existsSync(p)) return r.fulfill({ status: 404, body: 'nf' });
     const type = f.endsWith('.js') ? 'text/javascript' : f.endsWith('.css') ? 'text/css' : f.endsWith('.svg') ? 'image/svg+xml' : f.endsWith('.webmanifest') ? 'application/manifest+json' : 'text/html';
     r.fulfill({ body: fs.readFileSync(p), contentType: type });

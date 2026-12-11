@@ -1,0 +1,199 @@
+// P2 (11.12.2026): technische Plätze für die Rechtstexte – Betreiber zentral (config.js → legal), Seiten rechtliches/*.html,
+// Zustimmung zu Testvereinbarung + AVV mit Fassung und Zeitpunkt (Tabelle consents), Links auf jeder Anmeldeseite,
+// „Mehr“ → Rechtliches, KI-Fristen-Hinweis an jeder von der KI erkannten Frist.
+const fs = require('fs'), path = require('path');
+const { FakeDB, newPage, loadApp, chromium } = require('./siteharness');
+let failed = 0;
+async function check(name, fn) {
+  try { await Promise.race([fn(), new Promise((_, j) => setTimeout(() => j(new Error('Zeitüberschreitung')), 45000))]); console.log('PASS ' + name); }
+  catch (e) { failed++; console.log('FAIL ' + name + ' – ' + String(e.message || e).split('\n')[0].slice(0, 300)); }
+}
+const assert = (c, m) => { if (!c) throw new Error(m); };
+const ROOT = path.join(__dirname, '..');
+const LEGAL = (v1, v2) => ({
+  operator: { name: 'Muster Betrieb GmbH', address: 'Musterweg 1, 12345 Musterstadt', email: 'kontakt@muster.test' },
+  pages: { impressum: 'rechtliches/impressum.html', datenschutz: 'rechtliches/datenschutz.html', agb: 'rechtliches/agb.html', avv: 'rechtliches/avv.html', test: 'rechtliches/testvereinbarung.html' },
+  require: [{ kind: 'test', page: 'test', version: v1, label: 'Ich stimme der Testvereinbarung zu.' }, { kind: 'avv', page: 'avv', version: v2, label: 'Ich schließe den AVV ab.' }],
+});
+async function login(p) {
+  await p.goto('https://appbuero.test/index.html');
+  await p.waitForSelector('#eoAuth');
+  if (await p.$('#eoA-toLogin')) await p.click('#eoA-toLogin');
+  await p.fill('#eoA-mail', 'test@example.com'); await p.fill('#eoA-pw', 'richtig123'); await p.click('#eoA-login');
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  const uid = '77777777-7777-4777-8777-777777777771';
+
+  // ---------- Konfiguration und Seiten ----------
+  await check('config.js: Betreiber nur als Platzhalter {{BETREIBER}}, zwei Pflicht-Zustimmungen mit Fassung', async () => {
+    const w = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'config.js'), 'utf8'))(w);
+    const L = w.APPBUERO_CONFIG.legal; assert(L && L.operator.name === '{{BETREIBER}}', 'Betreiber nicht Platzhalter');
+    assert(L.require.map((r) => r.kind).join() === 'test,avv' && L.require.every((r) => r.version && r.label && L.pages[r.page]), 'require');
+    for (const k of Object.keys(L.pages)) assert(fs.existsSync(path.join(ROOT, L.pages[k])), 'Seite fehlt: ' + L.pages[k]);
+    const ex = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'config.example.js'), 'utf8'))(ex);
+    assert(JSON.stringify(ex.APPBUERO_CONFIG.legal) === JSON.stringify(L), 'config.example.js weicht ab');
+  });
+  await check('Rechtliche Seiten: Platzhalter-Bereich, keine fremden Quellen, keine echten Betreiberdaten im Code', async () => {
+    for (const f of ['impressum', 'datenschutz', 'agb', 'avv', 'testvereinbarung']) {
+      const h = fs.readFileSync(path.join(ROOT, 'rechtliches', f + '.html'), 'utf8');
+      assert(/RECHTSTEXT: ab hier/.test(h) && /class="platzhalter"/.test(h), f + ': Platzhalter fehlt');
+      assert(!/https?:\/\//.test(h.replace(/<!--[\s\S]*?-->/g, '')), f + ': fremde Adresse');
+      assert(/Content-Security-Policy/.test(h) && /seite\.js/.test(h), f + ': CSP/Skript');
+      assert(!/Fuchskuhl|Leverkusen|Yasar|DY Knowledge/i.test(h), f + ': echte Betreiberdaten');
+    }
+  });
+  {
+    const db = new FakeDB(2);
+    const { page: p, errors } = await newPage(browser, db, { uid, legal: LEGAL('T1', 'A1') });
+    p.setDefaultTimeout(9000);
+    await check('Impressum-Seite füllt Betreiber aus config.js und verlinkt alle Rechtstexte', async () => {
+      await p.goto('https://appbuero.test/rechtliches/impressum.html');
+      await p.waitForFunction(() => document.querySelectorAll('nav.recht a').length === 5);
+      const name = await p.textContent('[data-op=name]'), adr = await p.textContent('[data-op=address]');
+      assert(name === 'Muster Betrieb GmbH' && /Musterstadt/.test(adr), name + ' / ' + adr);
+    });
+    await check('AVV-Seite zeigt die verlangte Fassung', async () => {
+      await p.goto('https://appbuero.test/rechtliches/avv.html');
+      await p.waitForFunction(() => document.querySelector('[data-version]').textContent === 'A1');
+    });
+
+    // ---------- Anmeldeseiten ----------
+    await check('Start- und Anmeldeseite: Links Impressum · Datenschutz · AGB', async () => {
+      await p.goto('https://appbuero.test/index.html'); await p.waitForSelector('#eoAuth');
+      const a = await p.$$eval('#eoAuth .eoA-legal a', (x) => x.map((e) => e.textContent + '>' + e.getAttribute('href')));
+      assert(a.join('|') === 'Impressum>rechtliches/impressum.html|Datenschutz>rechtliches/datenschutz.html|AGB>rechtliches/agb.html', a.join('|'));
+      await p.click('#eoA-toLogin'); await p.waitForSelector('#eoA-login');
+      assert((await p.$$('#eoAuth .eoA-legal a')).length === 3, 'Anmeldeseite ohne Links');
+    });
+
+    // ---------- Zustimmung ----------
+    await check('Nach der Anmeldung: Zustimmung vor der App (App lädt noch keine Daten)', async () => {
+      await login(p);
+      await p.waitForSelector('#eoConsent input[type=checkbox]');
+      assert((await p.$$('#eoConsent input[type=checkbox]')).length === 2, 'nicht 2 Häkchen');
+      const links = await p.$$eval('#eoConsent label a', (x) => x.map((e) => e.getAttribute('href')));
+      assert(links.join() === 'rechtliches/testvereinbarung.html,rechtliches/avv.html', links.join());
+      await p.waitForTimeout(400);
+      assert(!(await p.evaluate(() => typeof S !== 'undefined' && S.loaded)), 'App lief schon');
+    });
+    await check('Ohne alle Häkchen: Hinweis, nichts gespeichert', async () => {
+      await p.check('#eoC-0'); await p.click('#eoC-go');
+      await p.waitForFunction(() => /alle Häkchen/.test(document.querySelector('#eoConsent').textContent));
+      assert(!(db.consents || []).length, 'gespeichert');
+    });
+    await check('Speichern scheitert (kein Netz): Fehlermeldung, Zustimmung bleibt offen', async () => {
+      db.consentFail = true;
+      await p.check('#eoC-0'); await p.check('#eoC-1'); await p.click('#eoC-go');
+      await p.waitForFunction(() => /nicht gespeichert/.test(document.querySelector('#eoConsent').textContent));
+      db.consentFail = false;
+    });
+    await check('Beide bestätigt: Art, Fassung, Weg und Server-Zeit gespeichert, App startet', async () => {
+      await p.check('#eoC-0'); await p.check('#eoC-1'); await p.click('#eoC-go');
+      await p.waitForFunction(() => typeof S !== 'undefined' && S.loaded, null, { timeout: 30000 });
+      assert(!(await p.$('#eoConsent')), 'Fenster noch da');
+      const c = db.consents.map((x) => [x.owner === uid, x.kind, x.version, x.via, !!x.accepted_at].join(':'));
+      assert(c.join('|') === 'true:test:T1:app:true|true:avv:A1:app:true', c.join('|'));
+    });
+    await check('Neu laden: keine erneute Frage', async () => {
+      await p.reload(); await p.waitForFunction(() => typeof S !== 'undefined' && S.loaded, null, { timeout: 30000 });
+      assert(!(await p.$('#eoConsent')), 'erneut gefragt');
+    });
+    await check('„Alles herunterladen“ enthält die Zustimmungen (Konto-Schnittstelle)', async () => {
+      const c = await p.evaluate(() => window.APPBUERO_HOST.account.consents());
+      assert(c.length === 2 && c[0].accepted_at, JSON.stringify(c));
+      assert(/data\.consents = await H\.account\.consents\(\)/.test(fs.readFileSync(path.join(ROOT, 'src', 'konto.js'), 'utf8')), 'Export ohne Zustimmungen');
+    });
+    await check('Nur keine Fehler im Browser', async () => { assert(!errors.filter((e) => !/favicon|Failed to load resource/.test(e)).length, errors.join(' | ')); });
+  }
+  {
+    // Neue Fassung der AVV → nur die AVV wird erneut gefragt, mit Hinweis „neue Fassung“
+    const db = new FakeDB(2);
+    db.consents = [{ owner: uid, kind: 'test', version: 'T1', accepted_at: 'x' }, { owner: uid, kind: 'avv', version: 'A1', accepted_at: 'x' }];
+    const { page: p } = await newPage(browser, db, { uid, legal: LEGAL('T1', 'A2') });
+    p.setDefaultTimeout(9000);
+    await check('Neue Fassung: nur die geänderte Vereinbarung, Hinweis „neue Fassung“', async () => {
+      await login(p);
+      await p.waitForSelector('#eoConsent input[type=checkbox]');
+      const tx = await p.textContent('#eoConsent');
+      assert((await p.$$('#eoConsent input[type=checkbox]')).length === 1 && /AVV/.test(tx) && /neue Fassung/.test(tx), tx.slice(0, 200));
+      await p.check('#eoC-0'); await p.click('#eoC-go');
+      await p.waitForFunction(() => typeof S !== 'undefined' && S.loaded, null, { timeout: 30000 });
+      assert(db.consents.length === 3 && db.consents[2].version === 'A2', JSON.stringify(db.consents));
+    });
+  }
+  {
+    const db = new FakeDB(2);
+    const { page: p } = await newPage(browser, db, { uid, legal: LEGAL('T1', 'A1') });
+    p.setDefaultTimeout(9000);
+    await check('„Nicht zustimmen und abmelden“ meldet ab, nichts gespeichert', async () => {
+      await login(p); await p.waitForSelector('#eoC-out');
+      await p.click('#eoC-out');
+      await p.waitForSelector('#eoAuth #eoA-trial, #eoAuth #eoA-login', { timeout: 15000 });
+      assert(!(db.consents || []).length && !(await p.evaluate(() => localStorage.getItem('appbuero.auth'))), 'noch angemeldet');
+    });
+  }
+
+  // ---------- „Mehr“ → Rechtliches und KI-Fristen-Hinweis ----------
+  for (const lang of ['de', 'ar']) {
+    const db = new FakeDB(2);
+    db.consents = [{ owner: uid, kind: 'test', version: 'T1', accepted_at: 'x' }, { owner: uid, kind: 'avv', version: 'A1', accepted_at: 'x' }];
+    const { page: p, errors } = await newPage(browser, db, { uid, legal: LEGAL('T1', 'A1') });
+    p.setDefaultTimeout(9000);
+    await loadApp(p);
+    if (await p.evaluate(() => S.view === 'setup')) { await p.fill('#s_name', 'Recht Test'); await p.click('[data-a=setupSave]'); }
+    await p.waitForFunction(() => S.view === 'home');
+    await p.evaluate(async (lang) => { if (lang !== 'de') setLang(lang); render(); }, lang);
+    await check(`[${lang}] „Mehr“ → Rechtliches: Anbieter und 5 Rechtstexte`, async () => {
+      await p.evaluate(() => { go('more'); });
+      await p.waitForFunction(() => document.querySelectorAll('a.cell[href^="rechtliches/"]').length === 5);
+      const [tx, head] = await p.evaluate(() => [document.body.textContent, t('vr.legal')]);
+      assert(tx.includes('Muster Betrieb GmbH') && tx.includes(head), 'Anbieter/Überschrift fehlt');
+      if (lang === 'ar') assert(tx.includes('(بالألمانية)'), 'Hinweis „auf Deutsch“ fehlt');
+    });
+    await check(`[${lang}] KI-Frist: Kennzeichen in Liste und Heute, Hinweis an der Frist und an der Unterlage`, async () => {
+      await p.evaluate(async () => {
+        const now = new Date().toISOString(), y = new Date().getFullYear() + 1;
+        const d = { id: 'dk', title: 'Mahnung', sender: 'Stadtwerke', folder: 'rechnungen', status: 'saved', analyzed_at: now, created_at: now, updated_at: now, version: 1,
+          dates: [{ kind: 'payment', date: y + '-01-15', description: 'Zahlung' }], due_date: y + '-01-15' };
+        await store.put('docs', d); await reloadAll();
+        await autoTakeDates(getDoc('dk'));
+        const e = { id: 'de', title: 'E-Rechnung', sender: 'Lieferant', folder: 'rechnungen', status: 'saved', einvoice: { format: 'XRechnung' }, analyzed_at: now, created_at: now, updated_at: now, version: 1,
+          dates: [], due_date: y + '-01-20' };
+        await store.put('docs', e); await reloadAll(); await autoTakeDates(getDoc('de'));
+        render();
+      });
+      const ai = await p.evaluate(() => S.tasks.filter((x) => x.document_id === 'dk').map((x) => x.ai)), ei = await p.evaluate(() => S.tasks.filter((x) => x.document_id === 'de').map((x) => x.ai));
+      assert(ai.length === 1 && ai[0] === true, 'KI-Frist ohne Kennzeichen: ' + JSON.stringify(ai));
+      assert(ei.length === 1 && ei[0] === false, 'E-Rechnung fälschlich als KI: ' + JSON.stringify(ei));
+      const short = await p.evaluate(() => t('vr.aiShort'));
+      await p.evaluate(() => { go('tasks'); }); await p.waitForTimeout(300);
+      let tx = await p.evaluate(() => document.body.textContent);
+      assert(tx.split(short).length - 1 === 1, 'Fristenliste: Kennzeichen nicht genau einmal');
+      await p.evaluate(() => { go('home'); }); await p.waitForTimeout(300);
+      tx = await p.evaluate(() => document.body.textContent);
+      assert(tx.includes(short), 'Heute: Kennzeichen fehlt');
+      const id = await p.evaluate(() => S.tasks.find((x) => x.document_id === 'dk').id);
+      await p.evaluate((id) => go('task', { id }), id); await p.waitForTimeout(300);
+      tx = await p.evaluate(() => document.body.textContent);
+      assert(tx.includes(await p.evaluate(() => t('vr.aiTask'))), 'Frist: Hinweis fehlt');
+      await p.evaluate(() => { go('doc', { id: 'dk' }); S.docUi = Object.assign({}, S.docUi, { step: 2 }); render(); }); await p.waitForTimeout(300);
+      const all = await p.evaluate(() => { const o = []; for (let s = 1; s <= 4; s++) { S.docUi = Object.assign({}, S.docUi, { step: s }); render(); o.push(document.body.textContent); } return o.join(' '); });
+      assert(all.includes(await p.evaluate(() => t('vr.aiHint'))), 'Unterlage: Hinweis fehlt');
+    });
+    await check(`[${lang}] Datum selbst geändert → gilt als geprüft, Kennzeichen weg; eigene Erinnerung nie als KI`, async () => {
+      const id = await p.evaluate(() => S.tasks.find((x) => x.document_id === 'dk').id);
+      await p.evaluate((id) => go('task', { id }), id); await p.waitForSelector('#t_due');
+      await p.fill('#t_due', '20.01.' + (new Date().getFullYear() + 1)); await p.click('[data-a=taskSave]');
+      await p.waitForFunction((id) => S.tasks.find((x) => x.id === id).ai === false, id);
+      await p.evaluate(async () => { await takeDate(getDoc('dk'), { kind: 'reply', date: (new Date().getFullYear() + 1) + '-02-01', description: 'Erinnerung' }, false); });
+      assert(await p.evaluate(() => S.tasks.find((x) => x.due_date.endsWith('-02-01')).ai === false), 'eigene Erinnerung als KI');
+      assert(/description: t\('doc\.setReminder'\) \}, false\)/.test(fs.readFileSync(path.join(ROOT, 'src', 'app.js'), 'utf8')), '„Erinnerung setzen“ ohne false');
+    });
+    await check(`[${lang}] keine Skriptfehler`, async () => { assert(!errors.filter((e) => !/favicon|Failed to load resource/.test(e)).length, errors.join(' | ')); });
+  }
+  await browser.close();
+  console.log(failed ? `${failed} FEHLER` : 'ALLE GRÜN');
+  process.exit(failed ? 1 : 0);
+})();

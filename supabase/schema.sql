@@ -636,3 +636,35 @@ end $$;
 revoke all on function public.client_errors_limit() from public, anon, authenticated;
 drop trigger if exists client_errors_limit on public.client_errors;
 create trigger client_errors_limit before insert on public.client_errors for each row execute function public.client_errors_limit();
+
+-- P2 Rechtliches (11.12.2026): Nachweis, welche Fassung welcher Vereinbarung ein Konto wann bestätigt hat
+-- (Testvereinbarung, Vertrag zur Auftragsverarbeitung usw. – welche verlangt werden, steht in config.js → legal.require).
+-- Nur anfügen: Kunden können eigene Einträge lesen und neue anlegen, aber nichts ändern oder löschen. Zeitpunkt setzt der Server.
+-- Mit dem Konto gelöscht (on delete cascade), wie alle Kontodaten.
+create table if not exists public.consents (
+  id bigint generated always as identity primary key,
+  owner uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  kind text not null check (kind ~ '^[a-z0-9_]{2,20}$'),
+  version text not null check (length(version) between 1 and 60),
+  accepted_at timestamptz not null default now(),
+  via text check (via is null or length(via) <= 20),
+  unique (owner, kind, version)
+);
+alter table public.consents enable row level security;
+revoke all on public.consents from public, anon, authenticated;
+grant select on public.consents to authenticated;
+grant insert (kind, version, via) on public.consents to authenticated;
+grant select, insert, delete on public.consents to service_role;
+drop policy if exists "eigene Zustimmungen lesen" on public.consents;
+create policy "eigene Zustimmungen lesen" on public.consents for select to authenticated using (owner = (select auth.uid()));
+drop policy if exists "eigene Zustimmung eintragen" on public.consents;
+create policy "eigene Zustimmung eintragen" on public.consents for insert to authenticated with check (owner = (select auth.uid()));
+create or replace function public.consents_stamp() returns trigger language plpgsql set search_path = '' as $$
+begin
+  new.owner := coalesce(auth.uid(), new.owner); -- Kunde: immer das eigene Konto; Server (Umzug) darf setzen
+  new.accepted_at := now();
+  return new;
+end $$;
+revoke all on function public.consents_stamp() from public, anon, authenticated;
+drop trigger if exists consents_stamp on public.consents;
+create trigger consents_stamp before insert on public.consents for each row execute function public.consents_stamp();

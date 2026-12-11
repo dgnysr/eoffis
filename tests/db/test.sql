@@ -399,4 +399,40 @@ do $$ declare ok_read boolean := true; ok_long boolean := false; ok_at boolean :
   perform t_ok('P1 Fehlerprotokoll: höchstens 300 Meldungen je Stunde (Schutz vor Überflutung)', n = 300, n::text);
   delete from public.client_errors;
 end $$;
+-- P2 (11.12.2026): Zustimmungen (Testvereinbarung, AVV) – nur anfügen, Zeitpunkt und Konto vom Server
+reset role;
+insert into auth.users (id, is_anonymous, email) values ('c1c1c1c1-0000-0000-0000-000000000001', true, null), ('c1c1c1c1-0000-0000-0000-000000000002', false, 'z@test.de');
+set role authenticated; set request.jwt.claim.sub = 'c1c1c1c1-0000-0000-0000-000000000001';
+insert into public.consents (kind, version, via) values ('avv', 'ENTWURF-1', 'start');
+reset role;
+do $$ declare ok_fake boolean := false; ok_other boolean := false; ok_upd boolean := false; ok_del boolean := false; ok_dup boolean := false; n int; begin
+  perform t_ok('P2 Zustimmung: Kunde kann eigene Zustimmung eintragen (Konto und Zeit vom Server)',
+    (select count(*) from public.consents where owner = 'c1c1c1c1-0000-0000-0000-000000000001' and kind = 'avv' and accepted_at > now() - interval '1 minute') = 1);
+  begin set local role authenticated; perform set_config('request.jwt.claim.sub', 'c1c1c1c1-0000-0000-0000-000000000001', true);
+    insert into public.consents (kind, version, accepted_at) values ('test', 'X', now() - interval '1 year'); exception when insufficient_privilege then ok_fake := true; end;
+  reset role;
+  perform t_ok('P2 Zustimmung: Datum nicht fälschbar', ok_fake);
+  begin set local role authenticated; perform set_config('request.jwt.claim.sub', 'c1c1c1c1-0000-0000-0000-000000000001', true);
+    insert into public.consents (owner, kind, version) values ('c1c1c1c1-0000-0000-0000-000000000002', 'test', 'X'); exception when insufficient_privilege then ok_other := true; end;
+  reset role;
+  perform t_ok('P2 Zustimmung: nicht für fremdes Konto eintragbar', ok_other);
+  begin set local role authenticated; perform set_config('request.jwt.claim.sub', 'c1c1c1c1-0000-0000-0000-000000000001', true);
+    update public.consents set version = 'Y'; exception when insufficient_privilege then ok_upd := true; end;
+  reset role;
+  begin set local role authenticated; perform set_config('request.jwt.claim.sub', 'c1c1c1c1-0000-0000-0000-000000000001', true);
+    delete from public.consents; exception when insufficient_privilege then ok_del := true; end;
+  reset role;
+  perform t_ok('P2 Zustimmung: Kunde kann nichts ändern oder löschen', ok_upd and ok_del);
+  begin set local role authenticated; perform set_config('request.jwt.claim.sub', 'c1c1c1c1-0000-0000-0000-000000000001', true);
+    insert into public.consents (kind, version) values ('avv', 'ENTWURF-1'); exception when unique_violation then ok_dup := true; end;
+  reset role;
+  perform t_ok('P2 Zustimmung: dieselbe Fassung nur einmal', ok_dup);
+  set local role authenticated; perform set_config('request.jwt.claim.sub', 'c1c1c1c1-0000-0000-0000-000000000002', true);
+  select count(*) into n from public.consents;
+  reset role;
+  perform t_ok('P2 Zustimmung: fremde Zustimmungen unsichtbar', n = 0, n::text);
+  begin set local role anon; perform 1 from public.consents; n := -1; exception when insufficient_privilege then n := 0; end;
+  reset role;
+  perform t_ok('P2 Zustimmung: ohne Anmeldung kein Zugriff', n = 0);
+end $$;
 select (case when ok then 'PASS ' else 'FAIL ' end) || name || case when ok then '' else ' – ' || coalesce(info, '') end from public.t_results order by n;

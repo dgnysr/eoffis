@@ -8,4 +8,22 @@ window.APPBUERO_CONFIG = {
   shares: false, // Freigabe-Links: true, sobald Bucket und Tabelle „shares“ angelegt sind (supabase/schema.sql)
   turnstileSiteKey: '', // Roboter-Prüfung (Cloudflare Turnstile, „Site Key“); leer = aus. Gleichzeitig in Supabase → Authentication → Bot Protection einschalten
   oauth: [], // Anmeldung per Fingertipp, z. B. ['apple', 'google'] – erst eintragen, wenn der Anbieter in Supabase eingerichtet ist
+  // P2 Rechtliches (11.12.2026): Betreiber und Rechtstexte ZENTRAL. Bei Betreiberwechsel (z. B. neue GmbH) nur hier ändern.
+  // Die Texte selbst stehen in rechtliches/*.html (Platzhalter, bis die geprüften Texte eingefügt sind).
+  // require: welche Vereinbarungen jedes Konto vor der Nutzung bestätigen muss. Neue Fassung → version erhöhen →
+  // alle bestätigen beim nächsten Öffnen neu; gespeichert mit Datum/Uhrzeit des Servers in der Tabelle public.consents.
+  legal: {
+    operator: {
+      name: '{{BETREIBER}}', address: '{{BETREIBER_ANSCHRIFT}}', manager: '{{BETREIBER_VERTRETEN_DURCH}}', register: '{{BETREIBER_REGISTER}}',
+      vatId: '{{BETREIBER_UST_ID}}', email: '{{BETREIBER_EMAIL}}', phone: '{{BETREIBER_TELEFON}}',
+    },
+    pages: {
+      impressum: 'rechtliches/impressum.html', datenschutz: 'rechtliches/datenschutz.html', agb: 'rechtliches/agb.html',
+      avv: 'rechtliches/avv.html', test: 'rechtliches/testvereinbarung.html',
+    },
+    require: [
+      { kind: 'test', page: 'test', version: 'ENTWURF-2026-12-11', label: 'Ich habe die Testvereinbarung gelesen und stimme ihr zu.' },
+      { kind: 'avv', page: 'avv', version: 'ENTWURF-2026-12-11', label: 'Ich schließe den Vertrag zur Auftragsverarbeitung (AVV) ab.' },
+    ],
+  },
 };

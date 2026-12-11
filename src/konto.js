@@ -452,6 +452,8 @@ async function ktoExportAll() {
   try {
     const zip = new JSZip(), data = { exported_at: new Date().toISOString(), profile: await store.getProfile() };
     for (const c of COLS) if (c !== 'pages') data[c] = await store.all(c);
+    // P2: bestätigte Vereinbarungen (Art, Fassung, Zeitpunkt) gehören zu den eigenen Daten
+    try { const H = window.APPBUERO_HOST; if (H && H.account && H.account.consents) data.consents = await H.account.consents(); } catch { /* ohne Server: ohne */ }
     const cell = (v) => `"${csvSafe(v).replace(/"/g, '""')}"`, nf = (n) => (n == null || n === '' || isNaN(Number(n)) ? '' : Number(n).toFixed(2).replace('.', ','));
     const rows = [['Nr', 'Ordner', 'Datei', 'Titel', 'Art', 'Absender', 'Rechnungsnr', 'Netto', 'USt', 'Brutto', 'Währung', 'Fällig', 'Bezahlt', 'Erfasst', 'Archiviert', 'SHA-256'].map(cell).join(';')];
     const docs = (data.docs || []).slice().sort((a, b) => String(a.folder || '').localeCompare(String(b.folder || '')) || String(a.created_at || '').localeCompare(String(b.created_at || '')));

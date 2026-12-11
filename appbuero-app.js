@@ -1417,6 +1417,7 @@ function docStep2(d) {
     ${steps.length ? group(steps.map((s, i) => { const done = takenTitles.has(s); return `<div class="cell noicon" style="cursor:default"><span class="cx"><span class="ct" style="font-weight:${s === d.suggested_task ? 700 : 400}">${esc(s)}</span>${s === d.suggested_task ? `<span class="cs" style="display:block">${esc(t('web.suggestedTask'))}</span>` : ''}</span><button class="btn sm ${done ? 'ghost' : 'sec'}" data-a="todoTask" data-i="${i}" ${done ? 'disabled' : ''}>${esc(done ? '✓ ' + t('web.taskMade') : '+ ' + t('web.makeTask'))}</button></div>`; }), t('doc.nextSteps'))
       : `<p class="muted">${esc(d.analyzed_at ? t('web.noTodo') : t('docs.notAnalyzed'))}</p>`}
     ${(d.dates || []).length || needRem ? `<div class="sec-h">${esc(t('doc.dates'))}</div><div class="card">
+      ${(d.dates || []).length && !d.einvoice ? `<p class="small muted">${ico('info')} ${esc(t('vr.aiHint'))}</p>` : ''}
       ${(d.dates || []).map((x, i) => { const taken = takenKeys.has(`${x.kind}|${x.date}`); return `<div class="row between"><p class="grow">${esc(t('tasks.kind_' + x.kind))}: ${esc(x.description)} – <b class="num">${esc(x.date ? fmtDate(x.date) : '?')}</b></p>
         ${x.date ? `<button class="btn sm ${taken ? 'ghost' : 'sec'}" data-a="takeDate" data-i="${i}" ${taken ? 'disabled' : ''}>${esc(taken ? '✓ ' + t('doc.taken') : t('doc.takeDeadline'))}</button>` : ''}</div>`; }).join('')}
       ${needRem ? `<p class="muted">${esc(t('doc.askReminder'))}</p>${field('remDate', t('doc.reminderDate'), '', `placeholder="${esc(t('common.dateHint'))}" inputmode="numeric"`)}<button class="btn sm" data-a="setReminder">${esc(t('doc.setReminder'))}</button>` : ''}</div>` : ''}
@@ -1642,6 +1643,7 @@ function taskFromDate(d, x) {
   return {
     id: uid(), document_id: d.id, title: `${x.description || t('tasks.kind_' + x.kind)} – ${d.sender || d.title}`, kind: x.kind,
     due_date: x.date, status: 'open', priority: x.kind === 'payment' || x.kind === 'cancellation' || x.kind === 'skonto' ? 'high' : 'normal', notes: '', created_at: nowIso(), version: 0,
+    ai: !d.einvoice, // P2 (11.12.2026): von der KI erkannt → Hinweis „bitte prüfen“ (E-Rechnung: Datum stammt aus der Datei)
   };
 }
 function gcalLink(x) {
@@ -1656,16 +1658,17 @@ function calOfferCard(st) {
   return `<div class="card" style="border:2px solid var(--accent)"><h2>${ico('bell')}${esc(t('web.calTitle', { count: tasks.length }))}</h2>
     <ul class="small" style="margin:4px 0 8px;padding-inline-start:20px">${tasks.map((x) => `<li><b class="num">${esc(fmtDate(x.due_date))}</b> – ${esc(x.title)}</li>`).join('')}</ul>
     <p class="small">✓ ${esc(t('web.calAuto'))} ${esc(t('web.calAsk'))}</p>
+    ${tasks.some((x) => x.ai) ? `<p class="small muted">${esc(t('vr.aiHint'))}</p>` : ''}
     <button class="btn" data-a="calAdd">${ico('cal')}${esc(t('web.calYes'))}</button>
     <p class="muted small">${esc(t('web.calHow'))}</p>
     <details><summary class="small" style="cursor:pointer;font-weight:700">${esc(t('web.calGoogle'))}</summary><p class="muted small">${esc(t('web.calGoogleHint'))}</p>
       ${tasks.map((x) => `<a class="btn sm ghost" href="${esc(gcalLink(x))}" target="_blank" rel="noopener">${esc(fmtDate(x.due_date))} · ${esc(t('web.calOne'))}</a>`).join('')}</details>
     <button class="btn ghost" data-a="calNo">${esc(t('web.calNo'))}</button></div>`;
 }
-async function takeDate(d, x) {
+async function takeDate(d, x, ai = !d.einvoice) {
   const task = {
     id: uid(), document_id: d.id, title: `${x.description || t('tasks.kind_' + x.kind)} – ${d.sender || d.title}`, kind: x.kind,
-    due_date: x.date, status: 'open', priority: x.kind === 'payment' || x.kind === 'cancellation' || x.kind === 'skonto' ? 'high' : 'normal', notes: '', created_at: nowIso(), version: 0,
+    due_date: x.date, status: 'open', priority: x.kind === 'payment' || x.kind === 'cancellation' || x.kind === 'skonto' ? 'high' : 'normal', notes: '', created_at: nowIso(), version: 0, ai,
   };
   const saved = await saveVersioned('tasks', task);
   S.tasks.push(saved);
@@ -1965,7 +1968,7 @@ VIEWS.tasks = {
       ${list.length ? `<div class="group">${list.slice(0, lim('tasks')).map((x) => { const dn = x.status === 'done'; const d = dn ? null : daysUntil(x.due_date); const sv = sev(d);
         const circ = dn ? '✓' : x.status === 'in_progress' ? '◐' : '○';
         return `<div class="cell" style="padding:0;gap:0"><button class="ib" style="border:0;margin-inline-start:6px;font-size:1.3rem;color:var(--${dn ? 'ok' : sv === 'red' ? 'stamp' : sv === 'orange' || sv === 'yellow' ? 'warn' : 'muted'})" data-a="taskCycle" data-v="${x.id}" aria-label="${esc(t('tasks.tapStatus'))}: ${esc(t('tasks.status_' + x.status))}">${circ}</button>
-          <button class="cell" style="flex:1" data-go="task" data-id="${x.id}"><span class="cx"><span class="ct" ${dn ? 'style="text-decoration:line-through;color:var(--muted)"' : ''}>${x.priority === 'high' && !dn ? `<span class="prio" aria-label="${esc(t('tasks.prio_high'))}">!</span>` : ''}${esc(x.title)}</span><span class="cs" style="display:block">${dn ? '' : `<b class="due c-${sv}">${esc(dueLabel(d))}</b> · `}${esc([fmtDate(x.due_date) + (x.due_time ? ' ' + x.due_time : ''), t('tasks.kind_' + x.kind), x.status === 'in_progress' ? t('tasks.status_' + x.status) : '', x.recur ? '↻ ' + t('tasks.recur_' + x.recur) : ''].filter(Boolean).join(' · '))}</span></span><span class="chev">›</span></button></div>`; }).join('')}</div>`
+          <button class="cell" style="flex:1" data-go="task" data-id="${x.id}"><span class="cx"><span class="ct" ${dn ? 'style="text-decoration:line-through;color:var(--muted)"' : ''}>${x.priority === 'high' && !dn ? `<span class="prio" aria-label="${esc(t('tasks.prio_high'))}">!</span>` : ''}${esc(x.title)}</span><span class="cs" style="display:block">${dn ? '' : `<b class="due c-${sv}">${esc(dueLabel(d))}</b> · `}${esc([fmtDate(x.due_date) + (x.due_time ? ' ' + x.due_time : ''), t('tasks.kind_' + x.kind), x.status === 'in_progress' ? t('tasks.status_' + x.status) : '', x.recur ? '↻ ' + t('tasks.recur_' + x.recur) : '', x.ai && !dn ? t('vr.aiShort') : ''].filter(Boolean).join(' · '))}</span></span><span class="chev">›</span></button></div>`; }).join('')}</div>`
         : `<div class="empty">${ico('clock')}<p class="muted">${esc(t('tasks.empty'))}</p></div>`}${moreBtn('tasks', list.length)}
       ${group([cell({ icon: 'cal', ic: 'g', title: t('tasks.taxCalendar'), attrs: 'data-go="tax"' })].concat(S.tasks.some((x) => x.status !== 'done' && x.due_date) ? [cell({ icon: 'bell', ic: 'g', title: t('web.icsExport'), sub: t('web.icsHint'), attrs: 'data-a="icsExport"' })] : []))}
       <p class="muted small">${esc(t('tax.stateNote'))}</p>`;
@@ -2016,6 +2019,7 @@ async function taskSave() {
   await guard(async () => {
     const rec = Object.assign({}, T, { title: T.title.trim(), due_date: due, due_time: tm && due ? tm.padStart(5, '0') : null, notes: T.notes.trim() });
     delete rec._due; delete rec._time;
+    if (rec.ai && rec.due_date !== (S.tasks.find((k) => k.id === rec.id) || {}).due_date) rec.ai = false; // Datum selbst geändert = geprüft
     if (!rec.id) { rec.id = uid(); rec.created_at = nowIso(); rec.version = 0; }
     const saved = await saveVersioned('tasks', rec);
     const i = S.tasks.findIndex((k) => k.id === saved.id); if (i >= 0) S.tasks[i] = saved; else S.tasks.push(saved);
@@ -2561,7 +2565,7 @@ document.addEventListener('click', async (e) => {
     case 'translate': return translateDoc(v);
     case 'trMenu': { const u = S.docUi || (S.docUi = {}); u.trOpen = !u.trOpen; return render(); }
     case 'takeDate': return guard(async () => { await takeDate(d, d.dates[i]); render(); });
-    case 'setReminder': { const dt = parseDate(val('remDate')); if (!dt) return fieldErr('remDate', t('common.invalidDate')); return guard(async () => { await takeDate(d, { kind: d.payment_required ? 'payment' : 'reply', date: dt, description: t('doc.setReminder') }); render(); }); }
+    case 'setReminder': { const dt = parseDate(val('remDate')); if (!dt) return fieldErr('remDate', t('common.invalidDate')); return guard(async () => { await takeDate(d, { kind: d.payment_required ? 'payment' : 'reply', date: dt, description: t('doc.setReminder') }, false); render(); }); }
     case 'docFlag': return guard(async () => { await persistDoc(d, { [a.dataset.k]: a.checked }); render(); });
     case 'docFolderSet': return guard(async () => { await persistDoc(d, { folder: v }); render(); });
     case 'docTax': return guard(async () => { await persistDoc(d, { tax_flag: v }); render(); });
@@ -3563,7 +3567,7 @@ function todayItems() {
     if (x.status === 'done' || !x.due_date) continue;
     const d = daysUntil(x.due_date);
     items.push({ key: 't' + x.id, d, sortKey: `${x.due_date}T${x.due_time || '23:59'}`, icon: 'clock', ic: d < 0 ? 'r' : d <= 3 ? 'o' : d <= 7 ? 'o' : 'g',
-      title: x.title, sub: [fmtDate(x.due_date) + (x.due_time ? ' · ' + x.due_time : ''), t('tasks.kind_' + x.kind)].join(' · '), right: dueLabel(d), attrs: `data-go="task" data-id="${x.id}"` });
+      title: x.title, sub: [fmtDate(x.due_date) + (x.due_time ? ' · ' + x.due_time : ''), t('tasks.kind_' + x.kind), x.ai ? t('vr.aiShort') : ''].filter(Boolean).join(' · '), right: dueLabel(d), attrs: `data-go="task" data-id="${x.id}"` });
   }
   const replied = new Set(S.replies.map((r) => r.docId));
   const taskDocs = new Set(S.tasks.filter((x) => x.status !== 'done' && x.kind === 'reply').map((x) => x.document_id));
@@ -4894,6 +4898,8 @@ async function ktoExportAll() {
   try {
     const zip = new JSZip(), data = { exported_at: new Date().toISOString(), profile: await store.getProfile() };
     for (const c of COLS) if (c !== 'pages') data[c] = await store.all(c);
+    // P2: bestätigte Vereinbarungen (Art, Fassung, Zeitpunkt) gehören zu den eigenen Daten
+    try { const H = window.APPBUERO_HOST; if (H && H.account && H.account.consents) data.consents = await H.account.consents(); } catch { /* ohne Server: ohne */ }
     const cell = (v) => `"${csvSafe(v).replace(/"/g, '""')}"`, nf = (n) => (n == null || n === '' || isNaN(Number(n)) ? '' : Number(n).toFixed(2).replace('.', ','));
     const rows = [['Nr', 'Ordner', 'Datei', 'Titel', 'Art', 'Absender', 'Rechnungsnr', 'Netto', 'USt', 'Brutto', 'Währung', 'Fällig', 'Bezahlt', 'Erfasst', 'Archiviert', 'SHA-256'].map(cell).join(';')];
     const docs = (data.docs || []).slice().sort((a, b) => String(a.folder || '').localeCompare(String(b.folder || '')) || String(a.created_at || '').localeCompare(String(b.created_at || '')));
@@ -6357,7 +6363,7 @@ function d3DateBlock(iso) {
       const dn = x.status === 'done'; const d = dn || !x.due_date ? null : daysUntil(x.due_date); const sv = d3Sev(d);
       const circ = dn ? '✓' : x.status === 'in_progress' ? '◐' : '○';
       const col = dn ? 'ok' : sv === 'r' ? 'due-r' : sv === 'o' ? 'due-o' : 'muted';
-      const info = [x.due_time || '', t('tasks.kind_' + x.kind), x.status === 'in_progress' ? t('tasks.status_' + x.status) : '', x.recur ? '↻ ' + t('tasks.recur_' + x.recur) : ''].filter(Boolean).join(', ');
+      const info = [x.due_time || '', t('tasks.kind_' + x.kind), x.status === 'in_progress' ? t('tasks.status_' + x.status) : '', x.recur ? '↻ ' + t('tasks.recur_' + x.recur) : '', x.ai && !dn ? t('vr.aiShort') : ''].filter(Boolean).join(', ');
       const sub = (d != null ? `<span class="d3due ${sv}">${esc(d3Left(d))}</span>${info ? ', ' : ''}` : '') + esc(info);
       return `<div class="cell" style="padding:0;gap:0"><button class="ib" style="border:0;margin-inline-start:6px;font-size:1.3rem;color:var(--${col})" data-a="taskCycle" data-v="${x.id}" aria-label="${esc(t('tasks.tapStatus'))}: ${esc(t('tasks.status_' + x.status))}">${circ}</button>
         <button class="cell d3row" style="flex:1" data-go="task" data-id="${x.id}">${d3DateBlock(x.due_date)}<span class="cx"><span class="ct" ${dn ? 'style="text-decoration:line-through;color:var(--muted)"' : ''}>${x.priority === 'high' && !dn ? `<span class="prio" aria-label="${esc(t('tasks.prio_high'))}">!</span>` : ''}${esc(x.title)}</span>${sub ? `<span class="cs" style="display:block">${sub}</span>` : ''}</span><span class="chev">›</span></button></div>`;
@@ -7753,5 +7759,50 @@ document.addEventListener('click', async (e) => {
   if (!(await ask(msg, t('vr.delForever'), true))) return;
   await guard(async () => { await vrDeleteDoc(d); S.docUi = null; S.replyUi = null; toast(t('vr.delDone')); back(); });
 });
+
+/* =================== P2 (11.12.2026): KI-Fristen-Hinweis und „Rechtliches“ =================== */
+/* Pflichtpunkt 11: Jede von der KI erkannte Frist trägt sichtbar „von der KI erkannt – bitte prüfen“ (Liste, Heute, Frist selbst,
+   Unterlage, Kalender-Angebot). Ändert der Kunde das Datum selbst, gilt die Frist als geprüft und der Hinweis entfällt. */
+const P2_TEXT = {
+  de: { aiShort: 'KI-erkannt – bitte prüfen', aiHint: 'Diese Fristen hat die KI aus dem Schreiben gelesen. Bitte prüfen Sie jedes Datum mit dem Original – AppBüro übernimmt keine Gewähr für Fristen.',
+    aiTask: 'Diese Frist hat die KI aus einem Schreiben erkannt. Bitte prüfen Sie das Datum mit dem Original. Wenn Sie das Datum hier ändern, gilt die Frist als geprüft.',
+    legal: 'Rechtliches', operator: 'Anbieter', impressum: 'Impressum', datenschutz: 'Datenschutzerklärung', agb: 'Allgemeine Geschäftsbedingungen (AGB)', avv: 'Vertrag zur Auftragsverarbeitung (AVV)', test: 'Testvereinbarung', onlyDe: '' },
+  tr: { aiShort: 'Yapay zekâ buldu – lütfen kontrol edin', aiHint: 'Bu süreleri yapay zekâ yazıdan okudu. Lütfen her tarihi asıl belgeyle karşılaştırın – AppBüro süreler için sorumluluk kabul etmez.',
+    aiTask: 'Bu süreyi yapay zekâ bir yazıdan tespit etti. Lütfen tarihi asıl belgeyle kontrol edin. Tarihi burada değiştirirseniz süre kontrol edilmiş sayılır.',
+    legal: 'Yasal bilgiler', operator: 'Sağlayıcı', impressum: 'Künye (Impressum)', datenschutz: 'Gizlilik bildirimi', agb: 'Genel iş koşulları (AGB)', avv: 'Veri işleme sözleşmesi (AVV)', test: 'Test sözleşmesi', onlyDe: 'Almanca' },
+  pl: { aiShort: 'Rozpoznane przez AI – proszę sprawdzić', aiHint: 'Te terminy AI odczytała z pisma. Proszę sprawdzić każdą datę z oryginałem – AppBüro nie odpowiada za terminy.',
+    aiTask: 'Ten termin AI rozpoznała w piśmie. Proszę sprawdzić datę z oryginałem. Jeśli zmienią Państwo datę tutaj, termin uznaje się za sprawdzony.',
+    legal: 'Informacje prawne', operator: 'Dostawca', impressum: 'Nota prawna (Impressum)', datenschutz: 'Polityka prywatności', agb: 'Ogólne warunki (AGB)', avv: 'Umowa powierzenia danych (AVV)', test: 'Umowa testowa', onlyDe: 'po niemiecku' },
+  ru: { aiShort: 'Распознано ИИ – проверьте', aiHint: 'Эти сроки ИИ прочитал из письма. Пожалуйста, сверьте каждую дату с оригиналом – AppBüro не несёт ответственности за сроки.',
+    aiTask: 'Этот срок ИИ распознал в письме. Пожалуйста, сверьте дату с оригиналом. Если вы измените дату здесь, срок считается проверенным.',
+    legal: 'Правовая информация', operator: 'Поставщик', impressum: 'Выходные данные (Impressum)', datenschutz: 'Политика конфиденциальности', agb: 'Общие условия (AGB)', avv: 'Договор обработки данных (AVV)', test: 'Соглашение о тестировании', onlyDe: 'на немецком' },
+  ar: { aiShort: 'تعرّف عليه الذكاء الاصطناعي – يرجى التحقق', aiHint: 'قرأ الذكاء الاصطناعي هذه المواعيد من الخطاب. يرجى مقارنة كل تاريخ بالأصل – لا يضمن AppBüro صحة المواعيد.',
+    aiTask: 'تعرّف الذكاء الاصطناعي على هذا الموعد من خطاب. يرجى التحقق من التاريخ في الأصل. إذا غيّرت التاريخ هنا، يُعتبر الموعد متحققًا منه.',
+    legal: 'معلومات قانونية', operator: 'مقدّم الخدمة', impressum: 'بيانات الناشر (Impressum)', datenschutz: 'سياسة الخصوصية', agb: 'الشروط العامة (AGB)', avv: 'عقد معالجة البيانات (AVV)', test: 'اتفاقية الاختبار', onlyDe: 'بالألمانية' },
+  ro: { aiShort: 'Recunoscut de AI – verificați', aiHint: 'Aceste termene au fost citite de AI din scrisoare. Vă rugăm verificați fiecare dată cu originalul – AppBüro nu garantează termenele.',
+    aiTask: 'Acest termen a fost recunoscut de AI dintr-o scrisoare. Vă rugăm verificați data cu originalul. Dacă modificați data aici, termenul se consideră verificat.',
+    legal: 'Informații juridice', operator: 'Furnizor', impressum: 'Date de identificare (Impressum)', datenschutz: 'Politica de confidențialitate', agb: 'Condiții generale (AGB)', avv: 'Contract de prelucrare a datelor (AVV)', test: 'Acord de testare', onlyDe: 'în germană' },
+};
+for (const l of Object.keys(P2_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].vr = Object.assign({}, I18N[l].vr || {}, P2_TEXT[l]); }
+{
+  const taskRender = VIEWS.task.render;
+  VIEWS.task.render = function () {
+    const h = taskRender.apply(this, arguments);
+    const x = S.params.id === 'new' ? null : S.tasks.find((k) => k.id === S.params.id);
+    return x && x.ai && h ? `<div class="card" style="border-inline-start:4px solid var(--accent)"><p class="small" style="margin:0">${ico('info')} ${esc(t('vr.aiTask'))}</p></div>` + h : h;
+  };
+  // „Mehr“ → Rechtliches: Anbieter und alle Rechtstexte (zentral aus config.js → legal), immer erreichbar
+  const moreRender = VIEWS.more.render;
+  VIEWS.more.render = function () {
+    const h = moreRender.apply(this, arguments);
+    const L = ((window.APPBUERO_CONFIG || {}).legal) || {}, P = L.pages || {}, op = L.operator || {};
+    const keys = ['impressum', 'datenschutz', 'agb', 'avv', 'test'].filter((k) => P[k]);
+    if (!keys.length) return h;
+    const de = lang === 'de' ? '' : ` (${t('vr.onlyDe')})`;
+    return h + `<div class="sec-h">${esc(t('vr.legal'))}</div><div class="group">
+      ${op.name ? `<div class="cell noicon" style="cursor:default"><span class="cx"><span class="ct">${esc(t('vr.operator'))}</span><span class="cs" style="display:block">${esc(op.name)}</span></span></div>` : ''}
+      ${keys.map((k) => `<a class="cell" style="text-decoration:none;color:inherit" href="${esc(P[k])}" target="_blank" rel="noopener"><span class="ci g">${ico('doc')}</span><span class="cx"><span class="ct">${esc(t('vr.' + k) + de)}</span></span><span class="chev">›</span></a>`).join('')}</div>`;
+  };
+}
 
 boot();

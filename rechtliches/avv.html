@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'">
+<title>Vertrag zur Auftragsverarbeitung – AppBüro</title>
+<link rel="stylesheet" href="seite.css">
+</head>
+<body data-kind="avv">
+<main>
+  <header><img src="../icon.svg" alt=""><b>AppBüro</b></header>
+  <a class="back" href="../">‹ Zurück zu AppBüro</a>
+  <h1>Vertrag zur Auftragsverarbeitung (AVV) nach Art. 28 DSGVO</h1>
+    <p class="stand">Fassung: <span data-version>ENTWURF</span></p>
+    <p>Anbieter: <strong data-op="name">{{BETREIBER}}</strong>, <span data-op="address">{{BETREIBER_ANSCHRIFT}}</span></p>
+
+  <!-- ========== RECHTSTEXT: ab hier den geprüften Text einfügen (nur HTML ohne Skripte; Betreiberangaben NICHT von Hand
+       eintragen, sondern mit <span data-op="name"></span> usw. – sie kommen aus config.js → legal.operator) ========== -->
+  <section id="text">
+    <div class="platzhalter"><p><strong>Platzhalter:</strong> Der geprüfte Text wird vor dem Start mit fremden Betrieben hier eingefügt.</p></div>
+  </section>
+  <!-- ========== RECHTSTEXT ENDE ========== -->
+
+  <nav class="recht" aria-label="Rechtliches"></nav>
+</main>
+<script src="../config.js"></script>
+<script src="seite.js"></script>
+</body>
+</html>

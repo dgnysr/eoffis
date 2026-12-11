@@ -53,3 +53,48 @@ document.addEventListener('click', async (e) => {
   if (!(await ask(msg, t('vr.delForever'), true))) return;
   await guard(async () => { await vrDeleteDoc(d); S.docUi = null; S.replyUi = null; toast(t('vr.delDone')); back(); });
 });
+
+/* =================== P2 (11.12.2026): KI-Fristen-Hinweis und „Rechtliches“ =================== */
+/* Pflichtpunkt 11: Jede von der KI erkannte Frist trägt sichtbar „von der KI erkannt – bitte prüfen“ (Liste, Heute, Frist selbst,
+   Unterlage, Kalender-Angebot). Ändert der Kunde das Datum selbst, gilt die Frist als geprüft und der Hinweis entfällt. */
+const P2_TEXT = {
+  de: { aiShort: 'KI-erkannt – bitte prüfen', aiHint: 'Diese Fristen hat die KI aus dem Schreiben gelesen. Bitte prüfen Sie jedes Datum mit dem Original – AppBüro übernimmt keine Gewähr für Fristen.',
+    aiTask: 'Diese Frist hat die KI aus einem Schreiben erkannt. Bitte prüfen Sie das Datum mit dem Original. Wenn Sie das Datum hier ändern, gilt die Frist als geprüft.',
+    legal: 'Rechtliches', operator: 'Anbieter', impressum: 'Impressum', datenschutz: 'Datenschutzerklärung', agb: 'Allgemeine Geschäftsbedingungen (AGB)', avv: 'Vertrag zur Auftragsverarbeitung (AVV)', test: 'Testvereinbarung', onlyDe: '' },
+  tr: { aiShort: 'Yapay zekâ buldu – lütfen kontrol edin', aiHint: 'Bu süreleri yapay zekâ yazıdan okudu. Lütfen her tarihi asıl belgeyle karşılaştırın – AppBüro süreler için sorumluluk kabul etmez.',
+    aiTask: 'Bu süreyi yapay zekâ bir yazıdan tespit etti. Lütfen tarihi asıl belgeyle kontrol edin. Tarihi burada değiştirirseniz süre kontrol edilmiş sayılır.',
+    legal: 'Yasal bilgiler', operator: 'Sağlayıcı', impressum: 'Künye (Impressum)', datenschutz: 'Gizlilik bildirimi', agb: 'Genel iş koşulları (AGB)', avv: 'Veri işleme sözleşmesi (AVV)', test: 'Test sözleşmesi', onlyDe: 'Almanca' },
+  pl: { aiShort: 'Rozpoznane przez AI – proszę sprawdzić', aiHint: 'Te terminy AI odczytała z pisma. Proszę sprawdzić każdą datę z oryginałem – AppBüro nie odpowiada za terminy.',
+    aiTask: 'Ten termin AI rozpoznała w piśmie. Proszę sprawdzić datę z oryginałem. Jeśli zmienią Państwo datę tutaj, termin uznaje się za sprawdzony.',
+    legal: 'Informacje prawne', operator: 'Dostawca', impressum: 'Nota prawna (Impressum)', datenschutz: 'Polityka prywatności', agb: 'Ogólne warunki (AGB)', avv: 'Umowa powierzenia danych (AVV)', test: 'Umowa testowa', onlyDe: 'po niemiecku' },
+  ru: { aiShort: 'Распознано ИИ – проверьте', aiHint: 'Эти сроки ИИ прочитал из письма. Пожалуйста, сверьте каждую дату с оригиналом – AppBüro не несёт ответственности за сроки.',
+    aiTask: 'Этот срок ИИ распознал в письме. Пожалуйста, сверьте дату с оригиналом. Если вы измените дату здесь, срок считается проверенным.',
+    legal: 'Правовая информация', operator: 'Поставщик', impressum: 'Выходные данные (Impressum)', datenschutz: 'Политика конфиденциальности', agb: 'Общие условия (AGB)', avv: 'Договор обработки данных (AVV)', test: 'Соглашение о тестировании', onlyDe: 'на немецком' },
+  ar: { aiShort: 'تعرّف عليه الذكاء الاصطناعي – يرجى التحقق', aiHint: 'قرأ الذكاء الاصطناعي هذه المواعيد من الخطاب. يرجى مقارنة كل تاريخ بالأصل – لا يضمن AppBüro صحة المواعيد.',
+    aiTask: 'تعرّف الذكاء الاصطناعي على هذا الموعد من خطاب. يرجى التحقق من التاريخ في الأصل. إذا غيّرت التاريخ هنا، يُعتبر الموعد متحققًا منه.',
+    legal: 'معلومات قانونية', operator: 'مقدّم الخدمة', impressum: 'بيانات الناشر (Impressum)', datenschutz: 'سياسة الخصوصية', agb: 'الشروط العامة (AGB)', avv: 'عقد معالجة البيانات (AVV)', test: 'اتفاقية الاختبار', onlyDe: 'بالألمانية' },
+  ro: { aiShort: 'Recunoscut de AI – verificați', aiHint: 'Aceste termene au fost citite de AI din scrisoare. Vă rugăm verificați fiecare dată cu originalul – AppBüro nu garantează termenele.',
+    aiTask: 'Acest termen a fost recunoscut de AI dintr-o scrisoare. Vă rugăm verificați data cu originalul. Dacă modificați data aici, termenul se consideră verificat.',
+    legal: 'Informații juridice', operator: 'Furnizor', impressum: 'Date de identificare (Impressum)', datenschutz: 'Politica de confidențialitate', agb: 'Condiții generale (AGB)', avv: 'Contract de prelucrare a datelor (AVV)', test: 'Acord de testare', onlyDe: 'în germană' },
+};
+for (const l of Object.keys(P2_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].vr = Object.assign({}, I18N[l].vr || {}, P2_TEXT[l]); }
+{
+  const taskRender = VIEWS.task.render;
+  VIEWS.task.render = function () {
+    const h = taskRender.apply(this, arguments);
+    const x = S.params.id === 'new' ? null : S.tasks.find((k) => k.id === S.params.id);
+    return x && x.ai && h ? `<div class="card" style="border-inline-start:4px solid var(--accent)"><p class="small" style="margin:0">${ico('info')} ${esc(t('vr.aiTask'))}</p></div>` + h : h;
+  };
+  // „Mehr“ → Rechtliches: Anbieter und alle Rechtstexte (zentral aus config.js → legal), immer erreichbar
+  const moreRender = VIEWS.more.render;
+  VIEWS.more.render = function () {
+    const h = moreRender.apply(this, arguments);
+    const L = ((window.APPBUERO_CONFIG || {}).legal) || {}, P = L.pages || {}, op = L.operator || {};
+    const keys = ['impressum', 'datenschutz', 'agb', 'avv', 'test'].filter((k) => P[k]);
+    if (!keys.length) return h;
+    const de = lang === 'de' ? '' : ` (${t('vr.onlyDe')})`;
+    return h + `<div class="sec-h">${esc(t('vr.legal'))}</div><div class="group">
+      ${op.name ? `<div class="cell noicon" style="cursor:default"><span class="cx"><span class="ct">${esc(t('vr.operator'))}</span><span class="cs" style="display:block">${esc(op.name)}</span></span></div>` : ''}
+      ${keys.map((k) => `<a class="cell" style="text-decoration:none;color:inherit" href="${esc(P[k])}" target="_blank" rel="noopener"><span class="ci g">${ico('doc')}</span><span class="cx"><span class="ct">${esc(t('vr.' + k) + de)}</span></span><span class="chev">›</span></a>`).join('')}</div>`;
+  };
+}

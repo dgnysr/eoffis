@@ -20,8 +20,8 @@ const ok = (c, m, info) => { console.log((c ? 'PASS ' : 'FAIL ') + m + (c || !in
   ok(/forceFunctionRegion=/.test(host) && !/fetch\(CFG\.supabaseUrl \+ '\/functions\/v1\//.test(host), 'App ruft Server-Funktionen nur mit Frankfurt-Vorgabe auf');
   ok(/functions\/v1\/appbuero-api\?forceFunctionRegion=/.test(rd('freigabe.js')), 'Freigabe-Seite ruft den Server in Frankfurt auf');
 
-  const FALSE_CLAIMS = /verlassen die EU nicht|AB’den çıkmaz|nie opuszczają UE|не покидают ЕС|لا تغادر الاتحاد|nu părăsesc UE|Vertrag zur Auftragsverarbeitung|veri işleme sözleşmesiyle çalışır|Claude \(Anthropic\)/;
-  ok(!FALSE_CLAIMS.test(app.replace(/\/\/.*$/gm, '')), 'Datenschutz-Text: keine unbelegten Aussagen mehr („verlassen die EU nicht“, „alle mit AVV“, Anthropic) – in allen 6 Sprachen', (app.match(FALSE_CLAIMS) || [])[0]);
+  const FALSE_CLAIMS = /verlassen die EU nicht|AB’den çıkmaz|nie opuszczają UE|не покидают ЕС|لا تغادر الاتحاد|nu părăsesc UE|mit einem Vertrag zur Auftragsverarbeitung|veri işleme sözleşmesiyle çalışır|Claude \(Anthropic\)/;
+  ok(!FALSE_CLAIMS.test(app.replace(/\/\/.*$/gm, '')), 'Datenschutz-Text: keine unbelegten Aussagen mehr („verlassen die EU nicht“, „alle mit AVV“, Anthropic) – in allen 6 Sprachen', (app.replace(/\/\/.*$/gm, '').match(FALSE_CLAIMS) || [])[0]);
   /* ---------- 2) Lückenprüfung (ohne Netz, mit gespeicherter npm-audit-Antwort) ---------- */
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'luecken-'));
   const run = (audit) => { const f = path.join(tmp, 'a.json'); fs.writeFileSync(f, JSON.stringify(audit)); return spawnSync('node', [path.join(ROOT, 'scripts/lueckenpruefung.mjs')], { env: { ...process.env, AUDIT_JSON: f, GITHUB_STEP_SUMMARY: '' }, encoding: 'utf8' }); };

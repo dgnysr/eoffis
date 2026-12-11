@@ -1416,6 +1416,7 @@ function docStep2(d) {
     ${steps.length ? group(steps.map((s, i) => { const done = takenTitles.has(s); return `<div class="cell noicon" style="cursor:default"><span class="cx"><span class="ct" style="font-weight:${s === d.suggested_task ? 700 : 400}">${esc(s)}</span>${s === d.suggested_task ? `<span class="cs" style="display:block">${esc(t('web.suggestedTask'))}</span>` : ''}</span><button class="btn sm ${done ? 'ghost' : 'sec'}" data-a="todoTask" data-i="${i}" ${done ? 'disabled' : ''}>${esc(done ? '✓ ' + t('web.taskMade') : '+ ' + t('web.makeTask'))}</button></div>`; }), t('doc.nextSteps'))
       : `<p class="muted">${esc(d.analyzed_at ? t('web.noTodo') : t('docs.notAnalyzed'))}</p>`}
     ${(d.dates || []).length || needRem ? `<div class="sec-h">${esc(t('doc.dates'))}</div><div class="card">
+      ${(d.dates || []).length && !d.einvoice ? `<p class="small muted">${ico('info')} ${esc(t('vr.aiHint'))}</p>` : ''}
       ${(d.dates || []).map((x, i) => { const taken = takenKeys.has(`${x.kind}|${x.date}`); return `<div class="row between"><p class="grow">${esc(t('tasks.kind_' + x.kind))}: ${esc(x.description)} – <b class="num">${esc(x.date ? fmtDate(x.date) : '?')}</b></p>
         ${x.date ? `<button class="btn sm ${taken ? 'ghost' : 'sec'}" data-a="takeDate" data-i="${i}" ${taken ? 'disabled' : ''}>${esc(taken ? '✓ ' + t('doc.taken') : t('doc.takeDeadline'))}</button>` : ''}</div>`; }).join('')}
       ${needRem ? `<p class="muted">${esc(t('doc.askReminder'))}</p>${field('remDate', t('doc.reminderDate'), '', `placeholder="${esc(t('common.dateHint'))}" inputmode="numeric"`)}<button class="btn sm" data-a="setReminder">${esc(t('doc.setReminder'))}</button>` : ''}</div>` : ''}
@@ -1641,6 +1642,7 @@ function taskFromDate(d, x) {
   return {
     id: uid(), document_id: d.id, title: `${x.description || t('tasks.kind_' + x.kind)} – ${d.sender || d.title}`, kind: x.kind,
     due_date: x.date, status: 'open', priority: x.kind === 'payment' || x.kind === 'cancellation' || x.kind === 'skonto' ? 'high' : 'normal', notes: '', created_at: nowIso(), version: 0,
+    ai: !d.einvoice, // P2 (11.12.2026): von der KI erkannt → Hinweis „bitte prüfen“ (E-Rechnung: Datum stammt aus der Datei)
   };
 }
 function gcalLink(x) {
@@ -1655,16 +1657,17 @@ function calOfferCard(st) {
   return `<div class="card" style="border:2px solid var(--accent)"><h2>${ico('bell')}${esc(t('web.calTitle', { count: tasks.length }))}</h2>
     <ul class="small" style="margin:4px 0 8px;padding-inline-start:20px">${tasks.map((x) => `<li><b class="num">${esc(fmtDate(x.due_date))}</b> – ${esc(x.title)}</li>`).join('')}</ul>
     <p class="small">✓ ${esc(t('web.calAuto'))} ${esc(t('web.calAsk'))}</p>
+    ${tasks.some((x) => x.ai) ? `<p class="small muted">${esc(t('vr.aiHint'))}</p>` : ''}
     <button class="btn" data-a="calAdd">${ico('cal')}${esc(t('web.calYes'))}</button>
     <p class="muted small">${esc(t('web.calHow'))}</p>
     <details><summary class="small" style="cursor:pointer;font-weight:700">${esc(t('web.calGoogle'))}</summary><p class="muted small">${esc(t('web.calGoogleHint'))}</p>
       ${tasks.map((x) => `<a class="btn sm ghost" href="${esc(gcalLink(x))}" target="_blank" rel="noopener">${esc(fmtDate(x.due_date))} · ${esc(t('web.calOne'))}</a>`).join('')}</details>
     <button class="btn ghost" data-a="calNo">${esc(t('web.calNo'))}</button></div>`;
 }
-async function takeDate(d, x) {
+async function takeDate(d, x, ai = !d.einvoice) {
   const task = {
     id: uid(), document_id: d.id, title: `${x.description || t('tasks.kind_' + x.kind)} – ${d.sender || d.title}`, kind: x.kind,
-    due_date: x.date, status: 'open', priority: x.kind === 'payment' || x.kind === 'cancellation' || x.kind === 'skonto' ? 'high' : 'normal', notes: '', created_at: nowIso(), version: 0,
+    due_date: x.date, status: 'open', priority: x.kind === 'payment' || x.kind === 'cancellation' || x.kind === 'skonto' ? 'high' : 'normal', notes: '', created_at: nowIso(), version: 0, ai,
   };
   const saved = await saveVersioned('tasks', task);
   S.tasks.push(saved);
@@ -1964,7 +1967,7 @@ VIEWS.tasks = {
       ${list.length ? `<div class="group">${list.slice(0, lim('tasks')).map((x) => { const dn = x.status === 'done'; const d = dn ? null : daysUntil(x.due_date); const sv = sev(d);
         const circ = dn ? '✓' : x.status === 'in_progress' ? '◐' : '○';
         return `<div class="cell" style="padding:0;gap:0"><button class="ib" style="border:0;margin-inline-start:6px;font-size:1.3rem;color:var(--${dn ? 'ok' : sv === 'red' ? 'stamp' : sv === 'orange' || sv === 'yellow' ? 'warn' : 'muted'})" data-a="taskCycle" data-v="${x.id}" aria-label="${esc(t('tasks.tapStatus'))}: ${esc(t('tasks.status_' + x.status))}">${circ}</button>
-          <button class="cell" style="flex:1" data-go="task" data-id="${x.id}"><span class="cx"><span class="ct" ${dn ? 'style="text-decoration:line-through;color:var(--muted)"' : ''}>${x.priority === 'high' && !dn ? `<span class="prio" aria-label="${esc(t('tasks.prio_high'))}">!</span>` : ''}${esc(x.title)}</span><span class="cs" style="display:block">${dn ? '' : `<b class="due c-${sv}">${esc(dueLabel(d))}</b> · `}${esc([fmtDate(x.due_date) + (x.due_time ? ' ' + x.due_time : ''), t('tasks.kind_' + x.kind), x.status === 'in_progress' ? t('tasks.status_' + x.status) : '', x.recur ? '↻ ' + t('tasks.recur_' + x.recur) : ''].filter(Boolean).join(' · '))}</span></span><span class="chev">›</span></button></div>`; }).join('')}</div>`
+          <button class="cell" style="flex:1" data-go="task" data-id="${x.id}"><span class="cx"><span class="ct" ${dn ? 'style="text-decoration:line-through;color:var(--muted)"' : ''}>${x.priority === 'high' && !dn ? `<span class="prio" aria-label="${esc(t('tasks.prio_high'))}">!</span>` : ''}${esc(x.title)}</span><span class="cs" style="display:block">${dn ? '' : `<b class="due c-${sv}">${esc(dueLabel(d))}</b> · `}${esc([fmtDate(x.due_date) + (x.due_time ? ' ' + x.due_time : ''), t('tasks.kind_' + x.kind), x.status === 'in_progress' ? t('tasks.status_' + x.status) : '', x.recur ? '↻ ' + t('tasks.recur_' + x.recur) : '', x.ai && !dn ? t('vr.aiShort') : ''].filter(Boolean).join(' · '))}</span></span><span class="chev">›</span></button></div>`; }).join('')}</div>`
         : `<div class="empty">${ico('clock')}<p class="muted">${esc(t('tasks.empty'))}</p></div>`}${moreBtn('tasks', list.length)}
       ${group([cell({ icon: 'cal', ic: 'g', title: t('tasks.taxCalendar'), attrs: 'data-go="tax"' })].concat(S.tasks.some((x) => x.status !== 'done' && x.due_date) ? [cell({ icon: 'bell', ic: 'g', title: t('web.icsExport'), sub: t('web.icsHint'), attrs: 'data-a="icsExport"' })] : []))}
       <p class="muted small">${esc(t('tax.stateNote'))}</p>`;
@@ -2015,6 +2018,7 @@ async function taskSave() {
   await guard(async () => {
     const rec = Object.assign({}, T, { title: T.title.trim(), due_date: due, due_time: tm && due ? tm.padStart(5, '0') : null, notes: T.notes.trim() });
     delete rec._due; delete rec._time;
+    if (rec.ai && rec.due_date !== (S.tasks.find((k) => k.id === rec.id) || {}).due_date) rec.ai = false; // Datum selbst geändert = geprüft
     if (!rec.id) { rec.id = uid(); rec.created_at = nowIso(); rec.version = 0; }
     const saved = await saveVersioned('tasks', rec);
     const i = S.tasks.findIndex((k) => k.id === saved.id); if (i >= 0) S.tasks[i] = saved; else S.tasks.push(saved);
@@ -2560,7 +2564,7 @@ document.addEventListener('click', async (e) => {
     case 'translate': return translateDoc(v);
     case 'trMenu': { const u = S.docUi || (S.docUi = {}); u.trOpen = !u.trOpen; return render(); }
     case 'takeDate': return guard(async () => { await takeDate(d, d.dates[i]); render(); });
-    case 'setReminder': { const dt = parseDate(val('remDate')); if (!dt) return fieldErr('remDate', t('common.invalidDate')); return guard(async () => { await takeDate(d, { kind: d.payment_required ? 'payment' : 'reply', date: dt, description: t('doc.setReminder') }); render(); }); }
+    case 'setReminder': { const dt = parseDate(val('remDate')); if (!dt) return fieldErr('remDate', t('common.invalidDate')); return guard(async () => { await takeDate(d, { kind: d.payment_required ? 'payment' : 'reply', date: dt, description: t('doc.setReminder') }, false); render(); }); }
     case 'docFlag': return guard(async () => { await persistDoc(d, { [a.dataset.k]: a.checked }); render(); });
     case 'docFolderSet': return guard(async () => { await persistDoc(d, { folder: v }); render(); });
     case 'docTax': return guard(async () => { await persistDoc(d, { tax_flag: v }); render(); });

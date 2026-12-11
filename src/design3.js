@@ -84,7 +84,7 @@ function d3DateBlock(iso) {
       const dn = x.status === 'done'; const d = dn || !x.due_date ? null : daysUntil(x.due_date); const sv = d3Sev(d);
       const circ = dn ? '✓' : x.status === 'in_progress' ? '◐' : '○';
       const col = dn ? 'ok' : sv === 'r' ? 'due-r' : sv === 'o' ? 'due-o' : 'muted';
-      const info = [x.due_time || '', t('tasks.kind_' + x.kind), x.status === 'in_progress' ? t('tasks.status_' + x.status) : '', x.recur ? '↻ ' + t('tasks.recur_' + x.recur) : ''].filter(Boolean).join(', ');
+      const info = [x.due_time || '', t('tasks.kind_' + x.kind), x.status === 'in_progress' ? t('tasks.status_' + x.status) : '', x.recur ? '↻ ' + t('tasks.recur_' + x.recur) : '', x.ai && !dn ? t('vr.aiShort') : ''].filter(Boolean).join(', ');
       const sub = (d != null ? `<span class="d3due ${sv}">${esc(d3Left(d))}</span>${info ? ', ' : ''}` : '') + esc(info);
       return `<div class="cell" style="padding:0;gap:0"><button class="ib" style="border:0;margin-inline-start:6px;font-size:1.3rem;color:var(--${col})" data-a="taskCycle" data-v="${x.id}" aria-label="${esc(t('tasks.tapStatus'))}: ${esc(t('tasks.status_' + x.status))}">${circ}</button>
         <button class="cell d3row" style="flex:1" data-go="task" data-id="${x.id}">${d3DateBlock(x.due_date)}<span class="cx"><span class="ct" ${dn ? 'style="text-decoration:line-through;color:var(--muted)"' : ''}>${x.priority === 'high' && !dn ? `<span class="prio" aria-label="${esc(t('tasks.prio_high'))}">!</span>` : ''}${esc(x.title)}</span>${sub ? `<span class="cs" style="display:block">${sub}</span>` : ''}</span><span class="chev">›</span></button></div>`;

@@ -166,6 +166,7 @@
         <button class="eoA-btn ghost" id="eoA-signup">${esc(T.signup)}</button>
         <button class="eoA-link" id="eoA-forgot">${esc(T.forgot)}</button>
         <button class="eoA-link" id="eoA-toStart">${esc(T.toStart)}</button>`}
+      ${legalLinks()}
     </div>`;
     const $ = (id) => document.getElementById(id);
     captchaMount($('eoA-cap'));
@@ -237,6 +238,72 @@
     window.dispatchEvent(new Event('appbuero-startmail'));
   }
   function hideOverlay() { const el = document.getElementById('eoAuth'); if (el) el.remove(); }
+
+  /* ---------- P2 Rechtliches (11.12.2026) ----------
+     Betreiber und Rechtstexte stehen zentral in config.js → legal. Auf jeder Anmeldeseite: Impressum · Datenschutz · AGB.
+     Vor der ersten Nutzung (und nach jeder neuen Fassung) bestätigt jedes Konto die Vereinbarungen aus legal.require
+     (z. B. Testvereinbarung, AVV). Gespeichert in public.consents: Art, Fassung und Zeitpunkt (Uhr des Servers). */
+  const LEGAL = CFG.legal || {}, LPAGES = LEGAL.pages || {};
+  const REQ = (Array.isArray(LEGAL.require) ? LEGAL.require : []).filter((r) => r && /^[a-z0-9_]{2,20}$/.test(r.kind) && r.version && r.label);
+  const hesc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const LNAMES = { impressum: 'Impressum', datenschutz: 'Datenschutz', agb: 'AGB' };
+  const legalLinks = () => {
+    const a = Object.keys(LNAMES).filter((k) => LPAGES[k]).map((k) => `<a href="${hesc(LPAGES[k])}" target="_blank" rel="noopener">${LNAMES[k]}</a>`);
+    return a.length ? `<p class="eoA-legal">${a.join(' · ')}</p>` : '';
+  };
+  const TC = {
+    title: 'Bevor es losgeht', sub: 'Bitte lesen und bestätigen Sie:', newer: 'Es gibt eine neue Fassung. Bitte lesen und bestätigen Sie:',
+    go: 'Zustimmen und weiter', need: 'Bitte setzen Sie alle Häkchen.', read: 'lesen',
+    fail: 'Ihre Zustimmung konnte nicht gespeichert werden. Bitte prüfen Sie Ihre Internetverbindung und tippen Sie erneut.',
+    out: 'Nicht zustimmen und abmelden',
+  };
+  const CKEY = 'appbuero.consent';
+  const want = () => REQ.map((r) => r.kind + '@' + r.version);
+  const localOk = (uid) => { try { const m = JSON.parse(localStorage.getItem(CKEY) || '{}'); return want().every((w) => (m[uid] || []).includes(w)); } catch { return false; } };
+  const localSet = (uid) => { try { const m = JSON.parse(localStorage.getItem(CKEY) || '{}'); m[uid] = want(); localStorage.setItem(CKEY, JSON.stringify(m)); } catch { /* egal */ } };
+  let gateP = null, gateUid = null;
+  function consentGate() {
+    if (!REQ.length || !sb || !session || !session.user) return Promise.resolve();
+    const uid = session.user.id;
+    if (gateP && gateUid === uid) return gateP;
+    gateUid = uid;
+    return (gateP = (async () => {
+      const { data, error } = await sb.from('consents').select('kind,version');
+      if (error) {
+        // Tabelle (noch) nicht vorhanden → Server noch nicht eingerichtet; ohne Internet gilt die auf diesem Gerät gemerkte Zustimmung
+        if (/PGRST205|42P01|does not exist|schema cache/i.test(String(error.code || '') + ' ' + String(error.message || ''))) return;
+        if (localOk(uid)) return;
+      }
+      const have = new Set((Array.isArray(data) ? data : []).map((x) => x.kind + '@' + x.version));
+      const missing = REQ.filter((r) => !have.has(r.kind + '@' + r.version));
+      if (!missing.length) { localSet(uid); return; }
+      const older = missing.some((r) => [...have].some((h) => h.startsWith(r.kind + '@')));
+      await new Promise((resolve) => consentOverlay(missing, older, uid, resolve));
+    })());
+  }
+  function consentOverlay(missing, older, uid, done, note) {
+    let el = document.getElementById('eoConsent');
+    if (!el) { el = document.createElement('div'); el.id = 'eoConsent'; document.body.appendChild(el); }
+    el.innerHTML = `<div class="eoA-card" role="dialog" aria-modal="true" aria-labelledby="eoC-t">
+      <div class="eoA-logo"><img src="icon.svg" alt="" width="56" height="56"><span>AppBüro</span></div>
+      <h1 id="eoC-t">${hesc(TC.title)}</h1><p class="eoA-sub">${hesc(older ? TC.newer : TC.sub)}</p>
+      ${note ? `<p class="eoA-note err" role="alert">${hesc(note)}</p>` : ''}
+      ${missing.map((r, i) => `<label class="eoA-check"><input type="checkbox" id="eoC-${i}"><span>${hesc(r.label)}${LPAGES[r.page] ? ` <a href="${hesc(LPAGES[r.page])}" target="_blank" rel="noopener">(${hesc(TC.read)})</a>` : ''}</span></label>`).join('')}
+      <button class="eoA-btn" id="eoC-go">${hesc(TC.go)}</button>
+      <button class="eoA-link" id="eoC-out">${hesc(TC.out)}</button>
+      ${legalLinks()}
+    </div>`;
+    const go = document.getElementById('eoC-go');
+    go.onclick = async () => {
+      if (missing.some((r, i) => !document.getElementById('eoC-' + i).checked)) return consentOverlay(missing, older, uid, done, TC.need);
+      go.disabled = true;
+      const { error } = await sb.from('consents').insert(missing.map((r) => ({ kind: r.kind, version: String(r.version).slice(0, 60), via: 'app' })));
+      // „schon vorhanden“ (zweiter Tab hat gleichzeitig bestätigt) zählt als bestätigt
+      if (error && !/23505|duplicate/i.test(String(error.code || '') + ' ' + String(error.message || ''))) return consentOverlay(missing, older, uid, done, TC.fail);
+      localSet(uid); el.remove(); done();
+    };
+    document.getElementById('eoC-out').onclick = async () => { el.remove(); try { localStorage.removeItem('appbuero.space'); } catch { /* egal */ } keepDrop(); await sb.auth.signOut(); };
+  }
   // Nach dem Bestätigungslink (Konto gesichert): einmal anbieten, ein Passwort festzulegen
   function maybeAskPassword(s) {
     let want = false; try { want = localStorage.getItem('appbuero.setpw') === '1'; } catch { /* egal */ }
@@ -466,6 +533,7 @@
   const account = {
     providers: OAUTH,
     async info() { if (!sb) return null; const { data, error } = await sb.rpc('account_info'); if (error) return null; return data || null; },
+    async consents() { const { data, error } = await sb.from('consents').select('kind,version,accepted_at').order('accepted_at'); if (error) return []; return data || []; },
     async aboRequest() { const { data, error } = await sb.rpc('abo_request'); if (error) throw error; return data; },
     /** E-Mail an den Testzugang hängen: Daten bleiben erhalten, nach dem Bestätigungslink voller Umfang */
     async linkEmail(email) {
@@ -516,6 +584,7 @@
     use: async (name) => {
       if (!sb) return null;
       await ready;
+      await consentGate(); // P2: erst nach Zustimmung zu Testvereinbarung/AVV (legal.require) lädt die App Daten
       return { db, user, sample, downloads }[name] || null;
     },
   };

@@ -130,7 +130,7 @@ function todayItems() {
     if (x.status === 'done' || !x.due_date) continue;
     const d = daysUntil(x.due_date);
     items.push({ key: 't' + x.id, d, sortKey: `${x.due_date}T${x.due_time || '23:59'}`, icon: 'clock', ic: d < 0 ? 'r' : d <= 3 ? 'o' : d <= 7 ? 'o' : 'g',
-      title: x.title, sub: [fmtDate(x.due_date) + (x.due_time ? ' · ' + x.due_time : ''), t('tasks.kind_' + x.kind)].join(' · '), right: dueLabel(d), attrs: `data-go="task" data-id="${x.id}"` });
+      title: x.title, sub: [fmtDate(x.due_date) + (x.due_time ? ' · ' + x.due_time : ''), t('tasks.kind_' + x.kind), x.ai ? t('vr.aiShort') : ''].filter(Boolean).join(' · '), right: dueLabel(d), attrs: `data-go="task" data-id="${x.id}"` });
   }
   const replied = new Set(S.replies.map((r) => r.docId));
   const taskDocs = new Set(S.tasks.filter((x) => x.status !== 'done' && x.kind === 'reply').map((x) => x.document_id));

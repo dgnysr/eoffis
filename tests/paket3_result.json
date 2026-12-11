@@ -3,7 +3,7 @@
   "id": "P3-01",
   "name": "Einrichtung",
   "ok": true,
-  "ms": 169,
+  "ms": 167,
   "note": ""
  },
  {
@@ -24,7 +24,7 @@
   "id": "P3-04",
   "name": "Vertrag bearbeiten: ungültiges Datum abgelehnt; neue Kündigungsfrist verschiebt die Frist",
   "ok": true,
-  "ms": 626,
+  "ms": 628,
   "note": ""
  },
  {
@@ -38,49 +38,49 @@
   "id": "P3-06",
   "name": "Verfahrensdokumentation: im Firma-Ordner „fehlt“; einfache Fassung (12 Fragen) erstellen; PDF, Ablage, jährliche Erinnerung",
   "ok": true,
-  "ms": 3226,
+  "ms": 3277,
   "note": ""
  },
  {
   "id": "P3-07",
   "name": "Vollständige Fassung: 16 Fragen, frühere Antworten vorbelegt, nur eine offene Jahresaufgabe",
   "ok": true,
-  "ms": 2529,
+  "ms": 2523,
   "note": ""
  },
  {
   "id": "P3-08",
   "name": "Firmenunterlagen als ein PDF: Auswahl, Aufdruck „Nur zur Vorlage bei …“ schräg auf jeder Seite",
   "ok": true,
-  "ms": 13178,
+  "ms": 13162,
   "note": ""
  },
  {
   "id": "P3-09",
   "name": "Freigabe-Link ohne Server: verständlicher Hinweis statt Fehler",
   "ok": true,
-  "ms": 1751,
+  "ms": 1701,
   "note": ""
  },
  {
   "id": "P3-10",
   "name": "Freigabe-Link (Server simuliert): nur verschlüsselt hochgeladen, Link + 8-stelliger Code, 7 Tage, Liste, Sperren",
   "ok": true,
-  "ms": 1931,
+  "ms": 1954,
   "note": ""
  },
  {
   "id": "P3-11",
   "name": "Empfängerseite freigabe.html: falscher Code abgelehnt, richtiger Code → Datei, gesperrt/abgelaufen verständlich",
   "ok": true,
-  "ms": 867,
+  "ms": 933,
   "note": ""
  },
  {
   "id": "P3-12",
   "name": "Alle neuen Ansichten in 6 Sprachen ohne fehlende Texte",
   "ok": true,
-  "ms": 2188,
+  "ms": 2234,
   "note": ""
  },
  {
