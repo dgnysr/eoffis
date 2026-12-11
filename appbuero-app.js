@@ -4643,7 +4643,8 @@ window.addEventListener('appbuero-account', async () => { await kontoRefresh(); 
       const n = st === 'trial' ? ktoDays(A.trial_end) : 0;
       h = `<div class="banner warn kto-b kto-anon"><span>${esc(n <= 0 ? t('kto.anonDel0') : n === 1 ? t('kto.anonDel1') : t('kto.anonDel', { n, date: fmtDate(A.trial_end) }))}</span><button class="btn sm" data-a="ktoSecure">${esc(t('kto.secure'))}</button></div>` + h;
     } else if (st === 'readonly' || st === 'expired') {
-      h = `<div class="banner warn kto-b kto-ro"><span>${esc(t('kto.roBanner', { date: fmtDate(A.delete_at) }))}</span><button class="btn sm" data-go="abo">${esc(t('kto.aboBtn'))}</button>${ktoAnon() ? `<button class="btn sm sec" data-a="ktoSecure">${esc(t('kto.secure'))}</button>` : ''}</div>` + h;
+      // Pflichtpunkt 12: nach Vertragsende eigener Text (Dogan 11.12.) und Knopf „Ich möchte AppBüro weiter nutzen“
+      h = `<div class="banner warn kto-b kto-ro${A.contract ? ' kto-contract' : ''}"><span>${esc(t(A.contract ? 'vr.cBanner' : 'kto.roBanner', { date: fmtDate(A.delete_at) }))}</span><button class="btn sm" data-go="abo">${esc(t(A.contract ? 'vr.cGo' : 'kto.aboBtn'))}</button>${ktoAnon() ? `<button class="btn sm sec" data-a="ktoSecure">${esc(t('kto.secure'))}</button>` : ''}</div>` + h;
     } else if (warn) {
       // ab Tag 28 auf jeder Seite: ohne E-Mail „Konto sichern“, mit E-Mail „AppBüro weiter nutzen“
       const n = ktoDays(A.trial_end), msg = n <= 0 ? t('wn.soon0') : n === 1 ? t('wn.soon1') : t('wn.soon', { n, date: fmtDate(A.trial_end) });
@@ -4692,7 +4693,7 @@ function ktoMaybeAsk() {
 function ktoBlocked(code) {
   const A = S.acct || {};
   if (code === 'read_only') {
-    showModal(`<h2>${esc(t('kto.roTitle'))}</h2><p>${esc(t('kto.roText', { date: fmtDate(A.delete_at) }))}</p><button class="btn" data-go="abo">${esc(t('kto.aboBtn'))}</button>`);
+    showModal(`<h2>${esc(t('kto.roTitle'))}</h2><p>${esc(t(A.contract ? 'vr.cText' : 'kto.roText', { date: fmtDate(A.delete_at) }))}</p><button class="btn" data-go="abo">${esc(t(A.contract ? 'vr.cGo' : 'kto.aboBtn'))}</button>`);
   } else {
     showModal(`<h2>${esc(t('kto.quotaTitle'))}</h2><p>${esc(t('kto.quotaText', { max: ktoMb(A.quota_bytes) || (ktoAnon() ? 20 : 200) }))}</p>
       ${ktoAnon() ? `<p class="banner">${esc(t('kto.quotaAnon'))}</p><button class="btn" data-a="ktoSecureQ">${esc(t('kto.secure'))}</button>` : `<p class="small muted">${esc(t('kto.quotaSoon'))}</p>`}
@@ -4710,7 +4711,7 @@ function ktoBlocked(code) {
   };
   const origAi = aiError;
   aiError = function (e) {
-    if (e && e.code === 'read_only') { setTimeout(() => ktoBlocked('read_only'), 200); return t('kto.roAi'); }
+    if (e && e.code === 'read_only') { setTimeout(() => ktoBlocked('read_only'), 200); return t(S.acct && S.acct.contract ? 'vr.cAi' : 'kto.roAi'); }
     if (e && e.code === 'rate_limited' && e.anon) { setTimeout(() => ktoSecure('ai'), 400); return e.message || t('kto.secureAi'); }
     return origAi(e);
   };
@@ -7785,6 +7786,35 @@ const P2_TEXT = {
     legal: 'Informații juridice', operator: 'Furnizor', impressum: 'Date de identificare (Impressum)', datenschutz: 'Politica de confidențialitate', agb: 'Condiții generale (AGB)', avv: 'Contract de prelucrare a datelor (AVV)', test: 'Acord de testare', onlyDe: 'în germană' },
 };
 for (const l of Object.keys(P2_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].vr = Object.assign({}, I18N[l].vr || {}, P2_TEXT[l]); }
+// Pflichtpunkt 12 (Dogan 11.12.2026): zahlende Kunden nach Vertragsende – 90 Tage Lesemodus, Hinweis oben mit „Ich möchte AppBüro weiter nutzen“
+// (Regeln und Mails im Server: schema.sql appbuero_account/appbuero_contract_due, appbuero-api contractDaily)
+const P12_TEXT = {
+  de: { cGo: 'Ich möchte AppBüro weiter nutzen',
+    cBanner: 'Die Dienste von AppBüro sind wegen Vertragsende nur noch im Lesemodus. Keine Sorge, Ihre Unterlagen bleiben erhalten – bis {{date}} können Sie alles ansehen und herunterladen.',
+    cText: 'Wegen Vertragsende ist AppBüro im Lesemodus. Scannen und Ändern sind gesperrt. Bis {{date}} können Sie alles ansehen und mit „Alles herunterladen“ sichern. Danach werden Ihre Unterlagen gelöscht.',
+    cAi: 'Wegen Vertragsende ist AppBüro im Lesemodus. Neue Auswertungen gibt es wieder mit „Ich möchte AppBüro weiter nutzen“.' },
+  tr: { cGo: 'AppBüro’yu kullanmaya devam etmek istiyorum',
+    cBanner: 'Sözleşmenin sona ermesi nedeniyle AppBüro hizmetleri yalnızca okuma modunda. Endişelenmeyin, belgeleriniz korunuyor – {{date}} tarihine kadar her şeyi görüntüleyip indirebilirsiniz.',
+    cText: 'Sözleşmenin sona ermesi nedeniyle AppBüro okuma modunda. Tarama ve değiştirme kapalı. {{date}} tarihine kadar her şeyi görüntüleyebilir ve „Her şeyi indir“ ile kaydedebilirsiniz. Sonra belgeleriniz silinir.',
+    cAi: 'Sözleşmenin sona ermesi nedeniyle AppBüro okuma modunda. Yeni değerlendirmeler „AppBüro’yu kullanmaya devam etmek istiyorum“ ile yeniden mümkün.' },
+  pl: { cGo: 'Chcę dalej korzystać z AppBüro',
+    cBanner: 'Z powodu zakończenia umowy usługi AppBüro działają tylko w trybie do odczytu. Spokojnie, Państwa dokumenty pozostają zachowane – do {{date}} można wszystko przeglądać i pobrać.',
+    cText: 'Z powodu zakończenia umowy AppBüro działa tylko do odczytu. Skanowanie i zmiany są zablokowane. Do {{date}} można wszystko przeglądać i zapisać przez „Pobierz wszystko”. Potem dokumenty zostaną usunięte.',
+    cAi: 'Z powodu zakończenia umowy AppBüro działa tylko do odczytu. Nowe analizy będą znów możliwe po „Chcę dalej korzystać z AppBüro”.' },
+  ru: { cGo: 'Я хочу и дальше пользоваться AppBüro',
+    cBanner: 'В связи с окончанием договора сервисы AppBüro доступны только в режиме чтения. Не волнуйтесь, ваши документы сохраняются – до {{date}} всё можно просматривать и скачать.',
+    cText: 'В связи с окончанием договора AppBüro в режиме чтения. Сканирование и изменения закрыты. До {{date}} всё можно просматривать и сохранить через «Скачать всё». Затем документы будут удалены.',
+    cAi: 'В связи с окончанием договора AppBüro в режиме чтения. Новые анализы снова доступны после «Я хочу и дальше пользоваться AppBüro».' },
+  ar: { cGo: 'أريد مواصلة استخدام AppBüro',
+    cBanner: 'بسبب انتهاء العقد أصبحت خدمات AppBüro في وضع القراءة فقط. لا تقلق، تبقى مستنداتك محفوظة – حتى {{date}} يمكنك عرض كل شيء وتنزيله.',
+    cText: 'بسبب انتهاء العقد أصبح AppBüro في وضع القراءة فقط. المسح والتعديل مقفلان. حتى {{date}} يمكنك عرض كل شيء وحفظه عبر «تنزيل الكل». بعد ذلك تُحذف مستنداتك.',
+    cAi: 'بسبب انتهاء العقد أصبح AppBüro في وضع القراءة فقط. تعود التحليلات الجديدة مع «أريد مواصلة استخدام AppBüro».' },
+  ro: { cGo: 'Doresc să folosesc AppBüro în continuare',
+    cBanner: 'Din cauza încheierii contractului, serviciile AppBüro sunt doar în modul citire. Nu vă faceți griji, documentele rămân păstrate – până la {{date}} puteți vedea și descărca totul.',
+    cText: 'Din cauza încheierii contractului, AppBüro este în modul citire. Scanarea și modificările sunt blocate. Până la {{date}} puteți vedea totul și salva cu „Descărcați tot”. Apoi documentele vor fi șterse.',
+    cAi: 'Din cauza încheierii contractului, AppBüro este în modul citire. Analizele noi sunt din nou posibile cu „Doresc să folosesc AppBüro în continuare”.' },
+};
+for (const l of Object.keys(P12_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].vr = Object.assign({}, I18N[l].vr || {}, P12_TEXT[l]); }
 {
   const taskRender = VIEWS.task.render;
   VIEWS.task.render = function () {

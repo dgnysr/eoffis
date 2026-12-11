@@ -196,7 +196,8 @@ window.addEventListener('appbuero-account', async () => { await kontoRefresh(); 
       const n = st === 'trial' ? ktoDays(A.trial_end) : 0;
       h = `<div class="banner warn kto-b kto-anon"><span>${esc(n <= 0 ? t('kto.anonDel0') : n === 1 ? t('kto.anonDel1') : t('kto.anonDel', { n, date: fmtDate(A.trial_end) }))}</span><button class="btn sm" data-a="ktoSecure">${esc(t('kto.secure'))}</button></div>` + h;
     } else if (st === 'readonly' || st === 'expired') {
-      h = `<div class="banner warn kto-b kto-ro"><span>${esc(t('kto.roBanner', { date: fmtDate(A.delete_at) }))}</span><button class="btn sm" data-go="abo">${esc(t('kto.aboBtn'))}</button>${ktoAnon() ? `<button class="btn sm sec" data-a="ktoSecure">${esc(t('kto.secure'))}</button>` : ''}</div>` + h;
+      // Pflichtpunkt 12: nach Vertragsende eigener Text (Dogan 11.12.) und Knopf „Ich möchte AppBüro weiter nutzen“
+      h = `<div class="banner warn kto-b kto-ro${A.contract ? ' kto-contract' : ''}"><span>${esc(t(A.contract ? 'vr.cBanner' : 'kto.roBanner', { date: fmtDate(A.delete_at) }))}</span><button class="btn sm" data-go="abo">${esc(t(A.contract ? 'vr.cGo' : 'kto.aboBtn'))}</button>${ktoAnon() ? `<button class="btn sm sec" data-a="ktoSecure">${esc(t('kto.secure'))}</button>` : ''}</div>` + h;
     } else if (warn) {
       // ab Tag 28 auf jeder Seite: ohne E-Mail „Konto sichern“, mit E-Mail „AppBüro weiter nutzen“
       const n = ktoDays(A.trial_end), msg = n <= 0 ? t('wn.soon0') : n === 1 ? t('wn.soon1') : t('wn.soon', { n, date: fmtDate(A.trial_end) });
@@ -245,7 +246,7 @@ function ktoMaybeAsk() {
 function ktoBlocked(code) {
   const A = S.acct || {};
   if (code === 'read_only') {
-    showModal(`<h2>${esc(t('kto.roTitle'))}</h2><p>${esc(t('kto.roText', { date: fmtDate(A.delete_at) }))}</p><button class="btn" data-go="abo">${esc(t('kto.aboBtn'))}</button>`);
+    showModal(`<h2>${esc(t('kto.roTitle'))}</h2><p>${esc(t(A.contract ? 'vr.cText' : 'kto.roText', { date: fmtDate(A.delete_at) }))}</p><button class="btn" data-go="abo">${esc(t(A.contract ? 'vr.cGo' : 'kto.aboBtn'))}</button>`);
   } else {
     showModal(`<h2>${esc(t('kto.quotaTitle'))}</h2><p>${esc(t('kto.quotaText', { max: ktoMb(A.quota_bytes) || (ktoAnon() ? 20 : 200) }))}</p>
       ${ktoAnon() ? `<p class="banner">${esc(t('kto.quotaAnon'))}</p><button class="btn" data-a="ktoSecureQ">${esc(t('kto.secure'))}</button>` : `<p class="small muted">${esc(t('kto.quotaSoon'))}</p>`}
@@ -263,7 +264,7 @@ function ktoBlocked(code) {
   };
   const origAi = aiError;
   aiError = function (e) {
-    if (e && e.code === 'read_only') { setTimeout(() => ktoBlocked('read_only'), 200); return t('kto.roAi'); }
+    if (e && e.code === 'read_only') { setTimeout(() => ktoBlocked('read_only'), 200); return t(S.acct && S.acct.contract ? 'vr.cAi' : 'kto.roAi'); }
     if (e && e.code === 'rate_limited' && e.anon) { setTimeout(() => ktoSecure('ai'), 400); return e.message || t('kto.secureAi'); }
     return origAi(e);
   };

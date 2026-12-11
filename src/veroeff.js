@@ -78,6 +78,35 @@ const P2_TEXT = {
     legal: 'Informații juridice', operator: 'Furnizor', impressum: 'Date de identificare (Impressum)', datenschutz: 'Politica de confidențialitate', agb: 'Condiții generale (AGB)', avv: 'Contract de prelucrare a datelor (AVV)', test: 'Acord de testare', onlyDe: 'în germană' },
 };
 for (const l of Object.keys(P2_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].vr = Object.assign({}, I18N[l].vr || {}, P2_TEXT[l]); }
+// Pflichtpunkt 12 (Dogan 11.12.2026): zahlende Kunden nach Vertragsende – 90 Tage Lesemodus, Hinweis oben mit „Ich möchte AppBüro weiter nutzen“
+// (Regeln und Mails im Server: schema.sql appbuero_account/appbuero_contract_due, appbuero-api contractDaily)
+const P12_TEXT = {
+  de: { cGo: 'Ich möchte AppBüro weiter nutzen',
+    cBanner: 'Die Dienste von AppBüro sind wegen Vertragsende nur noch im Lesemodus. Keine Sorge, Ihre Unterlagen bleiben erhalten – bis {{date}} können Sie alles ansehen und herunterladen.',
+    cText: 'Wegen Vertragsende ist AppBüro im Lesemodus. Scannen und Ändern sind gesperrt. Bis {{date}} können Sie alles ansehen und mit „Alles herunterladen“ sichern. Danach werden Ihre Unterlagen gelöscht.',
+    cAi: 'Wegen Vertragsende ist AppBüro im Lesemodus. Neue Auswertungen gibt es wieder mit „Ich möchte AppBüro weiter nutzen“.' },
+  tr: { cGo: 'AppBüro’yu kullanmaya devam etmek istiyorum',
+    cBanner: 'Sözleşmenin sona ermesi nedeniyle AppBüro hizmetleri yalnızca okuma modunda. Endişelenmeyin, belgeleriniz korunuyor – {{date}} tarihine kadar her şeyi görüntüleyip indirebilirsiniz.',
+    cText: 'Sözleşmenin sona ermesi nedeniyle AppBüro okuma modunda. Tarama ve değiştirme kapalı. {{date}} tarihine kadar her şeyi görüntüleyebilir ve „Her şeyi indir“ ile kaydedebilirsiniz. Sonra belgeleriniz silinir.',
+    cAi: 'Sözleşmenin sona ermesi nedeniyle AppBüro okuma modunda. Yeni değerlendirmeler „AppBüro’yu kullanmaya devam etmek istiyorum“ ile yeniden mümkün.' },
+  pl: { cGo: 'Chcę dalej korzystać z AppBüro',
+    cBanner: 'Z powodu zakończenia umowy usługi AppBüro działają tylko w trybie do odczytu. Spokojnie, Państwa dokumenty pozostają zachowane – do {{date}} można wszystko przeglądać i pobrać.',
+    cText: 'Z powodu zakończenia umowy AppBüro działa tylko do odczytu. Skanowanie i zmiany są zablokowane. Do {{date}} można wszystko przeglądać i zapisać przez „Pobierz wszystko”. Potem dokumenty zostaną usunięte.',
+    cAi: 'Z powodu zakończenia umowy AppBüro działa tylko do odczytu. Nowe analizy będą znów możliwe po „Chcę dalej korzystać z AppBüro”.' },
+  ru: { cGo: 'Я хочу и дальше пользоваться AppBüro',
+    cBanner: 'В связи с окончанием договора сервисы AppBüro доступны только в режиме чтения. Не волнуйтесь, ваши документы сохраняются – до {{date}} всё можно просматривать и скачать.',
+    cText: 'В связи с окончанием договора AppBüro в режиме чтения. Сканирование и изменения закрыты. До {{date}} всё можно просматривать и сохранить через «Скачать всё». Затем документы будут удалены.',
+    cAi: 'В связи с окончанием договора AppBüro в режиме чтения. Новые анализы снова доступны после «Я хочу и дальше пользоваться AppBüro».' },
+  ar: { cGo: 'أريد مواصلة استخدام AppBüro',
+    cBanner: 'بسبب انتهاء العقد أصبحت خدمات AppBüro في وضع القراءة فقط. لا تقلق، تبقى مستنداتك محفوظة – حتى {{date}} يمكنك عرض كل شيء وتنزيله.',
+    cText: 'بسبب انتهاء العقد أصبح AppBüro في وضع القراءة فقط. المسح والتعديل مقفلان. حتى {{date}} يمكنك عرض كل شيء وحفظه عبر «تنزيل الكل». بعد ذلك تُحذف مستنداتك.',
+    cAi: 'بسبب انتهاء العقد أصبح AppBüro في وضع القراءة فقط. تعود التحليلات الجديدة مع «أريد مواصلة استخدام AppBüro».' },
+  ro: { cGo: 'Doresc să folosesc AppBüro în continuare',
+    cBanner: 'Din cauza încheierii contractului, serviciile AppBüro sunt doar în modul citire. Nu vă faceți griji, documentele rămân păstrate – până la {{date}} puteți vedea și descărca totul.',
+    cText: 'Din cauza încheierii contractului, AppBüro este în modul citire. Scanarea și modificările sunt blocate. Până la {{date}} puteți vedea totul și salva cu „Descărcați tot”. Apoi documentele vor fi șterse.',
+    cAi: 'Din cauza încheierii contractului, AppBüro este în modul citire. Analizele noi sunt din nou posibile cu „Doresc să folosesc AppBüro în continuare”.' },
+};
+for (const l of Object.keys(P12_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].vr = Object.assign({}, I18N[l].vr || {}, P12_TEXT[l]); }
 {
   const taskRender = VIEWS.task.render;
   VIEWS.task.render = function () {

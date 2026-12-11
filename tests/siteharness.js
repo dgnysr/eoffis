@@ -37,7 +37,9 @@ class KvStore {
     const day = 86400000, start = Date.now() - (this.account.day || 1) * day;
     return { state: this.account.state === 'active' ? 'active' : this.account.abo_requested ? 'requested' : this.account.state || 'trial', anon: !!anon, has_email: !anon, trial_start: new Date(start).toISOString(),
       warn_at: new Date(start + 28 * day).toISOString(), trial_end: new Date(start + 35 * day).toISOString(), delete_at: new Date(start + 65 * day).toISOString(),
-      used_bytes: used, quota_bytes: this.account.quota || (anon ? 20 : 200) * 1048576, abo_requested: !!this.account.abo_requested };
+      used_bytes: used, quota_bytes: this.account.quota || (anon ? 20 : 200) * 1048576, abo_requested: !!this.account.abo_requested,
+      // Pflichtpunkt 12: zahlender Kunde nach Vertragsende (account.contract = Tage seit Vertragsende)
+      ...(this.account.contract != null ? { contract: true, paid_until: new Date(Date.now() - this.account.contract * day).toISOString(), trial_end: new Date(Date.now() - this.account.contract * day).toISOString(), delete_at: new Date(Date.now() + (90 - this.account.contract) * day).toISOString() } : {}) };
   }
   mine(uid, p) { const s = p.split('/'); return s[0] === 'data' && s[1] === 'users' && s[2] === uid; }
   val(row, col) { if (col === 'path') return row.path; if (col === 'parent') return row.parent; const m = col.match(/^data->>(.+)$/); if (m) { const v = row.data[m[1]]; return v === undefined || v === null ? null : typeof v === 'object' ? JSON.stringify(v) : String(v); } throw new Error('col ' + col); }
