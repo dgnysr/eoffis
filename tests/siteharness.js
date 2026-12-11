@@ -194,7 +194,7 @@ async function newPage(browser, store, cfg) {
       const html = fs.readFileSync(path.join(SITE, f), 'utf8').replace(/ integrity="[^"]+"/g, '').replace(/https:\/\/[a-z0-9-]+\.supabase\.co/g, 'https://proj.supabase.test').replace(/wss:\/\/[a-z0-9-]+\.supabase\.co/g, 'wss://proj.supabase.test');
       return r.fulfill({ body: html, contentType: 'text/html' });
     }
-    if (f === 'config.js') return r.fulfill({ body: cfg.noConfig ? '' : "window.APPBUERO_CONFIG={supabaseUrl:'https://proj.supabase.test',supabaseAnonKey:'anon'" + (cfg.oauth ? ",oauth:" + JSON.stringify(cfg.oauth) : '') + (cfg.captcha ? ",turnstileSiteKey:'1x00000000000000000000AA'" : '') + (cfg.legal ? ',legal:' + JSON.stringify(cfg.legal) : '') + "};", contentType: 'text/javascript' });
+    if (f === 'config.js') return r.fulfill({ body: cfg.noConfig ? '' : "window.APPBUERO_CONFIG={supabaseUrl:'https://proj.supabase.test',supabaseAnonKey:'anon'" + (cfg.oauth ? ",oauth:" + JSON.stringify(cfg.oauth) : '') + (cfg.captcha ? ",turnstileSiteKey:'1x00000000000000000000AA'" : '') + (cfg.legal ? ',legal:' + JSON.stringify(cfg.legal) : '') + (cfg.showGoogle !== undefined ? ',showGoogle:' + JSON.stringify(cfg.showGoogle) : '') + "};", contentType: 'text/javascript' });
     const p = path.join(SITE, f); if (!fs.existsSync(p)) return r.fulfill({ status: 404, body: 'nf' });
     const type = f.endsWith('.js') ? 'text/javascript' : f.endsWith('.css') ? 'text/css' : f.endsWith('.svg') ? 'image/svg+xml' : f.endsWith('.webmanifest') ? 'application/manifest+json' : 'text/html';
     r.fulfill({ body: fs.readFileSync(p), contentType: type });

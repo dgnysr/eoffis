@@ -8,6 +8,9 @@ window.APPBUERO_CONFIG = {
   shares: false, // Freigabe-Links: true, sobald Bucket und Tabelle „shares“ angelegt sind (supabase/schema.sql)
   turnstileSiteKey: '', // Roboter-Prüfung (Cloudflare Turnstile, „Site Key“); leer = aus. Gleichzeitig in Supabase → Authentication → Bot Protection einschalten
   oauth: [], // Anmeldung per Fingertipp, z. B. ['apple', 'google'] – erst eintragen, wenn der Anbieter in Supabase eingerichtet ist
+  // Pflichtpunkt 10 (Dogan 11.12.2026): Google-Knopf ausgeblendet, solange Google die Anmeldung nicht freigegeben hat (Status „Test“).
+  // PFLICHT vor dem Online-Gang: nach Startseite + Datenschutzerklärung + Google-Freigabe hier auf true stellen (siehe STAND.md).
+  showGoogle: false,
   // P2 Rechtliches (11.12.2026): Betreiber und Rechtstexte ZENTRAL. Bei Betreiberwechsel (z. B. neue GmbH) nur hier ändern.
   // Die Texte selbst stehen in rechtliches/*.html (Platzhalter, bis die geprüften Texte eingefügt sind).
   // require: welche Vereinbarungen jedes Konto vor der Nutzung bestätigen muss. Neue Fassung → version erhöhen →

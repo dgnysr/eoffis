@@ -106,7 +106,8 @@
   const keepDrop = () => { try { localStorage.removeItem(KEEP); } catch { /* egal */ } };
   const linkNote = linkError ? (/otp_expired|access_denied/i.test(linkError) ? T.linkExpired : T.linkError) : '';
   const showLogin = () => overlay(linkNote ? 'login' : 'start', linkNote, !!linkNote);
-  const OAUTH = (Array.isArray(CFG.oauth) ? CFG.oauth : []).filter((p) => p === 'google' || p === 'apple');
+  // Pflichtpunkt 10 (Dogan 11.12.2026): EIN Schalter showGoogle in config.js – false blendet „Mit Google …“ überall aus (Anmelden, Konto sichern)
+  const OAUTH = (Array.isArray(CFG.oauth) ? CFG.oauth : []).filter((p) => (p === 'google' && CFG.showGoogle !== false) || p === 'apple');
   const here = () => location.origin + location.pathname;
   /* Roboter-Prüfung (Cloudflare Turnstile) – nur aktiv, wenn turnstileSiteKey in config.js steht */
   // capFailed: Prüfung ist gescheitert (Fehler von Cloudflare, Skript blockiert) – dann eine klare Anleitung statt „Verbindung prüfen“ (Blindtest EO-BT-01/03)

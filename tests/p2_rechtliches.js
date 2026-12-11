@@ -135,6 +135,30 @@ async function login(p) {
     });
   }
 
+  // ---------- Pflichtpunkt 10: Google-Knopf ausgeblendet (ein Schalter showGoogle) ----------
+  await check('config.js: showGoogle:false (Google-Knopf aus bis zur Google-Freigabe), Google bleibt im Server eingerichtet', async () => {
+    const w = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'config.js'), 'utf8'))(w);
+    assert(w.APPBUERO_CONFIG.showGoogle === false && w.APPBUERO_CONFIG.oauth.includes('google'), JSON.stringify([w.APPBUERO_CONFIG.showGoogle, w.APPBUERO_CONFIG.oauth]));
+  });
+  for (const show of [false, true]) {
+    const db = new FakeDB(2);
+    const { page: p } = await newPage(browser, db, { uid: '77777777-7777-4777-8777-77777777777' + (show ? '9' : '8'), oauth: ['google'], showGoogle: show });
+    p.setDefaultTimeout(9000);
+    await check(`showGoogle:${show} → „Mit Google …“ ${show ? 'sichtbar' : 'nirgends'} (Anmelden, Konto sichern)`, async () => {
+      await p.goto('https://appbuero.test/index.html'); await p.waitForSelector('#eoAuth');
+      await p.click('#eoA-toLogin'); await p.waitForSelector('#eoA-login');
+      const n = (await p.$$('#eoA-google')).length;
+      assert(n === (show ? 1 : 0), 'Anmeldeseite: ' + n);
+      await p.click('#eoA-toStart'); await p.click('#eoA-noMail'); await p.click('#eoA-demo');
+      await p.waitForFunction(() => typeof S !== 'undefined' && S.loaded, null, { timeout: 30000 });
+      const prov = await p.evaluate(() => window.APPBUERO_HOST.account.providers);
+      assert(prov.includes('google') === show, 'Konto sichern: ' + JSON.stringify(prov));
+      await p.evaluate(() => ktoSecure()); await p.waitForSelector('#layer .kto-sheet');
+      const tx = await p.textContent('#layer');
+      assert(/Google/.test(tx) === show, 'Fenster „Konto sichern“: ' + tx.slice(0, 200));
+    });
+  }
+
   // ---------- „Mehr“ → Rechtliches und KI-Fristen-Hinweis ----------
   for (const lang of ['de', 'ar']) {
     const db = new FakeDB(2);

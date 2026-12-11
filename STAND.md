@@ -15,11 +15,11 @@ Stand 11.12.2026, 17:00 Uhr. Punkte 2 und 3 live belegt: Sicherung 11.12. 2 Teil
 7. ✅ jsPDF 4.2.1, pdf.js mit `isEvalSupported:false` (offizielle Abhilfe), wöchentliche Lückenprüfung live. Offen: pdf.js auf Version ≥ 4.8 (braucht Laden als Modul) – braucht Ja.
 8. ✅ Rückweg zu api.anthropic.com entfernt; Secrets `ANTHROPIC_API_KEY` und `AI_PROVIDER` am 11.12. um 15:13 Uhr von „Server einrichten“ gelöscht (Teil der P1-Freigabe, lief vor Dogans Nachricht „vorher fragen“). Der Anthropic-Schlüssel selbst war laut Notiz seit 05.12. abgelaufen.
 9. ✅ AWS-Protokollierung der Modellaufrufe: in eu-north-1 (Region, über die AppBüro alle KI-Aufrufe schickt; dort gilt die Einstellung auch für die Verteilung im EU-Profil) AUS (`loggingConfig: null`), Workflow „Bedrock-Protokollierung prüfen“, 11.12. Andere EU-Regionen sind für das Konto per AWS-Organisationsrichtlinie gesperrt (dort kann auch niemand etwas einschalten).
-10. ☐ Google-Anmeldung: Status „Test“ beheben oder Knopf bis dahin ausblenden – braucht Entscheidung.
+10. ✅ Google-Knopf ausgeblendet (Dogans Entscheidung 11.12., Variante A): EIN Schalter `showGoogle: false` in config.js blendet „Mit Google …“ überall aus (Anmelden, „Konto sichern“); Google bleibt im Server eingerichtet. **PFLICHT VOR DEM ONLINE-GANG: nach Startseite + Datenschutzerklärung + Google-Freigabe (Status „In Produktion“) `showGoogle: true` setzen** und „Mit Google“ einmal echt testen.
 11. ✅ Hinweis an jeder KI-erkannten Frist (P2, 11.12.): Kennzeichen „KI-erkannt – bitte prüfen“ in Fristenliste und „Heute“, Hinweis in der Frist, an den Fristen der Unterlage und im Kalender-Angebot; 6 Sprachen. E-Rechnungs-Daten (aus der Datei) und eigene Erinnerungen nicht gekennzeichnet; ändert der Kunde das Datum selbst, entfällt das Kennzeichen.
 12. ☐ Zahlende Kunden nach Vertragsende (Dogans Entscheidung 11.12.): 90 Tage Lesemodus (Ansehen + „Alles herunterladen“), 5 freundliche Hinweise (bei Vertragsende, nach 30 Tagen, 14, 7 und 2 Tage vor Ende; Verlängern-Knopf in jeder Mail, letzte Mail klar, nicht drohend), danach Löschung. Einbau nach P2/P3: Mailtexte vorher Dogan zeigen, Löschlogik mit Zeitreise testen, Löschkonzept ergänzen.
 13. ☐ Repository auf privat stellen – nach dem Umzug auf bunny.net (P4).
-Vorgeschlagene Reihenfolge der offenen Punkte: 10 → 7 (pdf.js) → 13 (nach P4) → 4 (wenn UG) → 12 (mit P8).
+Vorgeschlagene Reihenfolge der offenen Punkte: 7 (pdf.js) → 13 (nach P4) → 4 (wenn UG) → 12 (mit P8).
 
 ## 11.12.2026 – Veröffentlichungsreife P2: technische Plätze für die Rechtstexte (Dogans Freigabe P1–P3)
 - **Betreiber zentral** in `config.js` → `legal.operator` (heute nur Platzhalter `{{BETREIBER}}` …). Betreiberwechsel (neue GmbH) = nur dort ändern.
