@@ -193,7 +193,7 @@ const cap = (o = {}) => JSON.stringify(capOn ? { ...o, gotrue_meta_security: { c
 if (capOn) { await api('PATCH', `/v1/projects/${ref}/config/auth`, { security_captcha_secret: CAP_TEST_SECRET }); log('Roboter-Prüfung: Selbsttest mit Test-Token'); }
 let su = { s: 0, b: null };
 try {
-for (let i = 0; i < (capOn ? 8 : 1); i++) { su = await call('/auth/v1/signup', { method: 'POST', body: cap() }); if (su.b?.access_token) break; await new Promise((r) => setTimeout(r, WAIT / 2)); }
+for (let i = 0; i < (capOn ? 18 : 1); i++) { su = await call('/auth/v1/signup', { method: 'POST', body: cap() }); if (su.b?.access_token) break; await new Promise((r) => setTimeout(r, WAIT / 2)); }
 const tok = su.b?.access_token, uidv = su.b?.user?.id;
 ok('Kostenlos testen (anonyme Anmeldung' + (capOn ? ' mit Roboter-Prüfung' : '') + ')', tok, su);
 if (tok) {
