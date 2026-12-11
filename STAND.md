@@ -7,15 +7,15 @@
 ## WEG BIS ZUR VERÖFFENTLICHUNG (Stand 11.12.2026, 18 Uhr – ausführlich in der Arbeitsliste OFFENE_ARBEITEN)
 Erledigt (live): Umbenennung AppBüro · INWX/Mail Easy · Dienste umbenannt · P1 Sicherheit · P2 Plätze Rechtstexte · P3 nur mit Einladungscode · Pflichtpunkte 1–3, 5–11.
 Entschieden, noch zu bauen: Pflichtpunkt 12 (90 Tage Lesemodus + 5 Hinweise für zahlende Kunden).
-Offen, in dieser Reihenfolge:
+Offen, in dieser Reihenfolge (Rechtstexte, Praxistest und Online-Gang hängen an der UG-Übernahme, nicht an einem Datum):
 1. 12.12. Server-Lauf, System-Wache, Sicherung, Testzugang-Löschung prüfen.
-2. Rechtstexte aus dem Rechts-Chat einsetzen (+ Häkchen-Texte, Fassungen, Betreiberdaten in config.js).
+2. Rechtstexte einsetzen – erst NACH DER ÜBERNAHME DER UG (Hinweis Rechts-Chat 11.12.: Datenschutz-Unterlagen + Lizenzvertrag als Entwurf, AGB/Datenschutzerklärung/Impressum folgen nach UG-Übernahme). Bis dahin nur Platzhalter, nichts fest einbauen, Claude formuliert keine Rechtstexte.
 3. Phase 2 Umbenennung (alte eoffis-Teile entfernen, Ja nötig).
 4. P4 Umzug bunny.net + appbuero.de → 5. Repository privat (Punkt 13).
 6. pdf.js ≥ 4.8 (Punkt 7, Ja nötig).
-7. Praxistest mit fremden Betrieben (nach 2; Einladungscodes aus der App).
+7. Praxistest mit fremden Betrieben (nach 2, also nach UG-Übernahme; Einladungscodes aus der App).
 8. Fremder Software-Test (mit Einladungscode) → Funde beheben.
-9. Vor Online-Gang: Startseite, Google-Freigabe + `showGoogle: true`, Einladungspflicht aus (`appbuero_invite_only()` + `inviteOnly`).
+9. Vor Online-Gang (nach 2, also nach UG-Übernahme): Startseite, Google-Freigabe + `showGoogle: true`, Einladungspflicht aus (`appbuero_invite_only()` + `inviteOnly`).
 10. Vor zahlenden Kunden: Konten auf UG/GmbH, Supabase Pro (Punkt 4), Stripe (P8) + Punkt 12, P5–P7.
 11. Ganz am Ende: Menschen-Test (Fiverr) → online.
 
