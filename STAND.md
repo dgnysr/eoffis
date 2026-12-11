@@ -7,14 +7,14 @@
 ## PFLICHTPUNKTE VOR DEM START (Dogan 11.12.2026, aus den Technischen Fakten) – vor jeder Umsetzung Dogans Freigabe
 Stand 11.12.2026, 15:30 Uhr. ✅ = live erledigt (Freigabe P1 vom 11.12.), ☐ = offen.
 1. ✅ App-Text unter „Mehr“ („Daten verlassen die EU nicht … alle Dienstleister mit AVV“) ersetzt – 6 Sprachen, live seit Commit 74402b3 (siehe P1).
-2. ☐ Einzelne Unterlagen durch den Kunden endgültig löschbar machen (Art. 17 DSGVO), inkl. Seitenbilder – braucht Ja.
-3. ☐ Nächtliche Sicherung ohne unverschlüsseltes Lesen auf GitHub-Rechnern (USA) – Vorschlag: Sicherung läuft in einer Server-Funktion in Frankfurt, verschlüsselt dort und legt direkt bei bunny (Frankfurt) ab; GitHub stößt nur noch an. Braucht Ja.
+2. ☐ Einzelne Unterlagen durch den Kunden endgültig löschbar machen (Art. 17 DSGVO), inkl. Seitenbilder – Ja 11.12., in Arbeit.
+3. ☐ Nächtliche Sicherung ohne unverschlüsseltes Lesen auf GitHub-Rechnern (USA) – Vorschlag: Sicherung läuft in einer Server-Funktion in Frankfurt, verschlüsselt dort und legt direkt bei bunny (Frankfurt) ab; GitHub stößt nur noch an. Ja 11.12., in Arbeit.
 4. ☐ Supabase Pro (tägliche Sicherungen, Passwort-Leck-Schutz) – erst wenn das Konto auf die UG läuft; Kosten vorher nennen (Paket P5).
 5. ✅ Server-Funktionen fest auf eu-central-1 (Frankfurt) – live, im Funktions-Log belegt (Region eu-central-1 auch bei Aufruf aus den USA).
 6. ✅ Funde des Supabase-Sicherheitsberaters behoben (Suchpfade, 3 ungeschützte Funktionen, pg_net) – live geprüft. Rest: `eoffis_plan` (wird in Phase 2 der Umbenennung gelöscht), Passwort-Leck-Schutz (nur mit Pro, Punkt 4).
 7. ✅ jsPDF 4.2.1, pdf.js mit `isEvalSupported:false` (offizielle Abhilfe), wöchentliche Lückenprüfung live. Offen: pdf.js auf Version ≥ 4.8 (braucht Laden als Modul) – braucht Ja.
 8. ✅ Rückweg zu api.anthropic.com entfernt; Secrets `ANTHROPIC_API_KEY` und `AI_PROVIDER` am 11.12. um 15:13 Uhr von „Server einrichten“ gelöscht (Teil der P1-Freigabe, lief vor Dogans Nachricht „vorher fragen“). Der Anthropic-Schlüssel selbst war laut Notiz seit 05.12. abgelaufen.
-9. ☐ AWS: Protokollierung der Modellaufrufe prüfen (soll aus sein) – Lese-Workflow vorbereitet, braucht Ja.
+9. ✅ AWS-Protokollierung der Modellaufrufe: in eu-north-1 (Region, über die AppBüro alle KI-Aufrufe schickt; dort gilt die Einstellung auch für die Verteilung im EU-Profil) AUS (`loggingConfig: null`), Workflow „Bedrock-Protokollierung prüfen“, 11.12. Andere EU-Regionen sind für das Konto per AWS-Organisationsrichtlinie gesperrt (dort kann auch niemand etwas einschalten).
 10. ☐ Google-Anmeldung: Status „Test“ beheben oder Knopf bis dahin ausblenden – braucht Entscheidung.
 11. ☐ Deutlicher Hinweis an jeder KI-erkannten Frist („von der KI erkannt – bitte prüfen“) – Teil von P2 (freigegeben).
 12. ☐ Löschfrist für zahlende Kunden nach Kündigung als Funktion vorbereiten – Frist aus dem Löschkonzept, zusammen mit Bezahlsystem (P8).
