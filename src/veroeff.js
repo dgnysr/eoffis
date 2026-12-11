@@ -98,3 +98,78 @@ for (const l of Object.keys(P2_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].vr = Ob
       ${keys.map((k) => `<a class="cell" style="text-decoration:none;color:inherit" href="${esc(P[k])}" target="_blank" rel="noopener"><span class="ci g">${ico('doc')}</span><span class="cx"><span class="ct">${esc(t('vr.' + k) + de)}</span></span><span class="chev">›</span></a>`).join('')}</div>`;
   };
 }
+
+/* =================== P3 (11.12.2026): Test nur mit Einladungscode =================== */
+/* Code-Eingabe steht im Fenster „Bevor es losgeht“ (host.js). Hier: Betreiber-Ansicht „Einladungscodes“ unter „Mehr“
+   (nur sichtbar, wenn der Server das Konto als Betreiber erkennt) – Codes erzeugen, einmal anzeigen/kopieren, Nutzung sehen. */
+const P3_TEXT = {
+  de: { inviteNeeded: 'Bitte lösen Sie zuerst Ihren Einladungscode ein (App neu laden).', invTitle: 'Einladungscodes', invSub: 'Nur für den Betreiber: Codes für Testbetriebe',
+    invCount: 'Anzahl Codes (1–50)', invLabel: 'Für wen? (Notiz, z. B. Betriebsname)', invUses: 'Wie oft nutzbar je Code', invDays: 'Gültig (Tage, 0 = unbegrenzt)', invMake: 'Codes erzeugen',
+    invNew: 'Neue Codes – nur jetzt sichtbar, bitte sofort kopieren:', invCopy: 'Alle kopieren', invList: 'Bisherige Codes', invNone: 'Noch keine Codes.', invUsed: '{{u}} von {{m}} genutzt', invUntil: 'gültig bis {{d}}', invBad: 'Bitte gültige Zahlen eingeben.' },
+  tr: { inviteNeeded: 'Lütfen önce davet kodunuzu girin (uygulamayı yeniden yükleyin).', invTitle: 'Davet kodları', invSub: 'Yalnızca işletmeci için: test işletmeleri için kodlar',
+    invCount: 'Kod sayısı (1–50)', invLabel: 'Kimin için? (not)', invUses: 'Kod başına kullanım', invDays: 'Geçerlilik (gün, 0 = sınırsız)', invMake: 'Kod oluştur',
+    invNew: 'Yeni kodlar – yalnızca şimdi görünür, lütfen hemen kopyalayın:', invCopy: 'Tümünü kopyala', invList: 'Önceki kodlar', invNone: 'Henüz kod yok.', invUsed: '{{m}} kullanımdan {{u}}', invUntil: '{{d}} tarihine kadar geçerli', invBad: 'Lütfen geçerli sayılar girin.' },
+  pl: { inviteNeeded: 'Proszę najpierw użyć kodu zaproszenia (odśwież aplikację).', invTitle: 'Kody zaproszeń', invSub: 'Tylko dla operatora: kody dla firm testowych',
+    invCount: 'Liczba kodów (1–50)', invLabel: 'Dla kogo? (notatka)', invUses: 'Ile razy na kod', invDays: 'Ważność (dni, 0 = bez limitu)', invMake: 'Utwórz kody',
+    invNew: 'Nowe kody – widoczne tylko teraz, proszę od razu skopiować:', invCopy: 'Kopiuj wszystkie', invList: 'Dotychczasowe kody', invNone: 'Brak kodów.', invUsed: 'użyto {{u}} z {{m}}', invUntil: 'ważny do {{d}}', invBad: 'Proszę podać prawidłowe liczby.' },
+  ru: { inviteNeeded: 'Сначала введите код приглашения (перезагрузите приложение).', invTitle: 'Коды приглашения', invSub: 'Только для оператора: коды для тестовых компаний',
+    invCount: 'Количество кодов (1–50)', invLabel: 'Для кого? (заметка)', invUses: 'Сколько раз на код', invDays: 'Срок (дней, 0 = без ограничения)', invMake: 'Создать коды',
+    invNew: 'Новые коды – видны только сейчас, скопируйте сразу:', invCopy: 'Скопировать все', invList: 'Прежние коды', invNone: 'Кодов пока нет.', invUsed: 'использовано {{u}} из {{m}}', invUntil: 'действует до {{d}}', invBad: 'Введите корректные числа.' },
+  ar: { inviteNeeded: 'يرجى إدخال رمز الدعوة أولاً (أعد تحميل التطبيق).', invTitle: 'رموز الدعوة', invSub: 'للمشغّل فقط: رموز لشركات الاختبار',
+    invCount: 'عدد الرموز (1–50)', invLabel: 'لمن؟ (ملاحظة)', invUses: 'عدد مرات الاستخدام لكل رمز', invDays: 'الصلاحية (أيام، 0 = بلا حد)', invMake: 'إنشاء الرموز',
+    invNew: 'رموز جديدة – تظهر الآن فقط، يرجى نسخها فورًا:', invCopy: 'نسخ الكل', invList: 'الرموز السابقة', invNone: 'لا توجد رموز بعد.', invUsed: 'استُخدم {{u}} من {{m}}', invUntil: 'صالح حتى {{d}}', invBad: 'يرجى إدخال أرقام صحيحة.' },
+  ro: { inviteNeeded: 'Vă rugăm introduceți mai întâi codul de invitație (reîncărcați aplicația).', invTitle: 'Coduri de invitație', invSub: 'Doar pentru operator: coduri pentru firmele de test',
+    invCount: 'Număr de coduri (1–50)', invLabel: 'Pentru cine? (notă)', invUses: 'De câte ori per cod', invDays: 'Valabil (zile, 0 = nelimitat)', invMake: 'Creează coduri',
+    invNew: 'Coduri noi – vizibile doar acum, copiați-le imediat:', invCopy: 'Copiază tot', invList: 'Coduri anterioare', invNone: 'Încă nu există coduri.', invUsed: '{{u}} din {{m}} folosite', invUntil: 'valabil până la {{d}}', invBad: 'Introduceți numere valide.' },
+};
+for (const l of Object.keys(P3_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].vr = Object.assign({}, I18N[l].vr || {}, P3_TEXT[l]); }
+{
+  const H3 = () => window.APPBUERO_HOST && window.APPBUERO_HOST.account && window.APPBUERO_HOST.account.invites;
+  let opCheck = null;
+  const isOp = () => { if (S.vrOp !== undefined || !H3()) return; if (!opCheck) opCheck = H3().isOperator().then((v) => { S.vrOp = v; if (v && S.view === 'more') render(); }).catch(() => { S.vrOp = false; }); };
+  const moreRender3 = VIEWS.more.render;
+  VIEWS.more.render = function () {
+    const h = moreRender3.apply(this, arguments);
+    isOp();
+    if (!S.vrOp) return h;
+    return h + group([cell({ icon: 'key', title: t('vr.invTitle'), sub: t('vr.invSub'), attrs: 'data-go="invites"' })]);
+  };
+  if (!ICON.key) ICON.key = '<circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M16 7l3 3M14 9l2 2"/>';
+  VIEWS.invites = {
+    title: () => t('vr.invTitle'),
+    render() {
+      const st = S.vrInv || (S.vrInv = { list: null, made: null });
+      if (st.list === null && H3()) { st.list = 'loading'; H3().list().then((l) => { st.list = l; render(); }).catch(() => { st.list = []; render(); }); }
+      const list = Array.isArray(st.list) ? st.list : [];
+      return `${st.made ? `<div class="card" style="border:2px solid var(--accent)"><p class="small">${esc(t('vr.invNew'))}</p>
+          <p class="num" style="font-size:1.15rem;line-height:1.8;user-select:all">${st.made.map(esc).join('<br>')}</p>
+          <button class="btn sec" data-a="vrInvCopy">${esc(t('vr.invCopy'))}</button></div>` : ''}
+        <div class="card">${field('inv_n', t('vr.invCount'), '1', 'inputmode="numeric"')}${field('inv_l', t('vr.invLabel'), '', 'maxlength="80"')}
+          <div class="grid2">${field('inv_u', t('vr.invUses'), '1', 'inputmode="numeric"')}${field('inv_d', t('vr.invDays'), '60', 'inputmode="numeric"')}</div>
+          <button class="btn" data-a="vrInvMake">${esc(t('vr.invMake'))}</button></div>
+        <div class="sec-h">${esc(t('vr.invList'))}</div>
+        ${list.length ? group(list.map((x) => cell({ icon: 'key', title: x.label || '–', sub: [t('vr.invUsed', { u: x.uses, m: x.max_uses }), x.expires_at ? t('vr.invUntil', { d: fmtDate(String(x.expires_at).slice(0, 10)) }) : ''].filter(Boolean).join(' · '), chevron: false }))) : `<p class="muted">${esc(st.list === 'loading' ? '…' : t('vr.invNone'))}</p>`}`;
+    },
+  };
+  document.addEventListener('click', async (e) => {
+    const a = e.target.closest('[data-a=vrInvMake],[data-a=vrInvCopy]');
+    if (!a || a.disabled) return;
+    const st = S.vrInv || (S.vrInv = { list: null, made: null });
+    if (a.dataset.a === 'vrInvCopy') return copy((st.made || []).join('\n'));
+    const n = +val('inv_n'), u = +val('inv_u'), d = +val('inv_d');
+    if (!(n >= 1 && n <= 50 && u >= 1 && u <= 500 && d >= 0 && d <= 365) || [n, u, d].some((x) => !Number.isInteger(x))) return toast(t('vr.invBad'));
+    await guard(async () => { st.made = await H3().create(n, val('inv_l').trim(), u, d); st.list = null; render(); });
+  });
+}
+
+/* P2-Nachtrag (11.12.2026, Handytest Dogan): Impressum · Datenschutz · AGB auch unten auf „Start“ in der App – nicht nur vor der Anmeldung und unter „Mehr“ */
+{
+  const homeRender = VIEWS.home.render;
+  VIEWS.home.render = function () {
+    const h = homeRender.apply(this, arguments);
+    const P = (((window.APPBUERO_CONFIG || {}).legal) || {}).pages || {};
+    const keys = ['impressum', 'datenschutz', 'agb'].filter((k) => P[k]);
+    if (!h || !keys.length) return h;
+    return h + `<p class="muted small vr-legal" style="text-align:center;margin:28px 0 8px">${keys.map((k) => `<a href="${esc(P[k])}" target="_blank" rel="noopener" style="color:inherit">${esc(k === 'agb' ? 'AGB' : t('vr.' + k))}</a>`).join(' · ')}</p>`;
+  };
+}

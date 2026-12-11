@@ -85,6 +85,7 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
     const world = { tables: {}, log: [], tokens: { t1: 'u1', t2: 'u2', tA: 'anon1' }, anon: { anon1: true }, deleted: [], files: {}, removed: [],
       state: { u1: 'trial', u2: 'readonly', anon1: 'trial' }, used: {}, claude: 0, claudeFail: false };
     world.rpc = {
+      invite_ok: ({ p_owner }) => ({ data: !(world.noInvite || {})[p_owner], error: null }),
       appbuero_account: ({ p_owner }) => ({ data: { state: world.state[p_owner] }, error: null }),
       ai_take: ({ p_owner, p_limit, p_demo_limit }) => { const lim = world.anon[p_owner] ? p_demo_limit : p_limit; world.used[p_owner] = (world.used[p_owner] || 0); if (world.used[p_owner] >= lim) return { data: { ok: false, limit: lim, anon: !!world.anon[p_owner] }, error: null }; world.used[p_owner]++; return { data: { ok: true, limit: lim }, error: null }; },
       ai_give_back: ({ p_owner }) => { world.used[p_owner]--; return { data: null, error: null }; },
@@ -93,6 +94,7 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
     const ai = load('ai/index.ts', world, ENV);
     let r = await ai({ prompt: 'x' }); ok(r.status === 401, 'KI: ohne Anmeldung abgelehnt');
     r = await ai({ prompt: 'Hallo' }, 't1'); ok(r.status === 200 && (await r.json()).text === 'Hallo', 'KI: normale Anfrage');
+    world.noInvite = { u1: true }; const c0 = world.claude; r = await ai({ prompt: 'Hallo' }, 't1'); ok(r.status === 403 && (await r.json()).code === 'invite_required' && world.claude === c0, 'P3 KI: ohne Einladungscode keine KI (kein Aufruf bei Bedrock)'); world.noInvite = {};
     ok(world.log.includes('service:rpc:ai_take') && !world.log.includes('user:rpc:ai_take'), 'KI: Zähler nur mit Service-Schlüssel');
     r = await ai({ prompt: 'x'.repeat(100001) }, 't1'); ok(r.status === 413 && (await r.json()).code === 'too_large', 'KI: Text über 100.000 Zeichen abgelehnt');
     r = await ai({ prompt: 'x', images: Array.from({ length: 21 }, () => ({ type: 'image/jpeg', data: 'AA' })) }, 't1'); ok(r.status === 413, 'KI: mehr als 20 Seiten abgelehnt');
@@ -112,6 +114,7 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
   {
     const world = { tables: {}, log: [], tokens: { t1: 'u1' }, anon: {}, deleted: [], files: {}, removed: [], state: { u1: 'trial' }, used: {}, urls: [] };
     world.rpc = {
+      invite_ok: ({ p_owner }) => ({ data: !(world.noInvite || {})[p_owner], error: null }),
       appbuero_account: () => ({ data: { state: 'trial' }, error: null }),
       ai_take: () => ({ data: { ok: true, limit: 150 }, error: null }),
       ai_give_back: () => ({ data: null, error: null }),
@@ -170,6 +173,7 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
   const world = { tables: { push_subs: [], secrets: [], subscriptions: [], kv: [{ path: 'data/users/u4/main', owner: 'u4', data: { language: 'tr' } }], shares: [{ id: 'a'.repeat(32), path: 'u1/a.bin', filename: 'Belege.zip', count: 2, expires_at: new Date(Date.now() + day).toISOString(), revoked_at: null }] },
     log: [], tokens: { t1: 'u1', t2: 'u2' }, anon: {}, deleted: [], files: { u7: ['x.bin', 'y.bin'] }, removed: [], mails: [], pushes: [], lex: [] };
   world.rpc = {
+      invite_ok: ({ p_owner }) => ({ data: !(world.noInvite || {})[p_owner], error: null }),
     appbuero_trial_due: () => ({ data: world.due, error: null }),
     // wie public.share_attempt in schema.sql
     share_attempt: ({ p_id, p_hash, p_hash_alt }) => {
@@ -190,6 +194,10 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
     return new Response('nf', { status: 404 });
   };
   const api = load('appbuero-api/index.ts', world, ENV);
+  world.noInvite = { u1: true };
+  { const n0 = world.tables.secrets.length; const r0 = await api({ action: 'lexware_key_set', key: 'lexkey-1234567890abcdef' }, 't1'); const r1 = await api({ action: 'push_subscribe', sub: { endpoint: 'https://push.example/x', keys: { p256dh: 'a', auth: 'b' } } }, 't1');
+    ok(r0.status === 403 && r1.status === 403 && (await r0.json()).code === 'invite_required' && world.tables.secrets.length === n0, 'P3 Server: ohne Einladungscode nichts anlegen (Lexware-Schlüssel, Erinnerungs-Gerät)'); }
+  world.noInvite = {};
   let r = await api({ action: 'lexware_key_set', key: 'lexkey-1234567890abcdef' }, 't1'); let j = await r.json();
   const sec = world.tables.secrets[0];
   ok(r.status === 200 && j.hint === '…cdef' && sec && sec.owner === 'u1' && sec.value_enc.startsWith('v1:') && !sec.value_enc.includes('lexkey'), 'Lexware: Schlüssel verschlüsselt gespeichert, nur Endung sichtbar');

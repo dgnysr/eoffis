@@ -11,6 +11,9 @@ window.APPBUERO_CONFIG = {
   // Pflichtpunkt 10 (Dogan 11.12.2026): Google-Knopf ausgeblendet, solange Google die Anmeldung nicht freigegeben hat (Status „Test“).
   // PFLICHT vor dem Online-Gang: nach Startseite + Datenschutzerklärung + Google-Freigabe hier auf true stellen (siehe STAND.md).
   showGoogle: false,
+  // P3 (11.12.2026): Hinweis auf der Startseite „nur mit Einladung“. Die Sperre selbst sitzt im Server (appbuero_invite_only() in schema.sql) –
+  // zum öffentlichen Start beide umstellen.
+  inviteOnly: true,
   // P2 Rechtliches (11.12.2026): Betreiber und Rechtstexte ZENTRAL. Bei Betreiberwechsel (z. B. neue GmbH) nur hier ändern.
   // Die Texte selbst stehen in rechtliches/*.html (Platzhalter, bis die geprüften Texte eingefügt sind).
   // require: welche Vereinbarungen jedes Konto vor der Nutzung bestätigen muss. Neue Fassung → version erhöhen →

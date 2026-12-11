@@ -519,6 +519,7 @@ async function guard(fn) {
     else if (e && e.code === 'quota_exceeded') toast(t('web.storeQuota'));
     else if (e && e.code === 'resource_exhausted') toast(t('web.busy'));
     else if (/too large|document size|256/i.test(m)) toast(t('web.tooLarge'));
+    else if (/appbuero_invite_required|invite_required/.test(m)) toast(t('vr.inviteNeeded'));
     else toast(t('web.saveFailed', { msg: errText(e) }));
   }
 }

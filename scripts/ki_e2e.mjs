@@ -40,6 +40,11 @@ try {
   const hashed = link.hashed_token || (link.properties && link.properties.hashed_token);
   const sess = await auth('/verify', { type: 'magiclink', token_hash: hashed }, anon);
   ok('Testkonto angelegt und angemeldet', sess.access_token && uidv, sess);
+  // P2/P3 (11.12.2026): Testkonto gilt als eingeladen und hat den aktuellen Fassungen zugestimmt (sonst Fenster „Bevor es losgeht“)
+  const W = {}; new Function('window', fs.readFileSync(new URL('../config.js', import.meta.url), 'utf8'))(W);
+  const req = ((W.APPBUERO_CONFIG || {}).legal || {}).require || [];
+  await sql(`insert into public.invite_redemptions (owner, code_hash) values (${lit(uidv)}, 'ki-e2e') on conflict do nothing`);
+  for (const r of req) await sql(`insert into public.consents (owner, kind, version, via) values (${lit(uidv)}, ${lit(r.kind)}, ${lit(r.version)}, 'ki-e2e') on conflict do nothing`);
 
   browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'de-DE', bypassCSP: true });

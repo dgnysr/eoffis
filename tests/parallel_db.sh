@@ -12,7 +12,7 @@ cleanup() { $RUN "$B/pg_ctl -D $D/data -m immediate stop >/dev/null" 2>/dev/null
 trap cleanup EXIT
 $P -v ON_ERROR_STOP=1 -f "$here/db/stub.sql" >/dev/null && $P -v ON_ERROR_STOP=1 -f "$here/../supabase/schema.sql" >/dev/null 2>&1 || { echo "FAIL Einrichtung"; exit 1; }
 U=(); for i in $(seq 10 39); do U+=("aaaaaaaa-0000-4000-8000-0000000000$i"); done
-for u in "${U[@]}"; do echo "insert into auth.users (id, email) values ('$u', 'k$u@x.de');"; done | $P >/dev/null
+for u in "${U[@]}"; do echo "insert into auth.users (id, email) values ('$u', 'k$u@x.de'); insert into public.invite_redemptions (owner, code_hash) values ('$u', 'test');"; done | $P >/dev/null
 fail=0; ok() { if [ "${1:-}" = "1" ]; then echo "PASS $2"; else echo "FAIL $2 (${3:-})"; fail=1; fi; }
 
 # 1) Ein Kunde, 60 gleichzeitige KI-Anfragen, Limit 10 → genau 10 erlaubt

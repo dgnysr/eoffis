@@ -18,7 +18,7 @@ function mock(opts) {
       if (u.startsWith('/v1/') && req.headers.authorization !== 'Bearer good') return send(401, { message: 'bad token' });
       if (u === '/v1/projects/ref' && req.method === 'GET') return send(200, { status: st.status.length > 1 ? st.status.shift() : st.status[0] });
       if (u === '/v1/projects/ref/restore') { st.restored = true; return send(200, {}); }
-      if (u === '/v1/projects/ref/database/query') { const q = JSON.parse(b).query; st.sql.push(q); return send(201, /role_table_grants/.test(q) ? [{ n: 5 }] : /count\(\*\)/.test(q) ? [{ n: 1 }] : []); }
+      if (u === '/v1/projects/ref/database/query') { const q = JSON.parse(b).query; st.sql.push(q); return send(201, /appbuero_invite_only\(\) as v/.test(q) ? [{ v: true }] : /insert into public\.invites/.test(q) ? (st.invHash = (q.match(/'([0-9a-f]{64})'/) || [])[1], []) : /role_table_grants/.test(q) ? [{ n: 5 }] : /count\(\*\)/.test(q) ? [{ n: 1 }] : []); }
       if (u === '/v1/projects/ref/secrets' && req.method === 'GET') return send(200, (opts.have || []).map((name) => ({ name, value: 'x' })));
       if (u === '/v1/projects/ref/secrets' && req.method === 'DELETE') { st.deleted = JSON.parse(b); return send(200); }
       if (u === '/v1/projects/ref/secrets') { st.secrets = JSON.parse(b); (st.allSecrets = st.allSecrets || []).push(...st.secrets); return send(201); }
@@ -40,7 +40,8 @@ function mock(opts) {
       if (u.startsWith('/rest/v1/inbox?id=eq.')) { st.inbox = []; return send(204); }
       if (u === '/rest/v1/shares' && req.method === 'POST') { const r = JSON.parse(b); (st.shares = st.shares || {})[r.id] = r; return send(201); }
       if (u.startsWith('/rest/v1/shares?id=eq.') && req.method === 'PATCH') { const sh = (st.shares || {})[u.split('eq.')[1]]; if (sh) sh.revoked = true; return send(204); }
-      if (u === '/rest/v1/kv' && req.method === 'POST') return send(201);
+      if (u === '/rest/v1/kv' && req.method === 'POST') { if (!st.redeemed) return send(400, { code: 'P0001', message: 'appbuero_invite_required' }); return send(201); }
+      if (u === '/rest/v1/rpc/invite_redeem') { const c = JSON.parse(b).p_code.toUpperCase().replace(/[^A-Z0-9]/g, ''); st.redeemed = require('crypto').createHash('sha256').update(c).digest('hex') === st.invHash; return send(200, { ok: st.redeemed }); }
       if (u.startsWith('/rest/v1/kv?')) return send(200, [{ path: `data/users/${UID}/main/assets/selftest` }]);
       if (u.startsWith('/rest/v1/industries')) return send(200, [{ key: 'alle' }, { key: 'juwelier' }]);
       if (u === '/rest/v1/rpc/duty_list') return send(200, [{ id: 'juwelier.goaml', applies: true }, { id: 'alle.gbu', applies: true }]);
@@ -95,7 +96,7 @@ async function run(name, opts, check) {
     ok('Täglicher Lauf wird ersetzt, nicht verdoppelt', /cron\.unschedule[\s\S]*cron\.schedule/.test(cs));
     ok('Beide Funktionen ohne „Verify JWT“ bereitgestellt (ohne Rückfrage)', /--yes/.test(r.cli) && /deploy smooth-processor --project-ref ref --no-verify-jwt/.test(r.cli) && /deploy appbuero-api --project-ref ref --no-verify-jwt/.test(r.cli) && /deploy appbuero-backup --project-ref ref --no-verify-jwt/.test(r.cli) && /\[functions\.smooth-processor\]\nverify_jwt = false/.test(r.toml));
     ok('Anmeldung: Testen ohne E-Mail, Konto sichern, Rücksprung', r.st.auth && r.st.auth.external_anonymous_users_enabled && r.st.auth.security_manual_linking_enabled && r.st.auth.site_url === 'https://dgnysr.github.io/eoffis/');
-    ok('Kundenprüfung bestanden und Testkonto gelöscht', /Prüfung: 20\/20/.test(r.o) && r.st.sql.some((q) => q.includes(`delete from auth.users where id = '${UID}'`)), r.o);
+    ok('Kundenprüfung bestanden und Testkonto gelöscht', /Prüfung: 22\/22/.test(r.o) && /PASS Ohne Einladungscode wird nichts gespeichert/.test(r.o) && /PASS Einladungscode einlösen/.test(r.o) && r.st.sql.some((q) => /delete from public\.invites where label = 'Selbsttest'/.test(q)) && r.st.sql.some((q) => q.includes(`delete from auth.users where id = '${UID}'`)), r.o);
     ok('Ohne Brevo-/Google-Angaben: Anmeldung unverändert', !('smtp_host' in r.st.auth) && !('mailer_subjects_recovery' in r.st.auth) && !('external_google_enabled' in r.st.auth) && /oauth:\s*\[\]/.test(r.cfg));
     ok('Fehlende optionale Schlüssel werden genannt', /Noch offen.*BREVO_API_KEY/.test(r.o));
   });

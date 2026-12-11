@@ -6,6 +6,7 @@
 import { chromium } from 'playwright';
 import JSZip from 'jszip';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 const BASE = process.env.LIVE_URL || 'https://dgnysr.github.io/eoffis/';
 const REF = 'lqohxlxemawzrtdqjnci', TOKEN = process.env.SUPABASE_ACCESS_TOKEN;
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; return c; };
@@ -24,6 +25,16 @@ const step = (n) => { STEP = n; console.log('… ' + n); };
 try {
   await p.goto(BASE + '?nc=' + Date.now(), { waitUntil: 'load' });
   await p.waitForSelector('#eoA-noMail'); await p.click('#eoA-noMail'); await p.click('#eoA-demo');
+  // P2/P3 (11.12.2026): Fenster „Bevor es losgeht“ – Einmal-Einladungscode (nur für diesen Lauf, 1 Stunde gültig) + alle Häkchen
+  step('Einladungscode und Zustimmung');
+  await p.waitForSelector('#eoConsent', { timeout: 60000 });
+  if (await p.$('#eoC-code')) {
+    const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', code = [...crypto.randomBytes(10)].map((b) => abc[b % 32]).join('');
+    await sql(`insert into public.invites (code_hash, label, max_uses, expires_at, created_by) values ('${crypto.createHash('sha256').update(code).digest('hex')}', 'Livetest', 1, now() + interval '1 hour', 'live_export')`);
+    await p.fill('#eoC-code', code.slice(0, 5) + '-' + code.slice(5));
+  }
+  for (const c of await p.$$('#eoConsent input[type=checkbox]')) await c.check();
+  await p.click('#eoC-go');
   await p.waitForFunction(() => typeof S !== 'undefined' && S.loaded && S.view === 'setup', null, { timeout: 60000 });
   uid = await ev(() => { for (const k of Object.keys(localStorage)) if (/auth-token|appbuero\.auth/.test(k)) { try { const j = JSON.parse(localStorage[k]); const u = (j.user || (j.currentSession || {}).user || {}).id; if (u) return u; } catch { /* weiter */ } } return ''; });
   ok(/^[0-9a-f-]{36}$/.test(uid), 'Testzugang ohne E-Mail gestartet (Konto ' + uid.slice(0, 8) + '…)');
@@ -85,7 +96,7 @@ try {
   await p.waitForSelector('#eoA-noMail', { timeout: 60000 });
   ok(true, 'Nach dem Löschen: Startseite erscheint');
   await p.waitForTimeout(3000);
-  const t = ['kv', 'kv_usage', 'kv_lease', 'subscriptions', 'inbox', 'inbox_keys', 'shares', 'push_subs', 'secrets', 'ai_usage', 'industry_requests'];
+  const t = ['kv', 'kv_usage', 'kv_lease', 'subscriptions', 'inbox', 'inbox_keys', 'shares', 'push_subs', 'secrets', 'ai_usage', 'industry_requests', 'consents', 'invite_redemptions', 'invite_attempts'];
   const after = await sql(`select (select count(*) from auth.users where id='${uid}')::int users, ${t.map((x) => `(select count(*) from public.${x} where owner='${uid}')::int ${x}`).join(', ')}, (select count(*) from storage.objects where name like '${uid}%' or owner_id='${uid}')::int files`);
   const rest = Object.entries(after[0]).filter(([, v]) => v > 0);
   ok(rest.length === 0, 'Server: nichts mehr von diesem Konto übrig' + (rest.length ? ' – Reste: ' + JSON.stringify(rest) : ''));
@@ -96,6 +107,7 @@ try {
 ok(!errs.length, 'keine Skriptfehler im Browser ' + errs.slice(0, 3).join(' | '));
 if (uid) { // Aufräumen, falls abgebrochen
   try { await sql(`delete from auth.users where id='${uid}' and is_anonymous`); console.log('Testkonto aufgeräumt'); } catch (e) { console.log('Aufräumen fehlgeschlagen: ' + e.message); }
+  try { await sql(`delete from public.invites where label = 'Livetest'`); } catch { /* egal */ }
 }
 await b.close();
 console.log('Ergebnis: ' + (fails ? fails + ' Fehler' : 'alles in Ordnung'));

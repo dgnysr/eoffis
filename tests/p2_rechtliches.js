@@ -176,6 +176,11 @@ async function login(p) {
       assert(tx.includes('Muster Betrieb GmbH') && tx.includes(head), 'Anbieter/Überschrift fehlt');
       if (lang === 'ar') assert(tx.includes('(بالألمانية)'), 'Hinweis „auf Deutsch“ fehlt');
     });
+    await check(`[${lang}] „Start“ in der App: unten Impressum · Datenschutz · AGB`, async () => {
+      await p.evaluate(() => go('home')); await p.waitForSelector('.vr-legal a');
+      const h = await p.$$eval('.vr-legal a', (x) => x.map((e) => e.getAttribute('href')).join());
+      assert(h === 'rechtliches/impressum.html,rechtliches/datenschutz.html,rechtliches/agb.html', h);
+    });
     await check(`[${lang}] KI-Frist: Kennzeichen in Liste und Heute, Hinweis an der Frist und an der Unterlage`, async () => {
       await p.evaluate(async () => {
         const now = new Date().toISOString(), y = new Date().getFullYear() + 1;

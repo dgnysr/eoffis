@@ -53,6 +53,23 @@ class KvStore {
       for (const r of [].concat(a.row)) this.consents.push({ owner: uid, kind: r.kind, version: r.version, via: r.via, accepted_at: new Date().toISOString() });
       return { data: null };
     }
+    // P3: Einladungscodes wie in schema.sql (nur wenn ein Test this.invite setzt)
+    if (a.kind === 'rpc' && /^invite_/.test(a.fn) && this.invite) {
+      const I = this.invite; I.red = I.red || {}; I.fails = I.fails || {};
+      if (a.fn === 'invite_status') return { data: { required: true, redeemed: !!I.red[uid] } };
+      if (a.fn === 'invite_redeem') {
+        if (I.red[uid]) return { data: { ok: true } };
+        if ((I.fails[uid] || 0) >= 5) return { data: { ok: false, reason: 'locked' } };
+        const c = String(a.args.p_code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (I.codes[c] > 0) { I.codes[c]--; I.red[uid] = true; return { data: { ok: true } }; }
+        if (c in I.codes) return { data: { ok: false, reason: 'used' } };
+        I.fails[uid] = (I.fails[uid] || 0) + 1; return { data: { ok: false, reason: 'invalid', left: 5 - I.fails[uid] } };
+      }
+      if (a.fn === 'invite_is_operator') return { data: !!I.operator };
+      if (a.fn === 'invite_create') { if (!I.operator) return { error: { message: 'not_operator' } }; const out = []; for (let i = 0; i < a.args.p_count; i++) { const c = 'TEST' + String(Object.keys(I.codes).length + 1).padStart(6, '0'); I.codes[c] = a.args.p_max_uses; (I.list = I.list || []).unshift({ label: a.args.p_label, uses: 0, max_uses: a.args.p_max_uses, expires_at: null }); out.push(c.slice(0, 5) + '-' + c.slice(5)); } return { data: out }; }
+      if (a.fn === 'invite_list') return { data: I.list || [] };
+    }
+    if (a.kind === 'upsert' && this.invite && !(this.invite.red || {})[uid]) return { error: { message: 'appbuero_invite_required', code: 'P0001' } };
     if (a.kind === 'rpc' && a.fn === 'account_info') return { data: this.account.missing ? null : this.acct(uid, a.anon) };
     if (a.kind === 'rpc' && a.fn === 'industry_list') return this.dutyFail ? { error: { message: 'down' } } : { data: JSON.parse(JSON.stringify(this.industries)) };
     if (a.kind === 'rpc' && a.fn === 'industry_suggest') { this.suggestions.push(a.args); return { data: null }; }
@@ -194,7 +211,7 @@ async function newPage(browser, store, cfg) {
       const html = fs.readFileSync(path.join(SITE, f), 'utf8').replace(/ integrity="[^"]+"/g, '').replace(/https:\/\/[a-z0-9-]+\.supabase\.co/g, 'https://proj.supabase.test').replace(/wss:\/\/[a-z0-9-]+\.supabase\.co/g, 'wss://proj.supabase.test');
       return r.fulfill({ body: html, contentType: 'text/html' });
     }
-    if (f === 'config.js') return r.fulfill({ body: cfg.noConfig ? '' : "window.APPBUERO_CONFIG={supabaseUrl:'https://proj.supabase.test',supabaseAnonKey:'anon'" + (cfg.oauth ? ",oauth:" + JSON.stringify(cfg.oauth) : '') + (cfg.captcha ? ",turnstileSiteKey:'1x00000000000000000000AA'" : '') + (cfg.legal ? ',legal:' + JSON.stringify(cfg.legal) : '') + (cfg.showGoogle !== undefined ? ',showGoogle:' + JSON.stringify(cfg.showGoogle) : '') + "};", contentType: 'text/javascript' });
+    if (f === 'config.js') return r.fulfill({ body: cfg.noConfig ? '' : "window.APPBUERO_CONFIG={supabaseUrl:'https://proj.supabase.test',supabaseAnonKey:'anon'" + (cfg.oauth ? ",oauth:" + JSON.stringify(cfg.oauth) : '') + (cfg.captcha ? ",turnstileSiteKey:'1x00000000000000000000AA'" : '') + (cfg.legal ? ',legal:' + JSON.stringify(cfg.legal) : '') + (cfg.showGoogle !== undefined ? ',showGoogle:' + JSON.stringify(cfg.showGoogle) : '') + (cfg.inviteOnly ? ',inviteOnly:true' : '') + "};", contentType: 'text/javascript' });
     const p = path.join(SITE, f); if (!fs.existsSync(p)) return r.fulfill({ status: 404, body: 'nf' });
     const type = f.endsWith('.js') ? 'text/javascript' : f.endsWith('.css') ? 'text/css' : f.endsWith('.svg') ? 'image/svg+xml' : f.endsWith('.webmanifest') ? 'application/manifest+json' : 'text/html';
     r.fulfill({ body: fs.readFileSync(p), contentType: type });

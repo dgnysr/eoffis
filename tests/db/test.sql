@@ -4,6 +4,9 @@ create table public.t_results (n serial, name text, ok boolean, info text);
 create function public.t_ok(p_name text, p_ok boolean, p_info text default '') returns void language sql as $$ insert into public.t_results (name, ok, info) values (p_name, coalesce(p_ok, false), p_info) $$;
 grant all on public.t_results to anon, authenticated, service_role; grant usage on sequence public.t_results_n_seq to anon, authenticated, service_role;
 
+-- P3: ältere Prüfungen laufen ohne Einladungspflicht; der P3-Teil am Ende schaltet sie wieder ein
+create or replace function public.appbuero_invite_only() returns boolean language sql immutable set search_path = '' as $$ select false $$;
+
 insert into auth.users (id, is_anonymous, email) values
   ('11111111-1111-1111-1111-111111111111', false, 'a@test.de'),
   ('22222222-2222-2222-2222-222222222222', false, 'b@test.de'),
@@ -434,5 +437,83 @@ do $$ declare ok_fake boolean := false; ok_other boolean := false; ok_upd boolea
   begin set local role anon; perform 1 from public.consents; n := -1; exception when insufficient_privilege then n := 0; end;
   reset role;
   perform t_ok('P2 Zustimmung: ohne Anmeldung kein Zugriff', n = 0);
+end $$;
+-- P3 (11.12.2026): Test nur mit Einladungscode
+reset role;
+create or replace function public.appbuero_invite_only() returns boolean language sql immutable set search_path = '' as $$ select true $$;
+insert into auth.users (id, is_anonymous, email, email_confirmed_at) values
+  ('e1e1e1e1-0000-0000-0000-000000000001', true, null, null),
+  ('e1e1e1e1-0000-0000-0000-000000000002', false, 'chef@betreiber.test', now()),
+  ('e1e1e1e1-0000-0000-0000-000000000003', true, null, null),
+  ('e1e1e1e1-0000-0000-0000-000000000004', true, null, null),
+  ('e1e1e1e1-0000-0000-0000-000000000005', false, 'fremd@test.de', now());
+insert into public.operators (email) values ('chef@betreiber.test') on conflict do nothing;
+do $$ declare ok_kv boolean := false; ok_anon boolean := false; ok_fremd boolean := false; ok_tab boolean := false; r jsonb; codes jsonb; c1 text; c2 text; i int; n int; begin
+  -- ohne Code: nichts speichern
+  set local role authenticated; perform set_config('request.jwt.claim.sub', 'e1e1e1e1-0000-0000-0000-000000000001', true);
+  begin insert into public.kv (path, data) values ('data/users/e1e1e1e1-0000-0000-0000-000000000001/main/docs/x', '{}'); exception when others then ok_kv := sqlerrm = 'appbuero_invite_required'; end;
+  r := public.invite_status();
+  reset role;
+  perform t_ok('P3: ohne Einladungscode wird nichts gespeichert', ok_kv);
+  perform t_ok('P3: Status meldet „Code nötig“', (r->>'required')::boolean and not (r->>'redeemed')::boolean, r::text);
+  -- Kunden dürfen keine Codes erzeugen / sehen
+  set local role authenticated; perform set_config('request.jwt.claim.sub', 'e1e1e1e1-0000-0000-0000-000000000005', true);
+  begin perform public.invite_create(1, 'x', 1, 0); exception when insufficient_privilege then ok_fremd := true; end;
+  begin perform 1 from public.invites; exception when insufficient_privilege then ok_tab := true; end;
+  reset role;
+  perform t_ok('P3: nur der Betreiber erzeugt Codes; Code-Tabelle für Kunden gesperrt', ok_fremd and ok_tab);
+  begin set local role anon; perform public.invite_redeem('X'); exception when insufficient_privilege then ok_anon := true; end;
+  reset role;
+  perform t_ok('P3: ohne Anmeldung kein Einlösen', ok_anon);
+  -- Betreiber erzeugt 2 Codes (je 1 Nutzung)
+  set local role authenticated; perform set_config('request.jwt.claim.sub', 'e1e1e1e1-0000-0000-0000-000000000002', true);
+  codes := public.invite_create(2, 'Friseur Test', 1, 30);
+  reset role;
+  c1 := codes->>0; c2 := codes->>1;
+  perform t_ok('P3: Codes im Format XXXXX-XXXXX, ohne verwechselbare Zeichen, nur Prüfwert gespeichert',
+    c1 ~ '^[A-HJ-NP-Z2-9]{5}-[A-HJ-NP-Z2-9]{5}$' and c1 <> c2 and (select count(*) from public.invites where label = 'Friseur Test' and expires_at > now() + interval '29 days') = 2
+    and not exists (select 1 from public.invites where code_hash like '%' || replace(c1, '-', '') || '%'), c1);
+  -- falscher Code zählt, richtiger (klein, mit Leerzeichen) löst ein
+  set local role authenticated; perform set_config('request.jwt.claim.sub', 'e1e1e1e1-0000-0000-0000-000000000001', true);
+  r := public.invite_redeem('FALSCH-1234');
+  perform t_ok('P3: falscher Code abgelehnt, Versuche gezählt', r->>'reason' = 'invalid' and (r->>'left')::int = 4, r::text);
+  r := public.invite_redeem(' ' || lower(c1) || ' ');
+  perform t_ok('P3: richtiger Code (auch klein/mit Leerzeichen) eingelöst', (r->>'ok')::boolean, r::text);
+  insert into public.kv (path, data) values ('data/users/e1e1e1e1-0000-0000-0000-000000000001/main/docs/x', '{}');
+  reset role;
+  perform t_ok('P3: nach Einlösen wird gespeichert', exists (select 1 from public.kv where owner = 'e1e1e1e1-0000-0000-0000-000000000001'));
+  -- derselbe Code ein zweites Mal: verbraucht
+  set local role authenticated; perform set_config('request.jwt.claim.sub', 'e1e1e1e1-0000-0000-0000-000000000003', true);
+  r := public.invite_redeem(c1);
+  reset role;
+  perform t_ok('P3: Code mit 1 Nutzung kein zweites Mal', not (r->>'ok')::boolean and r->>'reason' = 'used', r::text);
+  -- 5 Fehlversuche → gesperrt, auch der richtige Code
+  set local role authenticated; perform set_config('request.jwt.claim.sub', 'e1e1e1e1-0000-0000-0000-000000000004', true);
+  for i in 1 .. 5 loop r := public.invite_redeem('AAAAA-AAAA' || i); end loop;
+  r := public.invite_redeem(c2);
+  reset role;
+  perform t_ok('P3: nach 5 Fehlversuchen 15 Minuten gesperrt (auch richtiger Code)', r->>'reason' = 'locked' and not public.invite_ok('e1e1e1e1-0000-0000-0000-000000000004'), r::text);
+  -- abgelaufener Code
+  update public.invites set expires_at = now() - interval '1 minute' where code_hash = encode(sha256(convert_to(replace(c2, '-', ''), 'UTF8')), 'hex');
+  update public.invite_attempts set locked_until = null, fails = 0;
+  set local role authenticated; perform set_config('request.jwt.claim.sub', 'e1e1e1e1-0000-0000-0000-000000000004', true);
+  r := public.invite_redeem(c2);
+  reset role;
+  perform t_ok('P3: abgelaufener Code abgelehnt', not (r->>'ok')::boolean, r::text);
+  -- Übersicht für den Betreiber ohne Codes
+  set local role authenticated; perform set_config('request.jwt.claim.sub', 'e1e1e1e1-0000-0000-0000-000000000002', true);
+  r := public.invite_list();
+  reset role;
+  perform t_ok('P3: Betreiber-Übersicht zeigt Nutzung, aber keine Codes', jsonb_array_length(r) = 2 and r::text not like '%' || replace(c1, '-', '') || '%' and r::text not like '%code%', r::text);
+  -- auch Freigaben/Geräte/Vorschläge erst mit Code
+  ok_kv := false;
+  set local role authenticated; perform set_config('request.jwt.claim.sub', 'e1e1e1e1-0000-0000-0000-000000000003', true);
+  begin insert into public.industry_requests (name) values ('Test'); exception when insufficient_privilege then ok_kv := true; when others then ok_kv := sqlerrm like '%row-level security%'; end;
+  reset role;
+  perform t_ok('P3: ohne Code auch keine Branchen-Vorschläge/Freigaben (zusätzliche Regel)', ok_kv);
+  -- Schalter aus → alle dürfen
+  create or replace function public.appbuero_invite_only() returns boolean language sql immutable set search_path = '' as $fn$ select false $fn$;
+  perform t_ok('P3: Schalter appbuero_invite_only() = false → kein Code nötig', public.invite_ok('e1e1e1e1-0000-0000-0000-000000000003'));
+  create or replace function public.appbuero_invite_only() returns boolean language sql immutable set search_path = '' as $fn$ select true $fn$;
 end $$;
 select (case when ok then 'PASS ' else 'FAIL ' end) || name || case when ok then '' else ' – ' || coalesce(info, '') end from public.t_results order by n;

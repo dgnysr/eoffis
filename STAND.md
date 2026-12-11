@@ -21,6 +21,16 @@ Stand 11.12.2026, 17:00 Uhr. Punkte 2 und 3 live belegt: Sicherung 11.12. 2 Teil
 13. ☐ Repository auf privat stellen – nach dem Umzug auf bunny.net (P4).
 Vorgeschlagene Reihenfolge der offenen Punkte: 7 (pdf.js) → 13 (nach P4) → 4 (wenn UG) → 12 (mit P8).
 
+## 11.12.2026 – Veröffentlichungsreife P3: Test nur mit Einladungscode (Dogans Freigabe P1–P3)
+- **Sperre im Server** (nicht nur in der App): ohne eingelösten Code speichert ein Konto nichts (Trigger `kv_guard_write` → `appbuero_invite_required`), keine KI, keine Freigaben, keine Erinnerungs-Geräte, keine Branchen-Vorschläge, kein Lexware-Schlüssel.
+- **EIN Schalter** `public.appbuero_invite_only()` in schema.sql (heute `true`) + Hinweis `inviteOnly: true` in config.js. Zum öffentlichen Start beide umstellen.
+- **Bestandskonten** (angelegt vor 11.12.2026 18:00 UTC: Betreiber, Testkonten, Wache) gelten als eingeladen.
+- **Kunde:** Startseite zeigt „nur mit Einladung“; nach dem Start fragt das Fenster „Bevor es losgeht“ zusätzlich nach dem Einladungscode (Groß/klein, Leerzeichen, Bindestrich egal). 5 Fehlversuche → 15 Minuten gesperrt. Verbrauchte/abgelaufene Codes mit eigenem Hinweis.
+- **Betreiber** (E-Mail in `operators`, bestätigt): „Mehr“ → „Einladungscodes“: Anzahl (1–50), Notiz, Nutzungen je Code, Gültigkeit in Tagen → Codes `XXXXX-XXXXX` werden NUR einmal angezeigt („Alle kopieren“); gespeichert ist nur ein Prüfwert (SHA-256). Übersicht zeigt Notiz, Nutzung, Ablauf – keine Codes.
+- Server-Selbsttest prüft live: neues Konto ohne Code speichert nichts, Einmal-Code einlösen, danach speichern. „KI-Test live“, „Herunterladen und Löschen live prüfen“ und System-Wache angepasst (Einmal-Code bzw. Eintrag für Testkonten). **Fremde Test-Dienste (QA.tech, Explorbot) brauchen künftig einen Code** – vor dem Lauf erzeugen.
+- „Start“ in der App zeigt unten Impressum · Datenschutz · AGB (Handytest Dogan).
+- Prüfungen: `tests/p3_einladung.js` (12), DB-Tests P3 (14), Funktionen (2), Server-Einrichtung angepasst.
+
 ## 11.12.2026 – Veröffentlichungsreife P2: technische Plätze für die Rechtstexte (Dogans Freigabe P1–P3)
 - **Betreiber zentral** in `config.js` → `legal.operator` (heute nur Platzhalter `{{BETREIBER}}` …). Betreiberwechsel (neue GmbH) = nur dort ändern.
 - **Seiten** `rechtliches/impressum.html`, `datenschutz.html`, `agb.html`, `avv.html`, `testvereinbarung.html`: Platzhalter-Bereich zwischen den Kommentaren „RECHTSTEXT“; Betreiberangaben kommen per `seite.js` aus config.js. Texte liefert der Rechts-Chat – Claude schreibt keine Rechtstexte.

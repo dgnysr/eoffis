@@ -166,6 +166,9 @@ Deno.serve(async (req) => {
   const wantJson = body.json === true;
   const maxTokens = Math.max(256, Math.min(MAX_TOKENS, Number(body.max_tokens) || (wantJson ? 6000 : 4000)));
 
+  // P3 (11.12.2026): Testphase nur mit Einladungscode – ohne eingelösten Code keine KI (schließt auch bei Fehlern der Prüfung)
+  const { data: inv } = await admin.rpc('invite_ok', { p_owner: u.user.id });
+  if (inv !== true) return json({ error: 'Bitte lösen Sie zuerst Ihren Einladungscode ein.', code: 'invite_required' }, 403);
   const { data: acc } = await admin.rpc('appbuero_account', { p_owner: u.user.id });
   if (acc && (acc.state === 'readonly' || acc.state === 'expired')) {
     return json({ error: 'Ihr Test ist beendet. Neue Auswertungen gibt es wieder mit „AppBüro weiter nutzen“.', code: 'read_only' }, 403);

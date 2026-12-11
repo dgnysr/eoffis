@@ -499,6 +499,11 @@ Deno.serve(async (req) => {
   if (!u.user) return json({ error: 'Nicht angemeldet', code: 'not_granted' }, 401);
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return json({ error: 'Ungültige Anfrage' }, 400); }
+  // P3 (11.12.2026): Aktionen, die etwas anlegen oder senden, erst mit eingelöstem Einladungscode (Löschen/Abmelden/Status immer)
+  if (['lexware_upload', 'lexware_key_set', 'push_subscribe', 'push_test'].includes(String(body.action))) {
+    const { data: inv } = await adminClient().rpc('invite_ok', { p_owner: u.user.id });
+    if (inv !== true) return json({ error: 'Bitte lösen Sie zuerst Ihren Einladungscode ein.', code: 'invite_required' }, 403);
+  }
   try {
     switch (body.action) {
       case 'lexware_upload': return await lexwareUpload(adminClient(), u.user.id, body as never);

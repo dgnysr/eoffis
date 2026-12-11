@@ -197,6 +197,18 @@ for (let i = 0; i < (capOn ? 18 : 1); i++) { su = await call('/auth/v1/signup', 
 const tok = su.b?.access_token, uidv = su.b?.user?.id;
 ok('Kostenlos testen (anonyme Anmeldung' + (capOn ? ' mit Roboter-Prüfung' : '') + ')', tok, su);
 if (tok) {
+  // P3: Testphase nur mit Einladungscode – erst prüfen, dass ein neues Konto ohne Code NICHTS speichern kann, dann einen Einmal-Code einlösen (echter Weg)
+  const inviteOn = ((await sql(`select public.appbuero_invite_only() as v`)) || [])[0]?.v === true;
+  if (inviteOn) {
+    const w0 = await call('/rest/v1/kv', { method: 'POST', body: JSON.stringify({ path: `data/users/${uidv}/main/assets/selftest0`, data: { name: 'ohne Code' } }) }, tok);
+    ok('Ohne Einladungscode wird nichts gespeichert', w0.s >= 400 && /appbuero_invite_required/.test(JSON.stringify(w0.b)), w0);
+    const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', code = [...crypto.randomBytes(10)].map((b) => abc[b % 32]).join('');
+    const hash = crypto.createHash('sha256').update(code).digest('hex');
+    await sql(`insert into public.invites (code_hash, label, max_uses, expires_at, created_by) values ('${hash}', 'Selbsttest', 1, now() + interval '1 hour', 'server-einrichten')`);
+    const rd = await call('/rest/v1/rpc/invite_redeem', { method: 'POST', body: JSON.stringify({ p_code: code.slice(0, 5).toLowerCase() + '-' + code.slice(5) }) }, tok);
+    await sql(`delete from public.invites where label = 'Selbsttest'`);
+    ok('Einladungscode einlösen', rd.s === 200 && rd.b?.ok === true, rd);
+  }
   const w = await call('/rest/v1/kv', { method: 'POST', body: JSON.stringify({ path: `data/users/${uidv}/main/assets/selftest`, data: { name: 'Selbsttest' } }) }, tok);
   ok('Daten speichern', w.s === 201, w);
   const ind = await call('/rest/v1/industries?select=key', {}, tok);

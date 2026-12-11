@@ -92,7 +92,7 @@
     errLogin: 'Anmeldung fehlgeschlagen. E-Mail oder Passwort prüfen.', errShort: 'Bitte E-Mail und ein Passwort mit mindestens 8 Zeichen eingeben.',
     errDemo: 'Der Test konnte nicht gestartet werden. Bitte später erneut versuchen.', captcha: 'Bitte kurz bestätigen, dass Sie kein Roboter sind.',
     capFail: 'Die Sicherheitsprüfung hat in diesem Browser nicht geklappt. Bitte laden Sie die Seite neu. Hilft das nicht, öffnen Sie AppBüro in einem anderen Browser, z. B. Chrome, Firefox oder Safari, und schalten Sie Werbeblocker für AppBüro aus.',
-    wait: 'Bitte warten …',
+    wait: 'Bitte warten …', inviteOnly: 'Der Test ist zurzeit nur mit Einladung möglich. Ihren Einladungscode geben Sie gleich nach dem Start ein.',
     linkExpired: 'Der Link aus der E-Mail ist abgelaufen oder wurde schon benutzt. Bitte geben Sie Ihre E-Mail-Adresse ein, tippen Sie auf „Passwort vergessen?“ und öffnen Sie nur den Link aus der neuesten Mail.',
     samePw: 'Bitte wählen Sie ein anderes Passwort als das bisherige.',
     linkError: 'Der Link aus der E-Mail hat nicht funktioniert. Bitte fordern Sie eine neue Mail an.',
@@ -144,6 +144,7 @@
         <div id="eoA-cap" class="eoA-cap"></div><p class="eoA-note err" id="eoA-capErr" role="alert" hidden></p>
         <button class="eoA-btn" id="eoA-trial">${esc(T.trial)}</button>
         <p class="eoA-hint">${esc(T.startHint)}</p>
+        ${CFG.inviteOnly ? `<p class="eoA-note" id="eoA-invite">${esc(T.inviteOnly)}</p>` : ''}
         <button class="eoA-link" id="eoA-noMail">${esc(T.noMailLink)}</button>
         <p class="eoA-or">${esc(T.or)}</p>
         <button class="eoA-btn sec" id="eoA-toLogin">${esc(T.login)}</button>` : mode === 'nomail' ? `
@@ -257,6 +258,10 @@
     go: 'Zustimmen und weiter', need: 'Bitte setzen Sie alle Häkchen.', read: 'lesen',
     fail: 'Ihre Zustimmung konnte nicht gespeichert werden. Bitte prüfen Sie Ihre Internetverbindung und tippen Sie erneut.',
     out: 'Nicht zustimmen und abmelden',
+    codeOnly: 'Bitte geben Sie Ihren Einladungscode ein:', code: 'Einladungscode', codeHint: 'Den Code haben Sie mit Ihrer Einladung bekommen. Der Test ist zurzeit nur mit Einladung möglich.',
+    codeMiss: 'Bitte geben Sie Ihren Einladungscode ein.', codeBad: 'Dieser Code ist nicht gültig. Bitte prüfen Sie die Schreibweise. Noch {n} Versuche.', codeBad1: 'Dieser Code ist nicht gültig. Bitte prüfen Sie die Schreibweise. Noch 1 Versuch.',
+    codeUsed: 'Dieser Code wurde schon verwendet oder ist abgelaufen. Bitte fragen Sie nach einem neuen Code.',
+    codeLocked: 'Zu viele falsche Versuche. Bitte versuchen Sie es in 15 Minuten erneut.',
   };
   const CKEY = 'appbuero.consent';
   const want = () => REQ.map((r) => r.kind + '@' + r.version);
@@ -264,43 +269,61 @@
   const localSet = (uid) => { try { const m = JSON.parse(localStorage.getItem(CKEY) || '{}'); m[uid] = want(); localStorage.setItem(CKEY, JSON.stringify(m)); } catch { /* egal */ } };
   let gateP = null, gateUid = null;
   function consentGate() {
-    if (!REQ.length || !sb || !session || !session.user) return Promise.resolve();
+    if (!sb || !session || !session.user) return Promise.resolve();
     const uid = session.user.id;
     if (gateP && gateUid === uid) return gateP;
     gateUid = uid;
     return (gateP = (async () => {
-      const { data, error } = await sb.from('consents').select('kind,version');
-      if (error) {
+      // P3: Einladungscode nötig? (Server entscheidet; Fehler = Prüfung nicht möglich → Server sperrt trotzdem, die App fragt dann nicht)
+      let needCode = false;
+      try { const { data: st, error: se } = await sb.rpc('invite_status'); needCode = !se && !!st && st.required === true && st.redeemed !== true; } catch { /* ohne */ }
+      let missing = [], older = false;
+      if (REQ.length) {
+        const { data, error } = await sb.from('consents').select('kind,version');
         // Tabelle (noch) nicht vorhanden → Server noch nicht eingerichtet; ohne Internet gilt die auf diesem Gerät gemerkte Zustimmung
-        if (/PGRST205|42P01|does not exist|schema cache/i.test(String(error.code || '') + ' ' + String(error.message || ''))) return;
-        if (localOk(uid)) return;
+        const skip = error && (/PGRST205|42P01|does not exist|schema cache/i.test(String(error.code || '') + ' ' + String(error.message || '')) || localOk(uid));
+        if (!skip) {
+          const have = new Set((Array.isArray(data) ? data : []).map((x) => x.kind + '@' + x.version));
+          missing = REQ.filter((r) => !have.has(r.kind + '@' + r.version));
+          older = missing.some((r) => [...have].some((h) => h.startsWith(r.kind + '@')));
+          if (!missing.length) localSet(uid);
+        }
       }
-      const have = new Set((Array.isArray(data) ? data : []).map((x) => x.kind + '@' + x.version));
-      const missing = REQ.filter((r) => !have.has(r.kind + '@' + r.version));
-      if (!missing.length) { localSet(uid); return; }
-      const older = missing.some((r) => [...have].some((h) => h.startsWith(r.kind + '@')));
-      await new Promise((resolve) => consentOverlay(missing, older, uid, resolve));
+      if (!missing.length && !needCode) return;
+      await new Promise((resolve) => consentOverlay(missing, older, uid, resolve, '', needCode));
     })());
   }
-  function consentOverlay(missing, older, uid, done, note) {
+  function consentOverlay(missing, older, uid, done, note, needCode, codeVal) {
     let el = document.getElementById('eoConsent');
     if (!el) { el = document.createElement('div'); el.id = 'eoConsent'; document.body.appendChild(el); }
     el.innerHTML = `<div class="eoA-card" role="dialog" aria-modal="true" aria-labelledby="eoC-t">
       <div class="eoA-logo"><img src="icon.svg" alt="" width="56" height="56"><span>AppBüro</span></div>
-      <h1 id="eoC-t">${hesc(TC.title)}</h1><p class="eoA-sub">${hesc(older ? TC.newer : TC.sub)}</p>
+      <h1 id="eoC-t">${hesc(TC.title)}</h1>${missing.length ? `<p class="eoA-sub">${hesc(older ? TC.newer : TC.sub)}</p>` : `<p class="eoA-sub">${hesc(TC.codeOnly)}</p>`}
       ${note ? `<p class="eoA-note err" role="alert">${hesc(note)}</p>` : ''}
+      ${needCode ? `<label>${hesc(TC.code)}<input id="eoC-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="XXXXX-XXXXX" value="${hesc(codeVal || '')}"></label><p class="eoA-hint">${hesc(TC.codeHint)}</p>` : ''}
       ${missing.map((r, i) => `<label class="eoA-check"><input type="checkbox" id="eoC-${i}"><span>${hesc(r.label)}${LPAGES[r.page] ? ` <a href="${hesc(LPAGES[r.page])}" target="_blank" rel="noopener">(${hesc(TC.read)})</a>` : ''}</span></label>`).join('')}
       <button class="eoA-btn" id="eoC-go">${hesc(TC.go)}</button>
       <button class="eoA-link" id="eoC-out">${hesc(TC.out)}</button>
       ${legalLinks()}
     </div>`;
     const go = document.getElementById('eoC-go');
+    const again = (n, keep) => consentOverlay(missing, older, uid, done, n, needCode, keep);
     go.onclick = async () => {
-      if (missing.some((r, i) => !document.getElementById('eoC-' + i).checked)) return consentOverlay(missing, older, uid, done, TC.need);
+      const code = needCode ? (document.getElementById('eoC-code').value || '').trim() : '';
+      if (needCode && code.replace(/[^A-Za-z0-9]/g, '').length < 6) return again(TC.codeMiss, code);
+      if (missing.some((r, i) => !document.getElementById('eoC-' + i).checked)) return again(TC.need, code);
       go.disabled = true;
-      const { error } = await sb.from('consents').insert(missing.map((r) => ({ kind: r.kind, version: String(r.version).slice(0, 60), via: 'app' })));
-      // „schon vorhanden“ (zweiter Tab hat gleichzeitig bestätigt) zählt als bestätigt
-      if (error && !/23505|duplicate/i.test(String(error.code || '') + ' ' + String(error.message || ''))) return consentOverlay(missing, older, uid, done, TC.fail);
+      if (needCode) {
+        const { data: rd, error: re } = await sb.rpc('invite_redeem', { p_code: code });
+        if (re) return again(TC.fail, code);
+        if (!rd || rd.ok !== true) return again(rd && rd.reason === 'locked' ? TC.codeLocked : rd && rd.reason === 'used' ? TC.codeUsed : (rd && rd.left === 1 ? TC.codeBad1 : TC.codeBad.replace('{n}', String(rd && rd.left != null ? rd.left : ''))), rd && rd.reason === 'locked' ? '' : code);
+        needCode = false;
+      }
+      if (missing.length) {
+        const { error } = await sb.from('consents').insert(missing.map((r) => ({ kind: r.kind, version: String(r.version).slice(0, 60), via: 'app' })));
+        // „schon vorhanden“ (zweiter Tab hat gleichzeitig bestätigt) zählt als bestätigt
+        if (error && !/23505|duplicate/i.test(String(error.code || '') + ' ' + String(error.message || ''))) return again(TC.fail, '');
+      }
       localSet(uid); el.remove(); done();
     };
     document.getElementById('eoC-out').onclick = async () => { el.remove(); try { localStorage.removeItem('appbuero.space'); } catch { /* egal */ } keepDrop(); await sb.auth.signOut(); };
@@ -534,6 +557,12 @@
   const account = {
     providers: OAUTH,
     async info() { if (!sb) return null; const { data, error } = await sb.rpc('account_info'); if (error) return null; return data || null; },
+    // P3: Einladungscodes – nur für den Betreiber (Server prüft; Codes im Klartext nur direkt nach dem Erzeugen)
+    invites: {
+      async isOperator() { const { data, error } = await sb.rpc('invite_is_operator'); return !error && data === true; },
+      async create(count, label, maxUses, days) { const { data, error } = await sb.rpc('invite_create', { p_count: count, p_label: label, p_max_uses: maxUses, p_days: days }); if (error) throw error; return data || []; },
+      async list() { const { data, error } = await sb.rpc('invite_list'); if (error) throw error; return data || []; },
+    },
     async consents() { const { data, error } = await sb.from('consents').select('kind,version,accepted_at').order('accepted_at'); if (error) return []; return data || []; },
     async aboRequest() { const { data, error } = await sb.rpc('abo_request'); if (error) throw error; return data; },
     /** E-Mail an den Testzugang hängen: Daten bleiben erhalten, nach dem Bestätigungslink voller Umfang */

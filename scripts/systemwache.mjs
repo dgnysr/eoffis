@@ -86,6 +86,7 @@ else await check('Mail-Kette', async () => {
     if (!r.ok) throw new Error('Wache-Konto anlegen → ' + r.status);
     [own] = await sql(`select id from auth.users where email = ${lit(WACHE_MAIL)}`);
   }
+  await sql(`insert into public.invite_redemptions (owner, code_hash) values (${lit(own.id)}, 'wache') on conflict do nothing`); // P3: gilt als eingeladen
   await sql(`insert into public.inbox_keys (owner, key) values (${lit(own.id)}, ${lit(WACHE_KEY)}) on conflict do nothing`);
   const [kk] = await sql(`select owner from public.inbox_keys where key = ${lit(WACHE_KEY)}`);
   if (!kk || kk.owner !== own.id) throw new Error('Postfachadresse gehört nicht dem Wache-Konto');

@@ -284,6 +284,10 @@ create or replace function public.kv_guard_write() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare st text;
 begin
+  -- P3 (11.12.2026): Testphase nur mit Einladungscode – ohne eingelösten Code wird nichts gespeichert
+  if not public.invite_ok(new.owner) then
+    raise exception 'appbuero_invite_required' using errcode = 'P0001', hint = 'Einladungscode fehlt';
+  end if;
   st := public.appbuero_account(new.owner)->>'state';
   if st in ('readonly', 'expired') then
     raise exception 'appbuero_read_only' using errcode = 'P0001', hint = 'Probezeit abgelaufen – nur lesen';
@@ -668,3 +672,136 @@ end $$;
 revoke all on function public.consents_stamp() from public, anon, authenticated;
 drop trigger if exists consents_stamp on public.consents;
 create trigger consents_stamp before insert on public.consents for each row execute function public.consents_stamp();
+
+
+-- P3 Test nur mit Einladung (11.12.2026, Dogans Freigabe P1–P3): Ein Konto kann erst Daten speichern und die KI nutzen,
+-- wenn es einen Einladungscode eingelöst hat. Codes erzeugt nur der Betreiber (E-Mail in public.operators) über die App
+-- („Mehr“ → „Einladungscodes“); gespeichert wird nur ein Prüfwert (SHA-256), der Code selbst wird nur einmal angezeigt.
+-- EIN Schalter: appbuero_invite_only() – zum öffentlichen Start auf false stellen (dann darf jedes Konto testen).
+create or replace function public.appbuero_invite_only() returns boolean language sql immutable set search_path = '' as $$ select true $$;
+create table if not exists public.invites (
+  code_hash text primary key check (code_hash ~ '^[0-9a-f]{64}$'),
+  label text check (label is null or length(label) <= 80),
+  max_uses int not null default 1 check (max_uses between 1 and 500),
+  uses int not null default 0 check (uses >= 0),
+  expires_at timestamptz,
+  created_by text,
+  created_at timestamptz not null default now()
+);
+alter table public.invites enable row level security;
+revoke all on public.invites from public, anon, authenticated;
+grant select, insert, update, delete on public.invites to service_role;
+create table if not exists public.invite_redemptions (
+  owner uuid primary key references auth.users(id) on delete cascade,
+  code_hash text not null,
+  redeemed_at timestamptz not null default now()
+);
+alter table public.invite_redemptions enable row level security;
+revoke all on public.invite_redemptions from public, anon, authenticated;
+grant select, insert, delete on public.invite_redemptions to service_role;
+create table if not exists public.invite_attempts (
+  owner uuid primary key references auth.users(id) on delete cascade,
+  fails int not null default 0,
+  locked_until timestamptz
+);
+alter table public.invite_attempts enable row level security;
+revoke all on public.invite_attempts from public, anon, authenticated;
+grant select, insert, update, delete on public.invite_attempts to service_role;
+-- Bestandskonten (vor Einführung angelegt: Betreiber, Testkonten, Wache) gelten als eingeladen – fester Stichtag, damit spätere Läufe nichts freischalten
+insert into public.invite_redemptions (owner, code_hash, redeemed_at)
+  select id, 'bestand', now() from auth.users where created_at < timestamptz '2026-12-11 18:00:00+00'
+  on conflict (owner) do nothing;
+
+create or replace function public.invite_ok(p_owner uuid) returns boolean language sql stable security definer set search_path = '' as $$
+  select not public.appbuero_invite_only() or exists (select 1 from public.invite_redemptions r where r.owner = p_owner)
+$$;
+revoke all on function public.invite_ok(uuid) from public, anon, authenticated;
+grant execute on function public.invite_ok(uuid) to service_role;
+
+-- Für die App: braucht dieses Konto noch einen Code?
+create or replace function public.invite_status() returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := auth.uid(); a record;
+begin
+  if u is null then return jsonb_build_object('required', public.appbuero_invite_only(), 'redeemed', false); end if;
+  select fails, locked_until into a from public.invite_attempts where owner = u;
+  return jsonb_build_object('required', public.appbuero_invite_only(), 'redeemed', public.invite_ok(u),
+    'locked_until', case when a.locked_until > now() then a.locked_until end);
+end $$;
+revoke all on function public.invite_status() from public, anon;
+grant execute on function public.invite_status() to authenticated;
+
+-- Code einlösen: Groß/klein, Leerzeichen und Bindestriche egal. 5 Fehlversuche → 15 Minuten gesperrt (Schutz vor Durchprobieren).
+create or replace function public.invite_redeem(p_code text) returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare u uuid := auth.uid(); h text; a record; n int;
+begin
+  if u is null then raise exception 'not_authenticated' using errcode = '42501'; end if;
+  if public.invite_ok(u) then return jsonb_build_object('ok', true); end if;
+  select fails, locked_until into a from public.invite_attempts where owner = u for update;
+  if a.locked_until > now() then return jsonb_build_object('ok', false, 'reason', 'locked', 'locked_until', a.locked_until); end if;
+  h := encode(sha256(convert_to(upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g')), 'UTF8')), 'hex');
+  update public.invites set uses = uses + 1
+    where code_hash = h and uses < max_uses and (expires_at is null or expires_at > now());
+  get diagnostics n = row_count;
+  if n = 1 then
+    insert into public.invite_redemptions (owner, code_hash) values (u, h) on conflict (owner) do nothing;
+    delete from public.invite_attempts where owner = u;
+    return jsonb_build_object('ok', true);
+  end if;
+  insert into public.invite_attempts (owner, fails) values (u, 1)
+    on conflict (owner) do update set fails = case when public.invite_attempts.locked_until is not null then 1 else public.invite_attempts.fails + 1 end, locked_until = null
+    returning fails into n;
+  if n >= 5 then update public.invite_attempts set locked_until = now() + interval '15 minutes', fails = 0 where owner = u; return jsonb_build_object('ok', false, 'reason', 'locked', 'locked_until', now() + interval '15 minutes'); end if;
+  return jsonb_build_object('ok', false, 'reason', case when exists (select 1 from public.invites where code_hash = h) then 'used' else 'invalid' end, 'left', 5 - n);
+end $$;
+revoke all on function public.invite_redeem(text) from public, anon;
+grant execute on function public.invite_redeem(text) to authenticated;
+
+-- Nur Betreiber: Codes erzeugen (Klartext nur in dieser Antwort) und Übersicht (ohne Codes)
+create or replace function public.invite_is_operator() returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from auth.users u join public.operators o on o.email = lower(u.email)
+    where u.id = auth.uid() and u.email_confirmed_at is not null and not coalesce(u.is_anonymous, false))
+$$;
+revoke all on function public.invite_is_operator() from public, anon;
+grant execute on function public.invite_is_operator() to authenticated;
+create or replace function public.invite_create(p_count int, p_label text, p_max_uses int, p_days int) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare abc constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; out jsonb := '[]'::jsonb; c text; b bytea; i int; k int;
+begin
+  if not public.invite_is_operator() then raise exception 'not_operator' using errcode = '42501'; end if;
+  if p_count is null or p_count < 1 or p_count > 50 then raise exception 'count_1_50' using errcode = '22023'; end if;
+  for i in 1 .. p_count loop
+    loop
+      b := uuid_send(gen_random_uuid()) || uuid_send(gen_random_uuid()); c := '';
+      for k in 0 .. 9 loop c := c || substr(abc, (get_byte(b, k) % 32) + 1, 1); end loop;
+      exit when not exists (select 1 from public.invites where code_hash = encode(sha256(convert_to(c, 'UTF8')), 'hex'));
+    end loop;
+    insert into public.invites (code_hash, label, max_uses, expires_at, created_by)
+      values (encode(sha256(convert_to(c, 'UTF8')), 'hex'), nullif(left(btrim(coalesce(p_label, '')), 80), ''),
+              greatest(1, least(coalesce(p_max_uses, 1), 500)), case when coalesce(p_days, 0) > 0 then now() + make_interval(days => least(p_days, 365)) end,
+              (select lower(email) from auth.users where id = auth.uid()));
+    out := out || to_jsonb(substr(c, 1, 5) || '-' || substr(c, 6, 5));
+  end loop;
+  return out;
+end $$;
+revoke all on function public.invite_create(int, text, int, int) from public, anon;
+grant execute on function public.invite_create(int, text, int, int) to authenticated;
+create or replace function public.invite_list() returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.invite_is_operator() then raise exception 'not_operator' using errcode = '42501'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('label', label, 'uses', uses, 'max_uses', max_uses, 'expires_at', expires_at, 'created_at', created_at) order by created_at desc)
+    from public.invites), '[]'::jsonb);
+end $$;
+revoke all on function public.invite_list() from public, anon;
+grant execute on function public.invite_list() to authenticated;
+create or replace function public.invite_ok_me() returns boolean language sql stable security definer set search_path = '' as $$ select public.invite_ok(auth.uid()) $$;
+revoke all on function public.invite_ok_me() from public, anon;
+grant execute on function public.invite_ok_me() to authenticated;
+-- Zusätzlich (UND-verknüpft) zu den bestehenden Regeln: ohne eingelösten Code keine Geräte für Erinnerungen, keine Freigaben, keine Branchen-Vorschläge
+drop policy if exists "nur mit Einladung" on public.push_subs;
+create policy "nur mit Einladung" on public.push_subs as restrictive for insert to authenticated with check (public.invite_ok_me());
+drop policy if exists "nur mit Einladung" on public.shares;
+create policy "nur mit Einladung" on public.shares as restrictive for insert to authenticated with check (public.invite_ok_me());
+drop policy if exists "nur mit Einladung" on public.industry_requests;
+create policy "nur mit Einladung" on public.industry_requests as restrictive for insert to authenticated with check (public.invite_ok_me());
+drop policy if exists "Freigabe-Dateien nur mit Einladung" on storage.objects;
+create policy "Freigabe-Dateien nur mit Einladung" on storage.objects as restrictive for insert to authenticated with check (bucket_id <> 'shares' or public.invite_ok_me());
