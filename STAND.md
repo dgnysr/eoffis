@@ -4,6 +4,23 @@
 
 **Aktueller Stand:** Stand 11.12.2026 (Veröffentlichungsreife Paket P1 „Sicherheit aufräumen“); davor 11.12.2026 (AppBüro LIVE: Mail-Domain appbuero.de bei INWX/Brevo, Umbenennung zusammengeführt); davor 10.12.2026 (Umbenennung eOffis → AppBüro vorbereitet); davor 08.12.2026 (Herz-und-Nieren-Test: 31 Funde + Muster behoben); davor 07.12.2026 nachmittags (schlechte Handyfotos: Foto-Prüfung, Aufbereitung für die KI, Lesbarkeit, „Neu fotografieren“); davor 07.12.2026 (Blindtest-Funde behoben); davor 05.12.2026 (Testphase, Preise, „An Steuerbüro übergeben“, geführte Einrichtung); davor 28.11.2026 (Design 3: ruhige Oberfläche ohne KI-Merkmale; davor 27.11.: Entscheidungen Archiv/Löschung, Geldwäsche 2027, MaBV, gesetzliche Hinweise, Kündigungsfristen) – Paket 1–3, Design 2026, Sicherheit (A), Probezeit (B), Server-Einrichtung per Knopfdruck, Betriebs-Akte: Inventar und Pflichten-Kalender (Branch `main`) – live unter https://dgnysr.github.io/eoffis/
 
+## PFLICHTPUNKTE VOR DEM START (Dogan 11.12.2026, aus den Technischen Fakten) – vor jeder Umsetzung Dogans Freigabe
+Stand 11.12.2026, 15:30 Uhr. ✅ = live erledigt (Freigabe P1 vom 11.12.), ☐ = offen.
+1. ✅ App-Text unter „Mehr“ („Daten verlassen die EU nicht … alle Dienstleister mit AVV“) ersetzt – 6 Sprachen, live seit Commit 74402b3 (siehe P1).
+2. ☐ Einzelne Unterlagen durch den Kunden endgültig löschbar machen (Art. 17 DSGVO), inkl. Seitenbilder – braucht Ja.
+3. ☐ Nächtliche Sicherung ohne unverschlüsseltes Lesen auf GitHub-Rechnern (USA) – Vorschlag: Sicherung läuft in einer Server-Funktion in Frankfurt, verschlüsselt dort und legt direkt bei bunny (Frankfurt) ab; GitHub stößt nur noch an. Braucht Ja.
+4. ☐ Supabase Pro (tägliche Sicherungen, Passwort-Leck-Schutz) – erst wenn das Konto auf die UG läuft; Kosten vorher nennen (Paket P5).
+5. ✅ Server-Funktionen fest auf eu-central-1 (Frankfurt) – live, im Funktions-Log belegt (Region eu-central-1 auch bei Aufruf aus den USA).
+6. ✅ Funde des Supabase-Sicherheitsberaters behoben (Suchpfade, 3 ungeschützte Funktionen, pg_net) – live geprüft. Rest: `eoffis_plan` (wird in Phase 2 der Umbenennung gelöscht), Passwort-Leck-Schutz (nur mit Pro, Punkt 4).
+7. ✅ jsPDF 4.2.1, pdf.js mit `isEvalSupported:false` (offizielle Abhilfe), wöchentliche Lückenprüfung live. Offen: pdf.js auf Version ≥ 4.8 (braucht Laden als Modul) – braucht Ja.
+8. ✅ Rückweg zu api.anthropic.com entfernt; Secrets `ANTHROPIC_API_KEY` und `AI_PROVIDER` am 11.12. um 15:13 Uhr von „Server einrichten“ gelöscht (Teil der P1-Freigabe, lief vor Dogans Nachricht „vorher fragen“). Der Anthropic-Schlüssel selbst war laut Notiz seit 05.12. abgelaufen.
+9. ☐ AWS: Protokollierung der Modellaufrufe prüfen (soll aus sein) – Lese-Workflow vorbereitet, braucht Ja.
+10. ☐ Google-Anmeldung: Status „Test“ beheben oder Knopf bis dahin ausblenden – braucht Entscheidung.
+11. ☐ Deutlicher Hinweis an jeder KI-erkannten Frist („von der KI erkannt – bitte prüfen“) – Teil von P2 (freigegeben).
+12. ☐ Löschfrist für zahlende Kunden nach Kündigung als Funktion vorbereiten – Frist aus dem Löschkonzept, zusammen mit Bezahlsystem (P8).
+13. ☐ Repository auf privat stellen – nach dem Umzug auf bunny.net (P4).
+Vorgeschlagene Reihenfolge der offenen Punkte: 9 → 11 → 2 → 3 → 10 → 7 (pdf.js) → 13 (nach P4) → 4 (wenn UG) → 12 (mit P8).
+
 ## 11.12.2026 – Veröffentlichungsreife P1: Sicherheit aufräumen (Dogans Freigabe P1–P3)
 - **KI nur Bedrock EU, ohne Rest:** Der frühere Weg zu api.anthropic.com (USA) ist aus der KI-Funktion entfernt (auch kein Notbetrieb, keine Umschalter `AI_PROVIDER`/`AI_US_FALLBACK`). Die Funktion startet nur mit EU-Region (`eu-…`) und EU-Modell (`eu.…`), sonst 503 `not_configured` ohne technische Einzelheiten. „Server einrichten“ löscht nach dem Bereitstellen die alten Secrets `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `AI_PROVIDER`, `AI_US_FALLBACK`; der Workflow übergibt sie nicht mehr.
 - **Server-Funktionen immer in Frankfurt:** App (`host.js`), Freigabe-Seite, täglicher Lauf (pg_cron), Brevo-Eingang (Beleg-Postfach) und Selbsttest rufen die Funktionen mit `?forceFunctionRegion=eu-central-1` auf (sonst startet Supabase sie im nächstgelegenen Rechenzentrum, z. B. USA). Query-Parameter statt Kopfzeile wegen CORS.
