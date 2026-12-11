@@ -4,8 +4,23 @@
 
 **Aktueller Stand:** Stand 11.12.2026 (Veröffentlichungsreife Paket P1 „Sicherheit aufräumen“); davor 11.12.2026 (AppBüro LIVE: Mail-Domain appbuero.de bei INWX/Brevo, Umbenennung zusammengeführt); davor 10.12.2026 (Umbenennung eOffis → AppBüro vorbereitet); davor 08.12.2026 (Herz-und-Nieren-Test: 31 Funde + Muster behoben); davor 07.12.2026 nachmittags (schlechte Handyfotos: Foto-Prüfung, Aufbereitung für die KI, Lesbarkeit, „Neu fotografieren“); davor 07.12.2026 (Blindtest-Funde behoben); davor 05.12.2026 (Testphase, Preise, „An Steuerbüro übergeben“, geführte Einrichtung); davor 28.11.2026 (Design 3: ruhige Oberfläche ohne KI-Merkmale; davor 27.11.: Entscheidungen Archiv/Löschung, Geldwäsche 2027, MaBV, gesetzliche Hinweise, Kündigungsfristen) – Paket 1–3, Design 2026, Sicherheit (A), Probezeit (B), Server-Einrichtung per Knopfdruck, Betriebs-Akte: Inventar und Pflichten-Kalender (Branch `main`) – live unter https://dgnysr.github.io/eoffis/
 
+## WEG BIS ZUR VERÖFFENTLICHUNG (Stand 11.12.2026, 18 Uhr – ausführlich in der Arbeitsliste OFFENE_ARBEITEN)
+Erledigt (live): Umbenennung AppBüro · INWX/Mail Easy · Dienste umbenannt · P1 Sicherheit · P2 Plätze Rechtstexte · P3 nur mit Einladungscode · Pflichtpunkte 1–3, 5–11.
+Entschieden, noch zu bauen: Pflichtpunkt 12 (90 Tage Lesemodus + 5 Hinweise für zahlende Kunden).
+Offen, in dieser Reihenfolge:
+1. 12.12. Server-Lauf, System-Wache, Sicherung, Testzugang-Löschung prüfen.
+2. Rechtstexte aus dem Rechts-Chat einsetzen (+ Häkchen-Texte, Fassungen, Betreiberdaten in config.js).
+3. Phase 2 Umbenennung (alte eoffis-Teile entfernen, Ja nötig).
+4. P4 Umzug bunny.net + appbuero.de → 5. Repository privat (Punkt 13).
+6. pdf.js ≥ 4.8 (Punkt 7, Ja nötig).
+7. Praxistest mit fremden Betrieben (nach 2; Einladungscodes aus der App).
+8. Fremder Software-Test (mit Einladungscode) → Funde beheben.
+9. Vor Online-Gang: Startseite, Google-Freigabe + `showGoogle: true`, Einladungspflicht aus (`appbuero_invite_only()` + `inviteOnly`).
+10. Vor zahlenden Kunden: Konten auf UG/GmbH, Supabase Pro (Punkt 4), Stripe (P8) + Punkt 12, P5–P7.
+11. Ganz am Ende: Menschen-Test (Fiverr) → online.
+
 ## PFLICHTPUNKTE VOR DEM START (Dogan 11.12.2026, aus den Technischen Fakten) – vor jeder Umsetzung Dogans Freigabe
-Stand 11.12.2026, 17:00 Uhr. Punkte 2 und 3 live belegt: Sicherung 11.12. 2 Teile, 801 Zeilen in Frankfurt probeweise eingespielt. ✅ = live erledigt (Freigabe P1 vom 11.12.), ☐ = offen.
+Stand 11.12.2026, 18:00 Uhr. Punkte 2 und 3 live belegt: Sicherung 11.12. 2 Teile, 801 Zeilen in Frankfurt probeweise eingespielt. ✅ = live erledigt (Freigabe P1 vom 11.12.), ☐ = offen.
 1. ✅ App-Text unter „Mehr“ („Daten verlassen die EU nicht … alle Dienstleister mit AVV“) ersetzt – 6 Sprachen, live seit Commit 74402b3 (siehe P1).
 2. ✅ Einzelne Unterlagen endgültig löschbar (Ja 11.12.): Knopf „Endgültig löschen“ im Schritt „Ablegen“ der Unterlage, Rückfrage mit Hinweis auf Aufbewahrungspflicht (bei archivierten Unterlagen mit Datum) und auf Freigabe-Links; löscht Dokument, alle Seitenbilder, zugehörige Fristen/Aufgaben (auch erledigte) und Antwortschreiben im Konto (= auf allen Geräten); Inventar bleibt ohne Verweis. 6 Sprachen. `src/veroeff.js`, Test `tests/einzel_loeschen.js`.
 3. ✅ Nächtliche Sicherung ganz in Frankfurt (Ja 11.12.): neue Server-Funktion `appbuero-backup` (fest eu-central-1) liest die Datenbank, verschlüsselt (gleiches Format, AES-256-GCM, BACKUP_KEY), legt Teile `appbuero-<Tag>/part-NNNN.enc` + `manifest.json` (nur Zahlen) bei bunny Frankfurt ab, prüft jeden Teil und spielt ihn probeweise in Probe-Tabellen ein (zurückgerollt). GitHub (`backup.yml`, `systemwache.yml`) stößt nur an, sieht nur Zahlen, hat keinen Datenbank-/bunny-Zugang mehr in diesen Workflows; die Wiederherstellungs-Probe der System-Wache läuft ebenfalls in Frankfurt. Anstoß-Kennwort = sha256('appbuero-backup-trigger:' + BACKUP_KEY). „Server einrichten“ legt BACKUP_KEY, BUNNY_STORAGE_KEY/ZONE/HOST als Supabase-Secrets ab. Wiederherstellen auf eigenem Rechner: `node scripts/backup.mjs --decrypt part-0001.enc part-0002.enc … > sicherung.ndjson`.
