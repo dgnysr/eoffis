@@ -1,0 +1,25 @@
+# Nur lesen (Pflichtpunkt 9, Dogans Ja 11.12.2026): Ist bei Amazon Bedrock die Protokollierung der Modellaufrufe
+# (Inhalte von Anfragen/Antworten) eingeschaltet? Soll AUS sein. Prüft alle EU-Regionen, in die das EU-Profil (eu.…)
+# Aufrufe verteilen kann. Ändert nichts; Lauf bleibt immer grün (keine Fehlermail), Ergebnis in der Zusammenfassung.
+name: Bedrock-Protokollierung prüfen
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          BEDROCK_API_KEY: ${{ secrets.BEDROCK_API_KEY }}
+        run: |
+          [ -n "$BEDROCK_API_KEY" ] || { echo "BEDROCK_API_KEY fehlt" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; }
+          echo "### Bedrock-Protokollierung der Modellaufrufe" >> "$GITHUB_STEP_SUMMARY"
+          for r in eu-north-1 eu-central-1 eu-west-1 eu-west-3 eu-south-1 eu-south-2; do
+            code=$(curl -sS -o out.json -w '%{http_code}' "https://bedrock.$r.amazonaws.com/logging/modelinvocations" -H "authorization: Bearer $BEDROCK_API_KEY" || echo 000)
+            body=$(head -c 400 out.json | tr '\n' ' ')
+            if [ "$code" = 200 ]; then
+              if grep -q '"loggingConfig"' out.json && ! grep -q '"loggingConfig":null' out.json; then res="EIN – $body"; else res="AUS ($body)"; fi
+            else res="nicht lesbar (HTTP $code) – $body"; fi
+            echo "$r: $res"; echo "- $r: $res" >> "$GITHUB_STEP_SUMMARY"
+          done
