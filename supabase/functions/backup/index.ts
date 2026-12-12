@@ -129,8 +129,12 @@ async function verifyPart(day: string, n: number) {
     await db().begin(async (tx) => {
       for (const [name, rows] of Object.entries(byT)) {
         const [s, t] = name.split('.'), probe = 'probe_' + s + '_' + t;
-        await tx.unsafe(`create temp table ${ident(probe)} (like ${ident(s)}.${ident(t)}) on commit drop`);
-        await tx.unsafe(`insert into ${ident(probe)} select * from jsonb_populate_recordset(null::${ident(probe)}, $1::text::jsonb)`, [JSON.stringify(rows)]);
+        // 12.12.2026: Sicherungen von vor einer Schema-Erweiterung (z. B. neue Spalte contract_notified, Pflichtpunkt 12) haben die neue
+        // Spalte noch nicht → nur die Spalten der Sicherung einspielen, fehlende bekommen ihren Standardwert (wie bei einer echten Wiederherstellung)
+        await tx.unsafe(`create temp table ${ident(probe)} (like ${ident(s)}.${ident(t)} including defaults) on commit drop`);
+        const live = new Set(((await tx.unsafe(`select column_name from information_schema.columns where table_schema = $1 and table_name = $2`, [s, t])) as { column_name: string }[]).map((c) => c.column_name));
+        const cols = [...new Set(rows.flatMap((x) => Object.keys(x as Record<string, unknown>)))].filter((c) => live.has(c)).map(ident).join(', ');
+        await tx.unsafe(`insert into ${ident(probe)} (${cols}) select ${cols} from jsonb_populate_recordset(null::${ident(probe)}, $1::text::jsonb)`, [JSON.stringify(rows)]);
         const [c] = await tx.unsafe(`select count(*)::int as n from ${ident(probe)}`);
         restored[name] = c.n;
       }

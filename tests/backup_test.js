@@ -25,8 +25,9 @@ const SECRET_MARK = 'GEHEIM-Kundendaten-4711';
       if (/information_schema\.tables/.test(q)) return Object.keys(W.db).sort().map((n) => ({ n }));
       let m = /from "(\w+)"\."(\w+)" x order by x\.ctid limit (\d+) offset (\d+)/.exec(q);
       if (m) return (W.db[m[1] + '.' + m[2]] || []).slice(+m[4], +m[4] + +m[3]).map((r) => ({ r: JSON.parse(JSON.stringify(r)) }));
-      m = /create temp table "(\w+)" \(like "(\w+)"\."(\w+)"\) on commit drop/.exec(q); if (m) { probes[m[1]] = []; return []; }
-      m = /insert into "(\w+)" select \* from jsonb_populate_recordset/.exec(q); if (m) { const rows = JSON.parse(params[0]); probes[m[1]].push(...(W.dropRestore ? rows.slice(1) : rows)); return []; }
+      if (/information_schema\.columns/.test(q)) return (W.cols || ['id', 'owner', 'path', 'data', 'status', 'trial_start', 'created_at', 'updated_at', 'parent', 'name', 'value']).map((c) => ({ column_name: c }));
+      m = /create temp table "(\w+)" \(like "(\w+)"\."(\w+)" including defaults\) on commit drop/.exec(q); if (m) { probes[m[1]] = []; return []; }
+      m = /insert into "(\w+)" \([^)]*\) select .* from jsonb_populate_recordset/.exec(q); if (m) { const rows = JSON.parse(params[0]); probes[m[1]].push(...(W.dropRestore ? rows.slice(1) : rows)); return []; }
       m = /select count\(\*\)::int as n from "(\w+)"\."(\w+)"/.exec(q); if (m) return [{ n: (W.db[m[1] + '.' + m[2]] || []).length }];
       m = /select count\(\*\)::int as n from "(\w+)"/.exec(q); if (m) return [{ n: probes[m[1]].length }];
       throw new Error('unbekannte Abfrage: ' + q.slice(0, 80));
