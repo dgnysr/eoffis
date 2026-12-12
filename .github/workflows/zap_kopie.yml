@@ -1,0 +1,33 @@
+# Sicherheitsprüfung (OWASP ZAP, passiv) an einer KOPIE der App im GitHub-Rechner – nicht gegen die Live-Seite.
+# Läuft nur bei Push auf den Branch „pruefung-kopie“. Keine Secrets, keine Issues, kein Rot bei Warnungen.
+name: Sicherheitsprüfung an Kopie (ZAP)
+on:
+  push:
+    branches: [pruefung-kopie]
+    paths: ['.github/workflows/zap_kopie.yml']
+permissions:
+  contents: read
+jobs:
+  zap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kopie lokal starten
+        run: |
+          nohup python3 -m http.server 8080 --bind 0.0.0.0 >/tmp/srv.log 2>&1 &
+          sleep 2; curl -sfI http://localhost:8080/index.html | head -1
+      - name: ZAP Baseline (passiv)
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: 'http://localhost:8080/index.html'
+          allow_issue_writing: false
+          fail_action: false
+          cmd_options: '-a -j'
+          artifact_name: zap_kopie
+      - name: Bericht ins Protokoll
+        if: always()
+        run: |
+          echo "===== ZAP-BERICHT ====="
+          cat report_md.md 2>/dev/null || ls -la
+          cat report_md.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
