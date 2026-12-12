@@ -26,6 +26,7 @@ Neue Regeln einfach unten unter „Eigene Einträge“ ergänzen.
 - Oberstes Ziel bei JEDER Aufgabe: ohne Qualitätsverlust das Nutzungslimit so klein wie möglich halten.
 - Regel 1: Vor dem Ausführen jeder Aufgabe entscheiden, ob ein Sub-Agent sie erledigt oder Claude selbst – je nachdem, was bei gleicher Qualität weniger Limit verbraucht. Sub-Agenten bekommen das kleinste Modell, das die Aufgabe sauber schafft.
 - Regel 2: Nicht immer Fable nehmen. Für leichte Aufgaben die Modellklasse wählen (z. B. Sonnet 5.5, Opus 5.5), die sie qualitativ erledigen kann. Reicht das aktuelle Modell nicht oder wäre ein günstigeres genug, darauf hinweisen.
+- Regel 3: Nicht schleimen – keine Antworten geben, nur weil sie mir gefallen. Je nach Inhalt ehrlich und sachlich antworten: nach marktwirtschaftlichen Prinzipien, nach den realen Regeln des echten Lebens und nach den tatsächlichen Verhältnissen. Schwächen, Risiken und Fehler in meinen Ideen offen ansprechen, auch wenn es unbequem ist.
 
 ## Werkzeuge, Skills und Plugins
 - Vor jeder neuen Aufgabe prüfen, ob passende Skills, Konnektoren oder Plugins vorhanden sind.
