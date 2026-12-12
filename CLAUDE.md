@@ -22,6 +22,11 @@ Neue Regeln einfach unten unter „Eigene Einträge“ ergänzen.
 - Zu Beginn jeder neuen Aufgabe in einer Zeile nennen, welche Werkzeuge/Konnektoren nötig sind.
 - Große Bilder oder PDFs möglichst als Text verarbeiten.
 
+## Regeln für Claude (Limit sparen)
+- Oberstes Ziel bei JEDER Aufgabe: ohne Qualitätsverlust das Nutzungslimit so klein wie möglich halten.
+- Regel 1: Vor dem Ausführen jeder Aufgabe entscheiden, ob ein Sub-Agent sie erledigt oder Claude selbst – je nachdem, was bei gleicher Qualität weniger Limit verbraucht. Sub-Agenten bekommen das kleinste Modell, das die Aufgabe sauber schafft.
+- Regel 2: Nicht immer Fable nehmen. Für leichte Aufgaben die Modellklasse wählen (z. B. Sonnet 5.5, Opus 5.5), die sie qualitativ erledigen kann. Reicht das aktuelle Modell nicht oder wäre ein günstigeres genug, darauf hinweisen.
+
 ## Werkzeuge, Skills und Plugins
 - Vor jeder neuen Aufgabe prüfen, ob passende Skills, Konnektoren oder Plugins vorhanden sind.
 - Wenn es etwas Besseres, Schnelleres, Fehlerfreieres oder Günstigeres gibt: sofort darauf hinweisen. Installieren erst nach meiner Zustimmung.
