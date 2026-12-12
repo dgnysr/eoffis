@@ -146,6 +146,13 @@ const BESCHEID = {
     assert(r === 'not_configured' || r === 'unsupported', 'Ergebnis: ' + r);
   });
   await check('ERR', 'Konsolenfehler', async () => { assert(!errors.length, errors.slice(0, 4).join(' | ')); });
+  await check('P2-PT', 'Push-Hinweis passt zum Tageslauf 06:00 UTC (Winter 7, Sommer 8 Uhr) – in allen 6 Sprachen kein festes „gegen 7 Uhr“', async () => {
+    const fs = require('fs'), path = require('path'); const root = path.join(__dirname, '..');
+    const h = fs.readFileSync(path.join(root, 'src/heute.js'), 'utf8'), st = fs.readFileSync(path.join(root, 'scripts/supabase_setup.mjs'), 'utf8');
+    assert(/'0 6 \* \* \*'/.test(st), 'Tageslauf nicht mehr 06:00 UTC – Text prüfen');
+    const hows = h.match(/pushHow: '[^']*'/g) || []; assert(hows.length === 6, 'pushHow nicht in 6 Sprachen');
+    for (const x of hows) assert(/7/.test(x) && /8/.test(x), 'ohne Sommerzeit: ' + x);
+  });
   await browser.close();
   const fails = results.filter((r) => !r.ok).length;
   console.log(fails ? `${fails} FEHLER` : 'ALLE GRÜN');
