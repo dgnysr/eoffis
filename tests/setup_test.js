@@ -19,6 +19,8 @@ function mock(opts) {
       if (u === '/v1/projects/ref' && req.method === 'GET') return send(200, { status: st.status.length > 1 ? st.status.shift() : st.status[0] });
       if (u === '/v1/projects/ref/restore') { st.restored = true; return send(200, {}); }
       if (u === '/v1/projects/ref/database/query') { const q = JSON.parse(b).query; st.sql.push(q); return send(201, /appbuero_invite_only\(\) as v/.test(q) ? [{ v: true }] : /insert into public\.invites/.test(q) ? (st.invHash = (q.match(/'([0-9a-f]{64})'/) || [])[1], []) : /role_table_grants/.test(q) ? [{ n: 5 }] : /count\(\*\)/.test(q) ? [{ n: 1 }] : []); }
+      if (u === '/v1/projects/ref/functions' && req.method === 'GET') return send(200, (opts.oldFns || []).map((slug) => ({ slug })));
+      if (u.startsWith('/v1/projects/ref/functions/') && req.method === 'DELETE') { (st.fnDeleted = st.fnDeleted || []).push(u.split('/').pop()); return send(200, {}); }
       if (u === '/v1/projects/ref/secrets' && req.method === 'GET') return send(200, (opts.have || []).map((name) => ({ name, value: 'x' })));
       if (u === '/v1/projects/ref/secrets' && req.method === 'DELETE') { st.deleted = JSON.parse(b); return send(200); }
       if (u === '/v1/projects/ref/secrets') { st.secrets = JSON.parse(b); (st.allSecrets = st.allSecrets || []).push(...st.secrets); return send(201); }
@@ -30,6 +32,7 @@ function mock(opts) {
       if (u.startsWith('/functions/v1/appbuero-api?inbound=')) { if (u.endsWith('=falsch')) return send(403, { error: 'Nicht erlaubt' }); const it = (JSON.parse(b).items || [])[0] || {}; const mine = (it.Recipients || []).some((a) => a.startsWith('abcdef2345@')); if (mine) (st.inbox = st.inbox || []).push({ id: 'i1', subject: it.Subject }); return send(200, { stored: mine ? 1 : 0, unknown: (it.Recipients || []).length - (mine ? 1 : 0) }); }
       if (u === '/v3/webhooks?type=inbound') return send(200, { webhooks: opts.hooks || [] });
       if (u === '/v3/webhooks' && req.method === 'POST') { st.hookNew = JSON.parse(b); return send(201, { id: 9 }); }
+      if (/^\/v3\/webhooks\/\d+$/.test(u) && req.method === 'DELETE') { (st.hookDel = st.hookDel || []).push(u.split('/').pop()); return send(204); }
       if (/^\/v3\/webhooks\/\d+$/.test(u) && req.method === 'PUT') { st.hookPut = JSON.parse(b); return send(204); }
       // Freigabe-Link (öffentlich, ohne Anmeldung): bekannte ID → Datei, unbekannte/gesperrte → „revoked“
       if (u === '/functions/v1/appbuero-api' && /"share_get"/.test(b)) { const id = JSON.parse(b).id; const sh = (st.shares || {})[id]; return sh && !sh.revoked ? send(200, { url: 'https://x.test/f', filename: 'Selbsttest.zip', count: 1 }) : send(404, { code: 'revoked' }); }
@@ -114,6 +117,12 @@ async function run(name, opts, check) {
     ok('Brevo-Schlüssel geprüft, Test-E-Mails an den Betreiber (Brevo + Anmelde-Mail)', /PASS E-Mail-Schlüssel/.test(r.o) && r.st.mails && r.st.mails[0].to[0].email === 'chef@x.de' && r.st.mails[0].sender.email === 'info@appbuero.de' && r.st.recover === 'chef@x.de', r.o.slice(-400));
     ok('Anmelde-Mails auf Deutsch mit „Sie“ und Link', ['confirmation','email_change','magic_link','recovery','invite'].every((k) => /^AppBüro: /.test(r.st.auth['mailer_subjects_' + k] || '') && (r.st.auth['mailer_templates_' + k + '_content'] || '').includes('{{ .ConfirmationURL }}') && / Sie /.test(r.st.auth['mailer_templates_' + k + '_content']) && !/\b(du|dein)\b/i.test(r.st.auth['mailer_templates_' + k + '_content'])));
     ok('Test-E-Mail an die Antwort-Adresse info@ (Weiterleitung prüfen)', r.st.mails && r.st.mails.length === 2 && r.st.mails[1].to[0].email === 'info@appbuero.de' && /PASS Test-E-Mail an die Antwort-Adresse/.test(r.o), r.o.slice(-400));
+  });
+  await run('Phase 2 Umbenennung', { oldFns: ['eoffis-api', 'appbuero-api'], have: ['APPBUERO_ENC_KEY', 'BEDROCK_API_KEY', 'BEDROCK_MODEL_ID', 'EOFFIS_ENC_KEY'], hooks: [{ id: 5, domain: 'belege.eoffis.de', url: 'https://x/functions/v1/eoffis-api?inbound=x' }], env: { BREVO_API_KEY: 'brevo-ok' } }, (r) => {
+    ok('Phase 2: nur alte Server-Funktion eoffis-api entfernt (neue bleibt)', JSON.stringify(r.st.fnDeleted) === '["eoffis-api"]', JSON.stringify(r.st.fnDeleted));
+    ok('Phase 2: alter Schlüssel EOFFIS_ENC_KEY entfernt', JSON.stringify(r.st.deleted) === '["EOFFIS_ENC_KEY"]', JSON.stringify(r.st.deleted));
+    ok('Phase 2: leeres Wache-Konto unter früherem Namen wird gelöscht (nur genau dieses)', r.st.sql.some((q) => /delete from auth\.users where email = 'eoffis-wache@example\.com'/.test(q)) && !r.st.sql.some((q) => /delete from auth\.users where email like/.test(q)));
+    ok('Phase 2: alte Brevo-Weiterleitung belege.eoffis.de entfernt', JSON.stringify(r.st.hookDel) === '["5"]', JSON.stringify(r.st.hookDel));
   });
   { const alt = 'ab'.repeat(24);
     await run('Beleg-Postfach-Kennwort bleibt', { have: ['APPBUERO_ENC_KEY', 'BEDROCK_API_KEY', 'BEDROCK_MODEL_ID', 'INBOUND_SECRET'], hooks: [{ id: 7, domain: 'belege.appbuero.de', url: 'https://x/functions/v1/appbuero-api?inbound=' + alt + '&forceFunctionRegion=eu-central-1' }], env: { BREVO_API_KEY: 'brevo-ok' } }, (r) => {

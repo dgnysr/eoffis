@@ -549,8 +549,11 @@ begin
 end $$;
 revoke all on function public.operator_activate() from public, anon, authenticated;
 drop trigger if exists appbuero_operator_activate on auth.users;
--- Übergang Umbenennung (10.12.2026): Auslöser unter dem früheren Namen entfernen, sonst liefe er doppelt
-drop trigger if exists eoffis_operator_activate on auth.users;
+-- Phase 2 Umbenennung: Datenbank-Funktionen unter dem früheren Namen entfernen (seit 10.12.2026 ungenutzt)
+drop function if exists public.eoffis_account(uuid);
+drop function if exists public.eoffis_mailkey(text);
+drop function if exists public.eoffis_plan();
+drop function if exists public.eoffis_trial_due();
 create trigger appbuero_operator_activate after insert or update of email on auth.users
   for each row execute function public.operator_activate();
 
@@ -559,11 +562,9 @@ create trigger appbuero_operator_activate after insert or update of email on aut
 -- und die tägliche Morgen-Erinnerung/Probezeit-Push konnten die Geräte nicht lesen.
 grant select, update on public.shares to service_role;
 -- Ein Abrufversuch: zählt atomar (auch bei vielen gleichzeitigen Versuchen höchstens 5), Ergebnis ok | wrong:<Rest> | locked | revoked
--- p_hash_alt: Übergang Umbenennung (10.12.2026) – Freigabe-Links von vor der Umbenennung tragen einen Prüfwert mit dem
--- früheren Präfix; die Freigabe-Seite schickt beide Werte, gezählt wird trotzdem nur EIN Versuch. Entfällt, sobald der
--- letzte ältere Link abgelaufen ist (spätestens 15.12.2026).
-drop function if exists public.share_attempt(text, text);
-create or replace function public.share_attempt(p_id text, p_hash text, p_hash_alt text default null) returns text
+-- Phase 2 Umbenennung: zweiter Prüfwert älterer Links (p_hash_alt, bis 15.12.2026) entfernt.
+drop function if exists public.share_attempt(text, text, text);
+create or replace function public.share_attempt(p_id text, p_hash text) returns text
 language plpgsql security definer set search_path = public as $$
 declare r public.shares%rowtype; n int;
 begin
@@ -572,12 +573,11 @@ begin
   if r.locked_at is not null then return 'locked'; end if;
   if r.code_hash is null then return 'ok'; end if;
   if p_hash is not null and p_hash = r.code_hash then return 'ok'; end if;
-  if p_hash_alt is not null and p_hash_alt = r.code_hash then return 'ok'; end if;
   update public.shares set fails = fails + 1, locked_at = case when fails + 1 >= 5 then now() else null end where id = p_id returning fails into n;
   return case when n >= 5 then 'locked' else 'wrong:' || (5 - n) end;
 end $$;
-revoke all on function public.share_attempt(text, text, text) from public, anon, authenticated;
-grant execute on function public.share_attempt(text, text, text) to service_role;
+revoke all on function public.share_attempt(text, text) from public, anon, authenticated;
+grant execute on function public.share_attempt(text, text) to service_role;
 grant select, update, delete on public.push_subs to service_role;
 grant select on public.kv to service_role;
 

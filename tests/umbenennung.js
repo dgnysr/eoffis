@@ -5,10 +5,11 @@ const { FakeDB, newPage, loadApp, chromium } = require('./siteharness');
 let failed = 0; const ok = (c, m, x) => { if (c) console.log('PASS ' + m); else { failed++; console.log('FAIL ' + m + (x ? ' – ' + String(x).slice(0, 300) : '')); } };
 const ROOT = path.join(__dirname, '..');
 const OLD = new RegExp(['e', 'offis'].join(''), 'i');
+// Phase 2 (vorbereitet 13.12.2026): Freigabe-Prüfwert, alter Auslöser und alter Tageslauf-Name nicht mehr erlaubt.
 // Befristete Übergangsstellen (entfallen mit dem Umzug auf appbuero.de bzw. nach Ablauf der alten Links/Sicherungen)
 const O = ['e', 'offis'].join(''), OU = O.toUpperCase();
-const ALLOWED = [new RegExp('\\^' + O + '\\\\\\.'), new RegExp(`'${O}-fs'`), new RegExp(`'${OU}BK1'`), new RegExp(`'${O}-share:'`), new RegExp('/\\^' + O + '-/'),
-  new RegExp(O + '_operator_activate'), new RegExp(`'${O}-morgen'`), new RegExp('\\(\\?:appbuero\\|' + O + '\\)'),
+const ALLOWED = [new RegExp('\\^' + O + '\\\\\\.'), new RegExp(`'${O}-fs'`), new RegExp(`'${OU}BK1'`), new RegExp('/\\^' + O + '-/'),
+  new RegExp('^drop function if exists public\\.' + O + '_'), new RegExp('\\(\\?:appbuero\\|' + O + '\\)'),
   new RegExp('dgnysr\\.github\\.io/' + O), new RegExp('dgnysr/' + O)];
 const SHIPPED = ['index.html', 'appbuero-app.js', 'host.js', 'host.css', 'sw.js', 'config.js', 'config.example.js', 'manifest.webmanifest', 'freigabe.html', 'freigabe.js',
   'setup.html', 'setup.js', 'icon.svg', 'supabase/schema.sql', 'supabase/duties.sql', 'supabase/functions/ai/index.ts', 'supabase/functions/appbuero-api/index.ts'];

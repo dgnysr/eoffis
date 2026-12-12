@@ -359,7 +359,8 @@ exception when others then perform t_ok('Nutzer ruft Code-Prüfung selbst auf', 
 reset role;
 do $$ declare r text; n int; begin
   perform t_ok('Code richtig → ok', share_attempt('cccccccccccccccccccccccccccccccc', repeat('f', 64)) = 'ok');
-  perform t_ok('Übergang: älterer Link mit zweitem Prüfwert → ok', share_attempt('cccccccccccccccccccccccccccccccc', repeat('0', 64), repeat('f', 64)) = 'ok');
+  perform t_ok('Phase 2: keine Variante mit zweitem Prüfwert mehr', (select count(*) from pg_proc where proname = 'share_attempt' and pronargs = 3) = 0);
+  perform t_ok('Phase 2: Funktionen unter früherem Namen entfernt', (select count(*) from pg_proc where proname like 'eoffis%') = 0);
   select fails into n from public.shares where id = 'cccccccccccccccccccccccccccccccc'; perform t_ok('Übergang: zweiter Prüfwert zählt keinen Fehlversuch', n = 0, n::text);
   r := share_attempt('cccccccccccccccccccccccccccccccc', repeat('0', 64)); perform t_ok('1. falscher Code → noch 4', r = 'wrong:4', r);
   r := share_attempt('cccccccccccccccccccccccccccccccc', null); perform t_ok('ohne Code → zählt als Fehlversuch', r = 'wrong:3', r);

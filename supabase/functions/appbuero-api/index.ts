@@ -718,9 +718,7 @@ Deno.serve(async (req) => {
     if (new Date(sh.expires_at) < new Date()) return json({ error: 'Dieser Link ist abgelaufen.', code: 'expired', expires_at: sh.expires_at }, 410);
     // Herztest EO-CL-29: Code-Prüfwert vergleichen, Fehlversuche zählen, nach 5 sperren (ältere Links ohne Prüfwert: wie bisher)
     const check = typeof pre.check === 'string' && /^[0-9a-f]{64}$/.test(pre.check) ? pre.check : null;
-    // check_alt: Übergang Umbenennung – Prüfwert älterer Links (bis spätestens 15.12.2026), zählt als derselbe Versuch
-    const checkAlt = typeof pre.check_alt === 'string' && /^[0-9a-f]{64}$/.test(pre.check_alt) ? pre.check_alt : null;
-    const { data: att, error: attErr } = await admin.rpc('share_attempt', checkAlt ? { p_id: id, p_hash: check, p_hash_alt: checkAlt } : { p_id: id, p_hash: check });
+    const { data: att, error: attErr } = await admin.rpc('share_attempt', { p_id: id, p_hash: check });
     if (attErr && !/share_attempt|function/i.test(attErr.message)) { console.error('share_attempt', attErr.message); return json({ error: 'Der Server ist gerade nicht erreichbar. Bitte später erneut versuchen.', code: 'db' }, 503); }
     const res = attErr ? 'ok' : String(att || '');
     if (res === 'revoked') return json({ error: 'Dieser Link wurde gesperrt oder existiert nicht.', code: 'revoked' }, 404);

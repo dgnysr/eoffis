@@ -178,7 +178,7 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
     appbuero_contract_due: () => ({ data: world.cdue || [], error: null }),
     // wie public.share_attempt in schema.sql
     share_attempt: ({ p_id, p_hash, p_hash_alt }) => {
-      world.lastAttempt = { p_id, p_hash, p_hash_alt };
+      world.lastAttempt = { p_id, p_hash, p_hash_alt }; // p_hash_alt: muss seit Phase 2 immer fehlen
       const r = world.tables.shares.find((x) => x.id === p_id);
       if (!r || r.revoked_at) return { data: 'revoked', error: null };
       if (r.locked_at) return { data: 'locked', error: null };
@@ -333,11 +333,10 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
   // Herztest EO-CL-29: Code-Prüfwert, Fehlversuche, Sperre nach 5
   world.tables.shares.push({ id: 'c'.repeat(32), path: 'u1/c.bin', filename: 'C.zip', count: 1, expires_at: new Date(Date.now() + 3 * day).toISOString(), revoked_at: null, code_hash: 'f'.repeat(64), fails: 0 });
   r = await api({ action: 'share_get', id: 'c'.repeat(32), check: 'f'.repeat(64) }, null); ok(r.status === 200, 'Freigabe mit Code: richtiger Prüfwert öffnet');
-  // Übergang Umbenennung: älterer Link (Prüfwert mit früherem Präfix) öffnet über check_alt, zählt nur EINEN Versuch
+  // Phase 2 Umbenennung: zweiter Prüfwert älterer Links wird nicht mehr angenommen
   r = await api({ action: 'share_get', id: 'c'.repeat(32), check: '1'.repeat(64), check_alt: 'f'.repeat(64) }, null);
-  ok(r.status === 200 && world.lastAttempt.p_hash_alt === 'f'.repeat(64), 'Übergang: älterer Freigabe-Link öffnet mit zweitem Prüfwert');
-  r = await api({ action: 'share_get', id: 'c'.repeat(32), check: 'f'.repeat(64), check_alt: 'kaputt' }, null);
-  ok(r.status === 200 && world.lastAttempt.p_hash_alt === undefined, 'Übergang: ungültiger zweiter Prüfwert wird nicht weitergegeben');
+  ok(r.status !== 200 && world.lastAttempt.p_hash_alt === undefined, 'Phase 2: zweiter Prüfwert (check_alt) öffnet keinen Link mehr', r.status);
+  world.tables.shares.find((x) => x.id === 'c'.repeat(32)).fails = 0; // Versuch zurücksetzen für die folgenden Zählprüfungen
   r = await api({ action: 'share_get', id: 'c'.repeat(32) }, null); j = await r.json(); ok(r.status === 403 && j.code === 'wrong' && j.left === 4, 'Freigabe mit Code: ohne Prüfwert abgelehnt (noch 4 Versuche)');
   for (let i = 0; i < 3; i++) r = await api({ action: 'share_get', id: 'c'.repeat(32), check: '0'.repeat(64) }, null);
   j = await r.json(); ok(r.status === 403 && j.left === 1 && /Noch 1 Versuch/.test(j.error), 'Freigabe mit Code: Warnung vor dem letzten Versuch');
