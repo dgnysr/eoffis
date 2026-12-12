@@ -1,0 +1,38 @@
+# P4 Umzug (vorbereitet 13.12.2026, NICHT aktiv bis Dogans Ja): veröffentlicht die App auf bunny.net (Speicher Frankfurt, ohne Replikation).
+# Nur von Hand starten. Braucht: Secret BUNNY_WEB_STORAGE_KEY (Passwort der Speicherzone), Secret BUNNY_API_KEY (Konto-Schlüssel, nur für
+# Cache leeren + Sicherheits-Kopfzeilen), Variablen BUNNY_WEB_ZONE (Name der Speicherzone) und BUNNY_PULL_ZONE_ID.
+name: Auf bunny.net veröffentlichen
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: bunny-web, cancel-in-progress: false }
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ZONE: ${{ vars.BUNNY_WEB_ZONE }}
+      PZ: ${{ vars.BUNNY_PULL_ZONE_ID }}
+      SKEY: ${{ secrets.BUNNY_WEB_STORAGE_KEY }}
+      AKEY: ${{ secrets.BUNNY_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vorbedingungen
+        run: |
+          [ -n "$ZONE" ] && [ -n "$SKEY" ] || { echo "BUNNY_WEB_ZONE / BUNNY_WEB_STORAGE_KEY fehlen"; exit 1; }
+          (cd vendor && sha384sum -c SHA384SUMS --quiet) || { echo "vendor/ passt nicht zu SHA384SUMS – Abbruch"; exit 1; }
+      - name: Dateien hochladen (nur ausgelieferte Dateien)
+        run: |
+          set -e
+          files=$(ls index.html appbuero-app.js host.js host.css sw.js config.js manifest.webmanifest freigabe.html freigabe.js setup.html setup.js icon.svg icon-*.png; ls vendor/*.js vendor/*.mjs rechtliches/*)
+          for f in $files; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -X PUT "https://storage.bunnycdn.com/$ZONE/$f" -H "AccessKey: $SKEY" -H 'content-type: application/octet-stream' --data-binary "@$f")
+            [ "$code" = 201 ] || { echo "Fehler $code bei $f"; exit 1; }
+            echo "hochgeladen: $f"
+          done
+      - name: Cache leeren
+        if: env.PZ != '' && env.AKEY != ''
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "https://api.bunny.net/pullzone/$PZ/purgeCache" -H "AccessKey: $AKEY")
+          [ "$code" = 204 ] || [ "$code" = 200 ] || { echo "Cache leeren: $code"; exit 1; }
