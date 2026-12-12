@@ -2,7 +2,7 @@
 # Sicherheit (08.11.2026): Bibliotheken kommen aus ../vendor (vom GitHub-Workflow aus npm geladen, Prüfsummen in SHA384SUMS),
 # jedes Skript trägt eine Prüfsumme (integrity), und eine Sicherheitsrichtlinie (CSP) erlaubt nur die eigenen Dateien,
 # den eigenen Supabase-Server und die Roboter-Prüfung von Cloudflare.
-import base64, hashlib, os, re
+import json, base64, hashlib, os, re
 here = os.path.dirname(os.path.abspath(__file__)); os.chdir(here)
 ROOT = os.path.join(here, '..')
 
@@ -39,7 +39,12 @@ with open(os.path.join(ROOT, 'appbuero-app.js'), 'w') as f:
     f.write('/* AppBüro – erzeugt von src/build_site.py, nicht von Hand ändern */\n' + app)
 
 i18n = open('i18n.json').read().replace('</', '<\\/')
-libs = '\n'.join([tag('vendor/pdf.min.mjs', ' type="module"')] + [tag('vendor/' + n) for n in ['jspdf.umd.min.js', 'jszip.min.js', 'pdf-lib.min.js', 'qrcode.min.js']])
+# Schneller Start (13.12.2026): die großen PDF-/ZIP-Bibliotheken (ca. 1,5 MB) blockieren den Start nicht mehr. Der Browser lädt sie
+# im Leerlauf vor (prefetch, so sichert sie auch der Service Worker für ohne Internet); die App bindet sie erst bei Bedarf ein
+# (libsReady() in app.js, mit Prüfsumme). qrcode bleibt sofort geladen (klein, wird beim Anzeigen gebraucht).
+LAZY = [('vendor/pdf.min.mjs', True), ('vendor/jspdf.umd.min.js', False), ('vendor/jszip.min.js', False), ('vendor/pdf-lib.min.js', False)]
+lazy_json = json.dumps([{'src': f'{p}?v={ver(p)}', 'integrity': sri(p), 'module': m} for p, m in LAZY])
+libs = '\n'.join([tag('vendor/qrcode.min.js')] + [f'<link rel="prefetch" href="{p}?v={ver(p)}" as="script">' for p, m in LAZY] + ['<script id="libs" type="application/json">' + lazy_json + '</script>'])
 body = re.sub(r'(<script src="https://cdnjs\.cloudflare\.com/[^"]+"></script>\n?)+', libs + '\n', shell)
 assert 'cdnjs.cloudflare.com' not in body, 'Bibliothek noch von fremdem Server'
 body = body.replace('__I18N__', i18n).replace('<script>\n__APP__\n</script>', tag('appbuero-app.js'))

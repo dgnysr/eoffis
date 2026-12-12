@@ -222,7 +222,7 @@ async function newPage(browser, store, cfg) {
       return js('');
     }
     if (f.endsWith('.html') && !cfg.realLibs) {
-      const html = fs.readFileSync(path.join(SITE, f), 'utf8').replace(/ integrity="[^"]+"/g, '').replace(/https:\/\/[a-z0-9-]+\.supabase\.co/g, 'https://proj.supabase.test').replace(/wss:\/\/[a-z0-9-]+\.supabase\.co/g, 'wss://proj.supabase.test');
+      const html = fs.readFileSync(path.join(SITE, f), 'utf8').replace(/ integrity="[^"]+"/g, '').replace(/"integrity": "[^"]+"/g, '"integrity": ""').replace(/https:\/\/[a-z0-9-]+\.supabase\.co/g, 'https://proj.supabase.test').replace(/wss:\/\/[a-z0-9-]+\.supabase\.co/g, 'wss://proj.supabase.test');
       return r.fulfill({ body: html, contentType: 'text/html' });
     }
     if (f === 'config.js') return r.fulfill({ body: cfg.noConfig ? '' : "window.APPBUERO_CONFIG={supabaseUrl:'https://proj.supabase.test',supabaseAnonKey:'anon'" + (cfg.oauth ? ",oauth:" + JSON.stringify(cfg.oauth) : '') + (cfg.captcha ? ",turnstileSiteKey:'1x00000000000000000000AA'" : '') + (cfg.legal ? ',legal:' + JSON.stringify(cfg.legal) : '') + (cfg.showGoogle !== undefined ? ',showGoogle:' + JSON.stringify(cfg.showGoogle) : '') + (cfg.inviteOnly ? ',inviteOnly:true' : '') + "};", contentType: 'text/javascript' });
@@ -258,6 +258,8 @@ async function loadApp(page, _html, opts = {}) {
     await page.fill('#eoA-mail', 'test@example.com'); await page.fill('#eoA-pw', 'richtig123'); await page.click('#eoA-login');
   }
   if (!opts.stayOnLogin) await page.waitForFunction(() => typeof S !== 'undefined' && S.loaded, null, { timeout: 60000 });
+  // Schneller Start (13.12.2026): Bibliotheken werden nach dem ersten Bild nachgeladen – Tests warten darauf wie ein Kunde nach ein paar Sekunden
+  if (!opts.stayOnLogin) await page.evaluate(() => (typeof libsReady === 'function' ? libsReady() : null)).catch(() => {});
 }
 // FakeDB-Ersatz mit gleicher Erzeugung (functional.js ruft new FakeDB(latenz))
 class SiteDB extends KvStore { constructor() { super(); this.docs = { has: (p) => this.rows.has(p), get: (p) => (this.rows.get(p) || {}).data, get size() { return 0; } }; } }

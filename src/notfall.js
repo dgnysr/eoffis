@@ -7,6 +7,7 @@ const NF_BUSY = new Set(), NF_MAX = 100;
 const nfDocs = () => S.docs.filter((d) => d.emergency && !d.example);
 const nfSuggest = () => S.docs.filter((d) => !d.emergency && !d.example && !d.archived && (d.is_contract || d.contract_end || NF_FOLDERS.has(d.folder))).slice(0, 30);
 async function nfZip(docs) {
+  await libsReady();
   const zip = new JSZip();
   const cellv = (v) => `"${csvSafe(v).replace(/"/g, '""')}"`;
   const rows = [['Nr', 'Ordner', 'Titel', 'Absender', 'Datum', 'Vertragsnummer', 'Vertragsende', 'Kündbar bis', 'Datei'].map(cellv).join(';')];

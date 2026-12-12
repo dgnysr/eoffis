@@ -449,6 +449,7 @@ for (const l of Object.keys(KTO_DEL)) { I18N[l] = I18N[l] || {}; I18N[l].kto = O
 
 /** Alles als ZIP: Unterlagen/<Ordner>/<Jahr>/…, Uebersicht.csv, Daten/appbuero_daten.json, LIESMICH.txt */
 async function ktoExportAll() {
+  await libsReady();
   if (S.ktoDl) return; S.ktoDl = true; toast(t('kto.dlBusy'));
   try {
     const zip = new JSZip(), data = { exported_at: new Date().toISOString(), profile: await store.getProfile() };

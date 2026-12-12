@@ -3,6 +3,13 @@
    damit der geprüfte App-Code unverändert als eigenständige Web-App läuft. */
 (function () {
   'use strict';
+  /* Schutz gegen Einbetten in fremde Seiten (Clickjacking, ZAP 12.12.2026). GitHub Pages kann die Kopfzeile frame-ancestors nicht
+     setzen; nach dem Umzug zu bunny.net kommt sie zusätzlich als Kopfzeile. Eingebettet: nichts anzeigen, nur Link zur echten Seite. */
+  if (window.top !== window.self) {
+    // nicht anklickbar machen (display:none nimmt keine Klicks an) und die echte Seite oben öffnen, falls erlaubt
+    document.documentElement.style.setProperty('display', 'none', 'important');
+    try { window.top.location.replace(window.location.href); } catch { /* fremde Seite blockiert das – bleibt unsichtbar */ }
+  }
   const CFG = window.APPBUERO_CONFIG || {};
   /* P1 Sicherheit (11.12.2026): eigenes Fehlerprotokoll. Unerwartete Fehler der App gehen an die Tabelle client_errors
      (nur lesbar für den Betreiber; täglicher Lauf mailt eine Kurzfassung, Löschung nach 30 Tagen). Gesendet werden nur

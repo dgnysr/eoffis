@@ -311,6 +311,7 @@ function progName(P, to) {
 }
 const accDocs = () => S.docs.filter((d) => d.folder === 'buchhaltung');
 async function docFile(d) {
+  await libsReady();
   const pages = (await store.where('pages', 'docId', d.id)).sort((a, b) => a.idx - b.idx);
   if (d.file_kind === 'xml') return new File([(pages[0] && pages[0].xml) || ''], accFileName(d, 'xml'), { type: 'application/xml' });
   // Buchhaltungsbelege: Name nach Buchhaltungs-Schema (Datum_Absender_Nummer_Betrag); alles andere nach dem Titel,
@@ -556,6 +557,7 @@ async function accPrepare() {
   if (S.accM === M) accModal();
 }
 async function advisorZip(docs) {
+  await libsReady();
   const zip = new JSZip();
   const cellv = (v) => `"${csvSafe(v).replace(/"/g, '""')}"`;
   const nf = (n) => (n == null ? '' : Number(n).toFixed(2).replace('.', ','));

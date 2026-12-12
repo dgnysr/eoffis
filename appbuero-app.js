@@ -573,6 +573,18 @@ async function aiJson(prompt, images) {
 }
 
 /* =================== Start: Konto, Speicher, KI verbinden =================== */
+/* Schneller Start (13.12.2026): PDF-/ZIP-Bibliotheken erst bei Bedarf einbinden (siehe build_site.py). Mit Prüfsumme (integrity);
+   scheitert eine Datei, laufen die bisherigen Fehlermeldungen („pdf.js“, „pdf-lib“) wie vorher. */
+let LIBS_P = null;
+function libsReady() {
+  if (LIBS_P) return LIBS_P;
+  let list = []; try { list = JSON.parse((document.getElementById('libs') || {}).textContent || '[]'); } catch { list = []; }
+  LIBS_P = Promise.all(list.map((l) => new Promise((res) => {
+    const s = document.createElement('script'); s.src = l.src; if (l.integrity) s.integrity = l.integrity; if (l.module) s.type = 'module';
+    const t = setTimeout(res, 20000); s.onload = s.onerror = () => { clearTimeout(t); res(); }; document.head.appendChild(s);
+  })));
+  return LIBS_P;
+}
 async function boot() {
   setLang('de');
   render();
@@ -596,6 +608,8 @@ async function boot() {
   S.loaded = true;
   if (!S.profile) S.view = 'setup';
   render();
+  // nach dem ersten Bild im Leerlauf einbinden, damit Knöpfe danach ohne Wartezeit arbeiten
+  (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(() => libsReady(), { timeout: 4000 });
   takeShared();
 }
 /* „Teilen an AppBüro“ (29.11.2026): Fotos/PDFs aus WhatsApp, Mail oder Galerie. Der Service Worker (sw.js) legt sie kurz
@@ -1096,6 +1110,7 @@ async function textAdd() {
   S.busy = null; render();
 }
 async function importFiles(files) {
+  await libsReady();
   S.busy = t('scan.processing'); render();
   try {
     for (const f of files) {
@@ -1793,6 +1808,7 @@ VIEWS.erech = {
   },
 };
 async function readEInvoiceFile(f) {
+  await libsReady();
   const E = S.erech; E.busy = true; E.error = null; E.parsed = null; render();
   try {
     let xml = null; E.pdfPages = null; E.file = f.name;
@@ -2308,6 +2324,7 @@ function invoiceXml(s, flavour) {
 }
 /** ZUGFeRD: Rechnungs-PDF mit eingebetteter factur-x.xml (ohne PDF/A-3-Zertifizierung) */
 async function zugferdPdf(s) {
+  await libsReady();
   const base = invoicePdfDoc(s).output('arraybuffer');
   if (!window.PDFLib) throw new Error('pdf-lib');
   const doc = await PDFLib.PDFDocument.load(base);
@@ -2344,6 +2361,7 @@ VIEWS.export = {
 };
 /** Ein PDF aus allen gewählten Belegen, sortiert nach Ordner und Datum, mit Deckblatt */
 async function sortedPdf(docs) {
+  await libsReady();
   const { jsPDF } = window.jspdf; const pdf = new jsPDF({ unit: 'mm', format: 'a4' });
   const list = docs.slice().sort((a, b) => a.folder.localeCompare(b.folder) || (a.created_at || '').localeCompare(b.created_at || ''));
   pdf.setFont('helvetica', 'bold'); pdf.setFontSize(15); pdf.text(`Belegübersicht ${(S.profile && S.profile.company_name) || ''}`, 20, 25);
@@ -2364,6 +2382,7 @@ function forwardText(docs) {
   return `Guten Tag,\n\nanbei ${docs.length === 1 ? 'ein Schreiben mit Frist' : `${docs.length} Schreiben mit Fristen`} zur Kenntnis bzw. Bearbeitung:\n\n${docs.map((d) => `- ${d.title}${d.sender ? ` (${d.sender})` : ''}${(d.dates || []).filter((x) => x.date).map((x) => `, ${x.description} bis ${fmtDate(x.date)}`).join('')}`).join('\n')}\n\nMit freundlichen Grüßen\n${p.company_name || ''}`;
 }
 async function exportZip() {
+  await libsReady();
   S.exBusy = true; render();
   try {
     const zip = new JSZip();
@@ -2523,6 +2542,7 @@ document.addEventListener('click', async (e) => {
   if (f) { const ft = FEATURES()[+f.dataset.feat]; S.scan = null; S.invDraft = null; S.taskDraft = null; S.exSel = null; if (ft[2] === 'docs') S.filters.f = ft[3].archived ? 'archived' : 'open'; return go(ft[2], Object.assign({}, ft[3])); }
   const a = e.target.closest('[data-a]');
   if (!a || a.disabled) return;
+  if (!window.jspdf || !window.PDFLib || !window.JSZip || !window.pdfjsLib) await libsReady(); // erste Sekunden nach dem Start
   const A = a.dataset.a, v = a.dataset.v, i = a.dataset.i !== undefined ? +a.dataset.i : null;
   const d = getDoc(S.params.id);
   switch (A) {
@@ -2955,6 +2975,7 @@ function progName(P, to) {
 }
 const accDocs = () => S.docs.filter((d) => d.folder === 'buchhaltung');
 async function docFile(d) {
+  await libsReady();
   const pages = (await store.where('pages', 'docId', d.id)).sort((a, b) => a.idx - b.idx);
   if (d.file_kind === 'xml') return new File([(pages[0] && pages[0].xml) || ''], accFileName(d, 'xml'), { type: 'application/xml' });
   // Buchhaltungsbelege: Name nach Buchhaltungs-Schema (Datum_Absender_Nummer_Betrag); alles andere nach dem Titel,
@@ -3200,6 +3221,7 @@ async function accPrepare() {
   if (S.accM === M) accModal();
 }
 async function advisorZip(docs) {
+  await libsReady();
   const zip = new JSZip();
   const cellv = (v) => `"${csvSafe(v).replace(/"/g, '""')}"`;
   const nf = (n) => (n == null ? '' : Number(n).toFixed(2).replace('.', ','));
@@ -4077,6 +4099,7 @@ function vdPdf(A, kind, createdIso) {
   return pdf.output('blob');
 }
 async function vdMake() {
+  await libsReady();
   const W = S.vd, created = nowIso();
   const rec = { id: uid(), title: `Verfahrensdokumentation ${created.slice(0, 4)}`, doc_type: 'Verfahrensdokumentation', generated: 'vdoc', vdoc_kind: W.kind, vdoc_answers: clone(W.a),
     folder: 'firma', acc_type: 'none', file_kind: 'pdf', page_count: 0, status: 'done', filed_at: created, analyzed_at: created, explanation: t('unt.vdNote'), next_steps: [], dates: [],
@@ -4160,6 +4183,7 @@ function pkModal() {
   const w = $('#pk_for'); if (w) w.oninput = () => { P.who = w.value; };
 }
 async function pkMake() {
+  await libsReady();
   const P = S.pk, docs = firmaDocs().filter((d) => P.sel.has(d.id));
   if (!docs.length) return toast(t('unt.pkNone'));
   P.who = val('pk_for').trim(); P.busy = true; P.file = null; pkModal();
@@ -4324,9 +4348,10 @@ document.addEventListener('click', async (e) => {
       <p class="muted small">${esc(t('unt.vdNote'))}</p></div>${html}`;
   };
 }
-document.addEventListener('click', (e) => {
+document.addEventListener('click', async (e) => {
   const a = e.target.closest('[data-a="vdPdf"]'); if (!a) return;
   const d = getDoc(a.dataset.v); if (!d) return;
+  await libsReady();
   guard(() => saveFile(`Verfahrensdokumentation_${safeName((S.profile && S.profile.company_name) || '')}_${(d.created_at || '').slice(0, 10)}.pdf`, vdPdf(d.vdoc_answers || {}, d.vdoc_kind, d.created_at)));
 });
 
@@ -4902,6 +4927,7 @@ for (const l of Object.keys(KTO_DEL)) { I18N[l] = I18N[l] || {}; I18N[l].kto = O
 
 /** Alles als ZIP: Unterlagen/<Ordner>/<Jahr>/…, Uebersicht.csv, Daten/appbuero_daten.json, LIESMICH.txt */
 async function ktoExportAll() {
+  await libsReady();
   if (S.ktoDl) return; S.ktoDl = true; toast(t('kto.dlBusy'));
   try {
     const zip = new JSZip(), data = { exported_at: new Date().toISOString(), profile: await store.getProfile() };
@@ -6038,6 +6064,7 @@ const NF_BUSY = new Set(), NF_MAX = 100;
 const nfDocs = () => S.docs.filter((d) => d.emergency && !d.example);
 const nfSuggest = () => S.docs.filter((d) => !d.emergency && !d.example && !d.archived && (d.is_contract || d.contract_end || NF_FOLDERS.has(d.folder))).slice(0, 30);
 async function nfZip(docs) {
+  await libsReady();
   const zip = new JSZip();
   const cellv = (v) => `"${csvSafe(v).replace(/"/g, '""')}"`;
   const rows = [['Nr', 'Ordner', 'Titel', 'Absender', 'Datum', 'Vertragsnummer', 'Vertragsende', 'Kündbar bis', 'Datei'].map(cellv).join(';')];

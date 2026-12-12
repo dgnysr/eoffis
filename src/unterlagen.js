@@ -282,6 +282,7 @@ function vdPdf(A, kind, createdIso) {
   return pdf.output('blob');
 }
 async function vdMake() {
+  await libsReady();
   const W = S.vd, created = nowIso();
   const rec = { id: uid(), title: `Verfahrensdokumentation ${created.slice(0, 4)}`, doc_type: 'Verfahrensdokumentation', generated: 'vdoc', vdoc_kind: W.kind, vdoc_answers: clone(W.a),
     folder: 'firma', acc_type: 'none', file_kind: 'pdf', page_count: 0, status: 'done', filed_at: created, analyzed_at: created, explanation: t('unt.vdNote'), next_steps: [], dates: [],
@@ -365,6 +366,7 @@ function pkModal() {
   const w = $('#pk_for'); if (w) w.oninput = () => { P.who = w.value; };
 }
 async function pkMake() {
+  await libsReady();
   const P = S.pk, docs = firmaDocs().filter((d) => P.sel.has(d.id));
   if (!docs.length) return toast(t('unt.pkNone'));
   P.who = val('pk_for').trim(); P.busy = true; P.file = null; pkModal();
@@ -529,9 +531,10 @@ document.addEventListener('click', async (e) => {
       <p class="muted small">${esc(t('unt.vdNote'))}</p></div>${html}`;
   };
 }
-document.addEventListener('click', (e) => {
+document.addEventListener('click', async (e) => {
   const a = e.target.closest('[data-a="vdPdf"]'); if (!a) return;
   const d = getDoc(a.dataset.v); if (!d) return;
+  await libsReady();
   guard(() => saveFile(`Verfahrensdokumentation_${safeName((S.profile && S.profile.company_name) || '')}_${(d.created_at || '').slice(0, 10)}.pdf`, vdPdf(d.vdoc_answers || {}, d.vdoc_kind, d.created_at)));
 });
 

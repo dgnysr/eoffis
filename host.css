@@ -6,8 +6,8 @@
 #eoAuth .eoA-logo, #eoConsent .eoA-logo { display: flex; flex-direction: column; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; color: #0a6b5b; letter-spacing: -.01em; margin-bottom: 4px; }
 #eoAuth .eoA-logo img, #eoConsent .eoA-logo img { width: 72px; height: 72px; border-radius: 17px; box-shadow: 0 8px 24px rgba(10,107,91,.28); }
 #eoAuth h1, #eoConsent h1 { font-size: 1.75rem; margin: 0; text-align: center; letter-spacing: -.02em; line-height: 1.15; }
-#eoAuth .eoA-sub, #eoConsent .eoA-sub { margin: 0 0 8px; color: #6b7280; text-align: center; }
-#eoAuth label, #eoConsent label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: .85rem; color: #6b7280; }
+#eoAuth .eoA-sub, #eoConsent .eoA-sub { margin: 0 0 8px; color: #5f6672; text-align: center; }
+#eoAuth label, #eoConsent label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: .85rem; color: #5f6672; }
 #eoAuth input, #eoConsent input { font: inherit; font-size: 17px; padding: 14px 16px; border-radius: 12px; border: 0; background: #fff; color: #0f1720; box-shadow: 0 0 0 1px rgba(15,23,32,.08); }
 #eoAuth input:focus, #eoConsent input:focus { outline: none; box-shadow: 0 0 0 2px #0a6b5b; }
 #eoAuth .eoA-btn, #eoConsent .eoA-btn { font: inherit; font-weight: 600; font-size: 1.05rem; min-height: 52px; padding: 14px; border-radius: 14px; border: 0; background: #0a6b5b; color: #fff; cursor: pointer; transition: transform .12s ease, filter .12s ease; }
@@ -17,9 +17,9 @@
 #eoAuth .eoA-btn:disabled, #eoConsent .eoA-btn:disabled { opacity: .55; }
 #eoAuth .eoA-link, #eoConsent .eoA-link { background: none; border: 0; color: #0a6b5b; font: inherit; font-size: .95rem; cursor: pointer; padding: 6px; align-self: center; }
 #eoAuth .eoA-demo, #eoConsent .eoA-demo { border-top: 1px solid rgba(15,23,32,.08); padding-top: 14px; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; text-align: center; }
-#eoAuth .eoA-demo p, #eoConsent .eoA-demo p { margin: 0; color: #6b7280; font-size: .85rem; }
+#eoAuth .eoA-demo p, #eoConsent .eoA-demo p { margin: 0; color: #5f6672; font-size: .85rem; }
 #eoAuth .eoA-demo.top, #eoConsent .eoA-demo.top { border-top: 0; padding-top: 0; margin-top: 4px; }
-#eoAuth .eoA-or, #eoConsent .eoA-or { margin: 14px 0 0; padding-top: 14px; border-top: 1px solid rgba(15,23,32,.08); color: #6b7280; font-size: .85rem; font-weight: 600; text-align: center; }
+#eoAuth .eoA-or, #eoConsent .eoA-or { margin: 14px 0 0; padding-top: 14px; border-top: 1px solid rgba(15,23,32,.08); color: #5f6672; font-size: .85rem; font-weight: 600; text-align: center; }
 #eoAuth .eoA-cap:empty, #eoConsent .eoA-cap:empty { display: none; }
 #eoAuth .eoA-cap, #eoConsent .eoA-cap { display: flex; justify-content: center; min-height: 65px; }
 #eoAuth .eoA-btn.oa, #eoConsent .eoA-btn.oa { background: #fff; color: #0f1720; box-shadow: 0 0 0 1px rgba(15,23,32,.12); }
@@ -39,13 +39,13 @@
   #eoAuth .eoA-note, #eoConsent .eoA-note { background: #0f2f29; color: #9fe8d6; }
 }
 /* Start „35 Tage kostenlos testen“ (05.12.2026) */
-#eoAuth .eoA-hint, #eoConsent .eoA-hint { margin: 0; color: #6b7280; font-size: .85rem; text-align: center; line-height: 1.4; }
+#eoAuth .eoA-hint, #eoConsent .eoA-hint { margin: 0; color: #5f6672; font-size: .85rem; text-align: center; line-height: 1.4; }
 #eoAuth .eoA-list, #eoConsent .eoA-list { white-space: pre-line; text-align: start; line-height: 1.45; }
 #eoAuth h1.eoA-h2, #eoConsent h1.eoA-h2 { font-size: 1.4rem; }
 
 /* P2 Rechtliches (11.12.2026): Zustimmung liegt über allem anderen; Links zu Impressum/Datenschutz/AGB auf jeder Anmeldeseite */
 #eoConsent { z-index: 1001; }
-#eoAuth .eoA-legal, #eoConsent .eoA-legal { margin: 18px 0 0; text-align: center; font-size: .85rem; color: #6b7280; }
+#eoAuth .eoA-legal, #eoConsent .eoA-legal { margin: 18px 0 0; text-align: center; font-size: .85rem; color: #5f6672; }
 #eoAuth .eoA-legal a, #eoConsent .eoA-legal a { color: inherit; }
 #eoConsent label.eoA-check { flex-direction: row; align-items: flex-start; gap: 12px; font-weight: 500; font-size: 1rem; color: inherit; padding: 12px 14px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px rgba(15,23,32,.08); cursor: pointer; }
 #eoConsent label.eoA-check input { width: 22px; height: 22px; flex: none; margin: 2px 0 0; padding: 0; box-shadow: none; accent-color: #0a6b5b; }

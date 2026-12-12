@@ -28,6 +28,10 @@ async function open(b, tamper) {
   const b = await chromium.launch();
   let { ctx, p, errors, csp } = await open(b);
   ok(!csp.length, 'Alle Skripte passen zu ihren Prüfsummen, CSP blockiert nichts' + (csp.length ? ': ' + csp.join(' | ').slice(0, 300) : ''));
+  ok(await p.evaluate(() => !window.jspdf && !window.PDFLib && !window.pdfjsLib && !window.JSZip && typeof qrcode === 'function'), 'Schneller Start: große PDF-/ZIP-Bibliotheken blockieren den Start nicht (QR sofort da)');
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  ok(!/<script src="vendor\/(pdf\.min|jspdf|jszip|pdf-lib)/.test(html) && (html.match(/rel="prefetch" href="vendor\//g) || []).length === 4, 'Schneller Start: 4 Bibliotheken nur vorgeladen (prefetch, damit auch ohne Internet verfügbar)');
+  await p.evaluate(() => libsReady());
   ok(await p.evaluate(() => !!(window.pdfjsLib && window.jspdf && window.JSZip && window.PDFLib && window.supabase && window.APPBUERO_HOST)), 'Bibliotheken geladen (pdf.js, jsPDF, JSZip, pdf-lib, Supabase)');
   const r = await p.evaluate(async () => {
     const out = {};
@@ -60,9 +64,22 @@ async function open(b, tamper) {
   await ctx.close();
   for (const f of ['vendor/jspdf.umd.min.js', 'vendor/pdf.min.mjs', 'host.js', 'appbuero-app.js']) {
     ({ ctx, p, errors, csp } = await open(b, f));
+    if (p) await p.evaluate(() => (typeof libsReady === 'function' ? libsReady() : null)).catch(() => {});
     const blocked = csp.some((x) => /integrity|digest/i.test(x));
     ok(blocked && (!p || !(await p.evaluate(() => window.__boese === 1))), `Veränderte Datei ${f} wird abgelehnt`);
     if (ctx) await ctx.close();
   }
+  { // Schutz gegen Einbetten in fremde Seiten
+    const ctx2 = await b.newContext(); const q = await ctx2.newPage();
+    await q.route(/supabase\.co/, (x) => x.abort());
+    await q.route('https://fremd.test/**', (x) => x.fulfill({ body: '<html><body><iframe id="f" src="https://appbuero.test/index.html" style="width:400px;height:600px" sandbox="allow-scripts allow-same-origin"></iframe></body></html>', contentType: 'text/html' }));
+    await q.route('https://appbuero.test/**', (x) => { const f = new URL(x.request().url()).pathname.replace(/^\//, '') || 'index.html'; const fp = path.join(ROOT, f); if (!fs.existsSync(fp)) return x.fulfill({ status: 404, body: 'nf' }); x.fulfill({ body: fs.readFileSync(fp), contentType: type(f) }); });
+    await q.goto('https://fremd.test/');
+    const fr = await (await q.waitForSelector('#f')).contentFrame(); await fr.waitForLoadState('load'); await q.waitForTimeout(500);
+    const disp = await fr.evaluate(() => getComputedStyle(document.documentElement).display).catch(() => 'weg');
+    ok(disp === 'none' || disp === 'weg' || q.url().startsWith('https://appbuero.test/'), 'In fremde Seite eingebettet: AppBüro unsichtbar und nicht anklickbar (' + disp + ')');
+    await ctx2.close();
+  }
+  ok(!/#6b7280/i.test(fs.readFileSync(path.join(ROOT, 'host.css'), 'utf8')) && /#5f6672/.test(fs.readFileSync(path.join(ROOT, 'host.css'), 'utf8')), 'Kontrast: grauer Hinweistext auf Anmeldeseiten mindestens 4,5:1 (#5f6672 auf #f2f2f7 = 5,2:1)');
   await b.close();
 })();
