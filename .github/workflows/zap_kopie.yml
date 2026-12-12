@@ -31,3 +31,4 @@ jobs:
           echo "===== ZAP-BERICHT ====="
           cat report_md.md 2>/dev/null || ls -la
           cat report_md.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+# Lauf 2: mit pdf.js 6
