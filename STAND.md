@@ -42,6 +42,11 @@ Stand 11.12.2026, 18:00 Uhr. Punkte 2 und 3 live belegt: Sicherung 11.12. 2 Teil
 13. ☐ Repository auf privat stellen – nach dem Umzug auf bunny.net (P4).
 Vorgeschlagene Reihenfolge der offenen Punkte: 7 (pdf.js) → 13 (nach P4) → 4 (wenn UG) → 12 (mit P8).
 
+## 12.12.2026 – Zwei-Faktor-Anmeldung für Kunden live (Dogans Ja 12.12. 14:56 Berlin)
+- Einstellungen → Karte „Zwei-Faktor-Anmeldung“ (Code-App, TOTP), freiwillig; Anmeldung fragt danach den Code ab (mfaGate in host.js). DB: public.mfa_ok() + restriktive Regeln „nur mit zweitem Faktor“ auf 8 Tabellen + Dateien; Server-Funktionen antworten 403 mfa_required ohne Code. Einladungscodes-Verwaltung verlangt ebenfalls mfa_ok().
+- Merge d09b09d; Gesamtlauf 964 Prüfungen, 10 Zeitüberschreitungen unter Last (Paket11 allein 19/19 grün). Server einrichten 25/25, Live-Seite prüfen grün. Live-DB: 9 restriktive Regeln, mfa_ok vorhanden, 0 Faktoren.
+- NUR ANGENOMMEN: Einrichten mit echter Code-App gegen Live (Roboter-Prüfung blockiert Cloud-Tests) → mit Dogan am Handy testen.
+
 ## 12.12.2026 – pdf.js 6 live (Dogans Ja 12.12. 14:50 Berlin)
 - pdf.js 3.11 → 6.5.438 (legacy ESM: vendor/pdf.min.mjs + pdf.worker.min.mjs, als type=module mit SRI). Behebt GHSA-wgrm-67xf-hhpq; .github/luecken_akzeptiert.txt ohne akzeptierte Lücke. ZUGFeRD-Anhänge über getAttachmentContent (v6 liefert Map ohne Inhalt).
 - scripts/lueckenpruefung.mjs: Datei der akzeptierten Lücken per Env LUECKEN_AKZEPTIERT überschreibbar (nur Test).
