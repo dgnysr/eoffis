@@ -42,6 +42,12 @@ Stand 11.12.2026, 18:00 Uhr. Punkte 2 und 3 live belegt: Sicherung 11.12. 2 Teil
 13. ☐ Repository auf privat stellen – nach dem Umzug auf bunny.net (P4).
 Vorgeschlagene Reihenfolge der offenen Punkte: 7 (pdf.js) → 13 (nach P4) → 4 (wenn UG) → 12 (mit P8).
 
+## 12.12.2026 – pdf.js 6 live (Dogans Ja 12.12. 14:50 Berlin)
+- pdf.js 3.11 → 6.5.438 (legacy ESM: vendor/pdf.min.mjs + pdf.worker.min.mjs, als type=module mit SRI). Behebt GHSA-wgrm-67xf-hhpq; .github/luecken_akzeptiert.txt ohne akzeptierte Lücke. ZUGFeRD-Anhänge über getAttachmentContent (v6 liefert Map ohne Inhalt).
+- scripts/lueckenpruefung.mjs: Datei der akzeptierten Lücken per Env LUECKEN_AKZEPTIERT überschreibbar (nur Test).
+- Gesamtlauf 951 Prüfungen, 0 Fehler; Live-Seite prüfen, Lückenprüfung, Bibliotheken bereitstellen grün (lädt vendor/pdf.min.mjs).
+- Ebenfalls gebaut, NICHT live: Zwei-Faktor für Kunden (Branch p7-zwei-faktor, braucht DB-Änderung + eigenes Ja). Datenpannen-Ablauf, Umzugsanleitung, Lade-/Sicherheitsbericht nur im Projektordner (nicht im Repo).
+
 ## 11.12.2026 – Veröffentlichungsreife P3: Test nur mit Einladungscode (Dogans Freigabe P1–P3)
 - **Sperre im Server** (nicht nur in der App): ohne eingelösten Code speichert ein Konto nichts (Trigger `kv_guard_write` → `appbuero_invite_required`), keine KI, keine Freigaben, keine Erinnerungs-Geräte, keine Branchen-Vorschläge, kein Lexware-Schlüssel.
 - **EIN Schalter** `public.appbuero_invite_only()` in schema.sql (heute `true`) + Hinweis `inviteOnly: true` in config.js. Zum öffentlichen Start beide umstellen.
