@@ -328,6 +328,59 @@
     };
     document.getElementById('eoC-out').onclick = async () => { el.remove(); try { localStorage.removeItem('appbuero.space'); } catch { /* egal */ } keepDrop(); await sb.auth.signOut(); };
   }
+  /* ---------- P7 Zwei-Faktor-Anmeldung (12.12.2026) ----------
+     Freiwillig für Konten mit E-Mail (Einrichten unter Einstellungen). Ist ein zweiter Faktor (Authenticator-App, TOTP) eingerichtet,
+     lädt die App erst nach dem 6-stelligen Code. Der Server verlangt dann ebenfalls die höhere Stufe (aal2): Datenbank-Regeln
+     public.mfa_ok() und Server-Funktionen (mfa_required) – ein gestohlenes Passwort allein reicht nicht. */
+  const SUPPORT = CFG.supportEmail || 'info@appbuero.de';
+  const TM = {
+    title: 'Bestätigungscode', sub: 'Öffnen Sie Ihre Authenticator-App und geben Sie den 6-stelligen Code für AppBüro ein.',
+    code: 'Code aus der App', go: 'Bestätigen', out: 'Abmelden', bad: 'Der Code stimmt nicht. Bitte geben Sie den aktuellen Code aus der App ein.',
+    rate: 'Zu viele Versuche. Bitte warten Sie einen Moment und versuchen Sie es dann erneut.', fail: 'Das hat gerade nicht geklappt. Bitte prüfen Sie die Internetverbindung und versuchen Sie es erneut.',
+    lost: 'Kein Zugriff auf die App (z. B. Handy verloren)? Schreiben Sie an ' + SUPPORT + '. Wir prüfen, ob das Konto Ihnen gehört, und schalten den zweiten Schritt ab.',
+  };
+  let mfaP = null, mfaUid = null;
+  function mfaGate() {
+    if (!sb || !session || !session.user || session.user.is_anonymous) return Promise.resolve();
+    const uid = session.user.id;
+    if (mfaP && mfaUid === uid) return mfaP;
+    mfaUid = uid;
+    return (mfaP = (async () => {
+      const { data, error } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (error || !data || data.nextLevel !== 'aal2' || data.currentLevel === 'aal2') return;
+      const { data: f } = await sb.auth.mfa.listFactors();
+      const factor = ((f && f.totp) || []).find((x) => x.status === 'verified');
+      if (!factor) return;
+      await new Promise((resolve) => mfaOverlay(factor.id, resolve, ''));
+    })());
+  }
+  function mfaOverlay(factorId, done, note) {
+    let el = document.getElementById('eoConsent');
+    if (!el) { el = document.createElement('div'); el.id = 'eoConsent'; document.body.appendChild(el); }
+    el.innerHTML = `<div class="eoA-card" role="dialog" aria-modal="true" aria-labelledby="eoM-t">
+      <div class="eoA-logo"><img src="icon.svg" alt="" width="56" height="56"><span>AppBüro</span></div>
+      <h1 id="eoM-t">${hesc(TM.title)}</h1><p class="eoA-sub">${hesc(TM.sub)}</p>
+      ${note ? `<p class="eoA-note err" role="alert">${hesc(note)}</p>` : ''}
+      <label>${hesc(TM.code)}<input id="eoM-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]*"></label>
+      <button class="eoA-btn" id="eoM-go">${hesc(TM.go)}</button>
+      <button class="eoA-link" id="eoM-out">${hesc(TM.out)}</button>
+      <p class="eoA-hint">${hesc(TM.lost)}</p>
+      ${legalLinks()}
+    </div>`;
+    const inp = document.getElementById('eoM-code'), go = document.getElementById('eoM-go');
+    setTimeout(() => inp.focus(), 0);
+    inp.onkeydown = (e) => { if (e.key === 'Enter') go.click(); };
+    go.onclick = async () => {
+      const code = (inp.value || '').replace(/\D/g, '');
+      if (code.length !== 6) return mfaOverlay(factorId, done, TM.bad);
+      go.disabled = true;
+      const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code });
+      if (error) return mfaOverlay(factorId, done, /rate|429|too many/i.test(String(error.message) + ' ' + String(error.status || '')) ? TM.rate : /invalid|code|expired|422|400/i.test(String(error.message) + ' ' + String(error.status || '')) ? TM.bad : TM.fail);
+      const { data: s2 } = await sb.auth.getSession(); if (s2 && s2.session) session = s2.session;
+      el.remove(); done();
+    };
+    document.getElementById('eoM-out').onclick = async () => { el.remove(); try { localStorage.removeItem('appbuero.space'); } catch { /* egal */ } keepDrop(); await sb.auth.signOut(); };
+  }
   // Nach dem Bestätigungslink (Konto gesichert): einmal anbieten, ein Passwort festzulegen
   function maybeAskPassword(s) {
     let want = false; try { want = localStorage.getItem('appbuero.setpw') === '1'; } catch { /* egal */ }
@@ -563,6 +616,31 @@
       async create(count, label, maxUses, days) { const { data, error } = await sb.rpc('invite_create', { p_count: count, p_label: label, p_max_uses: maxUses, p_days: days }); if (error) throw error; return data || []; },
       async list() { const { data, error } = await sb.rpc('invite_list'); if (error) throw error; return data || []; },
     },
+    // P7: Zwei-Faktor-Anmeldung (Authenticator-App) – nur für Konten mit E-Mail
+    mfa: {
+      async status() {
+        if (!sb || !session || !session.user || session.user.is_anonymous || !session.user.email) return { available: false, enabled: false };
+        const { data, error } = await sb.auth.mfa.listFactors(); if (error) throw error;
+        return { available: true, enabled: ((data && data.totp) || []).some((x) => x.status === 'verified') };
+      },
+      async enroll() {
+        const { data: f } = await sb.auth.mfa.listFactors();
+        for (const x of ((f && f.all) || []).filter((y) => y.status !== 'verified')) await sb.auth.mfa.unenroll({ factorId: x.id });
+        const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'AppBüro', issuer: 'AppBüro' }); if (error) throw error;
+        return { id: data.id, qr: data.totp.qr_code, secret: data.totp.secret, uri: data.totp.uri };
+      },
+      async verify(factorId, code) {
+        const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code: String(code || '').replace(/\D/g, '') });
+        if (error) throw Object.assign(new Error(error.message), { code: /rate|429|too many/i.test(String(error.message)) ? 'rate' : 'bad_code' });
+        const { data: s2 } = await sb.auth.getSession(); if (s2 && s2.session) session = s2.session;
+      },
+      async disable() {
+        const { data: f } = await sb.auth.mfa.listFactors();
+        for (const x of ((f && f.all) || [])) { const { error } = await sb.auth.mfa.unenroll({ factorId: x.id }); if (error) throw error; }
+        await sb.auth.refreshSession();
+      },
+      support: SUPPORT,
+    },
     async consents() { const { data, error } = await sb.from('consents').select('kind,version,accepted_at').order('accepted_at'); if (error) return []; return data || []; },
     async aboRequest() { const { data, error } = await sb.rpc('abo_request'); if (error) throw error; return data; },
     /** E-Mail an den Testzugang hängen: Daten bleiben erhalten, nach dem Bestätigungslink voller Umfang */
@@ -614,6 +692,7 @@
     use: async (name) => {
       if (!sb) return null;
       await ready;
+      await mfaGate(); // P7: mit eingerichtetem zweitem Faktor erst nach dem Code aus der Authenticator-App
       await consentGate(); // P2: erst nach Zustimmung zu Testvereinbarung/AVV (legal.require) lädt die App Daten
       return { db, user, sample, downloads }[name] || null;
     },

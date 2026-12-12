@@ -681,6 +681,11 @@ async function daily() {
   return json(out);
 }
 
+// P7 (12.12.2026): Wer einen zweiten Faktor eingerichtet hat, braucht die höhere Anmeldestufe (aal2) – nur das Passwort reicht dann nicht
+function needsMfa(auth: string, user: { factors?: { status: string }[] }) {
+  if (!(user.factors || []).some((f) => f.status === 'verified')) return false;
+  try { const p = JSON.parse(atob(auth.replace(/^Bearer\s+/i, '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); return p.aal !== 'aal2'; } catch { return true; }
+}
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   // Täglicher Aufruf durch pg_cron (ohne Anmeldung, aber mit geheimem Kennwort)
@@ -731,6 +736,7 @@ Deno.serve(async (req) => {
   const supa = createClient(Deno.env.get('SUPABASE_URL')!, (Deno.env.get('SUPABASE_ANON_KEY') ?? Deno.env.get('SUPABASE_PUBLISHABLE_KEY'))!, { global: { headers: { Authorization: auth } } });
   const { data: u } = await supa.auth.getUser();
   if (!u.user) return json({ error: 'Nicht angemeldet', code: 'not_granted' }, 401);
+  if (needsMfa(auth, u.user as never)) return json({ error: 'Bitte melden Sie sich mit dem Code aus Ihrer Authenticator-App an.', code: 'mfa_required' }, 403);
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return json({ error: 'Ungültige Anfrage' }, 400); }
   // P3 (11.12.2026): Aktionen, die etwas anlegen oder senden, erst mit eingelöstem Einladungscode (Löschen/Abmelden/Status immer)

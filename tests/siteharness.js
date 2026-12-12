@@ -137,6 +137,18 @@ const SBMOCK = `(() => {
     // wie supabase-js: Sitzung aus gemerktem Refresh-Token wiederherstellen (window.__rtDead = Token ungültig)
     refreshSession: async (o) => { if (window.__rtDead || !o || !o.refresh_token) return { data: {}, error: { message: 'Invalid Refresh Token' } }; const s = mk(null, true); store(s); emit('SIGNED_IN', s); return { data: { session: s }, error: null }; },
     signOut: async () => { store(null); emit('SIGNED_OUT', null); return { error: null }; },
+    // P7: Zwei-Faktor wie supabase-js (Zustand in localStorage „mock.mfa“, richtiger Code 123456)
+    mfa: (() => {
+      const M = () => { try { return JSON.parse(localStorage.getItem('mock.mfa') || '{"f":[]}'); } catch { return { f: [] }; } };
+      const W = (m) => localStorage.setItem('mock.mfa', JSON.stringify(m));
+      return {
+        getAuthenticatorAssuranceLevel: async () => { const s = load(); const v = M().f.some((x) => x.status === 'verified'); return { data: { currentLevel: (s && s.aal) || 'aal1', nextLevel: v ? 'aal2' : 'aal1' }, error: null }; },
+        listFactors: async () => { const f = M().f; return { data: { all: f, totp: f.filter((x) => x.status === 'verified') }, error: null }; },
+        enroll: async () => { const m = M(); const id = 'f' + (m.f.length + 1) + Math.random().toString(36).slice(2, 6); m.f.push({ id, status: 'unverified' }); W(m); return { data: { id, totp: { qr_code: 'data:image/svg+xml;utf-8,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>', secret: 'JBSWY3DPEHPK3PXP', uri: 'otpauth://totp/AppBuero' } }, error: null }; },
+        challengeAndVerify: async ({ factorId, code }) => { window.__mfaTries = (window.__mfaTries || 0) + 1; if (code !== '123456') return { data: null, error: { message: 'Invalid TOTP code entered', status: 422 } }; const m = M(); m.f.forEach((x) => { if (x.id === factorId) x.status = 'verified'; }); W(m); const s = load(); if (s) { s.aal = 'aal2'; store(s); emit('MFA_CHALLENGE_VERIFIED', s); } return { data: {}, error: null }; },
+        unenroll: async ({ factorId }) => { const m = M(); m.f = m.f.filter((x) => x.id !== factorId); W(m); return { data: {}, error: null }; },
+      };
+    })(),
   };
   const call = (a) => { const s = load(); return window.__sb(s ? s.user.id : null, Object.assign({ anon: !!(s && s.user.is_anonymous) }, a)); };
   function builder(table) {

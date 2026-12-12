@@ -45,7 +45,7 @@ function makeSupabase(world) {
       const uid = auth && world.tokens[auth.replace('Bearer ', '')];
       return {
         auth: {
-          getUser: async () => ({ data: { user: uid ? { id: uid, is_anonymous: !!world.anon[uid] } : null } }),
+          getUser: async () => ({ data: { user: uid ? { id: uid, is_anonymous: !!world.anon[uid], factors: (world.mfa || {})[uid] ? [{ status: 'verified' }] : [] } : null } }),
           admin: { deleteUser: async (id) => { world.deleted.push(id); for (const t of Object.keys(tables)) tables[t] = tables[t].filter((r) => r.owner !== id); return { error: null }; } },
         },
         from: (t) => qb(t, role),
@@ -297,6 +297,18 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
       ok(world.mails.length === 6 && new Set(subj).size === 6 && world.mails.every((m) => !/\{\{|undefined/.test(m.subject + m.textContent)) && world.mails.slice(0, 5).every((m) => /\?abo=1/.test(m.htmlContent)) && (lang === 'de' || world.mails.every((m) => !/Unterlagen/.test(m.subject))), `P12: alle 6 Mails auf ${lang} vollständig`, subj.join(' | '));
     }
     world.cdue = []; world.mails = []; }
+  // P7 (12.12.2026): mit eingerichtetem zweitem Faktor nur mit Code-Anmeldung (aal2)
+  { const aal2 = 'h.' + Buffer.from('{"aal":"aal2","sub":"u1"}').toString('base64url') + '.s', aal1 = 'h.' + Buffer.from('{"aal":"aal1","sub":"u1"}').toString('base64url') + '.s';
+    world.tokens[aal2] = 'u1'; world.tokens[aal1] = 'u1'; world.mfa = { u1: true };
+    let r1 = await api({ action: 'lexware_key_status' }, aal1), j1 = await r1.json();
+    let r2 = await api({ action: 'lexware_key_status' }, aal2);
+    let r3 = await api({ action: 'account_delete', confirm: 'LÖSCHEN', retention_ack: true }, aal1);
+    ok(r1.status === 403 && j1.code === 'mfa_required' && r2.status === 200 && r3.status === 403 && !world.deleted.includes('u1'), 'P7 Server: mit zweitem Faktor nur nach dem Code (Passwort allein: kein Zugriff, kein Löschen)');
+    world.mfa = {}; r1 = await api({ action: 'lexware_key_status' }, aal1);
+    ok(r1.status === 200, 'P7 Server: ohne eingerichteten Faktor ändert sich nichts');
+    const aiF = load('ai/index.ts', world, ENV); world.mfa = { u1: true };
+    r1 = await aiF({ prompt: 'x' }, aal1); ok(r1.status === 403 && (await r1.json()).code === 'mfa_required', 'P7 KI: mit zweitem Faktor nur nach dem Code');
+    world.mfa = {}; }
   // P1: Fehlerprotokoll – 30 Tage aufbewahren, tägliche Kurzmail an den Betreiber nur wenn Fehler da sind
   { const iso = (d) => new Date(Date.now() - d * 864e5).toISOString();
     world.tables.operators = [{ email: 'chef@appbuero.test' }]; world.mails = []; world.due = []; world.tables.push_subs = [];
