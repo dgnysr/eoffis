@@ -630,6 +630,7 @@ create or replace function public.inbox_address() returns text language plpgsql 
 declare k text; u uuid := auth.uid(); i int := 0;
 begin
   if u is null then raise exception 'not_granted'; end if;
+  if not public.mfa_ok() then raise exception 'appbuero_mfa_required' using errcode = '42501'; end if; -- P7
   select key into k from public.inbox_keys where owner = u;
   if k is not null then return k; end if;
   loop
@@ -849,3 +850,29 @@ drop policy if exists "nur mit Einladung" on public.industry_requests;
 create policy "nur mit Einladung" on public.industry_requests as restrictive for insert to authenticated with check (public.invite_ok_me());
 drop policy if exists "Freigabe-Dateien nur mit Einladung" on storage.objects;
 create policy "Freigabe-Dateien nur mit Einladung" on storage.objects as restrictive for insert to authenticated with check (bucket_id <> 'shares' or public.invite_ok_me());
+
+-- ===== P7 Zwei-Faktor-Anmeldung für Kunden (12.12.2026, Dogans Ja zum Bau) =====
+-- Freiwillig: Wer einen zweiten Faktor (Authenticator-App) eingerichtet hat, kommt nur mit der höheren Anmeldestufe (aal2) an
+-- seine Daten – ein gestohlenes Passwort allein reicht dann nicht. Ohne eingerichteten Faktor ändert sich nichts.
+-- Handy verloren: Betreiber prüft die Person und löscht den Faktor (delete from auth.mfa_factors where user_id = …).
+create or replace function public.mfa_ok() returns boolean language sql stable security definer set search_path = '' as $$
+  select coalesce(auth.jwt()->>'aal', 'aal1') = 'aal2'
+    or not exists (select 1 from auth.mfa_factors f where f.user_id = auth.uid() and f.status = 'verified')
+$$;
+revoke all on function public.mfa_ok() from public, anon;
+grant execute on function public.mfa_ok() to authenticated;
+do $$ declare t text; begin
+  foreach t in array array['kv', 'kv_lease', 'shares', 'push_subs', 'consents', 'inbox', 'inbox_keys', 'industry_requests'] loop
+    execute format('drop policy if exists "nur mit zweitem Faktor" on public.%I', t);
+    execute format('create policy "nur mit zweitem Faktor" on public.%I as restrictive for all to authenticated using (public.mfa_ok()) with check (public.mfa_ok())', t);
+  end loop;
+end $$;
+drop policy if exists "Dateien nur mit zweitem Faktor" on storage.objects;
+create policy "Dateien nur mit zweitem Faktor" on storage.objects as restrictive for all to authenticated using (public.mfa_ok()) with check (public.mfa_ok());
+-- Betreiber-Funktionen (Einladungscodes) und Postfach-Adresse ebenfalls nur mit zweitem Faktor
+create or replace function public.invite_is_operator() returns boolean language sql stable security definer set search_path = '' as $$
+  select public.mfa_ok() and exists (select 1 from auth.users u join public.operators o on o.email = lower(u.email)
+    where u.id = auth.uid() and u.email_confirmed_at is not null and not coalesce(u.is_anonymous, false))
+$$;
+revoke all on function public.invite_is_operator() from public, anon;
+grant execute on function public.invite_is_operator() to authenticated;

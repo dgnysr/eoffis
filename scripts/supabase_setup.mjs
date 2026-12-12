@@ -155,6 +155,8 @@ if (google) { Object.assign(authCfg, { external_google_enabled: true, external_g
   if (env.TURNSTILE_SECRET && siteKey) { Object.assign(authCfg, { security_captcha_enabled: true, security_captcha_provider: 'turnstile', security_captcha_secret: env.TURNSTILE_SECRET }); log('Roboter-Prüfung (Turnstile) eingeschaltet'); }
   else if (env.TURNSTILE_SECRET) log('Hinweis: TURNSTILE_SECRET gesetzt, aber turnstileSiteKey in config.js leer – Roboter-Prüfung bleibt aus');
 }
+// P7 (12.12.2026): Zwei-Faktor mit Authenticator-App (TOTP) für Kunden einschaltbar
+Object.assign(authCfg, { mfa_totp_enroll_enabled: true, mfa_totp_verify_enabled: true });
 await api('PATCH', `/v1/projects/${ref}/config/auth`, authCfg);
 log('Anmeldung eingestellt');
 

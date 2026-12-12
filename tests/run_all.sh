@@ -51,5 +51,6 @@ run EinzelLoeschen node einzel_loeschen.js
 run P2Rechtliches node p2_rechtliches.js
 run P3Einladung node p3_einladung.js
 run P12Vertragsende node p12_vertragsende.js
+run P7ZweiFaktor node p7_zwei_faktor.js
 echo "Gesamt: $total Prüfungen, $failed Fehler"
 [ $failed -eq 0 ]

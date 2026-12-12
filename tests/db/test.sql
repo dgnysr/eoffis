@@ -607,4 +607,34 @@ do $$ declare st text; begin
 end $$;
 reset role;
 create or replace function public.appbuero_invite_only() returns boolean language sql immutable set search_path = '' as $$ select true $$;
+
+-- ===== P7 Zwei-Faktor-Anmeldung (12.12.2026) =====
+create or replace function public.appbuero_invite_only() returns boolean language sql immutable set search_path = '' as $$ select false $$;
+insert into auth.users (id, is_anonymous, email, created_at, email_confirmed_at) values
+  ('a7000000-0000-0000-0000-000000000001', false, 'mfa1@test.de', now() - interval '3 days', now()),
+  ('a7000000-0000-0000-0000-000000000002', false, 'mfa2@test.de', now() - interval '3 days', now());
+insert into public.kv (owner, path, data) values ('a7000000-0000-0000-0000-000000000001', 'data/users/a7000000-0000-0000-0000-000000000001/main', '{"company_name":"MFA"}'),
+  ('a7000000-0000-0000-0000-000000000002', 'data/users/a7000000-0000-0000-0000-000000000002/main', '{"company_name":"Ohne"}');
+insert into auth.mfa_factors (user_id, status) values ('a7000000-0000-0000-0000-000000000001', 'verified'), ('a7000000-0000-0000-0000-000000000002', 'unverified');
+set role authenticated; set request.jwt.claim.sub = 'a7000000-0000-0000-0000-000000000001'; set request.jwt.claims = '{"aal":"aal1"}';
+do $$ declare n int; blocked boolean := false; addr_blocked boolean := false; begin
+  select count(*) into n from public.kv;
+  begin insert into public.kv (path, data) values ('data/users/a7000000-0000-0000-0000-000000000001/main/docs/x', '{}'); exception when others then blocked := true; end;
+  begin perform public.inbox_address(); exception when others then addr_blocked := sqlerrm like '%appbuero_mfa_required%'; end;
+  perform t_ok('P7: mit zweitem Faktor, aber nur Passwort (aal1) → keine Daten lesen, nichts speichern, keine Postfach-Adresse', n = 0 and blocked and addr_blocked, n::text);
+end $$;
+set request.jwt.claims = '{"aal":"aal2"}';
+do $$ declare n int; ok boolean := true; begin
+  select count(*) into n from public.kv;
+  begin insert into public.kv (path, data) values ('data/users/a7000000-0000-0000-0000-000000000001/main/docs/y', '{}'); exception when others then ok := false; end;
+  perform t_ok('P7: nach dem Code (aal2) alles wie gewohnt', n = 1 and ok, n::text);
+end $$;
+reset role;
+set role authenticated; set request.jwt.claim.sub = 'a7000000-0000-0000-0000-000000000002'; set request.jwt.claims = '{"aal":"aal1"}';
+do $$ declare n int; begin
+  select count(*) into n from public.kv;
+  perform t_ok('P7: ohne eingerichteten Faktor (oder nur angefangen) ändert sich nichts', n = 1, n::text);
+end $$;
+reset role; reset request.jwt.claims;
+create or replace function public.appbuero_invite_only() returns boolean language sql immutable set search_path = '' as $$ select true $$;
 select (case when ok then 'PASS ' else 'FAIL ' end) || name || case when ok then '' else ' – ' || coalesce(info, '') end from public.t_results order by n;

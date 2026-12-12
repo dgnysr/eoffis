@@ -202,3 +202,118 @@ for (const l of Object.keys(P3_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].vr = Ob
     return h + `<p class="muted small vr-legal" style="text-align:center;margin:28px 0 8px">${keys.map((k) => `<a href="${esc(P[k])}" target="_blank" rel="noopener" style="color:inherit">${esc(k === 'agb' ? 'AGB' : t('vr.' + k))}</a>`).join(' · ')}</p>`;
   };
 }
+
+/* ---------- P7 Zwei-Faktor-Anmeldung für Kunden (12.12.2026) ----------
+   Freiwillig unter „Einstellungen“ → Konto: Authenticator-App einrichten (QR-Code oder Schlüssel), mit Code bestätigen, jederzeit ausschalten.
+   Beim Anmelden fragt host.js nach dem Code (mfaGate); der Server verlangt ihn ebenfalls (public.mfa_ok(), Server-Funktionen). */
+const P7_TEXT = {
+  de: { mfaTitle: 'Zwei-Faktor-Anmeldung', mfaOff: 'Aus. Mit der Zwei-Faktor-Anmeldung brauchen Sie beim Anmelden zusätzlich einen Code aus einer App auf Ihrem Handy. So kommt niemand an Ihre Unterlagen, auch wenn er Ihr Passwort kennt.',
+    mfaOn: 'An. Beim Anmelden fragt AppBüro zusätzlich nach dem Code aus Ihrer Authenticator-App.', mfaSetup: 'Einrichten', mfaDisable: 'Ausschalten',
+    mfaNeedMail: 'Dafür sichern Sie zuerst Ihr Konto mit Ihrer E-Mail-Adresse.',
+    mfaStep1: '1. Installieren Sie eine Authenticator-App auf Ihrem Handy, zum Beispiel Google Authenticator oder Microsoft Authenticator (kostenlos).',
+    mfaStep2: '2. Scannen Sie in der App diesen QR-Code. Nutzen Sie AppBüro auf demselben Handy? Dann tippen Sie auf „Schlüssel kopieren“ und fügen den Schlüssel in der App ein.',
+    mfaCopyKey: 'Schlüssel kopieren', mfaStep3: '3. Geben Sie den 6-stelligen Code ein, den die App jetzt anzeigt.', mfaCode: 'Code aus der App', mfaConfirm: 'Bestätigen und einschalten',
+    mfaBad: 'Der Code stimmt nicht. Bitte geben Sie den aktuellen Code aus der App ein.', mfaRate: 'Zu viele Versuche. Bitte warten Sie einen Moment.',
+    mfaDone: 'Zwei-Faktor-Anmeldung ist eingeschaltet.', mfaLost: 'Handy verloren? Schreiben Sie an {{mail}}. Wir prüfen, ob das Konto Ihnen gehört, und schalten den zweiten Schritt ab.',
+    mfaDisableQ: 'Zwei-Faktor-Anmeldung wirklich ausschalten? Dann reicht zum Anmelden wieder das Passwort.', mfaDisabled: 'Zwei-Faktor-Anmeldung ist ausgeschaltet.', mfaFail: 'Das hat gerade nicht geklappt. Bitte versuchen Sie es noch einmal.' },
+  tr: { mfaTitle: 'İki adımlı giriş', mfaOff: 'Kapalı. İki adımlı girişte, giriş yaparken telefonunuzdaki bir uygulamadan ek bir kod gerekir. Böylece şifrenizi bilen biri bile belgelerinize ulaşamaz.',
+    mfaOn: 'Açık. AppBüro girişte ayrıca kimlik doğrulama uygulamanızdaki kodu sorar.', mfaSetup: 'Kur', mfaDisable: 'Kapat',
+    mfaNeedMail: 'Bunun için önce hesabınızı e-posta adresinizle güvenceye alın.',
+    mfaStep1: '1. Telefonunuza bir kimlik doğrulama uygulaması yükleyin, örneğin Google Authenticator veya Microsoft Authenticator (ücretsiz).',
+    mfaStep2: '2. Uygulamada bu QR kodunu tarayın. AppBüro’yu aynı telefonda mı kullanıyorsunuz? O zaman „Anahtarı kopyala“ya dokunun ve anahtarı uygulamaya yapıştırın.',
+    mfaCopyKey: 'Anahtarı kopyala', mfaStep3: '3. Uygulamanın şimdi gösterdiği 6 haneli kodu girin.', mfaCode: 'Uygulamadaki kod', mfaConfirm: 'Onayla ve aç',
+    mfaBad: 'Kod doğru değil. Lütfen uygulamadaki güncel kodu girin.', mfaRate: 'Çok fazla deneme. Lütfen biraz bekleyin.',
+    mfaDone: 'İki adımlı giriş açıldı.', mfaLost: 'Telefonunuzu mu kaybettiniz? {{mail}} adresine yazın. Hesabın size ait olduğunu kontrol eder ve ikinci adımı kapatırız.',
+    mfaDisableQ: 'İki adımlı giriş gerçekten kapatılsın mı? O zaman giriş için yine yalnızca şifre yeterli olur.', mfaDisabled: 'İki adımlı giriş kapatıldı.', mfaFail: 'Bu şu anda olmadı. Lütfen tekrar deneyin.' },
+  pl: { mfaTitle: 'Logowanie dwuetapowe', mfaOff: 'Wyłączone. Przy logowaniu dwuetapowym potrzebny jest dodatkowo kod z aplikacji na telefonie. Dzięki temu nikt nie dostanie się do Państwa dokumentów, nawet znając hasło.',
+    mfaOn: 'Włączone. Przy logowaniu AppBüro pyta dodatkowo o kod z aplikacji uwierzytelniającej.', mfaSetup: 'Skonfiguruj', mfaDisable: 'Wyłącz',
+    mfaNeedMail: 'W tym celu proszę najpierw zabezpieczyć konto adresem e-mail.',
+    mfaStep1: '1. Proszę zainstalować na telefonie aplikację uwierzytelniającą, np. Google Authenticator lub Microsoft Authenticator (bezpłatnie).',
+    mfaStep2: '2. Proszę zeskanować w aplikacji ten kod QR. Korzystają Państwo z AppBüro na tym samym telefonie? Wtedy proszę dotknąć „Kopiuj klucz” i wkleić klucz w aplikacji.',
+    mfaCopyKey: 'Kopiuj klucz', mfaStep3: '3. Proszę wpisać 6-cyfrowy kod, który pokazuje teraz aplikacja.', mfaCode: 'Kod z aplikacji', mfaConfirm: 'Potwierdź i włącz',
+    mfaBad: 'Kod jest nieprawidłowy. Proszę wpisać aktualny kod z aplikacji.', mfaRate: 'Zbyt wiele prób. Proszę chwilę poczekać.',
+    mfaDone: 'Logowanie dwuetapowe jest włączone.', mfaLost: 'Zgubiony telefon? Proszę napisać na {{mail}}. Sprawdzimy, czy konto należy do Państwa, i wyłączymy drugi krok.',
+    mfaDisableQ: 'Na pewno wyłączyć logowanie dwuetapowe? Wtedy do logowania znów wystarczy hasło.', mfaDisabled: 'Logowanie dwuetapowe jest wyłączone.', mfaFail: 'To się teraz nie udało. Proszę spróbować ponownie.' },
+  ru: { mfaTitle: 'Двухэтапный вход', mfaOff: 'Выключен. При двухэтапном входе нужен ещё код из приложения на вашем телефоне. Так никто не получит доступ к документам, даже зная пароль.',
+    mfaOn: 'Включён. При входе AppBüro дополнительно запрашивает код из приложения-аутентификатора.', mfaSetup: 'Настроить', mfaDisable: 'Выключить',
+    mfaNeedMail: 'Для этого сначала сохраните аккаунт с вашим адресом e-mail.',
+    mfaStep1: '1. Установите на телефон приложение-аутентификатор, например Google Authenticator или Microsoft Authenticator (бесплатно).',
+    mfaStep2: '2. Отсканируйте в приложении этот QR-код. Пользуетесь AppBüro на том же телефоне? Тогда нажмите «Скопировать ключ» и вставьте ключ в приложение.',
+    mfaCopyKey: 'Скопировать ключ', mfaStep3: '3. Введите 6-значный код, который сейчас показывает приложение.', mfaCode: 'Код из приложения', mfaConfirm: 'Подтвердить и включить',
+    mfaBad: 'Код неверный. Введите текущий код из приложения.', mfaRate: 'Слишком много попыток. Пожалуйста, подождите немного.',
+    mfaDone: 'Двухэтапный вход включён.', mfaLost: 'Потеряли телефон? Напишите на {{mail}}. Мы проверим, что аккаунт ваш, и отключим второй шаг.',
+    mfaDisableQ: 'Действительно выключить двухэтапный вход? Тогда для входа снова будет достаточно пароля.', mfaDisabled: 'Двухэтапный вход выключен.', mfaFail: 'Сейчас не получилось. Попробуйте ещё раз.' },
+  ar: { mfaTitle: 'تسجيل الدخول بخطوتين', mfaOff: 'متوقف. مع تسجيل الدخول بخطوتين تحتاج عند الدخول إلى رمز إضافي من تطبيق على هاتفك. هكذا لا يصل أحد إلى مستنداتك حتى لو عرف كلمة المرور.',
+    mfaOn: 'مفعّل. عند تسجيل الدخول يطلب AppBüro أيضًا الرمز من تطبيق المصادقة.', mfaSetup: 'إعداد', mfaDisable: 'إيقاف',
+    mfaNeedMail: 'لذلك أمّن حسابك أولًا بعنوان بريدك الإلكتروني.',
+    mfaStep1: '1. ثبّت تطبيق مصادقة على هاتفك، مثل Google Authenticator أو Microsoft Authenticator (مجانًا).',
+    mfaStep2: '2. امسح رمز QR هذا في التطبيق. هل تستخدم AppBüro على الهاتف نفسه؟ إذن اضغط «نسخ المفتاح» والصق المفتاح في التطبيق.',
+    mfaCopyKey: 'نسخ المفتاح', mfaStep3: '3. أدخل الرمز المكوّن من 6 أرقام الذي يعرضه التطبيق الآن.', mfaCode: 'الرمز من التطبيق', mfaConfirm: 'تأكيد وتفعيل',
+    mfaBad: 'الرمز غير صحيح. يرجى إدخال الرمز الحالي من التطبيق.', mfaRate: 'محاولات كثيرة جدًا. يرجى الانتظار قليلًا.',
+    mfaDone: 'تم تفعيل تسجيل الدخول بخطوتين.', mfaLost: 'فقدت هاتفك؟ اكتب إلى {{mail}}. سنتحقق من أن الحساب لك ونوقف الخطوة الثانية.',
+    mfaDisableQ: 'هل تريد فعلًا إيقاف تسجيل الدخول بخطوتين؟ عندها تكفي كلمة المرور للدخول من جديد.', mfaDisabled: 'تم إيقاف تسجيل الدخول بخطوتين.', mfaFail: 'لم ينجح ذلك الآن. يرجى المحاولة مرة أخرى.' },
+  ro: { mfaTitle: 'Autentificare în doi pași', mfaOff: 'Oprită. Cu autentificarea în doi pași aveți nevoie la conectare și de un cod dintr-o aplicație de pe telefon. Astfel nimeni nu ajunge la documentele dumneavoastră, chiar dacă vă știe parola.',
+    mfaOn: 'Pornită. La conectare, AppBüro cere în plus codul din aplicația de autentificare.', mfaSetup: 'Configurare', mfaDisable: 'Oprire',
+    mfaNeedMail: 'Pentru aceasta securizați mai întâi contul cu adresa de e-mail.',
+    mfaStep1: '1. Instalați pe telefon o aplicație de autentificare, de exemplu Google Authenticator sau Microsoft Authenticator (gratuit).',
+    mfaStep2: '2. Scanați în aplicație acest cod QR. Folosiți AppBüro pe același telefon? Atunci atingeți „Copiază cheia” și lipiți cheia în aplicație.',
+    mfaCopyKey: 'Copiază cheia', mfaStep3: '3. Introduceți codul de 6 cifre pe care îl afișează acum aplicația.', mfaCode: 'Codul din aplicație', mfaConfirm: 'Confirmă și pornește',
+    mfaBad: 'Codul nu este corect. Introduceți codul actual din aplicație.', mfaRate: 'Prea multe încercări. Vă rugăm să așteptați puțin.',
+    mfaDone: 'Autentificarea în doi pași este pornită.', mfaLost: 'Ați pierdut telefonul? Scrieți la {{mail}}. Verificăm dacă contul vă aparține și oprim al doilea pas.',
+    mfaDisableQ: 'Sigur doriți să opriți autentificarea în doi pași? Atunci pentru conectare va fi suficientă din nou parola.', mfaDisabled: 'Autentificarea în doi pași este oprită.', mfaFail: 'Nu a reușit acum. Vă rugăm să încercați din nou.' },
+};
+for (const l of Object.keys(P7_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].vr = Object.assign({}, I18N[l].vr || {}, P7_TEXT[l]); }
+{
+  const M7 = () => window.APPBUERO_HOST && window.APPBUERO_HOST.account && window.APPBUERO_HOST.account.mfa;
+  const mfaLoad = () => { if (!M7() || S.vrMfa) return; S.vrMfa = { loading: true }; M7().status().then((x) => { S.vrMfa = x; if (S.view === 'settings') render(); }).catch(() => { S.vrMfa = { available: false, enabled: false }; }); };
+  const setRender7 = VIEWS.settings.render;
+  VIEWS.settings.render = function () {
+    const h = setRender7.apply(this, arguments);
+    if (!M7()) return h;
+    mfaLoad();
+    const m = S.vrMfa || {};
+    if (m.loading) return h;
+    const anon = window.APPBUERO_HOST.isDemo();
+    const card = `<div class="sec-h">${esc(t('vr.mfaTitle'))}</div><div class="card vr-mfa"><p class="small">${esc(m.enabled ? t('vr.mfaOn') : t('vr.mfaOff'))}</p>
+      ${anon || !m.available ? `<p class="small muted">${esc(t('vr.mfaNeedMail'))}</p>${anon ? `<button class="btn sec" data-a="ktoSecure">${esc(t('kto.secure'))}</button>` : ''}`
+        : m.enabled ? `<button class="btn sec" data-a="vrMfaOff">${esc(t('vr.mfaDisable'))}</button>` : `<button class="btn" data-go="mfa">${esc(t('vr.mfaSetup'))}</button>`}</div>`;
+    const re = /(data-a="logout"[^>]*>[^<]*<\/button>[\s\S]*?<\/div>)/;
+    return re.test(h) ? h.replace(re, `$1${card}`) : card + h;
+  };
+  VIEWS.mfa = {
+    title: () => t('vr.mfaTitle'),
+    render() {
+      const st = S.vrMfaSetup;
+      if (!st && M7()) { S.vrMfaSetup = { loading: true }; M7().enroll().then((x) => { S.vrMfaSetup = x; render(); }).catch(() => { S.vrMfaSetup = { error: true }; render(); }); }
+      if (!st || st.loading) return `<p class="muted">…</p>`;
+      if (st.error) return `<div class="card"><p>${esc(t('vr.mfaFail'))}</p><button class="btn sec" data-a="vrMfaRetry">${esc(t('vr.mfaSetup'))}</button></div>`;
+      // QR-Code als Bild (SVG vom Server, nur als data:-Bild eingebunden – führt keinen Code aus)
+      const qr = /^data:image\/svg\+xml/.test(st.qr || '') ? `<img src="${esc(st.qr)}" alt="QR-Code" width="200" height="200" style="display:block;margin:10px auto;background:#fff;padding:8px;border-radius:12px">` : '';
+      return `<div class="card"><p>${esc(t('vr.mfaStep1'))}</p><p>${esc(t('vr.mfaStep2'))}</p>${qr}
+        <p class="num small" style="text-align:center;word-break:break-all;user-select:all">${esc(String(st.secret || '').replace(/(.{4})/g, '$1 ').trim())}</p>
+        <button class="btn sec" data-a="vrMfaCopy">${esc(t('vr.mfaCopyKey'))}</button>
+        <p>${esc(t('vr.mfaStep3'))}</p>${field('mfa_code', t('vr.mfaCode'), '', 'inputmode="numeric" autocomplete="one-time-code" maxlength="8"')}
+        <p class="small kto-err" id="mfa_err" role="alert"></p>
+        <button class="btn" data-a="vrMfaOn">${esc(t('vr.mfaConfirm'))}</button>
+        <p class="small muted">${esc(t('vr.mfaLost', { mail: M7().support }))}</p></div>`;
+    },
+  };
+  document.addEventListener('click', async (e) => {
+    const a = e.target.closest('[data-a=vrMfaOn],[data-a=vrMfaCopy],[data-a=vrMfaOff],[data-a=vrMfaOffYes],[data-a=vrMfaRetry]');
+    if (!a || a.disabled || !M7()) return;
+    const k = a.dataset.a, st = S.vrMfaSetup || {};
+    if (k === 'vrMfaCopy') return copy(st.secret || '');
+    if (k === 'vrMfaRetry') { S.vrMfaSetup = null; return render(); }
+    if (k === 'vrMfaOff') return showModal(`<p>${esc(t('vr.mfaDisableQ'))}</p><button class="btn" data-a="vrMfaOffYes">${esc(t('vr.mfaDisable'))}</button><button class="btn ghost" data-a="ktoClose">${esc(t('common.cancel'))}</button>`);
+    if (k === 'vrMfaOffYes') {
+      a.disabled = true;
+      try { await M7().disable(); $('#layer').innerHTML = ''; S.vrMfa = null; toast(t('vr.mfaDisabled')); go('settings'); } catch (x) { console.warn(x); a.disabled = false; toast(t('vr.mfaFail')); }
+      return;
+    }
+    const code = val('mfa_code').replace(/\D/g, ''), err = $('#mfa_err');
+    if (code.length !== 6) { if (err) err.textContent = t('vr.mfaBad'); return; }
+    a.disabled = true;
+    try { await M7().verify(st.id, code); S.vrMfaSetup = null; S.vrMfa = null; toast(t('vr.mfaDone')); go('settings'); }
+    catch (x) { a.disabled = false; if (err) err.textContent = t(x && x.code === 'rate' ? 'vr.mfaRate' : 'vr.mfaBad'); }
+  });
+}
