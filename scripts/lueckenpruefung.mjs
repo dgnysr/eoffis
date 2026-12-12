@@ -28,7 +28,7 @@ for (const d of fs.existsSync(fnDir) ? fs.readdirSync(fnDir) : []) {
 const shipped = new Set(Object.keys(pkgs));
 
 // 2) Akzeptierte (begründete) Lücken
-const accFile = path.join(root, '.github/luecken_akzeptiert.txt');
+const accFile = process.env.LUECKEN_AKZEPTIERT || path.join(root, '.github/luecken_akzeptiert.txt'); // Test: eigene Datei
 const accepted = new Map();
 for (const line of fs.existsSync(accFile) ? fs.readFileSync(accFile, 'utf8').split('\n') : []) {
   const t = line.trim(); if (!t || t.startsWith('#')) continue;

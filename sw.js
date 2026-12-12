@@ -3,7 +3,7 @@
    (so kommt nach jeder Veröffentlichung sofort die neue Version), nur ohne Internet aus dem Zwischenspeicher.
    Ohne Internet und ohne gespeicherte Hülle: verständliche Seite in der Sprache des Geräts statt der Browser-Fehlerseite. */
 const SHELL = 'appbuero-shell-v1';
-const SHELL_RX = /^\/?(index\.html|appbuero-app\.js|host\.js|host\.css|config\.js|manifest\.webmanifest|icon[^/]*\.(svg|png)|vendor\/[^/]+\.js|freigabe\.(html|js)|setup\.(html|js))?$/;
+const SHELL_RX = /^\/?(index\.html|appbuero-app\.js|host\.js|host\.css|config\.js|manifest\.webmanifest|icon[^/]*\.(svg|png)|vendor\/[^/]+\.m?js|freigabe\.(html|js)|setup\.(html|js))?$/;
 async function shellPut(req, res) {
   try {
     const c = await caches.open(SHELL), u = new URL(req.url);

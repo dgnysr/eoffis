@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path');
 const { chromium } = require('./harness');
 const ROOT = path.join(__dirname, '..');
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process.exitCode = 1; };
-const type = (f) => (f.endsWith('.js') ? 'text/javascript' : f.endsWith('.css') ? 'text/css' : f.endsWith('.svg') ? 'image/svg+xml' : f.endsWith('.json') || f.endsWith('.webmanifest') ? 'application/json' : 'text/html');
+const type = (f) => (f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : f.endsWith('.css') ? 'text/css' : f.endsWith('.svg') ? 'image/svg+xml' : f.endsWith('.json') || f.endsWith('.webmanifest') ? 'application/json' : 'text/html');
 async function open(b, tamper) {
   const ctx = await b.newContext(); const p = await ctx.newPage();
   const errors = [], csp = [];
@@ -33,7 +33,7 @@ async function open(b, tamper) {
     const out = {};
     const doc = new window.jspdf.jsPDF(); doc.text('AppBüro Test äöü', 20, 20); doc.addPage(); doc.text('Seite 2', 20, 20);
     const bytes = new Uint8Array(doc.output('arraybuffer')); out.pdfBytes = bytes.length;
-    pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.mjs';
     const pdf = await pdfjsLib.getDocument({ data: bytes.slice() }).promise; out.pages = pdf.numPages;
     const page = await pdf.getPage(1); const tc = await page.getTextContent(); out.text = tc.items.map((i) => i.str).join(' ');
     const vp = page.getViewport({ scale: 1 }); const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
@@ -45,9 +45,20 @@ async function open(b, tamper) {
   });
   ok(r.pages === 2 && /AppBüro Test/.test(r.text) && r.render, 'PDF erzeugen und mit pdf.js (Worker aus vendor/) lesen/anzeigen unter CSP: ' + JSON.stringify({ pages: r.pages, text: r.text }));
   ok(r.merged && r.zip, 'PDF zusammenfügen (pdf-lib) und ZIP (JSZip) unter CSP');
+  // 12.12.2026: pdf.js 6 (Modul) – Version und E-Rechnung im PDF (ZUGFeRD-Anhang) wie in der App lesen
+  const z = await p.evaluate(async () => {
+    const d = await PDFLib.PDFDocument.create(); d.addPage();
+    await d.attach(new TextEncoder().encode('<rsm:CrossIndustryInvoice>TEST</rsm:CrossIndustryInvoice>'), 'factur-x.xml', { mimeType: 'text/xml' });
+    const bytes = await d.save({ useObjectStreams: false }); const raw = new TextDecoder('latin1').decode(bytes);
+    const pdf = await pdfjsLib.getDocument({ data: bytes, isEvalSupported: false }).promise;
+    const att = await pdf.getAttachments();
+    const f = att && (att instanceof Map ? [...att.values()] : Object.values(att))[0];
+    return { emb: /EmbeddedFiles/.test(raw), att: att === null ? 'null' : (att instanceof Map ? 'Map' : typeof att), keys: att ? (att instanceof Map ? [...att.keys()] : Object.keys(att)) : [], first: att instanceof Map ? Object.keys([...att.values()][0] || {}) : [], v: pdfjsLib.version, name: f && f.filename, xml: f ? new TextDecoder().decode(f.content || await pdf.getAttachmentContent('factur-x.xml')) : '', app: await zugferdXml(pdf) };
+  });
+  ok(/^6\./.test(z.v) && z.name === 'factur-x.xml' && /TEST/.test(z.xml) && /TEST/.test(z.app || ''), 'pdf.js ' + z.v + ': E-Rechnung im PDF (Anhang) wird gelesen');
   ok(!csp.length && !errors.length, 'keine Konsolenfehler ' + [...csp, ...errors].join(' | ').slice(0, 300));
   await ctx.close();
-  for (const f of ['vendor/jspdf.umd.min.js', 'host.js', 'appbuero-app.js']) {
+  for (const f of ['vendor/jspdf.umd.min.js', 'vendor/pdf.min.mjs', 'host.js', 'appbuero-app.js']) {
     ({ ctx, p, errors, csp } = await open(b, f));
     const blocked = csp.some((x) => /integrity|digest/i.test(x));
     ok(blocked && (!p || !(await p.evaluate(() => window.__boese === 1))), `Veränderte Datei ${f} wird abgelehnt`);

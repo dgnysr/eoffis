@@ -32,13 +32,14 @@ MODULES = [m for m in ['buchhaltung.js', 'heute.js', 'unterlagen.js', 'design.js
 extra = ''.join('\n' + open(m).read() for m in MODULES)
 assert app.rstrip().endswith('boot();'), 'app.js muss mit boot(); enden'
 app = app.rstrip()[:-len('boot();')] + extra + '\nboot();\n'
-app = app.replace("'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'", "'vendor/pdf.worker.min.js'")
+# pdf.js ab Version 4 nur noch als Modul (.mjs) – 12.12.2026 auf 6.x (Legacy-Ausgabe für ältere iPhones/Android), Worker ebenfalls Modul
+app = app.replace("'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'", "'vendor/pdf.worker.min.mjs'")
 assert 'cdnjs.cloudflare.com' not in app and 'cdn.jsdelivr.net' not in app, 'App lädt noch fremde Skripte'
 with open(os.path.join(ROOT, 'appbuero-app.js'), 'w') as f:
     f.write('/* AppBüro – erzeugt von src/build_site.py, nicht von Hand ändern */\n' + app)
 
 i18n = open('i18n.json').read().replace('</', '<\\/')
-libs = '\n'.join(tag('vendor/' + n) for n in ['pdf.min.js', 'jspdf.umd.min.js', 'jszip.min.js', 'pdf-lib.min.js', 'qrcode.min.js'])
+libs = '\n'.join([tag('vendor/pdf.min.mjs', ' type="module"')] + [tag('vendor/' + n) for n in ['jspdf.umd.min.js', 'jszip.min.js', 'pdf-lib.min.js', 'qrcode.min.js']])
 body = re.sub(r'(<script src="https://cdnjs\.cloudflare\.com/[^"]+"></script>\n?)+', libs + '\n', shell)
 assert 'cdnjs.cloudflare.com' not in body, 'Bibliothek noch von fremdem Server'
 body = body.replace('__I18N__', i18n).replace('<script>\n__APP__\n</script>', tag('appbuero-app.js'))

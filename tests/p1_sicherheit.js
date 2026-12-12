@@ -24,14 +24,16 @@ const ok = (c, m, info) => { console.log((c ? 'PASS ' : 'FAIL ') + m + (c || !in
   ok(!FALSE_CLAIMS.test(app.replace(/\/\/.*$/gm, '')), 'Datenschutz-Text: keine unbelegten Aussagen mehr („verlassen die EU nicht“, „alle mit AVV“, Anthropic) – in allen 6 Sprachen', (app.replace(/\/\/.*$/gm, '').match(FALSE_CLAIMS) || [])[0]);
   /* ---------- 2) Lückenprüfung (ohne Netz, mit gespeicherter npm-audit-Antwort) ---------- */
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'luecken-'));
-  const run = (audit) => { const f = path.join(tmp, 'a.json'); fs.writeFileSync(f, JSON.stringify(audit)); return spawnSync('node', [path.join(ROOT, 'scripts/lueckenpruefung.mjs')], { env: { ...process.env, AUDIT_JSON: f, GITHUB_STEP_SUMMARY: '' }, encoding: 'utf8' }); };
+  const accTest = path.join(tmp, 'akzeptiert.txt'); fs.writeFileSync(accTest, '# Test\nGHSA-test-acc1 jszip Nur im Test: Funktion wird nicht genutzt\n');
+  const run = (audit, acc) => { const f = path.join(tmp, 'a.json'); fs.writeFileSync(f, JSON.stringify(audit)); return spawnSync('node', [path.join(ROOT, 'scripts/lueckenpruefung.mjs')], { env: { ...process.env, AUDIT_JSON: f, GITHUB_STEP_SUMMARY: '', ...(acc ? { LUECKEN_AKZEPTIERT: acc } : {}) }, encoding: 'utf8' }); };
   const adv = (id, sev, title) => ({ source: 1, url: 'https://github.com/advisories/' + id, severity: sev, title });
   let r = run({ vulnerabilities: {} });
   ok(r.status === 0 && /keine offenen Lücken/.test(r.stdout) && /jspdf@4\.2\.1/.test(r.stdout) && /web-push@3\.6\.7/.test(r.stdout), 'Lückenprüfung: alles sauber → grün (prüft auch Server-Pakete)', r.stdout + r.stderr);
   r = run({ vulnerabilities: { jszip: { severity: 'high', via: [adv('GHSA-test-0001', 'high', 'Neue Lücke')], fixAvailable: { name: 'jszip', version: '3.10.2' } } } });
   ok(r.status === 1 && /OFFEN jszip@3\.10\.1: GHSA-test-0001/.test(r.stdout) && /behoben in jszip@3\.10\.2/.test(r.stdout), 'Lückenprüfung: neue Lücke in ausgelieferter Bibliothek → rot mit Hinweis auf Abhilfe', r.stdout);
-  r = run({ vulnerabilities: { 'pdfjs-dist': { severity: 'high', via: [adv('GHSA-wgrm-67xf-hhpq', 'high', 'PDF.js eval')] }, tar: { severity: 'critical', via: [adv('GHSA-tar-x', 'critical', 'tar')] } } });
-  ok(r.status === 0 && /AKZEPTIERT pdfjs-dist/.test(r.stdout) && /HINWEIS tar/.test(r.stdout), 'Lückenprüfung: begründet akzeptierte Lücke und nicht ausgelieferte Unterpakete → grün mit Hinweis', r.stdout);
+  r = run({ vulnerabilities: { jszip: { severity: 'high', via: [adv('GHSA-test-acc1', 'high', 'Test')] }, tar: { severity: 'critical', via: [adv('GHSA-tar-x', 'critical', 'tar')] } } }, accTest);
+  ok(r.status === 0 && /AKZEPTIERT jszip/.test(r.stdout) && /HINWEIS tar/.test(r.stdout), 'Lückenprüfung: begründet akzeptierte Lücke und nicht ausgelieferte Unterpakete → grün mit Hinweis', r.stdout);
+  ok(!/^GHSA/m.test(rd('.github/luecken_akzeptiert.txt')), 'Keine akzeptierte Lücke mehr offen (pdf.js 6 behebt GHSA-wgrm-67xf-hhpq)');
   ok(/cron: '23 5 \* \* 1'/.test(rd('.github/workflows/luecken.yml')), 'Lückenprüfung läuft jede Woche (montags)');
 
   const browser = await chromium.launch();

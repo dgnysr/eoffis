@@ -1112,7 +1112,7 @@ async function importFiles(files) {
         S.busy = t('web.pdfRender'); render();
         try {
           if (!window.pdfjsLib) throw new Error('pdf.js');
-          pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
+          pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.mjs';
           const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false /* P1: Schutz gegen CVE-2024-4367 (Schadcode in PDF-Schriften) */ }).promise;
           const per = f.size / pdf.numPages;
           const zx = await zugferdXml(pdf);
@@ -1756,7 +1756,13 @@ async function zugferdXml(pdf) {
   try {
     const att = await pdf.getAttachments();
     if (!att) return null;
-    for (const k of Object.keys(att)) { const a = att[k]; if (/\.xml$/i.test(a.filename || k)) return new TextDecoder().decode(a.content); }
+    // pdf.js 6 liefert eine Map, ältere Fassungen ein einfaches Objekt (12.12.2026)
+    // pdf.js 6 liefert eine Map ohne Inhalt (Inhalt einzeln über getAttachmentContent), ältere Fassungen ein Objekt mit content (12.12.2026)
+    for (const [k, a] of (att instanceof Map ? [...att.entries()] : Object.entries(att))) {
+      if (!a || !/\.xml$/i.test(a.filename || k)) continue;
+      const c = a.content || (typeof pdf.getAttachmentContent === 'function' ? await pdf.getAttachmentContent(k) : null);
+      if (c) return new TextDecoder().decode(c);
+    }
   } catch {}
   return null;
 }
@@ -1791,7 +1797,7 @@ async function readEInvoiceFile(f) {
   try {
     let xml = null; E.pdfPages = null; E.file = f.name;
     if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.mjs';
       const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false /* P1: Schutz gegen CVE-2024-4367 (Schadcode in PDF-Schriften) */ }).promise;
       xml = await zugferdXml(pdf);
       if (xml) {

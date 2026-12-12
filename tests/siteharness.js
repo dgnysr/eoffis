@@ -195,14 +195,14 @@ async function newPage(browser, store, cfg) {
   await page.route(/pdf-lib/, (r) => r.fulfill({ body: fs.readFileSync(path.join(__dirname, '..', 'vendor', 'pdf-lib.min.js')), contentType: 'text/javascript' }));
   await page.route(/jszip/, (r) => r.fulfill({ body: fs.readFileSync(path.join(__dirname, '..', 'vendor', 'jszip.min.js')), contentType: 'text/javascript' }));
   await page.route(/jspdf/, (r) => r.fulfill({ body: JSPDF_STUB, contentType: 'text/javascript' }));
-  await page.route(/pdf\.js\/|pdf\.min\.js/, (r) => r.fulfill({ body: PDFJS_STUB, contentType: 'text/javascript' }));
+  await page.route(/pdf\.js\/|pdf\.min\.m?js/, (r) => r.fulfill({ body: PDFJS_STUB, contentType: 'text/javascript' }));
   await page.route(/supabase-js/, (r) => r.fulfill({ body: SBMOCK, contentType: 'text/javascript' }));
   await page.route('https://appbuero.test/**', (r) => {
     const u = new URL(r.request().url()); let f = u.pathname.replace(/^\//, '') || 'index.html';
     if (f.startsWith('vendor/')) {
       const n = f.slice(7), js = (b) => r.fulfill({ body: b, contentType: 'text/javascript' });
       if (n === 'supabase.min.js') return js(SBMOCK);
-      if (n === 'pdf.min.js') return js(PDFJS_STUB);
+      if (n === 'pdf.min.js' || n === 'pdf.min.mjs') return js(PDFJS_STUB);
       if (n === 'jspdf.umd.min.js') return js(JSPDF_STUB);
       if (n === 'jszip.min.js') return js(fs.readFileSync(path.join(__dirname, '..', 'vendor', 'jszip.min.js')));
       if (n === 'pdf-lib.min.js') return js(fs.readFileSync(path.join(__dirname, '..', 'vendor', 'pdf-lib.min.js')));
