@@ -42,6 +42,9 @@ Stand 11.12.2026, 18:00 Uhr. Punkte 2 und 3 live belegt: Sicherung 11.12. 2 Teil
 13. ☐ Repository auf privat stellen – nach dem Umzug auf bunny.net (P4).
 Vorgeschlagene Reihenfolge der offenen Punkte: 7 (pdf.js) → 13 (nach P4) → 4 (wenn UG) → 12 (mit P8).
 
+## 13.12.2026 – Push-Hinweis „zwischen 7 und 8 Uhr“ live (Dogans Ja)
+- Tageslauf 06:00 UTC = 7 Uhr Winter / 8 Uhr Sommer; Text in 6 Sprachen angepasst, Test P2-PT in tests/paket2.js. Live-Seite prüfen grün.
+
 ## 12.12.2026 – Zwei-Faktor-Anmeldung für Kunden live (Dogans Ja 12.12. 14:56 Berlin)
 - Einstellungen → Karte „Zwei-Faktor-Anmeldung“ (Code-App, TOTP), freiwillig; Anmeldung fragt danach den Code ab (mfaGate in host.js). DB: public.mfa_ok() + restriktive Regeln „nur mit zweitem Faktor“ auf 8 Tabellen + Dateien; Server-Funktionen antworten 403 mfa_required ohne Code. Einladungscodes-Verwaltung verlangt ebenfalls mfa_ok().
 - Merge d09b09d; Gesamtlauf 964 Prüfungen, 10 Zeitüberschreitungen unter Last (Paket11 allein 19/19 grün). Server einrichten 25/25, Live-Seite prüfen grün. Live-DB: 9 restriktive Regeln, mfa_ok vorhanden, 0 Faktoren.
