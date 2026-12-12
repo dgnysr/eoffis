@@ -129,7 +129,7 @@ async function newPage(browser, db, cfg) {
   await page.route(/pdf-lib/, (r) => r.fulfill({ body: fs.readFileSync(path.join(__dirname, '..', 'vendor', 'pdf-lib.min.js')), contentType: 'text/javascript' }));
   await page.route(/jszip/, (r) => r.fulfill({ body: fs.readFileSync(path.join(__dirname, '..', 'vendor', 'jszip.min.js')), contentType: 'text/javascript' }));
   await page.route(/jspdf/, (r) => r.fulfill({ body: JSPDF_STUB, contentType: 'text/javascript' }));
-  await page.route(/pdf\.js\/|pdf\.min\.js/, (r) => r.fulfill({ body: PDFJS_STUB, contentType: 'text/javascript' }));
+  await page.route(/pdf\.js\/|pdf\.min\.m?js/, (r) => r.fulfill({ body: PDFJS_STUB, contentType: 'text/javascript' }));
   await page.exposeBinding('__dbcall', async (_src, op, a) => { try { return await db.call(cfg.uid, op, a); } catch (e) { return { __err: e }; } });
   await page.addInitScript(INIT, cfg);
   await page.goto('about:blank');

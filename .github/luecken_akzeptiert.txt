@@ -1,3 +1,2 @@
 # Bekannte Lücken, die AppBüro bewusst akzeptiert – je Zeile: GHSA-Kennung  Paket  Begründung
 # Wird von scripts/lueckenpruefung.mjs (Workflow „Lückenprüfung“) gelesen. Jeder Eintrag braucht eine echte Begründung.
-GHSA-wgrm-67xf-hhpq pdfjs-dist Abgeschaltet: AppBüro öffnet PDFs nur mit isEvalSupported:false (offizielle Abhilfe), zusätzlich verbietet die Sicherheitsrichtlinie (CSP) eval. Umstieg auf pdf.js 4.8+ braucht Modul-Laden (kein UMD mehr) – geplant.
