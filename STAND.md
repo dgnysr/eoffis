@@ -42,6 +42,10 @@ Stand 11.12.2026, 18:00 Uhr. Punkte 2 und 3 live belegt: Sicherung 11.12. 2 Teil
 13. ☐ Repository auf privat stellen – nach dem Umzug auf bunny.net (P4).
 Vorgeschlagene Reihenfolge der offenen Punkte: 7 (pdf.js) → 13 (nach P4) → 4 (wenn UG) → 12 (mit P8).
 
+## 13.12.2026 – Schneller Start live (Dogans Ja 07:32 Berlin)
+- PDF-/ZIP-Bibliotheken (pdf.js, jsPDF, JSZip, pdf-lib) nur noch prefetch + Einbinden bei Bedarf (libsReady() in app.js, SRI aus #libs-JSON); Service Worker sichert sie weiter für ohne Internet. Schutz gegen Einbetten (host.js), Kontrast Hinweistext #5f6672 (5,2:1).
+- Lighthouse lokal: erster Inhalt Handy 16,4 → 8,1 s, PC 2,8 → 1,5 s; Barrierefreiheit 100. Gesamtlauf 969/0. live_check prüft auch die nachgeladenen Dateien; Live-Seite prüfen grün.
+
 ## 13.12.2026 – Push-Hinweis „zwischen 7 und 8 Uhr“ live (Dogans Ja)
 - Tageslauf 06:00 UTC = 7 Uhr Winter / 8 Uhr Sommer; Text in 6 Sprachen angepasst, Test P2-PT in tests/paket2.js. Live-Seite prüfen grün.
 
