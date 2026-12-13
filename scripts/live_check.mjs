@@ -11,7 +11,7 @@ const get = async (u) => { try { const r = await fetch(u, { cache: 'no-store' })
 let html = '';
 for (let i = 0; i < 40; i++) { html = (await get(BASE + '?nc=' + Date.now())).t; if (!want || html.includes('appbuero-app.js?v=' + want)) break; await new Promise((r) => setTimeout(r, 15000)); }
 ok(!want || html.includes('appbuero-app.js?v=' + want), 'Live-Seite hat die neue Version ' + want);
-const refs = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]).filter((u) => !/^https?:/.test(u));
+const refs = [...html.matchAll(/<script src="([^"]+)"/g), ...html.matchAll(/<link rel="prefetch" href="([^"]+)"/g)].map((m) => m[1]).filter((u) => !/^https?:/.test(u)); // auch nachgeladene Bibliotheken (13.12.2026)
 for (const u of refs) { const r = await get(BASE + u); ok(r.s === 200 && r.t.length > 20, 'lädt: ' + u.split('?')[0] + ' (' + r.s + ')'); }
 const cfg = (await get(BASE + 'config.js?nc=' + Date.now())).t;
 ok(/supabaseUrl:\s*'https:\/\/[a-z0-9]+\.supabase\.co'/.test(cfg) && /supabaseAnonKey:\s*'sb_publishable_/.test(cfg), 'config.js enthält die Datenbank-Verbindung');
