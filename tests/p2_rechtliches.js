@@ -10,6 +10,14 @@ async function check(name, fn) {
 }
 const assert = (c, m) => { if (!c) throw new Error(m); };
 const ROOT = path.join(__dirname, '..');
+// Echte Betreiberdaten (Straße, Ort, Nachname, Firmenname) stehen hier nur als Prüfwert (sha256, erste 16 Zeichen),
+// damit sie im öffentlichen Code nicht lesbar sind. Geprüft werden einzelne Wörter und Wortpaare, ohne Akzente und Groß/klein.
+const SPERR = new Set(['ae8415cb838bae6a', '85b0c4208e2528ea', '840c2dce747a8189', '8c100c1c08a0f6cc']);
+const h16 = (w) => require('crypto').createHash('sha256').update(w).digest('hex').slice(0, 16);
+function privatTreffer(text) {
+  const w = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  return w.some((x, i) => SPERR.has(h16(x)) || (i + 1 < w.length && SPERR.has(h16(x + ' ' + w[i + 1]))));
+}
 const LEGAL = (v1, v2) => ({
   operator: { name: 'Muster Betrieb GmbH', address: 'Musterweg 1, 12345 Musterstadt', email: 'kontakt@muster.test' },
   pages: { impressum: 'rechtliches/impressum.html', datenschutz: 'rechtliches/datenschutz.html', agb: 'rechtliches/agb.html', avv: 'rechtliches/avv.html', test: 'rechtliches/testvereinbarung.html' },
@@ -41,7 +49,7 @@ async function login(p) {
       assert(/RECHTSTEXT: ab hier/.test(h) && /class="platzhalter"/.test(h), f + ': Platzhalter fehlt');
       assert(!/https?:\/\//.test(h.replace(/<!--[\s\S]*?-->/g, '')), f + ': fremde Adresse');
       assert(/Content-Security-Policy/.test(h) && /seite\.js/.test(h), f + ': CSP/Skript');
-      assert(!/Fuchskuhl|Leverkusen|Yasar|DY Knowledge/i.test(h), f + ': echte Betreiberdaten');
+      assert(!privatTreffer(h), f + ': echte Betreiberdaten');
     }
   });
   {
