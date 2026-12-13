@@ -120,7 +120,7 @@ Vorgeschlagene Reihenfolge der offenen Punkte: 7 (pdf.js) → 13 (nach P4) → 4
 **Bleibt bewusst (Gruppe D):** Historie in diesem Dokument und im Git-Verlauf; bereits erzeugte Kundendokumente (GoBD: unverändert); Live-Adresse `https://dgnysr.github.io/eoffis/` und Repository-Name `dgnysr/eoffis` bis zum Hosting-Umzug (danach Repository `appbuero`, privat).
 
 **Offen:**
-- Betreiber: künftig DY Knowledge Services UG (haftungsbeschränkt) – **noch nicht übernommen** (Notartermin offen). Nirgends als Tatsache eintragen; in Impressum/AGB/DSE/Mail-Fußzeilen nur Platzhalter `{{BETREIBER}}` (Handelsregister, Steuernummer ebenso Platzhalter). Derzeit enthält die App noch keine Betreiberangaben.
+- Betreiber: noch offen. Nirgends als Tatsache eintragen; in Impressum/AGB/DSE/Mail-Fußzeilen nur Platzhalter `{{BETREIBER}}` (Handelsregister, Steuernummer ebenso Platzhalter). Derzeit enthält die App noch keine Betreiberangaben.
 - Vor Live-Einspielung (Schritt 3): Brevo-Domain appbuero.de (DKIM/DMARC/brevo-code bei Cloudflare), MX `belege.appbuero.de` → Brevo, Secret `MAIL_FROM` auf `AppBüro <info@appbuero.de>`, Postfach info@appbuero.de; sonst werden Mail-Wache, System-Wache und Beleg-Postfach rot.
 - Schritt 3 einzeln: Supabase-Projektname „AppBüro“, Auth-URLs + appbuero.de, Google-Anmeldung (Name, Domain), Turnstile-Hostname appbuero.de, bunny.net (Webseiten-Speicher appbuero.de, neue Sicherungszone `appbuero-sicherung`), Cloudflare (keine Weiterleitungen vor dem Start).
 - Kundendaten: 5 Pflichten enthalten den alten Satz „… – eOffis liest sie ein“ → nach Sicherung ersetzen (Dogans Ja).
