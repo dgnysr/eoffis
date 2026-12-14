@@ -42,6 +42,9 @@ Stand 11.12.2026, 18:00 Uhr. Punkte 2 und 3 live belegt: Sicherung 11.12. 2 Teil
 13. ☐ Repository auf privat stellen – nach dem Umzug auf bunny.net (P4).
 Vorgeschlagene Reihenfolge der offenen Punkte: 7 (pdf.js) → 13 (nach P4) → 4 (wenn UG) → 12 (mit P8).
 
+## 14.12.2026 – Roboter-Prüfung (Turnstile) wird täglich echt getestet
+Anlass: Cloudflare meldete beim Widget „AppBüro Anmeldung“ „Siteverify wird nicht aufgerufen“. Befund: Die App gibt den Token an Supabase weiter, Supabase prüft ihn selbst bei Cloudflare (Bot Protection, Secret TURNSTILE_SECRET); Site Key passt zum Widget. In den 24 Std. davor gab es keine echte Anmeldung → 0 % erklärbar. Lücke: Die System-Wache prüfte nur den Schalter „an“. Neu: Sie schickt täglich „Passwort vergessen“ für niemand@example.invalid ohne und mit falschem Token; beides muss mit Captcha-Fehler abgelehnt werden, sonst rot. Kein Konto, keine Mail. Test in tests/systemwache_test.js (auch Fall „falscher Token kommt durch“ → rot).
+
 ## 13.12.2026 – Private Angaben aus dem öffentlichen Code
 - `tests/postfach.js`: echte Mail-Adresse und Postfach-Kennung durch Beispielwerte ersetzt; Betreiber-Hinweis in diesem Dokument neutral (in main seit 4e4fa59).
 - `tests/p2_rechtliches.js`: Schutzprüfung „keine echten Betreiberdaten“ nennt die Sperrwörter nicht mehr im Klartext, sondern als Prüfwerte (sha256, 16 Zeichen; Wörter und Wortpaare, ohne Akzente). Hinweis: Prüfwerte verhindern das Mitlesen, nicht gezieltes Raten.

@@ -39,6 +39,7 @@ const srv = http.createServer((req, res) => {
       if (q.action === 'verify_part') return send(200, { n: q.n, ok: !(state.badPart === q.n), counts: {}, restored: { 'public.kv': q.n === 1 ? 1 : 1 } });
       return send(400, { error: 'x' });
     }
+    if (u === '/auth/v1/recover') { state.recover = (state.recover || 0) + 1; return state.capLeak ? send(200, {}) : send(400, { code: 400, error_code: 'captcha_failed', msg: 'captcha protection: request disallowed (invalid-input-response)' }); }
     if (u === '/v1/projects/abc123') return send(200, { status: state.status });
     if (u === '/v1/projects/abc123/config/auth') return send(200, { security_captcha_enabled: state.capOn, smtp_host: 'smtp-relay.brevo.com', smtp_admin_email: 'info@appbuero.de', external_google_enabled: true });
     if (u === '/v1/projects/abc123/database/query') {
@@ -58,7 +59,7 @@ srv.listen(0, async () => {
   const fs = require('fs'), os = require('os');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wache-'));
   fs.mkdirSync(path.join(dir, '.github'), { recursive: true });
-  fs.writeFileSync(path.join(dir, 'config.js'), "supabaseUrl: 'https://abc123.supabase.co',");
+  fs.writeFileSync(path.join(dir, 'config.js'), "supabaseUrl: 'https://abc123.supabase.co', supabaseAnonKey: 'sb_publishable_test',");
   fs.mkdirSync(path.join(dir, 'scripts'));
   fs.copyFileSync(path.join(root, 'scripts', 'systemwache.mjs'), path.join(dir, 'scripts', 'systemwache.mjs'));
   if (fs.existsSync(path.join(root, 'node_modules'))) fs.symlinkSync(path.join(root, 'node_modules'), path.join(dir, 'node_modules'));
@@ -83,6 +84,8 @@ srv.listen(0, async () => {
   r = await run({ daily: { trialError: 'rpc kaputt', mailKey: 'ok' } }); ok(r.code === 1 && /FAIL Täglicher Server-Lauf.*trialError/.test(r.out), 'Fehler im täglichen Lauf → rot');
   r = await run({ cronH: 30 }); ok(r.code === 1 && /FAIL Täglicher Server-Lauf/.test(r.out), 'Täglicher Lauf ausgefallen (30 Std.) → rot');
   r = await run({ liveKey: '' }); ok(r.code === 1 && /FAIL Roboter-Prüfung/.test(r.out), 'Roboter-Prüfung ohne Merkzettel aus → rot');
+  r = await run({}); ok(/PASS Roboter-Prüfung lehnt ab \(ohne Token\)/.test(r.out) && /PASS Roboter-Prüfung lehnt ab \(mit falschem Token\)/.test(r.out), 'Roboter-Prüfung lehnt Anfrage ohne/mit falschem Token wirklich ab → grün');
+  r = await run({ capLeak: true }); ok(r.code === 1 && /FAIL Roboter-Prüfung lehnt ab \(mit falschem Token\)/.test(r.out), 'Schalter an, aber falscher Token kommt durch (z. B. Testschlüssel hängengeblieben) → rot');
   r = await run({ ageH: 40 }); ok(r.code === 1 && /FAIL Sicherung aktuell/.test(r.out), 'Sicherung älter als 36 Std. → rot');
   r = await run({ dropKv: true }); ok(r.code === 1 && /FAIL Sicherung vollständig/.test(r.out), 'Sicherung ohne Kundendaten → rot');
   r = await run({ badPart: 2 }); ok(r.code === 1 && /FAIL Sicherung wiederherstellbar – Teile nicht wiederherstellbar: 2/.test(r.out), 'Ein Teil nicht wiederherstellbar → rot');

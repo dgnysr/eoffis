@@ -9,7 +9,8 @@
 //  4. Anmelde-Mail-Kette echt: Supabase-Anmeldung verschickt eine Mail (Einladung) über Brevo-SMTP an dieselbe Adresse → kommt an
 //  5. Nächtliche Sicherung: aktuell, vollständig und wiederherstellbar – seit 11.12.2026 (Pflichtpunkt 3) prüft die Server-Funktion
 //     „appbuero-backup“ das in Frankfurt (Teile entschlüsseln, in Probe-Tabellen einspielen, zurückrollen); hier kommen nur Zahlen an.
-//  6. Roboter-Prüfung: an (App + Server), oder höchstens 36 Std. bewusst aus
+//  6. Roboter-Prüfung: an (App + Server), oder höchstens 36 Std. bewusst aus; seit 14.12.2026 zusätzlich echter Test:
+//     Anfrage ohne bzw. mit falschem Token muss vom Anmeldeserver abgelehnt werden
 //  7. Anmelde-Einstellungen: Mailversand über Brevo-SMTP, Absender laut Secret MAIL_FROM (Ziel: info@appbuero.de)
 //  8. KI-Kosten im Monat unter der Warnschwelle
 //  9. Ablaufdaten (Schlüssel, Domains) aus .github/ablaufdaten.txt – Warnung 45 Tage vorher, rot wenn abgelaufen
@@ -163,7 +164,18 @@ await check('Roboter-Prüfung', async () => {
     const h = (Date.now() - new Date(fs.readFileSync(mark, 'utf8').trim()).getTime()) / 36e5;
     (h <= 40 ? warn : failc)('Roboter-Prüfung', `bewusst AUS seit ${h.toFixed(1)} Std. (Testlauf)`);
   } else if (!auth.security_captcha_enabled || !keyLive) failc('Roboter-Prüfung', `AUS ohne Merkzettel: Server ${auth.security_captcha_enabled ? 'an' : 'aus'}, App ${keyLive ? 'an' : 'aus'}`);
-  else pass('Roboter-Prüfung', 'Server und App an');
+  else {
+    pass('Roboter-Prüfung', 'Server und App an');
+    // 14.12.2026: Schalter „an“ reicht nicht als Beleg (z. B. hängengebliebener Cloudflare-Testschlüssel ließe alles durch).
+    // Echt prüfen: „Passwort vergessen“ für eine Fantasie-Adresse ohne bzw. mit falschem Token MUSS abgelehnt werden.
+    // Es entsteht kein Konto und es geht keine Mail raus (Adresse existiert nicht, Anfrage scheitert schon an der Prüfung).
+    const anon = (cfg.match(/supabaseAnonKey:\s*'([^']+)'/) || [])[1];
+    const probe = async (extra) => { const r = await fetch((env.PROJECT_URL || pu).replace(/\/$/, '') + '/auth/v1/recover', { method: 'POST', headers: { apikey: anon, 'content-type': 'application/json' }, body: JSON.stringify({ email: 'niemand@example.invalid', ...extra }) }); return { s: r.status, t: (await r.text()).slice(0, 200) }; };
+    for (const [label, extra] of [['ohne Token', {}], ['mit falschem Token', { gotrue_meta_security: { captcha_token: 'appbuero-wache-falsch' } }]]) {
+      const r = await probe(extra);
+      (r.s >= 400 && /captcha/i.test(r.t) ? pass : failc)('Roboter-Prüfung lehnt ab (' + label + ')', `${r.s} ${r.t}`);
+    }
+  }
   // 7. Anmelde-Mails
   const smtpOk = /brevo|sendinblue/i.test(auth.smtp_host || '') && String(auth.smtp_admin_email || '').toLowerCase() === SENDER_MAIL;
   (smtpOk ? pass : failc)('Anmelde-Mails über Brevo-SMTP', `${auth.smtp_host || 'kein eigener SMTP'} / ${auth.smtp_admin_email || '?'}`);
