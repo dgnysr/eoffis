@@ -27,6 +27,8 @@ window.APPBUERO_CONFIG = {
       impressum: 'rechtliches/impressum.html', datenschutz: 'rechtliches/datenschutz.html', agb: 'rechtliches/agb.html',
       avv: 'rechtliches/avv.html', test: 'rechtliches/testvereinbarung.html',
     },
+    // 15.12.2026: ein Absatz, ein Häkchen für alle Vereinbarungen aus require ({test} {avv} {agb} = Links). Leer = je Vereinbarung ein Häkchen.
+    consentText: 'Ich handle als Unternehmer und nicht als Verbraucher. Ich habe die {test}, den {avv} und die {agb} gelesen und stimme ihnen zu. Falls ich Gesundheitsdaten oder andere besondere Daten (Art. 9 DSGVO) speichere, habe ich dafür eine Rechtsgrundlage.',
     require: [
       { kind: 'test', page: 'test', version: 'ENTWURF-2026-12-11', label: 'Ich habe die Testvereinbarung gelesen und stimme ihr zu.' },
       { kind: 'avv', page: 'avv', version: 'ENTWURF-2026-12-13', label: 'Ich schließe den Vertrag zur Auftragsverarbeitung (AVV) ab.' },

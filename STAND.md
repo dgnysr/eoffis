@@ -42,6 +42,9 @@ Stand 11.12.2026, 18:00 Uhr. Punkte 2 und 3 live belegt: Sicherung 11.12. 2 Teil
 13. ☐ Repository auf privat stellen – nach dem Umzug auf bunny.net (P4).
 Vorgeschlagene Reihenfolge der offenen Punkte: 7 (pdf.js) → 13 (nach P4) → 4 (wenn UG) → 12 (mit P8).
 
+## 15.12.2026 – ENTWURF (Zweig avv-entwurf-2026-12-13, nicht live): ein Absatz, ein Häkchen + Art. 9
+config.js legal.consentText = ein Absatz mit allen Erklärungen ({test} {avv} {agb} → Links); host.js zeigt dann EIN Häkchen, speichert aber jede Vereinbarung aus require einzeln (Art + Fassung + Zeit). Neu in require: art9 (Fassung ENTWURF-2026-12-15). AVV-Entwurf 13.12. mit Sitz Köln/Geschäftsanschrift und Testkonten-Frist. Offen vor Live: Anlage 2 vom Rechts-Chat, Bestätigung „ein Häkchen“ und „AGB … stimme zu“, Betreibername, Dogans Ja. 976 Prüfungen, 0 Fehler.
+
 ## 15.12.2026 – AVV-Entwurf vom 13.12.2026 eingebaut (Text aus dem Rechts-Chat)
 rechtliches/avv.html: Abschnitte 1–12 + Anlagen 1–2 wörtlich aus dem Rechts-Chat; „[Prüfpunkt Anwalt]“ gelb markiert (mark in seite.css). Abweichungen nur: „eOffis“ → „AppBüro“, Auftragnehmer als Platzhalter (data-op name/address, kommt aus config.js). Fassung avv ENTWURF-2026-12-11 → ENTWURF-2026-12-13 → alle Konten bestätigen den AVV einmal neu. Test in p2_rechtliches (Köln, 90 Tage, 5 Hinweise, kein Klarname). 972 Prüfungen, 0 Fehler.
 

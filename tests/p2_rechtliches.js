@@ -38,6 +38,7 @@ async function login(p) {
   await check('config.js: Betreiber nur als Platzhalter {{BETREIBER}}, vier Pflicht-Zustimmungen mit Fassung (Testvereinbarung, AVV, Unternehmer + AGB, Art. 9)', async () => {
     const w = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'config.js'), 'utf8'))(w);
     const L = w.APPBUERO_CONFIG.legal; assert(L && L.operator.name === '{{BETREIBER}}', 'Betreiber nicht Platzhalter');
+    assert(/\{test\}/.test(L.consentText) && /\{avv\}/.test(L.consentText) && /\{agb\}/.test(L.consentText) && /Unternehmer/.test(L.consentText) && /Art\. 9 DSGVO/.test(L.consentText), 'consentText');
     assert(L.require.map((r) => r.kind).join() === 'test,avv,b2b,art9' && L.require.every((r) => r.version && r.label && L.pages[r.page]), 'require');
     const a9 = L.require.find((r) => r.kind === 'art9'); assert(a9 && a9.page === 'avv' && /Art\. 9 DSGVO/.test(a9.label) && /Rechtsgrundlage/.test(a9.label), 'Häkchen Art. 9');
     const b2b = L.require.find((r) => r.kind === 'b2b'); assert(b2b.page === 'agb' && b2b.label === 'Ich handle als Unternehmer und bin kein Verbraucher. Ich habe die AGB gelesen.', 'Häkchen Unternehmer + AGB');
@@ -122,6 +123,35 @@ async function login(p) {
       assert(/data\.consents = await H\.account\.consents\(\)/.test(fs.readFileSync(path.join(ROOT, 'src', 'konto.js'), 'utf8')), 'Export ohne Zustimmungen');
     });
     await check('Nur keine Fehler im Browser', async () => { assert(!errors.filter((e) => !/favicon|Failed to load resource/.test(e)).length, errors.join(' | ')); });
+  }
+  {
+    // 15.12.2026 (Dogan): ein Absatz, EIN Häkchen – gespeichert wird trotzdem jede Vereinbarung einzeln
+    const db = new FakeDB(2);
+    const L1 = Object.assign(LEGAL('T1', 'A1'), { consentText: 'Ich handle als Unternehmer. Ich habe die {test}, den {avv} und die {agb} gelesen und stimme ihnen zu. Art. 9: Rechtsgrundlage <b>x</b>.' });
+    L1.require = L1.require.concat([{ kind: 'b2b', page: 'agb', version: 'B1', label: 'b2b' }, { kind: 'art9', page: 'avv', version: 'G1', label: 'art9' }]);
+    const { page: p, errors } = await newPage(browser, db, { uid, legal: L1 });
+    p.setDefaultTimeout(9000);
+    await check('Ein Häkchen: ein Absatz mit Links zu Testvereinbarung, AVV, AGB; kein HTML aus dem Text', async () => {
+      await login(p);
+      await p.waitForSelector('#eoConsent input[type=checkbox]');
+      assert((await p.$$('#eoConsent input[type=checkbox]')).length === 1, 'nicht genau 1 Häkchen');
+      const links = await p.$$eval('#eoConsent label a', (x) => x.map((e) => e.textContent + '>' + e.getAttribute('href')));
+      assert(links.join('|') === 'Testvereinbarung>rechtliches/testvereinbarung.html|Vertrag zur Auftragsverarbeitung (AVV)>rechtliches/avv.html|AGB>rechtliches/agb.html', links.join('|'));
+      assert(!(await p.$('#eoConsent label b')) && /<b>x<\/b>/.test(await p.textContent('#eoConsent label')), 'HTML im Text nicht maskiert');
+    });
+    await check('Ein Häkchen: ohne Häkchen Hinweis, nichts gespeichert, App lädt nicht', async () => {
+      await p.click('#eoC-go');
+      await p.waitForFunction(() => /Bitte setzen Sie das Häkchen/.test(document.querySelector('#eoConsent').textContent));
+      assert(!(db.consents || []).length, 'gespeichert');
+      assert(!(await p.evaluate(() => typeof S !== 'undefined' && S.loaded)), 'App lief schon');
+    });
+    await check('Ein Häkchen: alle 4 Vereinbarungen einzeln mit Fassung gespeichert, App startet', async () => {
+      await p.check('#eoC-all'); await p.click('#eoC-go');
+      await p.waitForFunction(() => typeof S !== 'undefined' && S.loaded, null, { timeout: 30000 });
+      const c = db.consents.map((x) => x.kind + ':' + x.version).join('|');
+      assert(c === 'test:T1|avv:A1|b2b:B1|art9:G1', c);
+    });
+    await check('Ein Häkchen: keine Fehler im Browser', async () => { assert(!errors.filter((e) => !/favicon|Failed to load resource/.test(e)).length, errors.join(' | ')); });
   }
   {
     // Neue Fassung der AVV → nur die AVV wird erneut gefragt, mit Hinweis „neue Fassung“
