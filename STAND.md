@@ -42,6 +42,9 @@ Stand 11.12.2026, 18:00 Uhr. Punkte 2 und 3 live belegt: Sicherung 11.12. 2 Teil
 13. ☐ Repository auf privat stellen – nach dem Umzug auf bunny.net (P4).
 Vorgeschlagene Reihenfolge der offenen Punkte: 7 (pdf.js) → 13 (nach P4) → 4 (wenn UG) → 12 (mit P8).
 
+## 15.12.2026 – KI-Fristen-Hinweis neu formuliert + Symbol-Fehler behoben (Dogans Ja)
+Hinweis klein und grau direkt unter dem Datum (Frist) bzw. unter den erkannten Terminen (Schreiben) statt als Karte oben. Texte (6 Sprachen, src/veroeff.js vr.aiTask/aiHint): Frist „Für Sie aus dem Schreiben erkannt, damit Sie keine Frist übersehen. Bitte kurz mit dem Original abgleichen – keine Rechtsauskunft.“ · Schreiben „AppBüro hat diese Termine für Sie markiert, damit Sie keine Frist übersehen. Bitte kurz mit dem Schreiben abgleichen – keine Rechtsauskunft. AppBüro übernimmt keine Gewähr für Fristen.“ Bewusst nicht „damit keine Frist verstreicht“ (klingt nach Zusage). Fehler seit 11.12.: ⓘ-Symbol in p.small ohne Größe → bildschirmbreit; CSS in shell.html + Test (p2_rechtliches). 971 Prüfungen, 0 Fehler.
+
 ## 14.12.2026 – Häkchen „Unternehmer + AGB“ vor der ersten Nutzung
 Im Fenster „Bevor es losgeht“ (Zustimmung wie Testvereinbarung/AVV, gespeichert in public.consents mit Fassung + Zeitpunkt) kommt ein drittes Häkchen: „Ich handle als Unternehmer und bin kein Verbraucher. Ich habe die AGB gelesen.“ mit Link (lesen) auf rechtliches/agb.html. config.js legal.require: kind b2b, Fassung ENTWURF-2026-12-14. Bestehende Konten bestätigen es einmal beim nächsten Öffnen. Keine Datenbank-Änderung nötig. Fenster ist wie bisher nur auf Deutsch. Tests: p2_rechtliches (Prüfung der 3 Zustimmungen), gesamt 971/0.
 

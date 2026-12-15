@@ -216,9 +216,13 @@ async function login(p) {
       await p.evaluate((id) => go('task', { id }), id); await p.waitForTimeout(300);
       tx = await p.evaluate(() => document.body.textContent);
       assert(tx.includes(await p.evaluate(() => t('vr.aiTask'))), 'Frist: Hinweis fehlt');
+      const icoW = await p.evaluate(() => { const e = [...document.querySelectorAll('p.small > svg')][0]; return e ? e.getBoundingClientRect().width : -1; });
+      assert(icoW > 0 && icoW < 30, 'Frist: Hinweis-Symbol zu groß (' + icoW + ' px)');
+      if (lang === 'de') assert(/keine Rechtsauskunft/.test(tx) && /abgleichen/.test(tx), 'Frist: Satz „abgleichen … Keine Rechtsauskunft“ fehlt');
       await p.evaluate(() => { go('doc', { id: 'dk' }); S.docUi = Object.assign({}, S.docUi, { step: 2 }); render(); }); await p.waitForTimeout(300);
       const all = await p.evaluate(() => { const o = []; for (let s = 1; s <= 4; s++) { S.docUi = Object.assign({}, S.docUi, { step: s }); render(); o.push(document.body.textContent); } return o.join(' '); });
       assert(all.includes(await p.evaluate(() => t('vr.aiHint'))), 'Unterlage: Hinweis fehlt');
+      if (lang === 'de') assert(/damit Sie keine Frist übersehen/.test(all) && /keine Gewähr für Fristen/.test(all), 'Unterlage: Text laut Dogan 15.12. fehlt');
     });
     await check(`[${lang}] Datum selbst geändert → gilt als geprüft, Kennzeichen weg; eigene Erinnerung nie als KI`, async () => {
       const id = await p.evaluate(() => S.tasks.find((x) => x.document_id === 'dk').id);

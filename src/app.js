@@ -1432,9 +1432,9 @@ function docStep2(d) {
     ${steps.length ? group(steps.map((s, i) => { const done = takenTitles.has(s); return `<div class="cell noicon" style="cursor:default"><span class="cx"><span class="ct" style="font-weight:${s === d.suggested_task ? 700 : 400}">${esc(s)}</span>${s === d.suggested_task ? `<span class="cs" style="display:block">${esc(t('web.suggestedTask'))}</span>` : ''}</span><button class="btn sm ${done ? 'ghost' : 'sec'}" data-a="todoTask" data-i="${i}" ${done ? 'disabled' : ''}>${esc(done ? '✓ ' + t('web.taskMade') : '+ ' + t('web.makeTask'))}</button></div>`; }), t('doc.nextSteps'))
       : `<p class="muted">${esc(d.analyzed_at ? t('web.noTodo') : t('docs.notAnalyzed'))}</p>`}
     ${(d.dates || []).length || needRem ? `<div class="sec-h">${esc(t('doc.dates'))}</div><div class="card">
-      ${(d.dates || []).length && !d.einvoice ? `<p class="small muted">${ico('info')} ${esc(t('vr.aiHint'))}</p>` : ''}
       ${(d.dates || []).map((x, i) => { const taken = takenKeys.has(`${x.kind}|${x.date}`); return `<div class="row between"><p class="grow">${esc(t('tasks.kind_' + x.kind))}: ${esc(x.description)} – <b class="num">${esc(x.date ? fmtDate(x.date) : '?')}</b></p>
         ${x.date ? `<button class="btn sm ${taken ? 'ghost' : 'sec'}" data-a="takeDate" data-i="${i}" ${taken ? 'disabled' : ''}>${esc(taken ? '✓ ' + t('doc.taken') : t('doc.takeDeadline'))}</button>` : ''}</div>`; }).join('')}
+      ${(d.dates || []).length && !d.einvoice ? `<p class="small muted">${ico('info')} ${esc(t('vr.aiHint'))}</p>` : ''}
       ${needRem ? `<p class="muted">${esc(t('doc.askReminder'))}</p>${field('remDate', t('doc.reminderDate'), '', `placeholder="${esc(t('common.dateHint'))}" inputmode="numeric"`)}<button class="btn sm" data-a="setReminder">${esc(t('doc.setReminder'))}</button>` : ''}</div>` : ''}
     ${d.payment_required || d.iban ? `<div class="sec-h">${esc(t('doc.paymentData'))}</div><div class="card"><dl class="kv">
       <dt>${esc(t('doc.recipient'))}</dt><dd>${esc(d.sender || '–')}</dd>
