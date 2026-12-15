@@ -46,6 +46,11 @@ async function login(p) {
     const ex = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'config.example.js'), 'utf8'))(ex);
     assert(JSON.stringify(ex.APPBUERO_CONFIG.legal) === JSON.stringify(L), 'config.example.js weicht ab');
   });
+  await check('Testvereinbarung (Rechts-Chat 15.12.): 35 + 30 Tage, Köln, kein Abo-Automatismus, Betreiber nur Platzhalter', async () => {
+    const h = fs.readFileSync(path.join(ROOT, 'rechtliches', 'testvereinbarung.html'), 'utf8');
+    assert(/35 Tage mit vollem Zugang/.test(h) && /30 Tage Lesezugriff/.test(h) && /Gerichtsstand ist Köln/.test(h) && /nicht automatisch/.test(h), 'Inhalt');
+    assert(/<span data-op="name">/.test(h) && !/DY Knowledge|Kolibri|eOffis/i.test(h), 'Betreiber/alter Name');
+  });
   await check('AVV-Entwurf 13.12.2026: Köln, 90 Tage Lesemodus, fünf Hinweise, Betreiber nur als Platzhalter, kein alter Name', async () => {
     const h = fs.readFileSync(path.join(ROOT, 'rechtliches', 'avv.html'), 'utf8');
     assert(/Gerichtsstand: Köln/.test(h) && /90 Tage im Lesemodus/.test(h) && /14, 7 und 2 Tage vor der Löschung/.test(h), 'Inhalt');
@@ -136,7 +141,7 @@ async function login(p) {
       await p.waitForSelector('#eoConsent input[type=checkbox]');
       assert((await p.$$('#eoConsent input[type=checkbox]')).length === 1, 'nicht genau 1 Häkchen');
       const links = await p.$$eval('#eoConsent label a', (x) => x.map((e) => e.textContent + '>' + e.getAttribute('href')));
-      assert(links.join('|') === 'Testvereinbarung>rechtliches/testvereinbarung.html|Vertrag zur Auftragsverarbeitung (AVV)>rechtliches/avv.html|AGB>rechtliches/agb.html', links.join('|'));
+      assert(links.join('|') === 'Testvereinbarung>rechtliches/testvereinbarung.html|AVV>rechtliches/avv.html|AGB>rechtliches/agb.html', links.join('|'));
       assert(!(await p.$('#eoConsent label b')) && /<b>x<\/b>/.test(await p.textContent('#eoConsent label')), 'HTML im Text nicht maskiert');
     });
     await check('Ein Häkchen: ohne Häkchen Hinweis, nichts gespeichert, App lädt nicht', async () => {

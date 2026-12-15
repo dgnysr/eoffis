@@ -273,7 +273,7 @@
   /* 15.12.2026 (Dogan): EIN Absatz, EIN Häkchen. legal.consentText enthält alle Erklärungen; {test} {avv} {agb} {datenschutz} werden zu Links.
      Gespeichert wird trotzdem jede Vereinbarung einzeln (Art + Fassung + Zeitpunkt). Ohne consentText: je Vereinbarung ein Häkchen wie bisher. */
   const ONE = typeof LEGAL.consentText === 'string' && LEGAL.consentText.trim().length > 0;
-  const DOCN = { test: 'Testvereinbarung', avv: 'Vertrag zur Auftragsverarbeitung (AVV)', agb: 'AGB', datenschutz: 'Datenschutzerklärung' };
+  const DOCN = { test: 'Testvereinbarung', avv: 'AVV', agb: 'AGB', datenschutz: 'Datenschutzerklärung' };
   const oneText = () => hesc(LEGAL.consentText).replace(/\{(test|avv|agb|datenschutz)\}/g, (m, k) => (LPAGES[k] ? `<a href="${hesc(LPAGES[k])}" target="_blank" rel="noopener">${DOCN[k]}</a>` : DOCN[k]));
   TC.needOne = 'Bitte setzen Sie das Häkchen.';
   const CKEY = 'appbuero.consent';

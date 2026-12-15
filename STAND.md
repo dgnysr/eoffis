@@ -42,6 +42,9 @@ Stand 11.12.2026, 18:00 Uhr. Punkte 2 und 3 live belegt: Sicherung 11.12. 2 Teil
 13. ☐ Repository auf privat stellen – nach dem Umzug auf bunny.net (P4).
 Vorgeschlagene Reihenfolge der offenen Punkte: 7 (pdf.js) → 13 (nach P4) → 4 (wenn UG) → 12 (mit P8).
 
+## 15.12.2026 – ENTWURF: Testvereinbarung (Rechts-Chat) + Zustimmungssatz für Test- und zahlende Kunden
+rechtliches/testvereinbarung.html mit Text aus dem Rechts-Chat (Fassung test ENTWURF-2026-12-15, Betreiber Platzhalter). consentText: „… Ich habe die für mich geltenden Unterlagen gelesen (AGB, AVV sowie bei Testzugang die Testvereinbarung) und stimme ihnen zu. …“. Abweichungen zur App an Rechts-Chat gemeldet: 5 KI/20 MB nur ohne E-Mail (mit E-Mail 150/200 MB); kein Hinweis vor KI-Tageslimit; Punkt 5 „bevor die App sie einträgt“ (App trägt sofort mit Kennzeichen ein); Wort „Abo“. 977 Prüfungen, 0 Fehler.
+
 ## 15.12.2026 – ENTWURF (Zweig avv-entwurf-2026-12-13, nicht live): ein Absatz, ein Häkchen + Art. 9
 config.js legal.consentText = ein Absatz mit allen Erklärungen ({test} {avv} {agb} → Links); host.js zeigt dann EIN Häkchen, speichert aber jede Vereinbarung aus require einzeln (Art + Fassung + Zeit). Neu in require: art9 (Fassung ENTWURF-2026-12-15). AVV-Entwurf 13.12. mit Sitz Köln/Geschäftsanschrift und Testkonten-Frist. Offen vor Live: Anlage 2 vom Rechts-Chat, Bestätigung „ein Häkchen“ und „AGB … stimme zu“, Betreibername, Dogans Ja. 976 Prüfungen, 0 Fehler.
 
