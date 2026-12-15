@@ -9,3 +9,4 @@ a{color:#0a6b5b}.back{display:inline-block;margin:6px 0 14px;font-weight:600}
 .betreiber{background:#f1f5f4;border-radius:10px;padding:12px 16px}
 nav.recht{margin-top:32px;padding-top:12px;border-top:1px solid #dfe5e4;font-size:.9rem;display:flex;flex-wrap:wrap;gap:6px 16px}
 @media print{body{background:#fff}main{padding:0}.back,nav.recht{display:none}}
+mark { background: #fff3c4; color: inherit; padding: 0 .15em; border-radius: 3px; }

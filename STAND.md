@@ -42,6 +42,9 @@ Stand 11.12.2026, 18:00 Uhr. Punkte 2 und 3 live belegt: Sicherung 11.12. 2 Teil
 13. ☐ Repository auf privat stellen – nach dem Umzug auf bunny.net (P4).
 Vorgeschlagene Reihenfolge der offenen Punkte: 7 (pdf.js) → 13 (nach P4) → 4 (wenn UG) → 12 (mit P8).
 
+## 15.12.2026 – AVV-Entwurf vom 13.12.2026 eingebaut (Text aus dem Rechts-Chat)
+rechtliches/avv.html: Abschnitte 1–12 + Anlagen 1–2 wörtlich aus dem Rechts-Chat; „[Prüfpunkt Anwalt]“ gelb markiert (mark in seite.css). Abweichungen nur: „eOffis“ → „AppBüro“, Auftragnehmer als Platzhalter (data-op name/address, kommt aus config.js). Fassung avv ENTWURF-2026-12-11 → ENTWURF-2026-12-13 → alle Konten bestätigen den AVV einmal neu. Test in p2_rechtliches (Köln, 90 Tage, 5 Hinweise, kein Klarname). 972 Prüfungen, 0 Fehler.
+
 ## 15.12.2026 – KI-Fristen-Hinweis neu formuliert + Symbol-Fehler behoben (Dogans Ja)
 Hinweis klein und grau direkt unter dem Datum (Frist) bzw. unter den erkannten Terminen (Schreiben) statt als Karte oben. Texte (6 Sprachen, src/veroeff.js vr.aiTask/aiHint): Frist „Für Sie aus dem Schreiben erkannt, damit Sie keine Frist übersehen. Bitte kurz mit dem Original abgleichen – keine Rechtsauskunft.“ · Schreiben „AppBüro hat diese Termine für Sie markiert, damit Sie keine Frist übersehen. Bitte kurz mit dem Schreiben abgleichen – keine Rechtsauskunft. AppBüro übernimmt keine Gewähr für Fristen.“ Bewusst nicht „damit keine Frist verstreicht“ (klingt nach Zusage). Fehler seit 11.12.: ⓘ-Symbol in p.small ohne Größe → bildschirmbreit; CSS in shell.html + Test (p2_rechtliches). 971 Prüfungen, 0 Fehler.
 

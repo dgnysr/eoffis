@@ -18,7 +18,39 @@
   <!-- ========== RECHTSTEXT: ab hier den geprüften Text einfügen (nur HTML ohne Skripte; Betreiberangaben NICHT von Hand
        eintragen, sondern mit <span data-op="name"></span> usw. – sie kommen aus config.js → legal.operator) ========== -->
   <section id="text">
-    <div class="platzhalter"><p><strong>Platzhalter:</strong> Der geprüfte Text wird vor dem Start mit fremden Betrieben hier eingefügt.</p></div>
+    <div class="platzhalter"><p><strong>Entwurf vom 13.12.2026.</strong> Vor dem ersten Testkunden von der IT-Recht Kanzlei zu bestätigen. Stellen mit „[Prüfpunkt Anwalt]“ sind bewusst offen markiert.</p></div>
+    <h2>1. Vertragsparteien</h2>
+    <p>Auftraggeber ist der Kunde, der die App AppBüro nutzt. Die Angaben stehen im Kundenkonto.</p>
+    <p>Auftragnehmer ist die <span data-op="name">{{BETREIBER}}</span>, <span data-op="address">{{BETREIBER_ANSCHRIFT}}</span>. <mark>[Nach Umfirmierung im Handelsregister bestätigen.]</mark></p>
+    <h2>2. Gegenstand und Dauer</h2>
+    <p>Der Auftragnehmer verarbeitet die personenbezogenen Daten, die der Auftraggeber in die App eingibt, ausschließlich zur Bereitstellung der App. Die Verarbeitung dauert so lange, wie der Nutzungsvertrag läuft.</p>
+    <h2>3. Art der Daten und betroffene Personen</h2>
+    <p>Betroffene Personen sind Beschäftigte des Auftraggebers sowie dessen Kunden und Ansprechpartner.</p>
+    <p>Daten sind Kontaktdaten, Termine, Aufgaben und Dokumente.</p>
+    <p>Besondere Kategorien nach Art. 9 DSGVO, etwa Gesundheitsdaten, verarbeitet der Auftragnehmer nur, wenn der Auftraggeber sie selbst eingibt. Der Auftraggeber kreuzt das beim Anlegen im Ankreuzfeld an und bestätigt damit seine Rechtsgrundlage. Bei Beschäftigtendaten ist das in der Regel Art. 9 Abs. 2 lit. b DSGVO in Verbindung mit § 26 BDSG. Für Gesundheitsdaten Dritter ist der Auftraggeber verantwortlich und muss die Grundlage vorher haben. Der Auftragnehmer prüft diese Daten nicht. Eine Einwilligung holt der Auftragnehmer nur dort ein, wo er selbst Verantwortlicher ist, etwa bei Testkonten oder optionalen Zusatzfunktionen. <mark>[Prüfpunkt Anwalt]</mark></p>
+    <h2>4. Weisungsbindung</h2>
+    <p>Der Auftragnehmer verarbeitet Daten nur auf dokumentierte Weisung des Auftraggebers. Die Weisung ist die Nutzung der App.</p>
+    <p>Die KI-Funktionen laufen über Amazon Bedrock in der EU. Die Daten werden nicht zum Training von Modellen verwendet und nicht für andere Zwecke genutzt. <mark>[Prüfpunkt Anwalt: Bedrock-Bedingungen und Protokollierung]</mark></p>
+    <h2>5. Vertraulichkeit</h2>
+    <p>Alle Personen beim Auftragnehmer, die Daten verarbeiten, sind zur Vertraulichkeit verpflichtet.</p>
+    <h2>6. Technische und organisatorische Maßnahmen</h2>
+    <p>Der Auftragnehmer setzt die Maßnahmen aus Anlage 1 um. Dazu gehören Verschlüsselung bei Übertragung und Speicherung, Zugriffsbeschränkung und Protokollierung.</p>
+    <h2>7. Unterauftragnehmer</h2>
+    <p>Die Unterauftragnehmer stehen in Anlage 2. Änderungen kündigt der Auftragnehmer 30 Tage vorher an. Der Auftraggeber kann widersprechen.</p>
+    <h2>8. Unterstützung und Datenpannen</h2>
+    <p>Der Auftragnehmer unterstützt bei Betroffenenrechten und Art. 32 bis 36 DSGVO. Datenpannen meldet er dem Auftraggeber unverzüglich, spätestens innerhalb von 24 Stunden.</p>
+    <h2>9. Löschung und Rückgabe</h2>
+    <p>Nach Vertragsende bleiben zahlende Kunden 90 Tage im Lesemodus. Der Auftragnehmer weist den Auftraggeber in fünf Hinweisen darauf hin: bei Vertragsende, 30 Tage nach Vertragsende sowie 14, 7 und 2 Tage vor der Löschung. Danach löscht der Auftragnehmer die Daten. Gesetzliche Aufbewahrungspflichten bleiben unberührt.</p>
+    <h2>10. Nachweise und Kontrolle</h2>
+    <p>Auf Anfrage stellt der Auftragnehmer Nachweise zur Verfügung, insbesondere zu den Maßnahmen aus Anlage 1.</p>
+    <h2>11. Haftung</h2>
+    <p>Die Haftung richtet sich nach dem Nutzungsvertrag und den gesetzlichen Vorschriften. <mark>[Prüfpunkt Anwalt]</mark></p>
+    <h2>12. Schlussbestimmungen</h2>
+    <p>Es gilt deutsches Recht. Gerichtsstand: Köln.</p>
+    <h2>Anlage 1: Technische und organisatorische Maßnahmen</h2>
+    <ul><li>Verschlüsselung bei Übertragung (TLS) und Speicherung</li><li>Zugriffsbeschränkung nach Rollen</li><li>Protokollierung von Zugriffen</li><li>Backups mit Wiederherstellungstest</li><li>Löschkonzept nach Abschnitt 9</li></ul>
+    <h2>Anlage 2: Unterauftragnehmer</h2>
+    <ul><li>Supabase Inc. (USA), Datenhaltung in Frankfurt. Übermittlung in die USA: EU-Standardvertragsklauseln und Transfer Impact Assessment. <mark>[Prüfpunkt Anwalt]</mark></li><li>Amazon Web Services (KI über Amazon Bedrock, EU-Region)</li><li>Brevo (E-Mail-Versand)</li><li>Cloudflare (Turnstile, nur Bot-Prüfung, USA). Verarbeitet IP-Adressen der Besucher. Gilt bis zum Umzug auf bunny.net. <mark>[Prüfpunkt Anwalt]</mark></li><li>GitHub Pages (Auslieferung, USA). Entfällt mit dem Umzug zu bunny.net. Bis dahin verarbeitet der Dienst IP-Adressen der Besucher. <mark>[Prüfpunkt Anwalt]</mark></li><li>bunny.net (Hosting nach dem Umzug): Betreiber mit Sitz in Slowenien, Auslieferung und Speicherung in der EU, Serverstandort laut Einstellung Frankfurt, vor dem Start im Technik-Projekt bestätigt.</li></ul>
   </section>
   <!-- ========== RECHTSTEXT ENDE ========== -->
 

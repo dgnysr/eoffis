@@ -29,7 +29,7 @@ window.APPBUERO_CONFIG = {
     },
     require: [
       { kind: 'test', page: 'test', version: 'ENTWURF-2026-12-11', label: 'Ich habe die Testvereinbarung gelesen und stimme ihr zu.' },
-      { kind: 'avv', page: 'avv', version: 'ENTWURF-2026-12-11', label: 'Ich schließe den Vertrag zur Auftragsverarbeitung (AVV) ab.' },
+      { kind: 'avv', page: 'avv', version: 'ENTWURF-2026-12-13', label: 'Ich schließe den Vertrag zur Auftragsverarbeitung (AVV) ab.' },
       { kind: 'b2b', page: 'agb', version: 'ENTWURF-2026-12-14', label: 'Ich handle als Unternehmer und bin kein Verbraucher. Ich habe die AGB gelesen.' },
     ],
   },
