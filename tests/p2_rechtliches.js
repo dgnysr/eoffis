@@ -47,6 +47,7 @@ async function login(p) {
   await check('AVV-Entwurf 13.12.2026: Köln, 90 Tage Lesemodus, fünf Hinweise, Betreiber nur als Platzhalter, kein alter Name', async () => {
     const h = fs.readFileSync(path.join(ROOT, 'rechtliches', 'avv.html'), 'utf8');
     assert(/Gerichtsstand: Köln/.test(h) && /90 Tage im Lesemodus/.test(h) && /14, 7 und 2 Tage vor der Löschung/.test(h), 'Inhalt');
+    assert(/mit Sitz in Köln und Geschäftsanschrift <span data-op="address">/.test(h) && /Für Testkonten gilt: 35 Tage voller Zugang, danach 30 Tage Lesezugriff, danach Löschung\./.test(h), 'Sitz/Testkonten (Rechts-Chat 15.12.)');
     assert(/Auftragnehmer ist die <span data-op="name">/.test(h) && !/DY Knowledge|Kolibri|eOffis/i.test(h), 'Betreiber/alter Name');
   });
   await check('Rechtliche Seiten: Platzhalter-Bereich, keine fremden Quellen, keine echten Betreiberdaten im Code', async () => {
