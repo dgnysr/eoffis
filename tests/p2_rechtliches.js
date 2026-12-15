@@ -35,10 +35,11 @@ async function login(p) {
   const uid = '77777777-7777-4777-8777-777777777771';
 
   // ---------- Konfiguration und Seiten ----------
-  await check('config.js: Betreiber nur als Platzhalter {{BETREIBER}}, drei Pflicht-Zustimmungen mit Fassung (Testvereinbarung, AVV, Unternehmer + AGB)', async () => {
+  await check('config.js: Betreiber nur als Platzhalter {{BETREIBER}}, vier Pflicht-Zustimmungen mit Fassung (Testvereinbarung, AVV, Unternehmer + AGB, Art. 9)', async () => {
     const w = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'config.js'), 'utf8'))(w);
     const L = w.APPBUERO_CONFIG.legal; assert(L && L.operator.name === '{{BETREIBER}}', 'Betreiber nicht Platzhalter');
-    assert(L.require.map((r) => r.kind).join() === 'test,avv,b2b' && L.require.every((r) => r.version && r.label && L.pages[r.page]), 'require');
+    assert(L.require.map((r) => r.kind).join() === 'test,avv,b2b,art9' && L.require.every((r) => r.version && r.label && L.pages[r.page]), 'require');
+    const a9 = L.require.find((r) => r.kind === 'art9'); assert(a9 && a9.page === 'avv' && /Art\. 9 DSGVO/.test(a9.label) && /Rechtsgrundlage/.test(a9.label), 'Häkchen Art. 9');
     const b2b = L.require.find((r) => r.kind === 'b2b'); assert(b2b.page === 'agb' && b2b.label === 'Ich handle als Unternehmer und bin kein Verbraucher. Ich habe die AGB gelesen.', 'Häkchen Unternehmer + AGB');
     for (const k of Object.keys(L.pages)) assert(fs.existsSync(path.join(ROOT, L.pages[k])), 'Seite fehlt: ' + L.pages[k]);
     const ex = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'config.example.js'), 'utf8'))(ex);

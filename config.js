@@ -31,6 +31,7 @@ window.APPBUERO_CONFIG = {
       { kind: 'test', page: 'test', version: 'ENTWURF-2026-12-11', label: 'Ich habe die Testvereinbarung gelesen und stimme ihr zu.' },
       { kind: 'avv', page: 'avv', version: 'ENTWURF-2026-12-13', label: 'Ich schließe den Vertrag zur Auftragsverarbeitung (AVV) ab.' },
       { kind: 'b2b', page: 'agb', version: 'ENTWURF-2026-12-14', label: 'Ich handle als Unternehmer und bin kein Verbraucher. Ich habe die AGB gelesen.' },
+      { kind: 'art9', page: 'avv', version: 'ENTWURF-2026-12-15', label: 'Falls ich Gesundheitsdaten oder andere besondere Daten (Art. 9 DSGVO) speichere, habe ich dafür eine Rechtsgrundlage.' },
     ],
   },
 };
