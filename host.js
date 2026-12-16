@@ -504,6 +504,8 @@
     let body = null; try { body = await res.json(); } catch { /* leer */ }
     // P1 (11.12.2026): Kunden sehen keine technischen Einzelheiten (Funktionsnamen, Schlüssel); die App zeigt ihren eigenen Hinweis.
     if (res.status === 404 || (body && body.code === 'not_configured')) { const e = new Error(''); e.code = 'unavailable'; throw e; }
+    // Vorwarnung KI (16.12.2026): Rest-Kontingent merken, die App zeigt es oben an (src/konto.js)
+    if (body && body.quota && typeof body.quota.left === 'number') { try { localStorage.setItem('appbuero.aiQuota', JSON.stringify(Object.assign({ at: new Date().toISOString().slice(0, 10) }, body.quota))); } catch { /* egal */ } }
     if (!res.ok || !body) { const e = new Error((body && body.error) || ('KI-Fehler ' + res.status)); e.code = (body && body.code) || (res.status === 429 ? 'rate_limited' : 'unavailable'); e.anon = !!(body && body.anon); throw e; }
     return body;
   }

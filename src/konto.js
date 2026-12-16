@@ -6,7 +6,7 @@ const KTO_TEXT = {
     trialLeft: 'Kostenloser Test · noch {{n}} Tage', trialLeft1: 'Kostenloser Test · noch 1 Tag', secure: 'Konto sichern', anonDel: 'Ihr Testzugang wird in {{n}} Tagen gelöscht ({{date}}). Möchten Sie AppBüro weiter nutzen? Dann sichern Sie jetzt Ihr Konto – alles bleibt erhalten.', anonDel1: 'Ihr Testzugang wird morgen gelöscht. Möchten Sie AppBüro weiter nutzen? Sichern Sie heute Ihr Konto – alles bleibt erhalten.', anonDel0: 'Ihr Testzugang wird heute gelöscht. Sichern Sie jetzt Ihr Konto, damit alles erhalten bleibt.',
     
     
-    quotaWarn: 'Speicher zu {{p}} % belegt ({{used}} von {{max}} MB)', quotaMore: 'Mehr Speicher',
+    quotaWarn: 'Speicher zu {{p}} % belegt ({{used}} von {{max}} MB)', quotaMore: 'Mehr Speicher', aiLeft: 'Noch {{n}} KI-Auswertungen heute.', aiLeft1: 'Noch 1 KI-Auswertung heute.', aiLeft0: 'Heute keine KI-Auswertung mehr übrig. Morgen geht es weiter.', aiLeftM: 'Noch {{n}} KI-Auswertungen in diesem Monat.', aiLeftM1: 'Noch 1 KI-Auswertung in diesem Monat.', aiLeftM0: 'In diesem Monat keine KI-Auswertung mehr übrig.', aiCustomer: 'Kunde werden', aiIntro: 'Sichern Sie sich jetzt dauerhaft den Einführungspreis ab {{p}} netto im Monat.', aiFrom: 'Als Kunde ab {{p}} netto im Monat.',
     secureTitle: 'Unterlagen sichern', secureText: 'Mit Ihrer E-Mail-Adresse erinnern wir Sie an Fristen, Ihre Unterlagen bleiben gesichert und Sie können AppBüro auch auf anderen Geräten nutzen. Alles, was Sie bisher gescannt haben, bleibt erhalten.',
     secureFrist: 'AppBüro hat eine Frist erkannt. Sollen wir Sie per E-Mail daran erinnern?',
     secureAi: 'Ohne E-Mail sind 5 KI-Auswertungen pro Tag möglich. Mit Ihrer E-Mail-Adresse nutzen Sie den vollen Umfang.',
@@ -29,7 +29,7 @@ const KTO_TEXT = {
     trialLeft: 'Ücretsiz deneme · {{n}} gün kaldı', trialLeft1: 'Ücretsiz deneme · 1 gün kaldı', secure: 'Hesabı güvenceye al', anonDel: 'Deneme erişimin {{n}} gün içinde silinecek ({{date}}). AppBüro’yu kullanmaya devam etmek ister misin? Hesabını şimdi güvenceye al – her şey korunur.', anonDel1: 'Deneme erişimin yarın silinecek. AppBüro’yu kullanmaya devam etmek ister misin? Hesabını bugün güvenceye al – her şey korunur.', anonDel0: 'Deneme erişimin bugün silinecek. Her şeyin korunması için hesabını şimdi güvenceye al.',
     
     
-    quotaWarn: 'Depolama %{{p}} dolu ({{used}} / {{max}} MB)', quotaMore: 'Daha fazla alan',
+    quotaWarn: 'Depolama %{{p}} dolu ({{used}} / {{max}} MB)', quotaMore: 'Daha fazla alan', aiLeft: 'Bugün {{n}} yapay zekâ değerlendirmesi kaldı.', aiLeft1: 'Bugün 1 yapay zekâ değerlendirmesi kaldı.', aiLeft0: 'Bugün yapay zekâ değerlendirmesi kalmadı. Yarın devam edebilirsin.', aiLeftM: 'Bu ay {{n}} yapay zekâ değerlendirmesi kaldı.', aiLeftM1: 'Bu ay 1 yapay zekâ değerlendirmesi kaldı.', aiLeftM0: 'Bu ay yapay zekâ değerlendirmesi kalmadı.', aiCustomer: 'Müşteri ol', aiIntro: 'Aylık {{p}} (KDV hariç) başlayan tanıtım fiyatını şimdi kalıcı olarak güvenceye al.', aiFrom: 'Müşteri olarak aylık {{p}} (KDV hariç) başlayan fiyatlarla.',
     secureTitle: 'Belgelerini güvenceye al', secureText: 'E-posta adresinle sana süreleri hatırlatırız, belgelerin güvende kalır ve AppBüro’yu başka cihazlarda da kullanabilirsin. Şimdiye kadar taradığın her şey korunur.',
     secureFrist: 'AppBüro bir süre tespit etti. Sana e-postayla hatırlatalım mı?',
     secureAi: 'E-posta olmadan günde 5 yapay zekâ değerlendirmesi mümkün. E-posta adresinle tüm kapsamı kullanırsın.',
@@ -52,7 +52,7 @@ const KTO_TEXT = {
     trialLeft: 'Bezpłatny test · zostało {{n}} dni', trialLeft1: 'Bezpłatny test · został 1 dzień', secure: 'Zabezpiecz konto', anonDel: 'Dostęp testowy zostanie usunięty za {{n}} dni ({{date}}). Chcesz dalej korzystać z AppBüro? Zabezpiecz teraz konto – wszystko zostanie zachowane.', anonDel1: 'Dostęp testowy zostanie jutro usunięty. Chcesz dalej korzystać z AppBüro? Zabezpiecz dziś konto – wszystko zostanie zachowane.', anonDel0: 'Dostęp testowy zostanie dziś usunięty. Zabezpiecz teraz konto, aby wszystko zachować.',
     
     
-    quotaWarn: 'Pamięć zajęta w {{p}} % ({{used}} z {{max}} MB)', quotaMore: 'Więcej miejsca',
+    quotaWarn: 'Pamięć zajęta w {{p}} % ({{used}} z {{max}} MB)', quotaMore: 'Więcej miejsca', aiLeft: 'Dziś pozostało {{n}} analiz AI.', aiLeft1: 'Dziś pozostała 1 analiza AI.', aiLeft0: 'Na dziś nie ma już analiz AI. Jutro można kontynuować.', aiLeftM: 'W tym miesiącu pozostało {{n}} analiz AI.', aiLeftM1: 'W tym miesiącu pozostała 1 analiza AI.', aiLeftM0: 'W tym miesiącu nie ma już analiz AI.', aiCustomer: 'Zostań klientem', aiIntro: 'Zapewnij sobie teraz na stałe cenę wprowadzającą od {{p}} netto miesięcznie.', aiFrom: 'Jako klient od {{p}} netto miesięcznie.',
     secureTitle: 'Zabezpiecz dokumenty', secureText: 'Dzięki adresowi e-mail przypomnimy Ci o terminach, Twoje dokumenty pozostaną bezpieczne i możesz używać AppBüro także na innych urządzeniach. Wszystko, co już zeskanowałeś, zostaje.',
     secureFrist: 'AppBüro rozpoznał termin. Przypomnieć Ci o nim e-mailem?',
     secureAi: 'Bez e-maila możliwych jest 5 analiz AI dziennie. Z adresem e-mail korzystasz z pełnego zakresu.',
@@ -75,7 +75,7 @@ const KTO_TEXT = {
     trialLeft: 'Бесплатный тест · осталось {{n}} дн.', trialLeft1: 'Бесплатный тест · остался 1 день', secure: 'Сохранить аккаунт', anonDel: 'Тестовый доступ будет удалён через {{n}} дн. ({{date}}). Хотите и дальше пользоваться AppBüro? Сохраните аккаунт сейчас – всё останется.', anonDel1: 'Тестовый доступ будет удалён завтра. Хотите и дальше пользоваться AppBüro? Сохраните аккаунт сегодня – всё останется.', anonDel0: 'Тестовый доступ будет удалён сегодня. Сохраните аккаунт сейчас, чтобы всё осталось.',
     
     
-    quotaWarn: 'Память занята на {{p}} % ({{used}} из {{max}} МБ)', quotaMore: 'Больше памяти',
+    quotaWarn: 'Память занята на {{p}} % ({{used}} из {{max}} МБ)', quotaMore: 'Больше памяти', aiLeft: 'Сегодня осталось ИИ-анализов: {{n}}.', aiLeft1: 'Сегодня остался 1 ИИ-анализ.', aiLeft0: 'На сегодня ИИ-анализов больше нет. Завтра можно продолжить.', aiLeftM: 'В этом месяце осталось ИИ-анализов: {{n}}.', aiLeftM1: 'В этом месяце остался 1 ИИ-анализ.', aiLeftM0: 'В этом месяце ИИ-анализов больше нет.', aiCustomer: 'Стать клиентом', aiIntro: 'Закрепите сейчас навсегда вводную цену от {{p}} в месяц без НДС.', aiFrom: 'Для клиентов от {{p}} в месяц без НДС.',
     secureTitle: 'Сохраните документы', secureText: 'С вашим e-mail мы напомним о сроках, документы будут в безопасности, и AppBüro можно использовать на других устройствах. Всё, что вы уже отсканировали, сохранится.',
     secureFrist: 'AppBüro нашёл срок. Напомнить вам о нём по e-mail?',
     secureAi: 'Без e-mail доступно 5 ИИ-анализов в день. С e-mail – полный объём.',
@@ -98,7 +98,7 @@ const KTO_TEXT = {
     trialLeft: 'تجربة مجانية · متبقٍ {{n}} يومًا', trialLeft1: 'تجربة مجانية · متبقٍ يوم واحد', secure: 'تأمين الحساب', anonDel: 'سيُحذف وصولك التجريبي خلال {{n}} أيام ({{date}}). هل تريد مواصلة استخدام AppBüro؟ أمّن حسابك الآن – وسيُحفظ كل شيء.', anonDel1: 'سيُحذف وصولك التجريبي غدًا. هل تريد مواصلة استخدام AppBüro؟ أمّن حسابك اليوم – وسيُحفظ كل شيء.', anonDel0: 'سيُحذف وصولك التجريبي اليوم. أمّن حسابك الآن ليُحفظ كل شيء.',
     
     
-    quotaWarn: 'التخزين ممتلئ بنسبة {{p}} % ({{used}} من {{max}} ميغابايت)', quotaMore: 'مساحة أكبر',
+    quotaWarn: 'التخزين ممتلئ بنسبة {{p}} % ({{used}} من {{max}} ميغابايت)', quotaMore: 'مساحة أكبر', aiLeft: 'تبقّى {{n}} تحليلات بالذكاء الاصطناعي اليوم.', aiLeft1: 'تبقّى تحليل واحد بالذكاء الاصطناعي اليوم.', aiLeft0: 'لم يتبقَّ أي تحليل بالذكاء الاصطناعي اليوم. يمكنك المتابعة غدًا.', aiLeftM: 'تبقّى {{n}} تحليلات بالذكاء الاصطناعي هذا الشهر.', aiLeftM1: 'تبقّى تحليل واحد بالذكاء الاصطناعي هذا الشهر.', aiLeftM0: 'لم يتبقَّ أي تحليل بالذكاء الاصطناعي هذا الشهر.', aiCustomer: 'كن عميلًا', aiIntro: 'احصل الآن بشكل دائم على سعر الإطلاق ابتداءً من {{p}} شهريًا دون ضريبة.', aiFrom: 'للعملاء ابتداءً من {{p}} شهريًا دون ضريبة.',
     secureTitle: 'تأمين مستنداتك', secureText: 'مع بريدك الإلكتروني نذكّرك بالمواعيد، وتبقى مستنداتك محفوظة ويمكنك استخدام AppBüro على أجهزة أخرى. كل ما مسحته يبقى محفوظًا.',
     secureFrist: 'اكتشف AppBüro موعدًا نهائيًا. هل نذكّرك به عبر البريد الإلكتروني؟',
     secureAi: 'بدون بريد إلكتروني: 5 تحليلات ذكاء اصطناعي يوميًا. مع بريدك تحصل على الاستخدام الكامل.',
@@ -121,7 +121,7 @@ const KTO_TEXT = {
     trialLeft: 'Test gratuit · mai ai {{n}} zile', trialLeft1: 'Test gratuit · mai ai 1 zi', secure: 'Securizează contul', anonDel: 'Accesul de test va fi șters în {{n}} zile ({{date}}). Vrei să folosești în continuare AppBüro? Securizează acum contul – totul rămâne păstrat.', anonDel1: 'Accesul de test va fi șters mâine. Vrei să folosești în continuare AppBüro? Securizează astăzi contul – totul rămâne păstrat.', anonDel0: 'Accesul de test va fi șters astăzi. Securizează acum contul ca să păstrezi totul.',
     
     
-    quotaWarn: 'Spațiu ocupat {{p}} % ({{used}} din {{max}} MB)', quotaMore: 'Mai mult spațiu',
+    quotaWarn: 'Spațiu ocupat {{p}} % ({{used}} din {{max}} MB)', quotaMore: 'Mai mult spațiu', aiLeft: 'Mai ai {{n}} analize AI azi.', aiLeft1: 'Mai ai 1 analiză AI azi.', aiLeft0: 'Azi nu mai ai analize AI. Mâine poți continua.', aiLeftM: 'Mai ai {{n}} analize AI luna aceasta.', aiLeftM1: 'Mai ai 1 analiză AI luna aceasta.', aiLeftM0: 'Luna aceasta nu mai ai analize AI.', aiCustomer: 'Devino client', aiIntro: 'Asigură-ți acum permanent prețul de lansare de la {{p}} net pe lună.', aiFrom: 'Ca client de la {{p}} net pe lună.',
     secureTitle: 'Securizează documentele', secureText: 'Cu adresa ta de e-mail îți amintim de termene, documentele rămân în siguranță și poți folosi AppBüro și pe alte dispozitive. Tot ce ai scanat rămâne păstrat.',
     secureFrist: 'AppBüro a găsit un termen. Să îți amintim prin e-mail?',
     secureAi: 'Fără e-mail sunt posibile 5 analize AI pe zi. Cu adresa de e-mail folosești totul.',
@@ -156,6 +156,13 @@ const ktoMbStr = (b) => { const m = (Number(b) || 0) / 1048576; return m >= 10 ?
 const ktoRO = () => ktoState() === 'readonly' || ktoState() === 'expired';
 const ktoAnon = () => !!(KH() && KH().isDemo());
 const ktoPct = () => (S.acct && S.acct.quota_bytes ? Math.min(100, Math.round((S.acct.used_bytes / S.acct.quota_bytes) * 100)) : 0);
+// KI-Rest vom letzten Aufruf (host.js merkt ihn); gilt nur für denselben Tag bzw. Monat (Serverzeit UTC). Hinweis ab 80 % verbraucht, mindestens bei 2 übrigen.
+const ktoAiQuota = () => {
+  let q = null; try { q = JSON.parse(localStorage.getItem('appbuero.aiQuota') || 'null'); } catch { return null; }
+  if (!q || typeof q.left !== 'number' || !(q.limit > 0)) return null;
+  const now = new Date().toISOString(), cur = q.period === 'month' ? now.slice(0, 7) === String(q.at || '').slice(0, 7) : now.slice(0, 10) === q.at;
+  return cur && q.left <= Math.max(2, Math.ceil(q.limit * 0.2)) ? q : null;
+};
 const ktoLS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { return null; } return null; };
 
 async function kontoRefresh() {
@@ -205,6 +212,16 @@ window.addEventListener('appbuero-account', async () => { await kontoRefresh(); 
     } else if (st === 'trial' && ktoAnon() && (S.view === 'home' || S.view === 'more')) {
       const n = ktoDays(A.trial_end);
       h = `<div class="demo-line kto-line"><span data-go="abo" role="button" tabindex="0" style="cursor:pointer">${ico('spark')}${esc(n <= 1 ? t('kto.trialLeft1') : t('kto.trialLeft', { n }))}</span><button data-a="ktoSecure">${esc(t('kto.secure'))}</button></div>` + h;
+    }
+    // Vorwarnung KI (Dogan 16.12.2026): an derselben Stelle wie der Speicher-Hinweis, sobald nur noch wenige Auswertungen übrig sind
+    const q = ktoAiQuota();
+    if (q && (S.view === 'home' || S.view === 'docs' || S.view === 'scan' || S.view === 'more')) {
+      const m = q.period === 'month' ? 'M' : '', msg = q.left <= 0 ? t('kto.aiLeft' + m + '0') : q.left === 1 ? t('kto.aiLeft' + m + '1') : t('kto.aiLeft' + m, { n: q.left });
+      // „Kunde werden“ führt zur unverbindlichen Anfrage (Seite „AppBüro weiter nutzen“) – kassiert nichts; nach einer Anfrage oder als Kunde nur der Hinweis
+      const btn = st === 'active' || st === 'requested' ? '' : `<button class="btn sm" data-go="abo">${esc(t('kto.aiCustomer'))}</button>`;
+      // Dogan 16.12.: werbend, aber nur mit dem, was stimmt – Preis aus EO_PRICES (weiter.js), Einführungspreis nur bis EO_PRICES.introUntil
+      const intro = wnIntro(), offer = btn ? ' ' + t(intro ? 'kto.aiIntro' : 'kto.aiFrom', { p: wnEur(intro ? EO_PRICES.start.intro : EO_PRICES.start.reg) }) : '';
+      h = `<div class="banner ${q.left <= 0 ? 'warn' : ''} kto-b kto-ai"><span>${esc(msg + offer)}</span>${btn}</div>` + h;
     }
     const p = ktoPct();
     if (p >= 80 && (S.view === 'home' || S.view === 'docs' || S.view === 'scan' || S.view === 'more')) {

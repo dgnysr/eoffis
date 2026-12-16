@@ -97,6 +97,31 @@ const OHNE_FRIST = Object.assign({}, BRIEF, { title: 'Info-Schreiben', dates: []
     await p.click('[data-a=ktoQuota]'); assert(/Speicher voll|20 MB/.test(await modal()), '„Mehr Speicher“ ohne Erklärung');
     } finally { db.account.used = undefined; await ev(() => kontoRefresh()); await closeLayer(); }
   });
+  // K05b legt 4 weitere Belege an (zu prüfen: 4 → 8 in K07)
+  await check('K05b', 'KI-Vorwarnung: „Noch X KI-Auswertungen heute.“ an der Stelle des Speicher-Hinweises, „Kunde werden“ führt zur Anfrage', async () => {
+    try {
+    db.aiQuota = { left: 100, limit: 150, period: 'day' };
+    await scan('ai', OHNE_FRIST); await home();
+    assert(!(await p.$('.kto-ai')), 'Hinweis zu früh (99 von 150 übrig)');
+    db.aiQuota.left = 4; await scan('ai', OHNE_FRIST); await home();
+    let b = (await p.textContent('.kto-ai')).replace(/\s+/g, ' ');
+    assert(/Noch 3 KI-Auswertungen heute\./.test(b) && /Kunde werden/.test(b) && (new Date().toISOString().slice(0, 10) > '2027-03-31' ? /ab 19,90 € netto/ : /dauerhaft den Einführungspreis ab 14,90 € netto/).test(b) && !/Abo/.test(b), 'Hinweis: ' + b);
+    assert(!(await p.$('.kto-ai.warn')), 'schon rot');
+    await p.click('.kto-ai [data-go=abo]'); await p.waitForFunction(() => S.view === 'abo');
+    db.aiQuota.left = 2; await scan('ai', OHNE_FRIST); await home();
+    assert(/Noch 1 KI-Auswertung heute\./.test(await p.textContent('.kto-ai')), 'Einzahl');
+    db.aiQuota.left = 1; await scan('ai', OHNE_FRIST); await home();
+    assert(/keine KI-Auswertung mehr/.test(await p.textContent('.kto-ai.warn')), 'Null nicht deutlich');
+    await p.click('.tab[data-go=docs]'); assert(await p.$('.kto-ai'), 'fehlt im Belegordner');
+    await ev(() => { const q = JSON.parse(localStorage.getItem('appbuero.aiQuota')); q.at = '2020-01-01'; localStorage.setItem('appbuero.aiQuota', JSON.stringify(q)); });
+    await home(); assert(!(await p.$('.kto-ai')), 'Hinweis von gestern noch sichtbar');
+    await ev(() => localStorage.setItem('appbuero.aiQuota', JSON.stringify({ at: new Date().toISOString().slice(0, 10), left: 2, limit: 150, period: 'day' })));
+    await ev(() => { S.acct = Object.assign({}, S.acct, { state: 'requested' }); }); await p.click('.tab[data-go=docs]'); await home();
+    assert(await p.$('.kto-ai') && !(await p.$('.kto-ai [data-go=abo]')) && !/€/.test(await p.textContent('.kto-ai')), 'nach Anfrage noch Knopf „Kunde werden“ oder Preis');
+    await ev(() => localStorage.setItem('appbuero.aiQuota', '{kaputt'));
+    await p.click('.tab[data-go=docs]'); await home(); assert(!(await p.$('.kto-ai')), 'kaputter Speicherwert');
+    } finally { db.aiQuota = null; await ev(() => localStorage.removeItem('appbuero.aiQuota')); await ev(() => kontoRefresh()); await closeLayer(); }
+  });
   await check('K06', 'Test endet in 5 Tagen → Hinweis „Noch 5 Tage Test“; ohne E-Mail erst Konto sichern', async () => {
     db.account.day = 30; await ev(() => kontoRefresh()); await home();
     // Regel 05.12.2026: ab Tag 28 „Noch n Tage Test“, ohne E-Mail mit „Konto sichern“
@@ -115,7 +140,7 @@ const OHNE_FRIST = Object.assign({}, BRIEF, { title: 'Info-Schreiben', dates: []
     assert(/Ihr Test ist beendet/.test(await text()) && await p.$('.kto-ro [data-a=ktoDlDlg]'), 'Hinweis „Test beendet“ mit „Alles herunterladen“ fehlt');
     await p.click('.tab[data-go=scan]'); await p.waitForFunction(() => /Nur noch lesen/.test(document.getElementById('layer').textContent));
     assert(await ev(() => S.view !== 'scan'), 'Scan trotzdem geöffnet'); await closeLayer();
-    await p.click('.tab[data-go=docs]'); assert(await ev(() => S.docs.length >= 3) && /zu prüfen.*4/.test(await text()), 'Unterlagen nicht sichtbar: ' + (await text()).slice(0, 300));
+    await p.click('.tab[data-go=docs]'); assert(await ev(() => S.docs.length >= 3) && /zu prüfen.*8/.test(await text()), 'Unterlagen nicht sichtbar: ' + (await text()).slice(0, 300));
     await ev(() => go('doc', { id: S.docs[0].id })); assert(await ev(() => S.view === 'doc') && /Scan \d\d\.|Stadt Leverkusen/.test(await text()), 'Beleg lässt sich nicht öffnen: ' + (await text()).slice(0, 300));
     // Blindtest 07.12.: im Lesemodus öffnet sich „Neue Frist“ gar nicht erst – sofort die Erklärung
     await p.click('.tab[data-go=tasks]'); await p.click('[data-go=task][data-id=new]');

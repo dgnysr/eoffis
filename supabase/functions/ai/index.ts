@@ -197,8 +197,10 @@ Deno.serve(async (req) => {
   if (!quota?.ok) {
     return json(quota?.anon
       ? { error: `Ohne E-Mail sind ${quota?.limit} KI-Auswertungen pro Tag möglich. Mit Ihrer E-Mail-Adresse nutzen Sie den vollen Umfang.`, code: 'rate_limited', anon: true }
-      : { error: `Tageslimit für KI-Auswertungen erreicht (${quota?.limit}). Morgen geht es weiter.`, code: 'rate_limited' }, 429);
+      : { error: `Tageslimit für KI-Auswertungen erreicht (${quota?.limit}). Morgen geht es weiter.`, code: 'rate_limited', quota: { left: 0, limit: quota?.limit, period: 'day' } }, 429);
   }
+  // Vorwarnung (Dogan 16.12.2026): die App zeigt „Noch X KI-Auswertungen heute“, wenn nur noch wenige übrig sind
+  const left = { left: Math.max(0, Number(quota.limit) - Number(quota.used)), limit: Number(quota.limit), period: 'day' };
 
   const cost: Cost = { usd: 0 };
   const book = async () => { if (cost.usd > 0) { try { await admin.rpc('ai_spend_add', { p_usd: Math.round(cost.usd * 10000) / 10000 }); } catch { /* egal */ } } };
@@ -218,7 +220,7 @@ Deno.serve(async (req) => {
       out = wantJson ? { value: parseJson(text) } : { text };
     }
     await book();
-    return json({ ...out, provider, ...(fallbackReason ? { fallback_reason: fallbackReason } : {}) });
+    return json({ ...out, provider, quota: left, ...(fallbackReason ? { fallback_reason: fallbackReason } : {}) });
   } catch (e) {
     await book();
     try { await admin.rpc('ai_give_back', { p_owner: u.user.id }); } catch { /* egal */ }
