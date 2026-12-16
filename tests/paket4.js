@@ -105,7 +105,7 @@ const OHNE_FRIST = Object.assign({}, BRIEF, { title: 'Info-Schreiben', dates: []
     assert(!(await p.$('.kto-ai')), 'Hinweis zu früh (99 von 150 übrig)');
     db.aiQuota.left = 4; await scan('ai', OHNE_FRIST); await home();
     let b = (await p.textContent('.kto-ai')).replace(/\s+/g, ' ');
-    assert(/Noch 3 KI-Auswertungen heute\./.test(b) && /Kunde werden/.test(b) && (new Date().toISOString().slice(0, 10) > '2027-03-31' ? /ab 19,90 € netto/ : /dauerhaft den Einführungspreis ab 14,90 € netto/).test(b) && !/Abo/.test(b), 'Hinweis: ' + b);
+    assert(/Noch 3 KI-Auswertungen heute\./.test(b) && /Kunde werden/.test(b) && (new Date().toISOString().slice(0, 10) > '2027-03-31' ? /ab 19,90 € netto/ : /Einführungspreis bei Anmeldung bis 31\.03\.2027: Start 14,90 €, Komplett 29,90 € netto im Monat\./).test(b) && !/Abo|dauerhaft/.test(b), 'Hinweis: ' + b);
     assert(!(await p.$('.kto-ai.warn')), 'schon rot');
     await p.click('.kto-ai [data-go=abo]'); await p.waitForFunction(() => S.view === 'abo');
     db.aiQuota.left = 2; await scan('ai', OHNE_FRIST); await home();

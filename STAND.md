@@ -7,7 +7,7 @@
 ## 16.12.2026 – KI-Vorwarnung mit Kundenhinweis (Zweig ki-vorwarnung, NICHT live)
 - Server-Funktion `ai` gibt bei jeder Auswertung den Rest zurück (`quota: {left, limit, period:'day'}`), bei erreichtem Tageslimit `left: 0`. Keine Datenbankänderung.
 - host.js merkt den Rest in localStorage `appbuero.aiQuota` (gilt nur am selben Tag, Serverzeit UTC; `period:'month'` schon vorbereitet für die geplante Monatsgrenze E11).
-- src/konto.js: Hinweis an der Stelle des Speicher-Hinweises (Start, Ablage, Scannen, Mehr), sobald ≤ 20 % übrig sind (mindestens bei 2). Text „Noch X KI-Auswertungen heute.“ + werbender Satz mit Einführungspreis aus EO_PRICES (danach Normalpreis) + Knopf „Kunde werden“ → Seite „AppBüro weiter nutzen“ (unverbindliche Anfrage, kassiert nichts). Nach Anfrage/als Kunde nur der Hinweis ohne Preis und Knopf. Bei 0 rot. 6 Sprachen, nie „Abo“.
+- src/konto.js: Hinweis an der Stelle des Speicher-Hinweises (Start, Ablage, Scannen, Mehr), sobald ≤ 20 % übrig sind (mindestens bei 2). Text „Noch X KI-Auswertungen heute.“ + Satz „Einführungspreis bei Anmeldung bis 31.03.2027: Start 14,90 €, Komplett 29,90 € netto im Monat.“ aus EO_PRICES (danach „Als Kunde ab 19,90 € netto im Monat.“; „dauerhaft“ erst nach Rechts-Chat) + Knopf „Kunde werden“ → Seite „AppBüro weiter nutzen“ (unverbindliche Anfrage, kassiert nichts). Nach Anfrage/als Kunde nur der Hinweis ohne Preis und Knopf. Bei 0 rot. 6 Sprachen, nie „Abo“.
 - Test K05b in tests/paket4.js (K07 zählt dadurch 8 statt 4 „zu prüfen“). run_all: 972 Prüfungen, danach K05b nach Textänderung erneut grün.
 
 ## WEG BIS ZUR VERÖFFENTLICHUNG (Stand 11.12.2026, 18 Uhr – ausführlich in der Arbeitsliste OFFENE_ARBEITEN)
