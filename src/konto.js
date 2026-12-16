@@ -299,14 +299,14 @@ document.addEventListener('click', (e) => {
   };
 }
 
-/* ---------- Start: ?abo=1 aus Nachricht/E-Mail öffnet „AppBüro weiter nutzen“; danach im passenden Moment nach der E-Mail fragen ---------- */
+/* ---------- Start: ?tarif=1 (früher ?abo=1, bleibt gültig) aus Nachricht/E-Mail öffnet „AppBüro weiter nutzen“; danach im passenden Moment nach der E-Mail fragen ---------- */
 {
   const orig = render;
   let opened = false;
   render = function () {
     if (!opened && S.loaded && S.profile) {
       opened = true;
-      if (/[?&]abo=1\b/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch { /* egal */ } return go('abo'); }
+      if (/[?&](tarif|abo)=1\b/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch { /* egal */ } return go('abo'); }
     }
     const r = orig.apply(this, arguments);
     if (KH()) ktoMaybeAsk();

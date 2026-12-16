@@ -129,6 +129,10 @@ const OHNE_FRIST = Object.assign({}, BRIEF, { title: 'Info-Schreiben', dates: []
     await p.goto('https://appbuero.test/index.html?abo=1'); await p.waitForFunction(() => typeof S !== 'undefined' && S.loaded && S.view === 'abo');
     assert(!/abo=1/.test(await ev(() => location.search)), 'Adresse nicht bereinigt');
   });
+  await check('K08b', 'Neuer Link ?tarif=1 aus Nachricht/E-Mail öffnet „AppBüro weiter nutzen“', async () => {
+    await p.goto('https://appbuero.test/index.html?tarif=1'); await p.waitForFunction(() => typeof S !== 'undefined' && S.loaded && S.view === 'abo');
+    assert(!/tarif=1/.test(await ev(() => location.search)), 'Adresse nicht bereinigt');
+  });
   // erwartet: die KI-Ablehnung aus K03 protokolliert die App als Fehler – alles andere wäre ein echter Fehler
   await check('K09', 'Konsole ohne Fehler (Sicherheitsrichtlinie blockiert nichts)', async () => { const e = errors.filter((x) => !/5 KI-Auswertungen/.test(x)); assert(!e.length, e.join(' | ').slice(0, 300)); });
   await p.context().close();

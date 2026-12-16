@@ -103,6 +103,7 @@ revoke all on function public.ai_give_back(uuid) from public, anon, authenticate
 grant execute on function public.ai_take(uuid, int, int) to service_role;
 grant execute on function public.ai_give_back(uuid) to service_role;
 
+
 -- Kostenbremse für die KI (08.12.2026): geschätzte KI-Kosten je Tag (USD), nur der Server schreibt.
 -- Die Funktion „ai“ prüft vor jeder Auswertung Tages- und Monatsdeckel (AI_DAY_CAP_USD, AI_MONTH_CAP_USD) und bucht danach die Kosten aus den Token-Angaben.
 create table if not exists public.ai_spend (
@@ -231,6 +232,48 @@ drop policy if exists "eigenes Abo lesen" on public.subscriptions;
 create policy "eigenes Abo lesen" on public.subscriptions for select to authenticated using (owner = (select auth.uid()));
 revoke insert, update, delete on public.subscriptions from anon, authenticated;
 grant select on public.subscriptions to authenticated;
+
+-- KI-Monatsgrenzen je Paket (Dogan 16.12.2026): Start 120 Auswertungen + 3 $ Kostenbremse je Monat,
+-- Komplett und Testphase 300 + 5 $. Konten ohne E-Mail behalten zusätzlich ihr Tageslimit (5).
+-- Paket eines freigeschalteten Kontos: subscriptions.plan ('start' | 'komplett'); leer = Komplett (Testphase, Anfrage, ältere Freischaltungen).
+alter table public.subscriptions add column if not exists plan text check (plan in ('start', 'komplett'));
+-- geschätzte KI-Kosten je Konto und Tag (USD), nur der Server schreibt
+alter table public.ai_usage add column if not exists usd numeric(12,4) not null default 0;
+create or replace function public.ai_take_month(p_owner uuid, p_demo_limit int, p_start_limit int, p_full_limit int,
+  p_start_usd numeric, p_full_usd numeric) returns jsonb
+language plpgsql security definer set search_path = public, auth as $$
+declare anon boolean; pl text; lim int; cap numeric; m_calls int; m_usd numeric; d_calls int; m0 date := date_trunc('month', current_date)::date;
+begin
+  if p_owner is null then raise exception 'Nicht angemeldet'; end if;
+  select coalesce(is_anonymous, false) into anon from auth.users where id = p_owner;
+  if not found then raise exception 'Konto unbekannt'; end if;
+  -- gleichzeitige Anfragen desselben Kontos nacheinander zählen (keine Überschreitung durch Parallelaufrufe)
+  perform pg_advisory_xact_lock(hashtextextended('ai_take_month:' || p_owner::text, 0));
+  select case when s.status = 'active' and s.plan = 'start' then 'start' else 'komplett' end into pl
+    from public.subscriptions s where s.owner = p_owner;
+  pl := coalesce(pl, 'komplett');
+  lim := case when pl = 'start' then p_start_limit else p_full_limit end;
+  cap := case when pl = 'start' then p_start_usd else p_full_usd end;
+  select coalesce(sum(calls), 0), coalesce(sum(usd), 0) into m_calls, m_usd from public.ai_usage where owner = p_owner and day >= m0;
+  select coalesce(max(calls), 0) into d_calls from public.ai_usage where owner = p_owner and day = current_date;
+  if anon and d_calls >= p_demo_limit then
+    return jsonb_build_object('ok', false, 'reason', 'day', 'limit', p_demo_limit, 'anon', true, 'plan', pl);
+  end if;
+  if m_calls >= lim then return jsonb_build_object('ok', false, 'reason', 'count', 'used', m_calls, 'limit', lim, 'anon', anon, 'plan', pl); end if;
+  if m_usd >= cap then return jsonb_build_object('ok', false, 'reason', 'cost', 'used', m_calls, 'limit', lim, 'anon', anon, 'plan', pl); end if;
+  insert into public.ai_usage (owner, day, calls) values (p_owner, current_date, 1)
+  on conflict (owner, day) do update set calls = public.ai_usage.calls + 1;
+  return jsonb_build_object('ok', true, 'used', m_calls + 1, 'limit', lim, 'anon', anon, 'plan', pl);
+end $$;
+create or replace function public.ai_user_spend_add(p_owner uuid, p_usd numeric) returns void
+language sql security definer set search_path = public as $$
+  insert into public.ai_usage (owner, day, calls, usd) values (p_owner, current_date, 0, greatest(coalesce(p_usd, 0), 0))
+  on conflict (owner, day) do update set usd = public.ai_usage.usd + greatest(coalesce(p_usd, 0), 0);
+$$;
+revoke all on function public.ai_take_month(uuid, int, int, int, numeric, numeric) from public, anon, authenticated;
+revoke all on function public.ai_user_spend_add(uuid, numeric) from public, anon, authenticated;
+grant execute on function public.ai_take_month(uuid, int, int, int, numeric, numeric) to service_role;
+grant execute on function public.ai_user_spend_add(uuid, numeric) to service_role;
 
 -- Belegter Speicher je Konto (wird bei jedem Schreiben in kv automatisch mitgezählt)
 create table if not exists public.kv_usage (

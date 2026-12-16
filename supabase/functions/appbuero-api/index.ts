@@ -272,11 +272,11 @@ async function trialDaily(admin: ReturnType<typeof createClient>) {
     const stage = r.stage as Stage, lang = await userLang(admin, r.owner), T = TRIAL_TEXT[lang];
     const date = r.delete_at ? new Date(r.delete_at).toLocaleDateString(LOCALE[lang] || 'de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' }) : '';
     const anonStage = stage.startsWith('anon_');
-    const title = T[stage][0], body = T[stage][1].replace('{{date}}', date), url = SITE() + '?abo=1';
+    const title = T[stage][0], body = T[stage][1].replace('{{date}}', date), url = SITE() + '?tarif=1';
     const dl = stage === 'warn' || anonStage ? undefined : T.dl, dlUrl = stage === 'warn' || anonStage ? undefined : SITE() + '?export=1';
     const { data: subs } = await admin.from('push_subs').select('endpoint,p256dh,auth,lang,space,owner').eq('owner', r.owner);
     let pushed = 0;
-    if (vapid()) for (const s of (subs || []) as Sub[]) { if (await sendTo(admin, s, { title, body, lang, tag: 'appbuero-abo', url: anonStage ? './' : './?abo=1' })) { stats.pushes++; pushed++; } }
+    if (vapid()) for (const s of (subs || []) as Sub[]) { if (await sendTo(admin, s, { title, body, lang, tag: 'appbuero-tarif', url: anonStage ? './' : './?tarif=1' })) { stats.pushes++; pushed++; } }
     // Prüfung 09.12.2026: Hat Brevo die Mail nicht angenommen (und kam auch keine Push an), NICHT als benachrichtigt markieren –
     // der nächste Tageslauf versucht es erneut (vorher ging die Nachricht bei einem Mail-Ausfall für immer verloren).
     if (r.email) {
@@ -511,10 +511,10 @@ async function contractDaily(admin: ReturnType<typeof createClient>) {
     const body = L.first.charAt(0).toUpperCase() + L.first.slice(1);
     const { data: subs } = await admin.from('push_subs').select('endpoint,p256dh,auth,lang,space,owner').eq('owner', r.owner);
     let pushed = 0;
-    if (vapid()) for (const s of (subs || []) as Sub[]) { if (await sendTo(admin, s, { title: L.subject, body, lang, tag: 'appbuero-vertrag', url: './?abo=1' })) { stats.pushes++; pushed++; } }
+    if (vapid()) for (const s of (subs || []) as Sub[]) { if (await sendTo(admin, s, { title: L.subject, body, lang, tag: 'appbuero-vertrag', url: './?tarif=1' })) { stats.pushes++; pushed++; } }
     if (r.email) {
       let sent = false;
-      if (!blocked) { try { sent = await sendLetter(r.email, lang, L.subject, L.paras, L.after, [[T.go, SITE() + '?abo=1'], [T.dl, SITE() + '?export=1']]); } catch (e) { console.error('Mail', stage, (e as Error).message); } }
+      if (!blocked) { try { sent = await sendLetter(r.email, lang, L.subject, L.paras, L.after, [[T.go, SITE() + '?tarif=1'], [T.dl, SITE() + '?export=1']]); } catch (e) { console.error('Mail', stage, (e as Error).message); } }
       if (sent) stats.mails++;
       else { console.error(`Mail nicht angenommen (Vertrag, Stufe ${stage}) – Wiederholung beim nächsten Tageslauf`); if (!pushed) { stats.mailFailed++; continue; } }
     } // ohne E-Mail (kommt bei zahlenden Kunden praktisch nicht vor): Hinweis steht oben in der App, Ablauf geht weiter

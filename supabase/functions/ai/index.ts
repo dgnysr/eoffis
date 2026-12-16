@@ -1,7 +1,8 @@
 // Supabase Edge Function „ai“ (live: smooth-processor) für die AppBüro Web-App – einzige Stelle mit dem KI-Schlüssel.
 // KI-Anbieter: NUR Claude über Amazon Bedrock im EU-Verbund (Aufruf eu-north-1 Stockholm, Verarbeitung nur in EU-Regionen).
 // Secrets: BEDROCK_API_KEY, BEDROCK_MODEL_ID (EU-Inferenzprofil, z. B. eu.anthropic.claude-sonnet-4-6), optional BEDROCK_REGION (Standard eu-north-1),
-// AI_DAILY_LIMIT (Standard 150), AI_DEMO_DAILY_LIMIT (Standard 5, Konten ohne E-Mail), AI_DAY_CAP_USD / AI_MONTH_CAP_USD (Kostenbremse).
+// AI_START_MONTH_LIMIT / AI_FULL_MONTH_LIMIT (Standard 120 / 300 je Monat), AI_START_MONTH_USD / AI_FULL_MONTH_USD (Kostenbremse je Konto, 3 / 5 USD),
+// AI_DEMO_DAILY_LIMIT (Standard 5, Konten ohne E-Mail), AI_DAY_CAP_USD / AI_MONTH_CAP_USD (Kostenbremse für alle zusammen).
 // P1 Sicherheit (11.12.2026): Der frühere Weg zu api.anthropic.com (USA) ist vollständig entfernt – auch kein Notbetrieb.
 // Fehlt Bedrock oder fällt es aus, ist nur die KI nicht verfügbar; Unterlagen verlassen dafür nie die EU.
 // „Verify JWT“ AUS – die Funktion prüft die Anmeldung selbst (auth.getUser).
@@ -188,20 +189,32 @@ Deno.serve(async (req) => {
       return json({ error: 'Die KI-Auswertung ist gerade vorübergehend pausiert. Bitte versuchen Sie es später noch einmal. Ihre Unterlagen sind sicher gespeichert.', code: 'busy' }, 503);
     }
   } catch (e) { console.error('Kostenbremse nicht prüfbar:', (e as Error).message); }
-  const { data: quota, error: qErr } = await admin.rpc('ai_take', {
+  // KI-Monatsgrenzen je Paket (Dogan 16.12.2026): Start 120 + 3 $, Komplett/Testphase 300 + 5 $ je Monat; ohne E-Mail zusätzlich 5 am Tag.
+  const { data: quota, error: qErr } = await admin.rpc('ai_take_month', {
     p_owner: u.user.id,
-    p_limit: Number(Deno.env.get('AI_DAILY_LIMIT') ?? 150),
     p_demo_limit: Number(Deno.env.get('AI_DEMO_DAILY_LIMIT') ?? 5),
+    p_start_limit: Number(Deno.env.get('AI_START_MONTH_LIMIT') ?? 120),
+    p_full_limit: Number(Deno.env.get('AI_FULL_MONTH_LIMIT') ?? 300),
+    p_start_usd: Number(Deno.env.get('AI_START_MONTH_USD') ?? 3),
+    p_full_usd: Number(Deno.env.get('AI_FULL_MONTH_USD') ?? 5),
   });
   if (qErr) return json({ error: 'Kontingent nicht prüfbar: ' + qErr.message }, 503);
   if (!quota?.ok) {
-    return json(quota?.anon
-      ? { error: `Ohne E-Mail sind ${quota?.limit} KI-Auswertungen pro Tag möglich. Mit Ihrer E-Mail-Adresse nutzen Sie den vollen Umfang.`, code: 'rate_limited', anon: true }
-      : { error: `Tageslimit für KI-Auswertungen erreicht (${quota?.limit}). Morgen geht es weiter.`, code: 'rate_limited' }, 429);
+    if (quota?.reason === 'day' || quota?.anon) {
+      return json({ error: `Ohne E-Mail sind ${quota?.limit} KI-Auswertungen pro Tag möglich. Mit Ihrer E-Mail-Adresse nutzen Sie den vollen Umfang.`, code: 'rate_limited', anon: true }, 429);
+    }
+    const more = quota?.plan === 'start' ? ' Mit dem Paket Komplett sind mehr Auswertungen möglich.' : '';
+    return json({ error: `Ihre KI-Auswertungen für diesen Monat sind aufgebraucht. Ab dem 1. des nächsten Monats geht es weiter. Ihre Unterlagen bleiben vollständig nutzbar.${more}`, code: 'rate_limited', month: true, plan: quota?.plan }, 429);
   }
+  const quotaInfo = { used: Number(quota.used) || 0, limit: Number(quota.limit) || 0, plan: quota.plan };
 
   const cost: Cost = { usd: 0 };
-  const book = async () => { if (cost.usd > 0) { try { await admin.rpc('ai_spend_add', { p_usd: Math.round(cost.usd * 10000) / 10000 }); } catch { /* egal */ } } };
+  const book = async () => {
+    if (cost.usd <= 0) return;
+    const usd = Math.round(cost.usd * 10000) / 10000;
+    try { await admin.rpc('ai_spend_add', { p_usd: usd }); } catch { /* egal */ }
+    try { await admin.rpc('ai_user_spend_add', { p_owner: u.user.id, p_usd: usd }); } catch { /* egal */ }
+  };
   try {
     let provider = 'bedrock';
     let out: { value?: unknown; text?: string };
@@ -218,7 +231,7 @@ Deno.serve(async (req) => {
       out = wantJson ? { value: parseJson(text) } : { text };
     }
     await book();
-    return json({ ...out, provider, ...(fallbackReason ? { fallback_reason: fallbackReason } : {}) });
+    return json({ ...out, provider, quota: quotaInfo, ...(fallbackReason ? { fallback_reason: fallbackReason } : {}) });
   } catch (e) {
     await book();
     try { await admin.rpc('ai_give_back', { p_owner: u.user.id }); } catch { /* egal */ }

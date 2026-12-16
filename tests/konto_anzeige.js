@@ -22,6 +22,18 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
       await p.waitForSelector('.kto-line [data-go=abo]'); await p.click('.kto-line [data-go=abo]'); await p.waitForFunction(() => S.view === 'abo');
       await p.click('.tab[data-go=more]'); await p.click('.wn-more [data-go=abo]'); await p.waitForFunction(() => S.view === 'abo'); await p.evaluate(() => go('home'));
     });
+    await check('KI-Monatsgrenze: Hinweis „Noch n von 300“ erst ab 80 % und höchstens einmal am Tag (16.12.2026)', async () => {
+      const shown = async (used, limit) => p.evaluate(([u, l]) => { document.querySelectorAll('.toast').forEach((x) => x.remove()); window.dispatchEvent(new CustomEvent('appbuero-ai-quota', { detail: { used: u, limit: l } }));
+        return [...document.querySelectorAll('.toast')].map((x) => x.textContent).join(' '); }, [used, limit]);
+      await p.evaluate(() => localStorage.removeItem('appbuero.aiLeftDay'));
+      assert(!/Noch/.test(await shown(239, 300)), 'Hinweis zu früh (239 von 300)');
+      const t1 = await shown(240, 300); assert(/Noch 60 von 300 KI-Auswertungen/.test(t1), 'kein Hinweis bei 240 von 300: ' + t1);
+      assert(!/Noch/.test(await shown(250, 300)), 'Hinweis am selben Tag doppelt');
+      await p.evaluate(() => localStorage.removeItem('appbuero.aiLeftDay'));
+      assert(/Noch 24 von 120/.test(await shown(96, 120)), 'Start: kein Hinweis bei 96 von 120');
+      await p.evaluate(() => localStorage.removeItem('appbuero.aiLeftDay'));
+      assert(!/Noch/.test(await shown(5, 0)) && !/Noch/.test(await shown(301, 300)), 'Unsinnige Werte erzeugen Hinweis');
+    });
     await check('Testzugang oben rechts deutlich als „Testzugang“ erkennbar', async () => {
       await p.waitForSelector('#top .accbtn.anon'); assert(/Testzugang/.test(await p.textContent('#top .accbtn')), 'Beschriftung');
     });

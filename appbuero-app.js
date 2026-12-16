@@ -4777,14 +4777,14 @@ document.addEventListener('click', (e) => {
   };
 }
 
-/* ---------- Start: ?abo=1 aus Nachricht/E-Mail öffnet „AppBüro weiter nutzen“; danach im passenden Moment nach der E-Mail fragen ---------- */
+/* ---------- Start: ?tarif=1 (früher ?abo=1, bleibt gültig) aus Nachricht/E-Mail öffnet „AppBüro weiter nutzen“; danach im passenden Moment nach der E-Mail fragen ---------- */
 {
   const orig = render;
   let opened = false;
   render = function () {
     if (!opened && S.loaded && S.profile) {
       opened = true;
-      if (/[?&]abo=1\b/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch { /* egal */ } return go('abo'); }
+      if (/[?&](tarif|abo)=1\b/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch { /* egal */ } return go('abo'); }
     }
     const r = orig.apply(this, arguments);
     if (KH()) ktoMaybeAsk();
@@ -6574,6 +6574,7 @@ const WN_TEXT = {
     req: 'Unverbindlich anfragen', done: 'Danke! Ihre Anfrage ist eingegangen. Wir melden uns in Kürze.', active: 'AppBüro ist für Sie freigeschaltet. Danke!', stActive: 'Freigeschaltet',
     needMail: 'Damit wir Sie erreichen können, sichern Sie bitte zuerst Ihr Konto mit Ihrer E-Mail-Adresse.',
     quotaSoon: 'Mehr Speicher gibt es mit dem Paket Komplett. Tippen Sie dazu auf „AppBüro weiter nutzen“.',
+    aiLeft: 'Noch {{n}} von {{limit}} KI-Auswertungen in diesem Monat.',
     hoBtn: 'An Steuerbüro übergeben', hoOpen: '{{count}} Belege noch nicht übergeben', hoTarget: 'Ziel: {{to}}', hoChange: 'Ziel ändern', hoQ: 'Wohin sollen Ihre Belege gehen?',
     hoNote: 'AppBüro merkt sich Ihre Wahl. Gesendet wird über Ihre eigene Mail-App. Ändern können Sie das Ziel jederzeit.', hoSel: 'Ausgewählte an Steuerbüro übergeben',
     t_datev: 'DATEV Unternehmen online', t_datevS: 'per Upload-Mail', t_lexware: 'Lexware Office', t_lexwareS: 'direkt oder per Belegempfang', t_sevdesk: 'sevDesk', t_sevdeskS: 'per Autobox',
@@ -6601,6 +6602,7 @@ const WN_TEXT = {
     req: 'Bağlayıcı olmadan sor', done: 'Teşekkürler! Talebiniz alındı. Kısa süre içinde size döneceğiz.', active: 'AppBüro sizin için açıldı. Teşekkürler!', stActive: 'Açıldı',
     needMail: 'Size ulaşabilmemiz için lütfen önce hesabınızı e-posta adresinizle güvenceye alın.',
     quotaSoon: 'Daha fazla depolama Komplett paketinde var. Bunun için „AppBüro’yu kullanmaya devam et“e dokunun.',
+    aiLeft: 'Bu ay {{limit}} yapay zekâ analizinden {{n}} tane kaldı.',
     hoBtn: 'Mali müşavire teslim et', hoOpen: '{{count}} belge henüz teslim edilmedi', hoTarget: 'Hedef: {{to}}', hoChange: 'Hedefi değiştir', hoQ: 'Belgeleriniz nereye gitsin?',
     hoNote: 'AppBüro seçiminizi hatırlar. Gönderim kendi e-posta uygulamanızla yapılır. Hedefi istediğiniz zaman değiştirebilirsiniz.', hoSel: 'Seçilenleri mali müşavire teslim et',
     t_datev: 'DATEV Unternehmen online', t_datevS: 'Upload-Mail ile', t_lexware: 'Lexware Office', t_lexwareS: 'doğrudan veya belge alımı ile', t_sevdesk: 'sevDesk', t_sevdeskS: 'Autobox ile',
@@ -6628,6 +6630,7 @@ const WN_TEXT = {
     req: 'Zapytaj niezobowiązująco', done: 'Dziękujemy! Zapytanie dotarło. Wkrótce się odezwiemy.', active: 'AppBüro jest odblokowany. Dziękujemy!', stActive: 'Odblokowane',
     needMail: 'Abyśmy mogli się skontaktować, proszę najpierw zabezpieczyć konto adresem e-mail.',
     quotaSoon: 'Więcej miejsca jest w pakiecie Komplett. Proszę dotknąć „Korzystaj dalej z AppBüro”.',
+    aiLeft: 'W tym miesiącu pozostało {{n}} z {{limit}} analiz AI.',
     hoBtn: 'Przekaż do biura rachunkowego', hoOpen: 'Nieprzekazane dokumenty: {{count}}', hoTarget: 'Cel: {{to}}', hoChange: 'Zmień cel', hoQ: 'Dokąd mają trafić dokumenty?',
     hoNote: 'AppBüro zapamięta wybór. Wysyłka przez Państwa aplikację pocztową. Cel można zmienić w każdej chwili.', hoSel: 'Przekaż wybrane do biura rachunkowego',
     t_datev: 'DATEV Unternehmen online', t_datevS: 'przez Upload-Mail', t_lexware: 'Lexware Office', t_lexwareS: 'bezpośrednio lub przez odbiór dokumentów', t_sevdesk: 'sevDesk', t_sevdeskS: 'przez Autobox',
@@ -6655,6 +6658,7 @@ const WN_TEXT = {
     req: 'Запросить без обязательств', done: 'Спасибо! Запрос получен. Мы скоро свяжемся с вами.', active: 'AppBüro для вас открыт. Спасибо!', stActive: 'Открыт',
     needMail: 'Чтобы мы могли с вами связаться, сначала сохраните аккаунт с вашим e-mail.',
     quotaSoon: 'Больше места – в пакете Komplett. Нажмите «Продолжить с AppBüro».',
+    aiLeft: 'В этом месяце осталось {{n}} из {{limit}} анализов ИИ.',
     hoBtn: 'Передать в налоговое бюро', hoOpen: 'Не передано документов: {{count}}', hoTarget: 'Цель: {{to}}', hoChange: 'Изменить цель', hoQ: 'Куда отправлять документы?',
     hoNote: 'AppBüro запомнит выбор. Отправка через ваше почтовое приложение. Цель можно изменить в любое время.', hoSel: 'Передать выбранные в налоговое бюро',
     t_datev: 'DATEV Unternehmen online', t_datevS: 'через Upload-Mail', t_lexware: 'Lexware Office', t_lexwareS: 'напрямую или через приём документов', t_sevdesk: 'sevDesk', t_sevdeskS: 'через Autobox',
@@ -6682,6 +6686,7 @@ const WN_TEXT = {
     req: 'استفسار دون التزام', done: 'شكرًا! وصل طلبك. سنتواصل معك قريبًا.', active: 'تم تفعيل AppBüro لك. شكرًا!', stActive: 'مفعّل',
     needMail: 'حتى نتمكن من التواصل معك، أمّن حسابك أولًا ببريدك الإلكتروني.',
     quotaSoon: 'مساحة أكبر متاحة في باقة Komplett. اضغط «مواصلة استخدام AppBüro».',
+    aiLeft: 'تبقّى {{n}} من {{limit}} تحليلًا بالذكاء الاصطناعي هذا الشهر.',
     hoBtn: 'التسليم إلى مكتب الضرائب', hoOpen: '{{count}} مستندات لم تُسلَّم بعد', hoTarget: 'الوجهة: {{to}}', hoChange: 'تغيير الوجهة', hoQ: 'إلى أين تُرسل مستنداتك؟',
     hoNote: 'يتذكّر AppBüro اختيارك. الإرسال عبر تطبيق البريد الخاص بك. يمكنك تغيير الوجهة في أي وقت.', hoSel: 'تسليم المحدّد إلى مكتب الضرائب',
     t_datev: 'DATEV Unternehmen online', t_datevS: 'عبر Upload-Mail', t_lexware: 'Lexware Office', t_lexwareS: 'مباشرة أو عبر استقبال المستندات', t_sevdesk: 'sevDesk', t_sevdeskS: 'عبر Autobox',
@@ -6709,6 +6714,7 @@ const WN_TEXT = {
     req: 'Întrebați fără obligații', done: 'Mulțumim! Cererea a fost primită. Revenim în curând.', active: 'AppBüro este activat pentru dumneavoastră. Mulțumim!', stActive: 'Activat',
     needMail: 'Ca să vă putem contacta, securizați mai întâi contul cu adresa de e-mail.',
     quotaSoon: 'Mai mult spațiu există în pachetul Komplett. Atingeți „Folosiți AppBüro în continuare”.',
+    aiLeft: 'Mai aveți {{n}} din {{limit}} analize AI în această lună.',
     hoBtn: 'Predați la biroul fiscal', hoOpen: '{{count}} documente încă nepredate', hoTarget: 'Destinație: {{to}}', hoChange: 'Schimbați destinația', hoQ: 'Unde să meargă documentele?',
     hoNote: 'AppBüro reține alegerea. Trimiterea se face prin aplicația dumneavoastră de e-mail. Destinația se poate schimba oricând.', hoSel: 'Predați selecția la biroul fiscal',
     t_datev: 'DATEV Unternehmen online', t_datevS: 'prin Upload-Mail', t_lexware: 'Lexware Office', t_lexwareS: 'direct sau prin recepția documentelor', t_sevdesk: 'sevDesk', t_sevdeskS: 'prin Autobox',
@@ -6722,66 +6728,66 @@ const WN_LISTS = {
     sAll: ['Briefe und Rechnungen scannen, als PDF hochladen, Text einfügen oder aus WhatsApp und Mail teilen', '„Einfach erklärt“: wer schreibt, was er will, bis wann, was zu tun ist', 'Briefe auf Wunsch in Ihrer Sprache übersetzt',
       'Fristen und Termine automatisch erkannt, Erinnerung am Morgen per Handy und E-Mail', 'Termine per Sprache eintragen', 'Bezahlen mit einem Scan: QR-Code für die Banking-App, Erinnerung vor Fälligkeit und Skonto',
       'Verträge im Blick: Erinnerung 30 und 7 Tage vor der Kündigungsfrist', 'Pflichten-Kalender für Ihre Branche, mit Steuerterminen und Feiertagen Ihres Bundeslands', 'Geordnete Ablage, Suche und Fragen wie „Wo ist der Mietvertrag?“',
-      'Inventar mit Erinnerung vor Ende der Garantie', 'E-Rechnungen empfangen und lesen', 'Belege als ZIP ans Steuerbüro, „Alles herunterladen“', '30 KI-Auswertungen im Monat'],
+      'Inventar mit Erinnerung vor Ende der Garantie', 'E-Rechnungen empfangen und lesen', 'Belege als ZIP ans Steuerbüro, „Alles herunterladen“', '120 KI-Auswertungen im Monat'],
     k: ['Alles aus Start', 'Antworten auf Briefe vorbereiten', 'Beleg-Postfach', 'Belege direkt an DATEV, Lexware oder sevDesk', 'Notfall-Mappe', 'Mehr KI-Auswertungen und Support-Vorrang'],
     kAll: ['Antworten vorbereiten: verlangte Unterlagen werden erkannt und beigelegt – senden per Mail oder als fertiger Brief', 'Aufträge per Sprache, z. B. „Schick den Mietvertrag an meinen Steuerberater“',
       'Beleg-Postfach: Rechnungen per E-Mail weiterleiten, AppBüro legt sie ab', 'Belege direkt an DATEV, Lexware oder sevDesk, sicherer Freigabe-Link für das Steuerbüro', 'Notfall-Mappe: alles Wichtige für den Ernstfall, geschützt mit Link und Code',
-      'Verfahrensdokumentation (GoBD) und Firmen-Checkliste für die Betriebsprüfung', '150 KI-Auswertungen im Monat und mehr Speicher', 'Support-Vorrang', 'Demnächst: Team-Zugang'],
+      'Verfahrensdokumentation (GoBD) und Firmen-Checkliste für die Betriebsprüfung', '300 KI-Auswertungen im Monat und mehr Speicher', 'Support-Vorrang', 'Demnächst: Team-Zugang'],
   },
   tr: {
     s: ['Mektupları tarat ve açıklat', 'Süreler ve hatırlatmalar', 'Yükümlülük takvimi', ['w4', 'w4s'], 'Envanter', 'Mektuplar istenirse çevrilir'],
     sAll: ['Mektup ve faturaları tarat, PDF yükle, metin yapıştır veya WhatsApp ve e-postadan paylaş', '„Basitçe açıklandı“: kim yazıyor, ne istiyor, ne zamana kadar, ne yapmalı', 'Mektuplar istenirse dilinize çevrilir',
       'Süreler ve randevular otomatik tanınır, sabah telefona ve e-postaya hatırlatma', 'Randevuları sesle gir', 'Tek taramayla ödeme: banka uygulaması için QR kod, vade ve iskonto öncesi hatırlatma',
       'Sözleşmeler kontrol altında: fesih süresinden 30 ve 7 gün önce hatırlatma', 'Sektörünüz için yükümlülük takvimi, vergi tarihleri ve eyaletinizin tatilleriyle', 'Düzenli arşiv, arama ve „Kira sözleşmesi nerede?“ gibi sorular',
-      'Garanti bitmeden hatırlatmalı envanter', 'E-faturaları al ve oku', 'Belgeleri ZIP olarak mali müşavire, „Her şeyi indir“', 'Ayda 30 yapay zekâ analizi'],
+      'Garanti bitmeden hatırlatmalı envanter', 'E-faturaları al ve oku', 'Belgeleri ZIP olarak mali müşavire, „Her şeyi indir“', 'Ayda 120 yapay zekâ analizi'],
     k: ['Start’taki her şey', 'Mektuplara cevap hazırlama', 'Belge posta kutusu', 'Belgeler doğrudan DATEV, Lexware veya sevDesk’e', 'Acil durum dosyası', 'Daha fazla analiz ve öncelikli destek'],
     kAll: ['Cevap hazırlama: istenen belgeler tanınır ve eklenir – e-posta ile veya hazır mektup olarak gönderin', 'Sesle görevler, örn. „Kira sözleşmesini mali müşavirime gönder“',
       'Belge posta kutusu: faturaları e-posta ile iletin, AppBüro arşivler', 'Belgeler doğrudan DATEV, Lexware veya sevDesk’e, mali müşavir için güvenli paylaşım bağlantısı', 'Acil durum dosyası: önemli her şey, bağlantı ve kodla korumalı',
-      'Usul dokümantasyonu (GoBD) ve vergi denetimi için şirket kontrol listesi', 'Ayda 150 yapay zekâ analizi ve daha fazla depolama', 'Öncelikli destek', 'Yakında: ekip erişimi'],
+      'Usul dokümantasyonu (GoBD) ve vergi denetimi için şirket kontrol listesi', 'Ayda 300 yapay zekâ analizi ve daha fazla depolama', 'Öncelikli destek', 'Yakında: ekip erişimi'],
   },
   pl: {
     s: ['Skanowanie i wyjaśnianie listów', 'Terminy i przypomnienia', 'Kalendarz obowiązków', ['w4', 'w4s'], 'Inwentarz', 'Listy tłumaczone na życzenie'],
     sAll: ['Skanowanie listów i faktur, PDF, wklejanie tekstu lub udostępnianie z WhatsApp i maila', '„Prosto wyjaśnione”: kto pisze, czego chce, do kiedy, co zrobić', 'Listy na życzenie przetłumaczone na Państwa język',
       'Terminy rozpoznawane automatycznie, przypomnienie rano na telefon i mailem', 'Terminy wpisywane głosem', 'Płatność jednym skanem: kod QR dla aplikacji bankowej, przypomnienie przed terminem i skontem',
       'Umowy pod kontrolą: przypomnienie 30 i 7 dni przed terminem wypowiedzenia', 'Kalendarz obowiązków dla branży, z terminami podatkowymi i świętami landu', 'Uporządkowane archiwum, wyszukiwanie i pytania typu „Gdzie jest umowa najmu?”',
-      'Inwentarz z przypomnieniem przed końcem gwarancji', 'Odbiór i odczyt e-faktur', 'Dokumenty jako ZIP do biura rachunkowego, „Pobierz wszystko”', '30 analiz AI miesięcznie'],
+      'Inwentarz z przypomnieniem przed końcem gwarancji', 'Odbiór i odczyt e-faktur', 'Dokumenty jako ZIP do biura rachunkowego, „Pobierz wszystko”', '120 analiz AI miesięcznie'],
     k: ['Wszystko ze Start', 'Przygotowanie odpowiedzi na listy', 'Skrzynka na dokumenty', 'Dokumenty bezpośrednio do DATEV, Lexware lub sevDesk', 'Teczka awaryjna', 'Więcej analiz AI i priorytetowe wsparcie'],
     kAll: ['Przygotowanie odpowiedzi: wymagane dokumenty są rozpoznawane i dołączane – wysyłka mailem lub jako gotowy list', 'Zlecenia głosowe, np. „Wyślij umowę najmu do mojego doradcy podatkowego”',
       'Skrzynka na dokumenty: faktury przekazywane mailem, AppBüro je archiwizuje', 'Dokumenty bezpośrednio do DATEV, Lexware lub sevDesk, bezpieczny link dla biura rachunkowego', 'Teczka awaryjna: wszystko ważne na wypadek awarii, chronione linkiem i kodem',
-      'Dokumentacja procedur (GoBD) i lista kontrolna na kontrolę podatkową', '150 analiz AI miesięcznie i więcej miejsca', 'Priorytetowe wsparcie', 'Wkrótce: dostęp dla zespołu'],
+      'Dokumentacja procedur (GoBD) i lista kontrolna na kontrolę podatkową', '300 analiz AI miesięcznie i więcej miejsca', 'Priorytetowe wsparcie', 'Wkrótce: dostęp dla zespołu'],
   },
   ru: {
     s: ['Сканировать письма и получать объяснение', 'Сроки и напоминания', 'Календарь обязанностей', ['w4', 'w4s'], 'Инвентарь', 'Письма переводятся по желанию'],
     sAll: ['Сканировать письма и счета, загружать PDF, вставлять текст или делиться из WhatsApp и почты', '«Просто объяснено»: кто пишет, чего хочет, до какого срока, что делать', 'Письма по желанию переводятся на ваш язык',
       'Сроки распознаются автоматически, напоминание утром на телефон и по e-mail', 'Встречи голосом', 'Оплата одним сканом: QR-код для банковского приложения, напоминание до срока и скидки',
       'Договоры под контролем: напоминание за 30 и 7 дней до срока расторжения', 'Календарь обязанностей для вашей отрасли, с налоговыми сроками и праздниками земли', 'Упорядоченный архив, поиск и вопросы вроде «Где договор аренды?»',
-      'Инвентарь с напоминанием до конца гарантии', 'Приём и чтение электронных счетов', 'Документы ZIP-файлом в налоговое бюро, «Скачать всё»', '30 анализов ИИ в месяц'],
+      'Инвентарь с напоминанием до конца гарантии', 'Приём и чтение электронных счетов', 'Документы ZIP-файлом в налоговое бюро, «Скачать всё»', '120 анализов ИИ в месяц'],
     k: ['Всё из Start', 'Подготовка ответов на письма', 'Почтовый ящик для документов', 'Документы напрямую в DATEV, Lexware или sevDesk', 'Папка на экстренный случай', 'Больше анализов ИИ и приоритетная поддержка'],
     kAll: ['Подготовка ответов: нужные документы распознаются и прикладываются – отправка по e-mail или готовым письмом', 'Поручения голосом, напр. «Отправь договор аренды моему налоговому консультанту»',
       'Почтовый ящик: пересылайте счета по e-mail, AppBüro их сохранит', 'Документы напрямую в DATEV, Lexware или sevDesk, защищённая ссылка для налогового бюро', 'Папка на экстренный случай: всё важное, защищено ссылкой и кодом',
-      'Документация процедур (GoBD) и чек-лист для налоговой проверки', '150 анализов ИИ в месяц и больше места', 'Приоритетная поддержка', 'Скоро: доступ для команды'],
+      'Документация процедур (GoBD) и чек-лист для налоговой проверки', '300 анализов ИИ в месяц и больше места', 'Приоритетная поддержка', 'Скоро: доступ для команды'],
   },
   ar: {
     s: ['مسح الرسائل وشرحها', 'المواعيد والتذكيرات', 'تقويم الالتزامات', ['w4', 'w4s'], 'الجرد', 'ترجمة الرسائل عند الطلب'],
     sAll: ['مسح الرسائل والفواتير، رفع PDF، لصق نص أو المشاركة من واتساب والبريد', '«شرح مبسّط»: من يكتب، ماذا يريد، حتى متى، ماذا تفعل', 'الرسائل تُترجم إلى لغتك عند الطلب',
       'التعرّف التلقائي على المواعيد، تذكير صباحي على الهاتف وبالبريد', 'إدخال المواعيد بالصوت', 'الدفع بمسح واحد: رمز QR لتطبيق البنك، تذكير قبل الاستحقاق والخصم',
       'العقود تحت السيطرة: تذكير قبل 30 و7 أيام من موعد الإلغاء', 'تقويم الالتزامات لقطاعك، مع مواعيد الضرائب وعطل ولايتك', 'أرشفة منظمة وبحث وأسئلة مثل «أين عقد الإيجار؟»',
-      'جرد مع تذكير قبل انتهاء الضمان', 'استلام الفواتير الإلكترونية وقراءتها', 'المستندات كملف ZIP لمكتب الضرائب، «تنزيل الكل»', '30 تحليلًا بالذكاء الاصطناعي شهريًا'],
+      'جرد مع تذكير قبل انتهاء الضمان', 'استلام الفواتير الإلكترونية وقراءتها', 'المستندات كملف ZIP لمكتب الضرائب، «تنزيل الكل»', '120 تحليلًا بالذكاء الاصطناعي شهريًا'],
     k: ['كل ما في Start', 'تحضير الردود على الرسائل', 'صندوق بريد المستندات', 'المستندات مباشرة إلى DATEV أو Lexware أو sevDesk', 'ملف الطوارئ', 'تحليلات أكثر ودعم بأولوية'],
     kAll: ['تحضير الردود: التعرّف على المستندات المطلوبة وإرفاقها – الإرسال بالبريد أو كرسالة جاهزة', 'مهام بالصوت، مثل «أرسل عقد الإيجار إلى مستشاري الضريبي»',
       'صندوق بريد المستندات: أعد توجيه الفواتير بالبريد، ويؤرشفها AppBüro', 'المستندات مباشرة إلى DATEV أو Lexware أو sevDesk، رابط مشاركة آمن لمكتب الضرائب', 'ملف الطوارئ: كل ما هو مهم، محمي برابط ورمز',
-      'توثيق الإجراءات (GoBD) وقائمة تحقق للتدقيق الضريبي', '150 تحليلًا شهريًا ومساحة أكبر', 'دعم بأولوية', 'قريبًا: وصول الفريق'],
+      'توثيق الإجراءات (GoBD) وقائمة تحقق للتدقيق الضريبي', '300 تحليلًا شهريًا ومساحة أكبر', 'دعم بأولوية', 'قريبًا: وصول الفريق'],
   },
   ro: {
     s: ['Scanați scrisori și primiți explicații', 'Termene și mementouri', 'Calendarul obligațiilor', ['w4', 'w4s'], 'Inventar', 'Scrisori traduse la cerere'],
     sAll: ['Scanați scrisori și facturi, încărcați PDF, lipiți text sau partajați din WhatsApp și e-mail', '„Explicat simplu”: cine scrie, ce vrea, până când, ce e de făcut', 'Scrisori traduse la cerere în limba dumneavoastră',
       'Termene recunoscute automat, memento dimineața pe telefon și pe e-mail', 'Programări prin voce', 'Plată cu o scanare: cod QR pentru aplicația bancară, memento înainte de scadență și scont',
       'Contracte sub control: memento cu 30 și 7 zile înainte de termenul de reziliere', 'Calendarul obligațiilor pentru domeniul dumneavoastră, cu termene fiscale și sărbători', 'Arhivă ordonată, căutare și întrebări ca „Unde e contractul de închiriere?”',
-      'Inventar cu memento înainte de sfârșitul garanției', 'Primirea și citirea facturilor electronice', 'Documente ca ZIP la biroul fiscal, „Descărcați tot”', '30 de analize AI pe lună'],
+      'Inventar cu memento înainte de sfârșitul garanției', 'Primirea și citirea facturilor electronice', 'Documente ca ZIP la biroul fiscal, „Descărcați tot”', '120 de analize AI pe lună'],
     k: ['Tot din Start', 'Pregătirea răspunsurilor la scrisori', 'Căsuță pentru documente', 'Documente direct la DATEV, Lexware sau sevDesk', 'Dosarul de urgență', 'Mai multe analize AI și suport prioritar'],
     kAll: ['Pregătirea răspunsurilor: documentele cerute sunt recunoscute și atașate – trimitere pe e-mail sau ca scrisoare gata făcută', 'Comenzi vocale, de ex. „Trimite contractul de închiriere consultantului meu fiscal”',
       'Căsuță pentru documente: redirecționați facturile pe e-mail, AppBüro le arhivează', 'Documente direct la DATEV, Lexware sau sevDesk, link sigur pentru biroul fiscal', 'Dosarul de urgență: tot ce e important, protejat cu link și cod',
-      'Documentația procedurilor (GoBD) și lista de verificare pentru controlul fiscal', '150 de analize AI pe lună și mai mult spațiu', 'Suport prioritar', 'În curând: acces pentru echipă'],
+      'Documentația procedurilor (GoBD) și lista de verificare pentru controlul fiscal', '300 de analize AI pe lună și mai mult spațiu', 'Suport prioritar', 'În curând: acces pentru echipă'],
   },
 };
 for (const l of Object.keys(WN_TEXT)) {
@@ -6958,6 +6964,15 @@ document.addEventListener('click', (e) => {
     return i < 0 ? c + h : h.slice(0, i + 6) + c + h.slice(i + 6);
   };
 })();
+
+// KI-Monatsgrenze (Dogan 16.12.2026): Hinweis, sobald 80 % verbraucht sind – höchstens einmal am Tag.
+window.addEventListener('appbuero-ai-quota', (ev) => {
+  const q = (ev && ev.detail) || {}; const lim = Number(q.limit) || 0; const n = lim - (Number(q.used) || 0);
+  if (!lim || n < 0 || n > lim - Math.ceil(lim * 0.8)) return;
+  const key = 'appbuero.aiLeftDay', day = todayISO();
+  if (wnLS(key) === day) return;
+  wnLS(key, day); toast(t('wn.aiLeft', { n, limit: lim }));
+});
 
 /* Blindtest 07.12.2026 (EO-BT-07): fehlende Übersetzungen für alle Sprachen ergänzt (vorher fiel die App auf Deutsch zurück).
    Bewusst deutsch bleiben: Namen der Bundesländer, Briefe/Mails an deutsche Stellen (mail.body, unt.shMsg, unt.pkStamp), Produktnamen.

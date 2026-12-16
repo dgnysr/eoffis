@@ -51,7 +51,7 @@ function makeSupabase(world) {
         from: (t) => qb(t, role),
         rpc: async (name, args) => {
           world.log.push(`${role}:rpc:${name}`);
-          if (['ai_take', 'ai_give_back', 'appbuero_account', 'appbuero_trial_due', 'appbuero_contract_due'].includes(name) && role !== 'service') return { data: null, error: { message: 'permission denied for function ' + name } };
+          if (['ai_take', 'ai_take_month', 'ai_user_spend_add', 'ai_give_back', 'appbuero_account', 'appbuero_trial_due', 'appbuero_contract_due'].includes(name) && role !== 'service') return { data: null, error: { message: 'permission denied for function ' + name } };
           return world.rpc[name](args);
         },
         storage: { from: () => ({
@@ -87,7 +87,8 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
     world.rpc = {
       invite_ok: ({ p_owner }) => ({ data: !(world.noInvite || {})[p_owner], error: null }),
       appbuero_account: ({ p_owner }) => ({ data: { state: world.state[p_owner] }, error: null }),
-      ai_take: ({ p_owner, p_limit, p_demo_limit }) => { const lim = world.anon[p_owner] ? p_demo_limit : p_limit; world.used[p_owner] = (world.used[p_owner] || 0); if (world.used[p_owner] >= lim) return { data: { ok: false, limit: lim, anon: !!world.anon[p_owner] }, error: null }; world.used[p_owner]++; return { data: { ok: true, limit: lim }, error: null }; },
+      ai_take_month: (a) => { const { p_owner, p_demo_limit, p_full_limit } = a; world.takeArgs = a; const anon = !!world.anon[p_owner]; const lim = anon ? p_demo_limit : (world.monthLimit || p_full_limit); world.used[p_owner] = (world.used[p_owner] || 0); if (world.used[p_owner] >= lim) return { data: { ok: false, reason: anon ? 'day' : 'count', limit: lim, anon, plan: world.plan || 'komplett' }, error: null }; world.used[p_owner]++; return { data: { ok: true, used: world.used[p_owner], limit: lim, plan: world.plan || 'komplett' }, error: null }; },
+      ai_user_spend_add: (a) => { (world.userSpent = world.userSpent || []).push(a); return { data: null, error: null }; },
       ai_give_back: ({ p_owner }) => { world.used[p_owner]--; return { data: null, error: null }; },
     };
     world.fetch = async (u, o) => { world.claude++; const b = JSON.parse(o.body); world.lastClaude = b; if (world.claudeFail) return new Response('{"error":"x"}', { status: 400 }); return new Response(JSON.stringify({ content: [{ type: 'text', text: b.system.includes('JSON') ? '{"ok":true}' : 'Hallo' }] }), { status: 200 }); };
@@ -95,7 +96,8 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
     let r = await ai({ prompt: 'x' }); ok(r.status === 401, 'KI: ohne Anmeldung abgelehnt');
     r = await ai({ prompt: 'Hallo' }, 't1'); ok(r.status === 200 && (await r.json()).text === 'Hallo', 'KI: normale Anfrage');
     world.noInvite = { u1: true }; const c0 = world.claude; r = await ai({ prompt: 'Hallo' }, 't1'); ok(r.status === 403 && (await r.json()).code === 'invite_required' && world.claude === c0, 'P3 KI: ohne Einladungscode keine KI (kein Aufruf bei Bedrock)'); world.noInvite = {};
-    ok(world.log.includes('service:rpc:ai_take') && !world.log.includes('user:rpc:ai_take'), 'KI: Zähler nur mit Service-Schlüssel');
+    ok(world.log.includes('service:rpc:ai_take_month') && !world.log.includes('user:rpc:ai_take_month'), 'KI: Zähler nur mit Service-Schlüssel');
+    ok(world.takeArgs.p_start_limit === 120 && world.takeArgs.p_full_limit === 300 && world.takeArgs.p_start_usd === 3 && world.takeArgs.p_full_usd === 5 && world.takeArgs.p_demo_limit === 5, 'KI-Monatsgrenzen: Start 120 + 3 $, Komplett 300 + 5 $, ohne E-Mail 5/Tag');
     r = await ai({ prompt: 'x'.repeat(100001) }, 't1'); ok(r.status === 413 && (await r.json()).code === 'too_large', 'KI: Text über 100.000 Zeichen abgelehnt');
     r = await ai({ prompt: 'x', images: Array.from({ length: 21 }, () => ({ type: 'image/jpeg', data: 'AA' })) }, 't1'); ok(r.status === 413, 'KI: mehr als 20 Seiten abgelehnt');
     r = await ai({ prompt: 'x', images: [{ type: 'image/jpeg', data: 'A'.repeat(1500001) }] }, 't1'); ok(r.status === 413, 'KI: übergroßes Seitenbild abgelehnt');
@@ -108,6 +110,13 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
     ok(okc === 5 && last.anon === true && /E-Mail/.test(last.error), 'KI: ohne E-Mail 5 pro Tag, dann Hinweis auf E-Mail');
     world.claudeFail = true; const u0 = world.used.u1; r = await ai({ prompt: 'x' }, 't1');
     ok(r.status === 502 && world.used.u1 === u0 && world.log.includes('service:rpc:ai_give_back'), 'KI: Fehler bei Claude zählt nicht (Rückgabe über Server)');
+    world.claudeFail = false; r = await ai({ prompt: 'x' }, 't1'); let jq = await r.json();
+    ok(r.status === 200 && jq.quota && jq.quota.limit === 300 && jq.quota.used === world.used.u1, 'KI-Monatsgrenze: Antwort meldet Verbrauch (für Hinweis ab 80 %)');
+    world.monthLimit = world.used.u1; world.plan = 'start'; const c1 = world.claude; r = await ai({ prompt: 'x' }, 't1'); jq = await r.json();
+    ok(r.status === 429 && jq.code === 'rate_limited' && jq.month === true && /diesen Monat/.test(jq.error) && /Komplett/.test(jq.error) && !jq.anon && world.claude === c1, 'KI-Monatsgrenze erreicht: verständlicher Hinweis, kein Aufruf bei Bedrock');
+    world.plan = 'komplett'; r = await ai({ prompt: 'x' }, 't1'); jq = await r.json();
+    ok(r.status === 429 && !/Komplett/.test(jq.error), 'KI-Monatsgrenze Komplett: kein Hinweis auf größeres Paket');
+    world.monthLimit = 0; world.plan = undefined;
   }
 
   /* ===== KI über Amazon Bedrock (EU) ===== */
@@ -116,7 +125,7 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
     world.rpc = {
       invite_ok: ({ p_owner }) => ({ data: !(world.noInvite || {})[p_owner], error: null }),
       appbuero_account: () => ({ data: { state: 'trial' }, error: null }),
-      ai_take: () => ({ data: { ok: true, limit: 150 }, error: null }),
+      ai_take_month: () => ({ data: { ok: true, used: 1, limit: 300, plan: 'komplett' }, error: null }),
       ai_give_back: () => ({ data: null, error: null }),
     };
     world.fetch = async (u, o) => { world.urls.push(u); world.last = { u, o, b: JSON.parse(o.body) }; return new Response(JSON.stringify({ content: [{ type: 'text', text: 'Hallo EU' }] }), { status: 200 }); };
@@ -225,7 +234,7 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
   ok(m6 && /in 7 Tagen gelöscht/.test(m6.subject) && /01\.12\.2027/.test(m6.textContent) && /Konto sichern/.test(m6.textContent) && !/Alles herunterladen<\/a>/.test(m6.htmlContent), 'Testzugang mit E-Mail-Eintrag: letzte Warnung mit „Konto sichern“');
   ok(world.tables.subscriptions.find((s) => s.owner === 'u6').notified_delwarn, 'Letzte Warnung vermerkt');
   ok(!world.mails.some((m) => /Abo/.test(m.subject + m.textContent + m.htmlContent)), 'Kein Wort „Abo“ in den Mails');
-  ok(world.mails.length === 3 && world.mails.some((m) => m.to[0].email === 'u3@test.de' && /Noch 7 Tage Test/.test(m.subject) && /AppBüro weiter nutzen/.test(m.htmlContent) && /\?abo=1/.test(m.htmlContent)), 'E-Mail „Noch 7 Tage Test“ mit Link „AppBüro weiter nutzen“');
+  ok(world.mails.length === 3 && world.mails.some((m) => m.to[0].email === 'u3@test.de' && /Noch 7 Tage Test/.test(m.subject) && /AppBüro weiter nutzen/.test(m.htmlContent) && /\?tarif=1/.test(m.htmlContent)), 'E-Mail „Noch 7 Tage Test“ mit Link „AppBüro weiter nutzen“');
   ok(!world.mails.some((m) => m.to[0].email === 'u8@test.de'), 'Keine E-Mail ohne fälligen Schritt');
   ok(world.pushes.some(([e, pl]) => e === 'https://push/u4' && /Denemeniz bitti/.test(pl.title) && pl.url === './'), 'Push ohne E-Mail, in der Sprache des Kunden (Türkisch)');
   ok(world.deleted.includes('u7') && world.removed.includes('u7/x.bin') && world.removed.includes('u7/y.bin'), 'Löschung: Konto und Freigabe-Dateien');
@@ -263,14 +272,14 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
     const m1 = world.mails.find((m) => m.to[0].email === 'w1@test.de'), m2 = world.mails.find((m) => m.to[0].email === 'w2@test.de'), m3 = world.mails.find((m) => m.to[0].email === 'w3@test.de');
     const d89 = new Date(Date.now() + 89 * 864e5).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' });
     ok(m1 && m1.subject === 'AppBüro ist jetzt im Lesemodus – Ihre Unterlagen sind sicher' && /Guten Tag Juwelier\s+Muster,/.test(m1.htmlContent) && /wegen Vertragsende ab jetzt nur noch im Lesemodus\. Keine Sorge, Ihre Unterlagen bleiben erhalten\./.test(m1.textContent)
-      && m1.textContent.includes('am ' + d89 + ' gelöscht') && /Ich möchte AppBüro weiter nutzen<\/a>/.test(m1.htmlContent) && /\?abo=1/.test(m1.htmlContent) && /Alles herunterladen<\/a>/.test(m1.htmlContent) && /\?export=1/.test(m1.htmlContent)
+      && m1.textContent.includes('am ' + d89 + ' gelöscht') && /Ich möchte AppBüro weiter nutzen<\/a>/.test(m1.htmlContent) && /\?tarif=1/.test(m1.htmlContent) && /Alles herunterladen<\/a>/.test(m1.htmlContent) && /\?export=1/.test(m1.htmlContent)
       && /rechtliches\/impressum\.html/.test(m1.htmlContent) && !/\{\{|BETREIBER/.test(m1.htmlContent + m1.textContent), 'P12 Mail 1: Dogans Text, Löschdatum, Knopf „Ich möchte AppBüro weiter nutzen“ + „Alles herunterladen“, Impressum/Datenschutz, kein Platzhalter');
     ok(m1 && m1.htmlContent.indexOf('Ich möchte AppBüro weiter nutzen') < m1.htmlContent.indexOf('wenn Sie bis dahin nicht verlängern'), 'P12 Mail 1: Löschdatum-Satz unter den Knöpfen (wie freigegeben)');
     ok(m2 && /dir="rtl"/.test(m2.htmlContent) && /تذكير أخير/.test(m2.subject) && /أريد مواصلة استخدام AppBüro/.test(m2.htmlContent) && /مرحبًا Salon A/.test(m2.textContent), 'P12 Mail 5 in der Sprache des Kunden (Arabisch, von rechts nach links)');
-    ok(world.pushes.some(([e, pl]) => e === 'https://push/w2' && /تذكير أخير/.test(pl.title) && pl.url === './?abo=1'), 'P12: Hinweis zusätzlich als Push');
+    ok(world.pushes.some(([e, pl]) => e === 'https://push/w2' && /تذكير أخير/.test(pl.title) && pl.url === './?tarif=1'), 'P12: Hinweis zusätzlich als Push');
     const d2 = new Date(Date.now() + 2 * 864e5).toLocaleDateString('ar', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' });
     ok(m2 && m2.subject.includes(d2), 'P12 Mail 5: Löschtag frühestens 2 Tage nach der letzten Nachricht (Lauf ausgefallen → späteres Datum statt Überraschung)', m2 && m2.subject);
-    ok(m3 && m3.subject === 'Ihre AppBüro-Unterlagen wurden gelöscht' && /Sicherungskopien werden innerhalb von 30 Tagen/.test(m3.textContent) && !/<a href="[^"]*\?abo=1/.test(m3.htmlContent), 'P12 Mail 6: kurze Bestätigung nach der Löschung, ohne Knopf');
+    ok(m3 && m3.subject === 'Ihre AppBüro-Unterlagen wurden gelöscht' && /Sicherungskopien werden innerhalb von 30 Tagen/.test(m3.textContent) && !/<a href="[^"]*\?tarif=1/.test(m3.htmlContent), 'P12 Mail 6: kurze Bestätigung nach der Löschung, ohne Knopf');
     ok(!world.deleted.includes('w4') && !world.mails.some((m) => m.to[0].email === 'w4@test.de'), 'P12: nach „Ich möchte AppBüro weiter nutzen“ nie gelöscht (zweite Prüfung direkt vor dem Löschen)');
     const s1 = world.tables.subscriptions.find((x) => x.owner === 'w1'), s2 = world.tables.subscriptions.find((x) => x.owner === 'w2');
     ok(s1.contract_notified.cend && s2.contract_notified.cend && s2.contract_notified.c2, 'P12: verschickte Hinweise vermerkt, frühere bleiben');
@@ -294,7 +303,7 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
       world.cdue = [{ owner: 'x' + lang, email: `x${lang}g@test.de`, anon: false, stage: 'c_delete', delete_at: iso(-2) }];
       r = await api({ action: 'daily' }, null, { 'x-cron-secret': 'cron-geheim' });
       const subj = world.mails.map((m) => m.subject);
-      ok(world.mails.length === 6 && new Set(subj).size === 6 && world.mails.every((m) => !/\{\{|undefined/.test(m.subject + m.textContent)) && world.mails.slice(0, 5).every((m) => /\?abo=1/.test(m.htmlContent)) && (lang === 'de' || world.mails.every((m) => !/Unterlagen/.test(m.subject))), `P12: alle 6 Mails auf ${lang} vollständig`, subj.join(' | '));
+      ok(world.mails.length === 6 && new Set(subj).size === 6 && world.mails.every((m) => !/\{\{|undefined/.test(m.subject + m.textContent)) && world.mails.slice(0, 5).every((m) => /\?tarif=1/.test(m.htmlContent)) && (lang === 'de' || world.mails.every((m) => !/Unterlagen/.test(m.subject))), `P12: alle 6 Mails auf ${lang} vollständig`, subj.join(' | '));
     }
     world.cdue = []; world.mails = []; }
   // P7 (12.12.2026): mit eingerichtetem zweitem Faktor nur mit Code-Anmeldung (aal2)

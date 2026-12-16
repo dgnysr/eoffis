@@ -636,5 +636,55 @@ do $$ declare n int; begin
   perform t_ok('P7: ohne eingerichteten Faktor (oder nur angefangen) ändert sich nichts', n = 1, n::text);
 end $$;
 reset role; reset request.jwt.claims;
+-- ===== KI-Monatsgrenzen je Paket (16.12.2026): Start 120 + 3 $, Komplett/Testphase 300 + 5 $, ohne E-Mail 5 am Tag =====
+reset role;
+insert into auth.users (id, is_anonymous, email) values
+  ('a4444444-4444-4444-4444-444444444444', false, 'km@test.de'),
+  ('a5555555-5555-5555-5555-555555555555', false, 'st@test.de'),
+  ('a6666666-6666-6666-6666-666666666666', true, null),
+  ('a7777777-7777-7777-7777-777777777777', false, 'kost@test.de');
+insert into public.subscriptions (owner, status, plan) values ('a5555555-5555-5555-5555-555555555555', 'active', 'start');
+set role authenticated; set request.jwt.claim.sub = 'a4444444-4444-4444-4444-444444444444';
+do $$ begin perform ai_take_month('a4444444-4444-4444-4444-444444444444', 999, 999999, 999999, 999, 999); perform t_ok('Monatsgrenze: Nutzer ruft Zähler selbst', false, 'kein Fehler');
+exception when others then perform t_ok('Monatsgrenze: Nutzer ruft Zähler selbst (gesperrt)', sqlerrm ~ 'permission denied', sqlerrm); end $$;
+do $$ begin perform ai_user_spend_add('a4444444-4444-4444-4444-444444444444', -100); perform t_ok('Monatsgrenze: Nutzer bucht eigene Kosten', false, 'kein Fehler');
+exception when others then perform t_ok('Monatsgrenze: Nutzer bucht eigene Kosten (gesperrt)', sqlerrm ~ 'permission denied', sqlerrm); end $$;
+reset role; set role service_role; reset request.jwt.claim.sub;
+do $$ declare r jsonb; i int; okc int := 0; begin
+  for i in 1..302 loop r := ai_take_month('a4444444-4444-4444-4444-444444444444', 5, 120, 300, 3, 5); if (r->>'ok')::boolean then okc := okc + 1; end if; end loop;
+  perform t_ok('Monatsgrenze: Testphase genau 300 Auswertungen', okc = 300 and r->>'reason' = 'count' and r->>'plan' = 'komplett', okc::text || ' ' || r::text);
+  perform ai_give_back('a4444444-4444-4444-4444-444444444444');
+  r := ai_take_month('a4444444-4444-4444-4444-444444444444', 5, 120, 300, 3, 5);
+  perform t_ok('Monatsgrenze: fehlgeschlagene Auswertung zählt nicht', (r->>'ok')::boolean and (r->>'used')::int = 300, r::text);
+  okc := 0;
+  for i in 1..125 loop r := ai_take_month('a5555555-5555-5555-5555-555555555555', 5, 120, 300, 3, 5); if (r->>'ok')::boolean then okc := okc + 1; end if; end loop;
+  perform t_ok('Monatsgrenze: Paket Start genau 120', okc = 120 and r->>'plan' = 'start' and (r->>'limit')::int = 120, okc::text || ' ' || r::text);
+  okc := 0;
+  for i in 1..8 loop r := ai_take_month('a6666666-6666-6666-6666-666666666666', 5, 120, 300, 3, 5); if (r->>'ok')::boolean then okc := okc + 1; end if; end loop;
+  perform t_ok('Monatsgrenze: ohne E-Mail weiter 5 am Tag', okc = 5 and r->>'reason' = 'day' and (r->>'anon')::boolean, okc::text || ' ' || r::text);
+  -- Kostenbremse je Konto
+  r := ai_take_month('a7777777-7777-7777-7777-777777777777', 5, 120, 300, 3, 5);
+  perform ai_user_spend_add('a7777777-7777-7777-7777-777777777777', 4.99);
+  perform ai_user_spend_add('a7777777-7777-7777-7777-777777777777', -50);
+  r := ai_take_month('a7777777-7777-7777-7777-777777777777', 5, 120, 300, 3, 5);
+  perform t_ok('Kostenbremse je Konto: unter 5 $ frei, negative Buchung wirkt nicht', (r->>'ok')::boolean, r::text);
+  perform ai_user_spend_add('a7777777-7777-7777-7777-777777777777', 0.01);
+  r := ai_take_month('a7777777-7777-7777-7777-777777777777', 5, 120, 300, 3, 5);
+  perform t_ok('Kostenbremse je Konto: 5 $ erreicht → gesperrt', not (r->>'ok')::boolean and r->>'reason' = 'cost', r::text);
+  r := ai_take_month('a7777777-7777-7777-7777-777777777777', 5, 120, 300, 3, 10);
+  perform t_ok('Kostenbremse je Konto: Grenze kommt vom Server', (r->>'ok')::boolean, r::text);
+  -- Vormonat zählt nicht
+  update ai_usage set day = date_trunc('month', current_date)::date - 1 where owner = 'a4444444-4444-4444-4444-444444444444';
+  r := ai_take_month('a4444444-4444-4444-4444-444444444444', 5, 120, 300, 3, 5);
+  perform t_ok('Monatsgrenze: Vormonat zählt nicht', (r->>'ok')::boolean and (r->>'used')::int = 1, r::text);
+end $$;
+reset role;
+do $$ begin update subscriptions set plan = 'gold' where owner = 'a5555555-5555-5555-5555-555555555555'; perform t_ok('Monatsgrenze: unbekanntes Paket abgelehnt', false, 'kein Fehler');
+exception when others then perform t_ok('Monatsgrenze: unbekanntes Paket abgelehnt', true, sqlerrm); end $$;
+do $$ declare r jsonb; begin
+  update subscriptions set status = 'active', plan = null where owner = 'a5555555-5555-5555-5555-555555555555';
+  r := ai_take_month('a5555555-5555-5555-5555-555555555555', 5, 120, 300, 3, 5);
+  perform t_ok('Monatsgrenze: freigeschaltet ohne Paket = Komplett', (r->>'ok')::boolean and r->>'plan' = 'komplett', r::text);
+end $$;
 create or replace function public.appbuero_invite_only() returns boolean language sql immutable set search_path = '' as $$ select true $$;
 select (case when ok then 'PASS ' else 'FAIL ' end) || name || case when ok then '' else ' – ' || coalesce(info, '') end from public.t_results order by n;
