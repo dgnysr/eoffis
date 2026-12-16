@@ -417,11 +417,4 @@ document.addEventListener('click', (e) => {
   };
 })();
 
-// KI-Monatsgrenze (Dogan 16.12.2026): Hinweis, sobald 80 % verbraucht sind – höchstens einmal am Tag.
-window.addEventListener('appbuero-ai-quota', (ev) => {
-  const q = (ev && ev.detail) || {}; const lim = Number(q.limit) || 0; const n = lim - (Number(q.used) || 0);
-  if (!lim || n < 0 || n > lim - Math.ceil(lim * 0.8)) return;
-  const key = 'appbuero.aiLeftDay', day = todayISO();
-  if (wnLS(key) === day) return;
-  wnLS(key, day); toast(t('wn.aiLeft', { n, limit: lim }));
-});
+// KI-Monatsgrenze (Dogan 16.12.2026): Hinweis ab 80 % steht seit 16.12. abends als Hinweis oben mit „Kunde werden“ (src/konto.js, ktoAiQuota) statt als einmaliger Toast.

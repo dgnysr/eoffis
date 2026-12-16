@@ -504,6 +504,8 @@
     let body = null; try { body = await res.json(); } catch { /* leer */ }
     // P1 (11.12.2026): Kunden sehen keine technischen Einzelheiten (Funktionsnamen, Schlüssel); die App zeigt ihren eigenen Hinweis.
     if (res.status === 404 || (body && body.code === 'not_configured')) { const e = new Error(''); e.code = 'unavailable'; throw e; }
+    // KI-Monatsgrenze aufgebraucht: Hinweis „keine KI-Auswertung mehr“ oben zeigen
+    if (res.status === 429 && body && body.month) { try { window.dispatchEvent(new CustomEvent('appbuero-ai-quota', { detail: { used: 1, limit: 1 } })); } catch { /* egal */ } }
     if (!res.ok || !body) { const e = new Error((body && body.error) || ('KI-Fehler ' + res.status)); e.code = (body && body.code) || (res.status === 429 ? 'rate_limited' : 'unavailable'); e.anon = !!(body && body.anon); throw e; }
     // KI-Monatsgrenze: Stand an die App melden (Hinweis ab 80 %)
     if (body.quota) { try { window.dispatchEvent(new CustomEvent('appbuero-ai-quota', { detail: body.quota })); } catch { /* egal */ } }

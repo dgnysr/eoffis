@@ -241,6 +241,7 @@ async function newPage(browser, store, cfg) {
     if (cfg.aiAnonLimit || store.aiAnonLimit) return r.fulfill({ status: 429, body: JSON.stringify({ error: 'Ohne E-Mail sind 5 KI-Auswertungen pro Tag möglich. Mit Ihrer E-Mail-Adresse nutzen Sie den vollen Umfang.', code: 'rate_limited', anon: true }), contentType: 'application/json' });
     if (store.account && (store.account.state === 'readonly' || store.account.state === 'expired')) return r.fulfill({ status: 403, body: JSON.stringify({ error: 'Ihre Probezeit ist abgelaufen.', code: 'read_only' }), contentType: 'application/json' });
     const out = body.json ? { value: AI.call({ cfg }, body.prompt) } : { text: 'Übersetzung: Dies ist eine Testübersetzung.' };
+    if (store.aiQuota) { const q = store.aiQuota; if (q.left > 0) q.left--; out.quota = { used: q.limit - q.left, limit: q.limit, plan: 'komplett' }; }
     r.fulfill({ body: JSON.stringify(out), contentType: 'application/json' });
   });
   await page.exposeBinding('__sb', async (_s, uid, a) => store.op(uid, a));
