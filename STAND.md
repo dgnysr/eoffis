@@ -42,6 +42,9 @@ Stand 11.12.2026, 18:00 Uhr. Punkte 2 und 3 live belegt: Sicherung 11.12. 2 Teil
 13. ☐ Repository auf privat stellen – nach dem Umzug auf bunny.net (P4).
 Vorgeschlagene Reihenfolge der offenen Punkte: 7 (pdf.js) → 13 (nach P4) → 4 (wenn UG) → 12 (mit P8).
 
+## 16.12.2026 – Häkchen Gesundheitsdaten (Art. 9 DSGVO) live (Dogans Ja)
+Im Fenster „Bevor es losgeht“ kommt ein viertes Häkchen: „Falls ich Gesundheitsdaten oder andere besondere Daten (Art. 9 DSGVO) speichere, habe ich dafür eine Rechtsgrundlage.“ mit Link (lesen) auf die AVV. config.js legal.require: kind art9, Fassung ENTWURF-2026-12-15, einmal beim Konto-Start, bestehende Konten bestätigen es einmal beim nächsten Öffnen. Nur dieses Häkchen aus Zweig avv-entwurf-2026-12-13 übernommen; „ein Häkchen für alles“, AVV-Text/Anlage 2 und Testvereinbarung-Text bleiben Entwurf (warten auf Rechts-Chat). Keine Datenbank-Änderung (kind passt zur Prüfregel). Test: p2_rechtliches.
+
 ## 15.12.2026 – KI-Fristen-Hinweis neu formuliert + Symbol-Fehler behoben (Dogans Ja)
 Hinweis klein und grau direkt unter dem Datum (Frist) bzw. unter den erkannten Terminen (Schreiben) statt als Karte oben. Texte (6 Sprachen, src/veroeff.js vr.aiTask/aiHint): Frist „Für Sie aus dem Schreiben erkannt, damit Sie keine Frist übersehen. Bitte kurz mit dem Original abgleichen – keine Rechtsauskunft.“ · Schreiben „AppBüro hat diese Termine für Sie markiert, damit Sie keine Frist übersehen. Bitte kurz mit dem Schreiben abgleichen – keine Rechtsauskunft. AppBüro übernimmt keine Gewähr für Fristen.“ Bewusst nicht „damit keine Frist verstreicht“ (klingt nach Zusage). Fehler seit 11.12.: ⓘ-Symbol in p.small ohne Größe → bildschirmbreit; CSS in shell.html + Test (p2_rechtliches). 971 Prüfungen, 0 Fehler.
 
