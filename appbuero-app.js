@@ -6573,7 +6573,12 @@ document.addEventListener('click', async (e) => {
    Entscheidungen Dogan 05.12.2026 (Vertriebskonzept Teil A): nie „Abo“; Knopf „AppBüro weiter nutzen“; Preise Start/Komplett netto + brutto
    mit Einführungsangebot bis zu EINEM festen Datum (EO_PRICES.introUntil); kein Bezahlsystem → nur „Unverbindlich anfragen“.
    Die Lösch- und Lesefristen kommen weiter allein vom Server (S.acct.delete_at) – die Texte passen sich der geltenden Regel an. */
-const EO_PRICES = { introUntil: '2027-03-31', vat: 0.19, start: { intro: 14.9, reg: 19.9 }, komplett: { intro: 29.9, reg: 39.9 } };
+/* Dogan 17.12.2026: Einführungspreis gilt 3 Monate ab Online-Gang (geplant 01.01.2027 → bis 31.03.2027). Verschiebt sich der Online-Gang,
+   NUR goLive ändern – Enddatum, App-Texte und KI-Hinweis passen sich an (Startseite: Datum dort von Hand nachziehen).
+   Wer bis zum Enddatum startet, erhält eine Preisgarantie für guaranteeMonths ab Vertragsbeginn (Rechts-Chat 17.12., statt „dauerhaft“). */
+const eoIntroEnd = (goLive, months) => { const [y, m, d] = goLive.split('-').map(Number); const e = new Date(Date.UTC(y, m - 1 + months, d) - 864e5); return e.toISOString().slice(0, 10); };
+const EO_PRICES = { goLive: '2027-01-01', introMonths: 3, guaranteeMonths: 12, vat: 0.19, start: { intro: 14.9, reg: 19.9 }, komplett: { intro: 29.9, reg: 39.9 } };
+EO_PRICES.introUntil = eoIntroEnd(EO_PRICES.goLive, EO_PRICES.introMonths);
 const WN_TEXT = {
   de: {
     smSent: 'Fast geschafft: Wir haben einen Bestätigungslink an {{mail}} geschickt. Sie können AppBüro schon jetzt nutzen.',
@@ -6590,7 +6595,7 @@ const WN_TEXT = {
     roText: 'Ihr Test ist beendet. Scannen und Ändern sind gesperrt. Bis {{date}} können Sie alles ansehen und mit „Alles herunterladen“ sichern. Danach werden Ihre Unterlagen gelöscht.',
     roAi: 'Ihr Test ist beendet. Neue Auswertungen gibt es wieder mit „AppBüro weiter nutzen“.',
     go: 'AppBüro weiter nutzen', sub: 'Ihr digitales Büro – monatlich kündbar',
-    intro: 'Einführungspreis bis {{date}}.',
+    intro: 'Einführungspreis bis {{date}}. Wer bis dahin startet, erhält eine Preisgarantie für {{m}} Monate ab Vertragsbeginn.',
     net: 'netto / Monat', gross: '{{p}} inkl. 19 % USt', chosen: 'gewählt', all: 'Alle Leistungen', claimS: 'Verstehen und nichts verpassen', claimK: 'AppBüro erledigt mit',
     year: 'Bei jährlicher Zahlung schenken wir Ihnen 2 Monate. Alle Unterlagen, Fristen und Einstellungen bleiben erhalten.',
     reqSoon: 'Die Online-Bezahlung wird gerade eingerichtet. Tippen Sie auf „Unverbindlich anfragen“ – wir schalten Ihr Konto frei und melden uns per E-Mail.',
@@ -6618,7 +6623,7 @@ const WN_TEXT = {
     roText: 'Denemeniz bitti. Tarama ve değiştirme kapalı. {{date}} tarihine kadar her şeyi görüntüleyebilir ve „Her şeyi indir“ ile kaydedebilirsiniz. Sonra belgeleriniz silinir.',
     roAi: 'Denemeniz bitti. Yeni analizler „AppBüro’yu kullanmaya devam et“ ile tekrar mümkün.',
     go: 'AppBüro’yu kullanmaya devam et', sub: 'Dijital ofisiniz – aylık iptal edilebilir',
-    intro: '{{date}} tarihine kadar tanıtım fiyatı.',
+    intro: '{{date}} tarihine kadar tanıtım fiyatı. O tarihe kadar başlayanlara sözleşme başlangıcından itibaren {{m}} ay fiyat garantisi.',
     net: 'net / ay', gross: 'KDV %19 dahil {{p}}', chosen: 'seçildi', all: 'Tüm hizmetler', claimS: 'Anlamak ve hiçbir şeyi kaçırmamak', claimK: 'AppBüro işinizi birlikte yapar',
     year: 'Yıllık ödemede 2 ay hediye. Tüm belgeler, süreler ve ayarlar korunur.',
     reqSoon: 'Çevrimiçi ödeme şu anda kuruluyor. „Bağlayıcı olmadan sor“a dokunun – hesabınızı açar ve e-posta ile size döneriz.',
@@ -6646,7 +6651,7 @@ const WN_TEXT = {
     roText: 'Test zakończony. Skanowanie i zmiany są zablokowane. Do {{date}} można wszystko przeglądać i zapisać przez „Pobierz wszystko”. Potem dokumenty zostaną usunięte.',
     roAi: 'Test zakończony. Nowe analizy znów z „Korzystaj dalej z AppBüro”.',
     go: 'Korzystaj dalej z AppBüro', sub: 'Twoje cyfrowe biuro – z miesięcznym wypowiedzeniem',
-    intro: 'Cena wprowadzająca do {{date}}.',
+    intro: 'Cena wprowadzająca do {{date}}. Kto zacznie do tego dnia, otrzymuje gwarancję ceny na {{m}} miesięcy od rozpoczęcia umowy.',
     net: 'netto / miesiąc', gross: '{{p}} z 19% VAT', chosen: 'wybrano', all: 'Wszystkie usługi', claimS: 'Rozumieć i niczego nie przegapić', claimK: 'AppBüro załatwia razem z Tobą',
     year: 'Przy płatności rocznej 2 miesiące gratis. Wszystkie dokumenty, terminy i ustawienia zostają.',
     reqSoon: 'Płatność online jest właśnie uruchamiana. Proszę dotknąć „Zapytaj niezobowiązująco” – odblokujemy konto i odezwiemy się mailowo.',
@@ -6674,7 +6679,7 @@ const WN_TEXT = {
     roText: 'Ваш тест закончился. Сканирование и изменения закрыты. До {{date}} всё можно просматривать и сохранить через «Скачать всё». Затем документы будут удалены.',
     roAi: 'Ваш тест закончился. Новые анализы снова доступны через «Продолжить с AppBüro».',
     go: 'Продолжить с AppBüro', sub: 'Ваш цифровой офис – отмена ежемесячно',
-    intro: 'Вводная цена до {{date}}.',
+    intro: 'Вводная цена до {{date}}. Кто начнёт до этой даты, получает гарантию цены на {{m}} месяцев с начала договора.',
     net: 'нетто / месяц', gross: '{{p}} с НДС 19 %', chosen: 'выбрано', all: 'Все услуги', claimS: 'Понимать и ничего не пропускать', claimK: 'AppBüro делает вместе с вами',
     year: 'При оплате за год 2 месяца в подарок. Все документы, сроки и настройки сохраняются.',
     reqSoon: 'Онлайн-оплата сейчас настраивается. Нажмите «Запросить без обязательств» – мы откроем доступ и напишем вам.',
@@ -6702,7 +6707,7 @@ const WN_TEXT = {
     roText: 'انتهت تجربتك. المسح والتعديل مقفلان. حتى {{date}} يمكنك عرض كل شيء وحفظه عبر «تنزيل الكل». بعد ذلك تُحذف مستنداتك.',
     roAi: 'انتهت تجربتك. التحليلات الجديدة متاحة مجددًا عبر «مواصلة استخدام AppBüro».',
     go: 'مواصلة استخدام AppBüro', sub: 'مكتبك الرقمي – قابل للإلغاء شهريًا',
-    intro: 'سعر تعريفي حتى {{date}}.',
+    intro: 'سعر تعريفي حتى {{date}}. من يبدأ قبل ذلك يحصل على ضمان السعر لمدة {{m}} شهرًا من بداية العقد.',
     net: 'صافٍ / شهريًا', gross: '{{p}} شاملًا ضريبة 19 %', chosen: 'مختار', all: 'كل الخدمات', claimS: 'افهم ولا تفوّت شيئًا', claimK: 'AppBüro ينجز معك',
     year: 'عند الدفع السنوي نهديك شهرين. تبقى كل المستندات والمواعيد والإعدادات.',
     reqSoon: 'الدفع الإلكتروني قيد الإعداد. اضغط «استفسار دون التزام» – سنفعّل حسابك ونراسلك بالبريد.',
@@ -6730,7 +6735,7 @@ const WN_TEXT = {
     roText: 'Testul s-a încheiat. Scanarea și modificările sunt blocate. Până la {{date}} puteți vedea totul și salva cu „Descărcați tot”. Apoi documentele vor fi șterse.',
     roAi: 'Testul s-a încheiat. Analize noi din nou cu „Folosiți AppBüro în continuare”.',
     go: 'Folosiți AppBüro în continuare', sub: 'Biroul dumneavoastră digital – reziliabil lunar',
-    intro: 'Preț de lansare până la {{date}}.',
+    intro: 'Preț de lansare până la {{date}}. Cine începe până atunci primește garanția prețului pentru {{m}} luni de la începutul contractului.',
     net: 'net / lună', gross: '{{p}} cu TVA 19 %', chosen: 'ales', all: 'Toate serviciile', claimS: 'Înțelegeți și nu ratați nimic', claimK: 'AppBüro rezolvă împreună cu dumneavoastră',
     year: 'La plata anuală vă oferim 2 luni gratuit. Toate documentele, termenele și setările rămân.',
     reqSoon: 'Plata online este în curs de configurare. Atingeți „Întrebați fără obligații” – vă activăm contul și vă scriem pe e-mail.',
@@ -6847,7 +6852,7 @@ VIEWS.abo = {
     };
     const asked = A.abo_requested || S.ktoAboDone;
     return `<p class="muted" style="margin:0 0 10px">${esc(t('wn.sub'))}</p>
-      ${intro ? `<div class="banner" style="margin-bottom:10px">${esc(t('wn.intro', { date: fmtDate(EO_PRICES.introUntil) }))}</div>` : ''}
+      ${intro ? `<div class="banner" style="margin-bottom:10px">${esc(t('wn.intro', { date: fmtDate(EO_PRICES.introUntil), m: EO_PRICES.guaranteeMonths }))}</div>` : ''}
       ${tier('start', 'Start', t('wn.claimS'), 's', 'sAll')}${tier('komplett', 'Komplett', t('wn.claimK'), 'k', 'kAll')}
       <p class="small muted">${esc(t('wn.year'))}</p>
       ${asked ? `<p class="banner" role="status">${esc(t('wn.done'))}</p>` : `<p class="small">${esc(t('wn.reqSoon'))}</p><button class="btn" data-a="ktoAbo">${esc(t('wn.req'))}</button>`}

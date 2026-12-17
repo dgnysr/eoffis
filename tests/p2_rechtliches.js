@@ -57,11 +57,16 @@ async function login(p) {
     assert(/Frankfurt \(eu-central-1\)/.test(a2) && /Standardvertragsklauseln/.test(a2) && /Art\. 44 ff\. DSGVO/.test(a2), 'Drittland');
     assert(/mindestens 30 Tage vorher per Hinweis in der App und per E-Mail/.test(a2) && /kann widersprechen/.test(a2), 'Änderungshinweis');
   });
-  await check('Einführungspreis (Rechts-Chat 17.12.): „bis Datum“, nirgends „dauerhaft“ in 6 Sprachen', async () => {
+  await check('Einführungspreis (Dogan 17.12.): 3 Monate ab Online-Gang, Preisgarantie 12 Monate, nirgends „dauerhaft“ in 6 Sprachen', async () => {
     const w = fs.readFileSync(path.join(ROOT, 'src', 'weiter.js'), 'utf8');
-    assert(/intro: 'Einführungspreis bis \{\{date\}\}\.'/.test(w), 'Text DE');
     const intros = w.match(/^\s+intro: '.*',?$/gm) || []; assert(intros.length === 6, 'nicht 6 Sprachen: ' + intros.length);
-    assert(!/behält diesen Preis|dauerhaft|kalıcı|na stałe|навсегда|دائمًا|permanent/.test(intros.join('\n')), intros.join(' | '));
+    assert(/intro: 'Einführungspreis bis \{\{date\}\}\. Wer bis dahin startet, erhält eine Preisgarantie für \{\{m\}\} Monate ab Vertragsbeginn\.'/.test(w), 'Text DE');
+    assert(/goLive: '2027-01-01', introMonths: 3, guaranteeMonths: 12/.test(w), 'Online-Gang/3 Monate/12 Monate');
+    const end = new Function(w.match(/const eoIntroEnd = [^\n]+/)[0] + ' return eoIntroEnd;')();
+    const r = [end('2027-01-01', 3), end('2027-02-15', 3), end('2027-11-30', 3), end('2027-12-01', 3)];
+    assert(r.join() === '2027-03-31,2027-05-14,2028-02-29,2028-02-29', 'Enddatum 3 Monate ab Online-Gang: ' + r.join());
+    assert(intros.every((x) => /\{\{m\}\}/.test(x)), 'Garantie-Monate fehlen');
+        assert(!/behält diesen Preis|dauerhaft|kalıcı|na stałe|навсегда|دائمًا|permanent/.test(intros.join('\n')), intros.join(' | '));
   });
   await check('Testvereinbarung (Rechts-Chat 15.12.): 35 + 30 Tage, Köln, kein Abo-Automatismus, Betreiber nur Platzhalter', async () => {
     const h = fs.readFileSync(path.join(ROOT, 'rechtliches', 'testvereinbarung.html'), 'utf8');

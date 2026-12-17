@@ -38,7 +38,7 @@ async function check(name, fn) {
     await ev(() => go('abo')); let tx = await main();
     const intro = await ev(() => todayISO() <= EO_PRICES.introUntil);
     ok(/Ihr digitales Büro – monatlich kündbar/.test(tx) && (await p.textContent('#top')).includes('AppBüro weiter nutzen'), 'Titel „AppBüro weiter nutzen“ + „Ihr digitales Büro – monatlich kündbar“');
-    ok(intro ? /14,90 €/.test(tx) && /19,90 €/.test(tx) && /17,73 €/.test(tx) && /29,90 €/.test(tx) && /35,58 €/.test(tx) && /Einführungspreis bis 31\.03\.2027\./.test(tx) && !/dauerhaft/.test(tx) : /19,90 €/.test(tx), 'Preise netto + brutto, Einführungsangebot ' + tx.slice(0, 300));
+    ok(intro ? /14,90 €/.test(tx) && /19,90 €/.test(tx) && /17,73 €/.test(tx) && /29,90 €/.test(tx) && /35,58 €/.test(tx) && /Einführungspreis bis 31\.03\.2027\. Wer bis dahin startet, erhält eine Preisgarantie für 12 Monate ab Vertragsbeginn\./.test(tx) && !/dauerhaft/.test(tx) : /19,90 €/.test(tx), 'Preise netto + brutto, Einführungsangebot ' + tx.slice(0, 300));
     ok(/Nie wieder Dokumente in Ordnern durchwühlen/.test(tx) && /Briefe auf Wunsch übersetzt/.test(tx) && /Beleg-Postfach/.test(tx) && /Alle Leistungen/.test(tx), 'Leistungen Start/Komplett, „Alle Leistungen“');
     ok(await ev(() => { const li = [...document.querySelectorAll('.wn-tier')][0].querySelectorAll('.wn-list > li'); return li.length === 6 && /Pflichten-Kalender/.test(li[2].textContent) && /Nie wieder/.test(li[3].textContent); }), 'Start: neuer Vorteil als Punkt 4 nach „Pflichten-Kalender“');
     ok(!/\bAbo/.test(tx) && !/Gründerpreis/.test(tx), 'Kein „Abo“, kein „Gründerpreis“');

@@ -42,6 +42,9 @@ Stand 11.12.2026, 18:00 Uhr. Punkte 2 und 3 live belegt: Sicherung 11.12. 2 Teil
 13. ☐ Repository auf privat stellen – nach dem Umzug auf bunny.net (P4).
 Vorgeschlagene Reihenfolge der offenen Punkte: 7 (pdf.js) → 13 (nach P4) → 4 (wenn UG) → 12 (mit P8).
 
+## 17.12.2026 mittags – ENTWURF: Einführungspreis 3 Monate ab Online-Gang + Preisgarantie 12 Monate (Dogan 17.12.)
+EO_PRICES.goLive '2027-01-01', introMonths 3 → introUntil wird berechnet (31.03.2027). Verschiebt sich der Online-Gang, nur goLive ändern; App-Text und KI-Hinweis folgen, Startseite von Hand. Text: „Einführungspreis bis {{date}}. Wer bis dahin startet, erhält eine Preisgarantie für 12 Monate ab Vertragsbeginn.“ (6 Sprachen). Test p2_rechtliches (Enddatum inkl. Monatsende/Schaltjahr), paket13.
+
 ## 17.12.2026 – ENTWURF (Zweig rechts-antworten-2026-12-17, nicht live): Antworten Rechts-Chat zu Zustimmung, Anlage 2, Testvereinbarung-Satz, Einführungspreis
 Auf neuestem main aufgebaut (enthält Zweig avv-entwurf-2026-12-13). Noch ohne Anwaltsprüfung.
 - Zustimmung: zwei getrennte, nicht vorausgewählte Häkchen „Ich nutze AppBüro für meine gewerbliche oder berufliche Tätigkeit.“ (b2b, ENTWURF-2026-12-17) und „Ich habe die AGB und die Datenschutzerklärung gelesen und akzeptiere sie.“ (agb, mit Links), dazu das bestehende Häkchen Art. 9. Darunter der Satz (legal.consentNote) „Mit der Registrierung bestätige ich … Für zahlende Kunden gelten die Fristen aus den AGB.“ mit Links; er deckt AVV und Testvereinbarung (ohne eigenes Häkchen). Jede Vereinbarung wird weiter einzeln mit Fassung gespeichert. „Ein Häkchen für alles“ (consentText) entfernt.
