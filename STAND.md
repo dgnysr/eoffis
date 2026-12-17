@@ -2,7 +2,7 @@
 
 *AppBüro – digitaler Büroassistent und Betriebsakte für kleine Betriebe (1–20 Mitarbeitende). Bis 10.12.2026 hieß die App „eOffis“; ältere Einträge unten nennen bewusst noch den früheren Namen (Historie).*
 
-**Aktueller Stand:** 17.12.2026 Phase 2 Umbenennung vorbereitet (Branch, nicht live); 16.12.2026 abends KI-Vorwarnung oben mit „Kunde werden“ LIVE; 16.12.2026 KI-Monatsgrenzen je Paket LIVE; Stand 11.12.2026 (Veröffentlichungsreife Paket P1 „Sicherheit aufräumen“); davor 11.12.2026 (AppBüro LIVE: Mail-Domain appbuero.de bei INWX/Brevo, Umbenennung zusammengeführt); davor 10.12.2026 (Umbenennung eOffis → AppBüro vorbereitet); davor 08.12.2026 (Herz-und-Nieren-Test: 31 Funde + Muster behoben); davor 07.12.2026 nachmittags (schlechte Handyfotos: Foto-Prüfung, Aufbereitung für die KI, Lesbarkeit, „Neu fotografieren“); davor 07.12.2026 (Blindtest-Funde behoben); davor 05.12.2026 (Testphase, Preise, „An Steuerbüro übergeben“, geführte Einrichtung); davor 28.11.2026 (Design 3: ruhige Oberfläche ohne KI-Merkmale; davor 27.11.: Entscheidungen Archiv/Löschung, Geldwäsche 2027, MaBV, gesetzliche Hinweise, Kündigungsfristen) – Paket 1–3, Design 2026, Sicherheit (A), Probezeit (B), Server-Einrichtung per Knopfdruck, Betriebs-Akte: Inventar und Pflichten-Kalender (Branch `main`) – live unter https://dgnysr.github.io/eoffis/
+**Aktueller Stand:** 17.12.2026 Phase 2 Umbenennung LIVE; 16.12.2026 abends KI-Vorwarnung oben mit „Kunde werden“ LIVE; 16.12.2026 KI-Monatsgrenzen je Paket LIVE; Stand 11.12.2026 (Veröffentlichungsreife Paket P1 „Sicherheit aufräumen“); davor 11.12.2026 (AppBüro LIVE: Mail-Domain appbuero.de bei INWX/Brevo, Umbenennung zusammengeführt); davor 10.12.2026 (Umbenennung eOffis → AppBüro vorbereitet); davor 08.12.2026 (Herz-und-Nieren-Test: 31 Funde + Muster behoben); davor 07.12.2026 nachmittags (schlechte Handyfotos: Foto-Prüfung, Aufbereitung für die KI, Lesbarkeit, „Neu fotografieren“); davor 07.12.2026 (Blindtest-Funde behoben); davor 05.12.2026 (Testphase, Preise, „An Steuerbüro übergeben“, geführte Einrichtung); davor 28.11.2026 (Design 3: ruhige Oberfläche ohne KI-Merkmale; davor 27.11.: Entscheidungen Archiv/Löschung, Geldwäsche 2027, MaBV, gesetzliche Hinweise, Kündigungsfristen) – Paket 1–3, Design 2026, Sicherheit (A), Probezeit (B), Server-Einrichtung per Knopfdruck, Betriebs-Akte: Inventar und Pflichten-Kalender (Branch `main`) – live unter https://dgnysr.github.io/eoffis/
 
 ## WEG BIS ZUR VERÖFFENTLICHUNG (Stand 11.12.2026, 18 Uhr – ausführlich in der Arbeitsliste OFFENE_ARBEITEN)
 Erledigt (live): Umbenennung AppBüro · INWX/Mail Easy · Dienste umbenannt · P1 Sicherheit · P2 Plätze Rechtstexte · P3 nur mit Einladungscode · Pflichtpunkte 1–3, 5–11.
@@ -10,7 +10,7 @@ Pflichtpunkt 12 (90 Tage Lesemodus + 5 Hinweise für zahlende Kunden) LIVE seit 
 Offen, in dieser Reihenfolge (Rechtstexte, Praxistest und Online-Gang hängen an der UG-Übernahme, nicht an einem Datum):
 1. 12.12. Server-Lauf, System-Wache, Sicherung, Testzugang-Löschung prüfen.
 2. Rechtstexte einsetzen – erst NACH DER ÜBERNAHME DER UG (Hinweis Rechts-Chat 11.12.: Datenschutz-Unterlagen + Lizenzvertrag als Entwurf, AGB/Datenschutzerklärung/Impressum folgen nach UG-Übernahme). Bis dahin nur Platzhalter, nichts fest einbauen, Claude formuliert keine Rechtstexte.
-3. Phase 2 Umbenennung (alte eoffis-Teile entfernen, Ja nötig).
+3. ✅ Phase 2 Umbenennung LIVE 17.12. (Rest: Brevo-Weiterleitung belege.eoffis.de, Turnstile-Domains eoffis.*).
 4. P4 Umzug bunny.net + appbuero.de → 5. Repository privat (Punkt 13).
 6. pdf.js ≥ 4.8 (Punkt 7, Ja nötig).
 7. Praxistest mit fremden Betrieben (nach 2, also nach UG-Übernahme; Einladungscodes aus der App).
@@ -42,7 +42,8 @@ Stand 11.12.2026, 18:00 Uhr. Punkte 2 und 3 live belegt: Sicherung 11.12. 2 Teil
 13. ☐ Repository auf privat stellen – nach dem Umzug auf bunny.net (P4).
 Vorgeschlagene Reihenfolge der offenen Punkte: 7 (pdf.js) → 13 (nach P4) → 4 (wenn UG) → 12 (mit P8).
 
-## 17.12.2026 – Phase 2 Umbenennung VORBEREITET (Branch `phase2-umbenennung-neu`, NICHT live, Dogans Ja zum Einspielen nötig)
+## 17.12.2026 – Phase 2 Umbenennung LIVE (Dogans Ja 17.12. 22:36 Berlin, Commit 03b5b84)
+Live-Nachweis: „Server einrichten“ grün (eoffis-api, EOFFIS_ENC_KEY, Wache-Konto entfernt), danach live gelesen: 0 Funktionen `eoffis*`, `share_attempt(p_id, p_hash)`, Cron nur `appbuero-morgen`, Server-Funktionen nur appbuero-api/appbuero-backup/smooth-processor; „Live-Seite prüfen“ 35/35 und „System-Wache“ 14/14 grün. **Nicht geschafft:** Brevo-Weiterleitung `belege.eoffis.de` – Brevo antwortete beim Löschen mit 403 (harmlos: Ziel eoffis-api existiert nicht mehr), manuell löschen.
 Vorbereitung vom 12.12. (Branch `phase2-umbenennung`) auf den aktuellen Stand von `main` übertragen, alle Tests grün.
 - **Datenbank (`schema.sql`):** alte Funktionen `eoffis_account`, `eoffis_mailkey`, `eoffis_plan`, `eoffis_trial_due` werden gelöscht (live geprüft: nichts ruft sie mehr auf); `share_attempt` ohne zweiten Prüfwert `p_hash_alt` (live 0 aktive Freigabe-Links, alte Links seit 15.12. abgelaufen).
 - **Server (`appbuero-api`, `freigabe.js`):** `check_alt` entfernt.
