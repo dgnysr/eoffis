@@ -42,6 +42,13 @@ Stand 11.12.2026, 18:00 Uhr. Punkte 2 und 3 live belegt: Sicherung 11.12. 2 Teil
 13. ☐ Repository auf privat stellen – nach dem Umzug auf bunny.net (P4).
 Vorgeschlagene Reihenfolge der offenen Punkte: 7 (pdf.js) → 13 (nach P4) → 4 (wenn UG) → 12 (mit P8).
 
+## 17.12.2026 – ENTWURF (Zweig rechts-antworten-2026-12-17, nicht live): Antworten Rechts-Chat zu Zustimmung, Anlage 2, Testvereinbarung-Satz, Einführungspreis
+Auf neuestem main aufgebaut (enthält Zweig avv-entwurf-2026-12-13). Noch ohne Anwaltsprüfung.
+- Zustimmung: zwei getrennte, nicht vorausgewählte Häkchen „Ich nutze AppBüro für meine gewerbliche oder berufliche Tätigkeit.“ (b2b, ENTWURF-2026-12-17) und „Ich habe die AGB und die Datenschutzerklärung gelesen und akzeptiere sie.“ (agb, mit Links), dazu das bestehende Häkchen Art. 9. Darunter der Satz (legal.consentNote) „Mit der Registrierung bestätige ich … Für zahlende Kunden gelten die Fristen aus den AGB.“ mit Links; er deckt AVV und Testvereinbarung (ohne eigenes Häkchen). Jede Vereinbarung wird weiter einzeln mit Fassung gespeichert. „Ein Häkchen für alles“ (consentText) entfernt.
+- AVV Anlage 2: je Dienst Name, Sitz, Zweck, Art der Daten, Ort, Drittland (Supabase, AWS Bedrock, Brevo, bunny.net, Cloudflare Turnstile, GitHub Pages, INWX, IONOS); Absatz Drittlandübermittlung (Standardvertragsklauseln) und Änderungshinweis 30 Tage (App + E-Mail). Fassung avv ENTWURF-2026-12-17. Prüfpunkte gelb.
+- Einführungspreis: „Einführungspreis bis {{date}}.“ statt „… behält diesen Preis dauerhaft“ (6 Sprachen); Startseiten-Entwurf ebenso. Netto + brutto bleiben.
+- Tests: p2_rechtliches neu (Häkchen + Satz, Anlage 2, Preistext), paket13 angepasst. 999 Prüfungen, 0 Fehler.
+
 ## 16.12.2026 abends – KI-Vorwarnung oben mit Knopf „Kunde werden“ (Dogans Ja 16.12. 18:51 Berlin)
 - Ersetzt den einmaligen Toast „Noch n von 300 …“: Hinweis steht an der Stelle des Speicher-Hinweises (Start, Ablage, Scannen, Mehr), sobald ≤ 20 % übrig sind (mindestens bei 2), bei 0 rot. Gilt bis Monatsende (Serverzeit UTC).
 - Text: „Noch 60 von 300 KI-Auswertungen in diesem Monat. Einführungspreis bei Anmeldung bis 31.03.2027: Start 14,90 €, Komplett 29,90 € netto im Monat.“ + Knopf „Kunde werden“ → „AppBüro weiter nutzen“ (unverbindliche Anfrage, kassiert nichts). Preise/Datum aus EO_PRICES; danach „Als Kunde ab 19,90 € netto im Monat.“ „dauerhaft“ erst nach Bestätigung durch den Rechts-Chat. Nach Anfrage/als Kunde nur der Hinweis. 6 Sprachen, nie „Abo“.
@@ -57,6 +64,15 @@ Vorgeschlagene Reihenfolge der offenen Punkte: 7 (pdf.js) → 13 (nach P4) → 4
 
 ## 16.12.2026 – Häkchen Gesundheitsdaten (Art. 9 DSGVO) live (Dogans Ja)
 Im Fenster „Bevor es losgeht“ kommt ein viertes Häkchen: „Falls ich Gesundheitsdaten oder andere besondere Daten (Art. 9 DSGVO) speichere, habe ich dafür eine Rechtsgrundlage.“ mit Link (lesen) auf die AVV. config.js legal.require: kind art9, Fassung ENTWURF-2026-12-15, einmal beim Konto-Start, bestehende Konten bestätigen es einmal beim nächsten Öffnen. Nur dieses Häkchen aus Zweig avv-entwurf-2026-12-13 übernommen; „ein Häkchen für alles“, AVV-Text/Anlage 2 und Testvereinbarung-Text bleiben Entwurf (warten auf Rechts-Chat). Keine Datenbank-Änderung (kind passt zur Prüfregel). Test: p2_rechtliches.
+
+## 15.12.2026 – ENTWURF: Testvereinbarung (Rechts-Chat) + Zustimmungssatz für Test- und zahlende Kunden
+rechtliches/testvereinbarung.html mit Text aus dem Rechts-Chat (Fassung test ENTWURF-2026-12-15, Betreiber Platzhalter). consentText: „… Ich habe die für mich geltenden Unterlagen gelesen (AGB, AVV sowie bei Testzugang die Testvereinbarung) und stimme ihnen zu. …“. Abweichungen zur App an Rechts-Chat gemeldet: 5 KI/20 MB nur ohne E-Mail (mit E-Mail 150/200 MB); kein Hinweis vor KI-Tageslimit; Punkt 5 „bevor die App sie einträgt“ (App trägt sofort mit Kennzeichen ein); Wort „Abo“. 977 Prüfungen, 0 Fehler.
+
+## 15.12.2026 – ENTWURF (Zweig avv-entwurf-2026-12-13, nicht live): ein Absatz, ein Häkchen + Art. 9
+config.js legal.consentText = ein Absatz mit allen Erklärungen ({test} {avv} {agb} → Links); host.js zeigt dann EIN Häkchen, speichert aber jede Vereinbarung aus require einzeln (Art + Fassung + Zeit). Neu in require: art9 (Fassung ENTWURF-2026-12-15). AVV-Entwurf 13.12. mit Sitz Köln/Geschäftsanschrift und Testkonten-Frist. Offen vor Live: Anlage 2 vom Rechts-Chat, Bestätigung „ein Häkchen“ und „AGB … stimme zu“, Betreibername, Dogans Ja. 976 Prüfungen, 0 Fehler.
+
+## 15.12.2026 – AVV-Entwurf vom 13.12.2026 eingebaut (Text aus dem Rechts-Chat)
+rechtliches/avv.html: Abschnitte 1–12 + Anlagen 1–2 wörtlich aus dem Rechts-Chat; „[Prüfpunkt Anwalt]“ gelb markiert (mark in seite.css). Abweichungen nur: „eOffis“ → „AppBüro“, Auftragnehmer als Platzhalter (data-op name/address, kommt aus config.js). Fassung avv ENTWURF-2026-12-11 → ENTWURF-2026-12-13 → alle Konten bestätigen den AVV einmal neu. Test in p2_rechtliches (Köln, 90 Tage, 5 Hinweise, kein Klarname). 972 Prüfungen, 0 Fehler.
 
 ## 15.12.2026 – KI-Fristen-Hinweis neu formuliert + Symbol-Fehler behoben (Dogans Ja)
 Hinweis klein und grau direkt unter dem Datum (Frist) bzw. unter den erkannten Terminen (Schreiben) statt als Karte oben. Texte (6 Sprachen, src/veroeff.js vr.aiTask/aiHint): Frist „Für Sie aus dem Schreiben erkannt, damit Sie keine Frist übersehen. Bitte kurz mit dem Original abgleichen – keine Rechtsauskunft.“ · Schreiben „AppBüro hat diese Termine für Sie markiert, damit Sie keine Frist übersehen. Bitte kurz mit dem Schreiben abgleichen – keine Rechtsauskunft. AppBüro übernimmt keine Gewähr für Fristen.“ Bewusst nicht „damit keine Frist verstreicht“ (klingt nach Zusage). Fehler seit 11.12.: ⓘ-Symbol in p.small ohne Größe → bildschirmbreit; CSS in shell.html + Test (p2_rechtliches). 971 Prüfungen, 0 Fehler.

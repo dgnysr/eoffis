@@ -270,6 +270,19 @@
     codeUsed: 'Dieser Code wurde schon verwendet oder ist abgelaufen. Bitte fragen Sie nach einem neuen Code.',
     codeLocked: 'Zu viele falsche Versuche. Bitte versuchen Sie es in 15 Minuten erneut.',
   };
+  /* 17.12.2026 (Rechts-Chat): getrennte, nicht vorausgewählte Häkchen für Einträge mit box: true; die übrigen (AVV, Testvereinbarung)
+     bestätigt der Satz legal.consentNote unter den Häkchen. Gespeichert wird jede Vereinbarung einzeln (Art + Fassung + Zeitpunkt).
+     Ohne consentNote: je Vereinbarung ein Häkchen wie bisher. {test} {avv} {agb} {datenschutz} werden zu Links. */
+  const NOTE = typeof LEGAL.consentNote === 'string' && LEGAL.consentNote.trim().length > 0;
+  const DOCN = { test: 'Testvereinbarung', avv: 'Auftragsverarbeitungsvereinbarung', agb: 'AGB', datenschutz: 'Datenschutzerklärung' };
+  const linkify = (txt) => hesc(txt).replace(/\{(test|avv|agb|datenschutz)\}/g, (m, k) => (LPAGES[k] ? `<a href="${hesc(LPAGES[k])}" target="_blank" rel="noopener">${DOCN[k]}</a>` : DOCN[k]));
+  const isBox = (r) => !NOTE || r.box === true;
+  const boxLabel = (r) => (/\{(test|avv|agb|datenschutz)\}/.test(r.label) ? linkify(r.label) : hesc(r.label) + (LPAGES[r.page] && r.read !== false ? ` <a href="${hesc(LPAGES[r.page])}" target="_blank" rel="noopener">(${hesc(TC.read)})</a>` : ''));
+  const noteHtml = (miss) => {
+    if (!NOTE || !miss.some((r) => !isBox(r))) return '';
+    const docs = ['agb', 'datenschutz', 'avv', 'test'].filter((k) => LPAGES[k]).map((k) => `<a href="${hesc(LPAGES[k])}" target="_blank" rel="noopener">${k === 'avv' ? 'AVV' : DOCN[k]}</a>`);
+    return `<p class="eoA-hint" id="eoC-note">${linkify(LEGAL.consentNote)}</p>${docs.length ? `<p class="eoA-hint">${hesc(TC.read.charAt(0).toUpperCase() + TC.read.slice(1))}: ${docs.join(' · ')}</p>` : ''}`;
+  };
   const CKEY = 'appbuero.consent';
   const want = () => REQ.map((r) => r.kind + '@' + r.version);
   const localOk = (uid) => { try { const m = JSON.parse(localStorage.getItem(CKEY) || '{}'); return want().every((w) => (m[uid] || []).includes(w)); } catch { return false; } };
@@ -308,7 +321,7 @@
       <h1 id="eoC-t">${hesc(TC.title)}</h1>${missing.length ? `<p class="eoA-sub">${hesc(older ? TC.newer : TC.sub)}</p>` : `<p class="eoA-sub">${hesc(TC.codeOnly)}</p>`}
       ${note ? `<p class="eoA-note err" role="alert">${hesc(note)}</p>` : ''}
       ${needCode ? `<label>${hesc(TC.code)}<input id="eoC-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="XXXXX-XXXXX" value="${hesc(codeVal || '')}"></label><p class="eoA-hint">${hesc(TC.codeHint)}</p>` : ''}
-      ${missing.map((r, i) => `<label class="eoA-check"><input type="checkbox" id="eoC-${i}"><span>${hesc(r.label)}${LPAGES[r.page] ? ` <a href="${hesc(LPAGES[r.page])}" target="_blank" rel="noopener">(${hesc(TC.read)})</a>` : ''}</span></label>`).join('')}
+      ${missing.map((r, i) => (isBox(r) ? `<label class="eoA-check"><input type="checkbox" id="eoC-${i}" data-kind="${hesc(r.kind)}"><span>${boxLabel(r)}</span></label>` : '')).join('')}${noteHtml(missing)}
       <button class="eoA-btn" id="eoC-go">${hesc(TC.go)}</button>
       <button class="eoA-link" id="eoC-out">${hesc(TC.out)}</button>
       ${legalLinks()}
@@ -318,7 +331,7 @@
     go.onclick = async () => {
       const code = needCode ? (document.getElementById('eoC-code').value || '').trim() : '';
       if (needCode && code.replace(/[^A-Za-z0-9]/g, '').length < 6) return again(TC.codeMiss, code);
-      if (missing.some((r, i) => !document.getElementById('eoC-' + i).checked)) return again(TC.need, code);
+      if (missing.some((r, i) => isBox(r) && !document.getElementById('eoC-' + i).checked)) return again(TC.need, code);
       go.disabled = true;
       if (needCode) {
         const { data: rd, error: re } = await sb.rpc('invite_redeem', { p_code: code });

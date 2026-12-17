@@ -38,7 +38,7 @@ async function check(name, fn) {
     await ev(() => go('abo')); let tx = await main();
     const intro = await ev(() => todayISO() <= EO_PRICES.introUntil);
     ok(/Ihr digitales Büro – monatlich kündbar/.test(tx) && (await p.textContent('#top')).includes('AppBüro weiter nutzen'), 'Titel „AppBüro weiter nutzen“ + „Ihr digitales Büro – monatlich kündbar“');
-    ok(intro ? /14,90 €/.test(tx) && /19,90 €/.test(tx) && /17,73 €/.test(tx) && /29,90 €/.test(tx) && /35,58 €/.test(tx) && /Einführungsangebot bis 31\.03\.2027/.test(tx) : /19,90 €/.test(tx), 'Preise netto + brutto, Einführungsangebot ' + tx.slice(0, 300));
+    ok(intro ? /14,90 €/.test(tx) && /19,90 €/.test(tx) && /17,73 €/.test(tx) && /29,90 €/.test(tx) && /35,58 €/.test(tx) && /Einführungspreis bis 31\.03\.2027\./.test(tx) && !/dauerhaft/.test(tx) : /19,90 €/.test(tx), 'Preise netto + brutto, Einführungsangebot ' + tx.slice(0, 300));
     ok(/Nie wieder Dokumente in Ordnern durchwühlen/.test(tx) && /Briefe auf Wunsch übersetzt/.test(tx) && /Beleg-Postfach/.test(tx) && /Alle Leistungen/.test(tx), 'Leistungen Start/Komplett, „Alle Leistungen“');
     ok(await ev(() => { const li = [...document.querySelectorAll('.wn-tier')][0].querySelectorAll('.wn-list > li'); return li.length === 6 && /Pflichten-Kalender/.test(li[2].textContent) && /Nie wieder/.test(li[3].textContent); }), 'Start: neuer Vorteil als Punkt 4 nach „Pflichten-Kalender“');
     ok(!/\bAbo/.test(tx) && !/Gründerpreis/.test(tx), 'Kein „Abo“, kein „Gründerpreis“');
@@ -47,7 +47,7 @@ async function check(name, fn) {
     ok(db.aboRequests >= 1 && (await ev(() => S.profile.plan_wish === 'start')), '„Unverbindlich anfragen“ merkt gewähltes Paket');
     // nach dem Einführungsdatum: nur reguläre Preise, kein Angebotshinweis
     tx = await ev(() => { const o = EO_PRICES.introUntil; EO_PRICES.introUntil = '2000-01-01'; const d = document.createElement('div'); d.innerHTML = VIEWS.abo.render(); EO_PRICES.introUntil = o; return d.textContent.replace(/\s+/g, ' '); });
-    ok(/19,90 €/.test(tx) && /39,90 €/.test(tx) && /23,68 €/.test(tx) && /47,48 €/.test(tx) && !/14,90/.test(tx) && !/Einführungsangebot/.test(tx), 'Nach dem Angebotsdatum: reguläre Preise ' + tx.slice(0, 400));
+    ok(/19,90 €/.test(tx) && /39,90 €/.test(tx) && /23,68 €/.test(tx) && /47,48 €/.test(tx) && !/14,90/.test(tx) && !/Einführungspreis/.test(tx), 'Nach dem Angebotsdatum: reguläre Preise ' + tx.slice(0, 400));
     for (const l of ['tr', 'pl', 'ru', 'ar', 'ro']) {
       const t2 = await ev((L) => { setLang(L); render(); return document.getElementById('main').textContent + document.getElementById('top').textContent; }, l);
       ok(!/\bAbo|abonament|abone|подписк|اشتراك/i.test(t2) && t2.length > 200, 'Sprache ' + l + ': Seite vollständig, kein Abo-Wort');

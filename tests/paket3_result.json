@@ -3,21 +3,21 @@
   "id": "P3-01",
   "name": "Einrichtung",
   "ok": true,
-  "ms": 174,
+  "ms": 159,
   "note": ""
  },
  {
   "id": "P3-02",
   "name": "Versicherungspolice scannen: KI liest Partner, Kosten, Kündigungsfrist; Vertragskarte mit Bearbeiten/Kündigen",
   "ok": true,
-  "ms": 542,
+  "ms": 499,
   "note": ""
  },
  {
   "id": "P3-03",
   "name": "Übersicht Verträge & Versicherungen: Liste, Jahreskosten, aus Mehr und Ablage erreichbar",
   "ok": true,
-  "ms": 493,
+  "ms": 461,
   "note": ""
  },
  {
@@ -31,56 +31,56 @@
   "id": "P3-05",
   "name": "Ein Klick „Kündigung schreiben“ öffnet das Kündigungsschreiben",
   "ok": true,
-  "ms": 2624,
+  "ms": 2626,
   "note": ""
  },
  {
   "id": "P3-06",
   "name": "Verfahrensdokumentation: im Firma-Ordner „fehlt“; einfache Fassung (12 Fragen) erstellen; PDF, Ablage, jährliche Erinnerung",
   "ok": true,
-  "ms": 3331,
+  "ms": 3264,
   "note": ""
  },
  {
   "id": "P3-07",
   "name": "Vollständige Fassung: 16 Fragen, frühere Antworten vorbelegt, nur eine offene Jahresaufgabe",
   "ok": true,
-  "ms": 2593,
+  "ms": 2601,
   "note": ""
  },
  {
   "id": "P3-08",
   "name": "Firmenunterlagen als ein PDF: Auswahl, Aufdruck „Nur zur Vorlage bei …“ schräg auf jeder Seite",
   "ok": true,
-  "ms": 13393,
+  "ms": 13167,
   "note": ""
  },
  {
   "id": "P3-09",
   "name": "Freigabe-Link ohne Server: verständlicher Hinweis statt Fehler",
   "ok": true,
-  "ms": 1711,
+  "ms": 1667,
   "note": ""
  },
  {
   "id": "P3-10",
   "name": "Freigabe-Link (Server simuliert): nur verschlüsselt hochgeladen, Link + 8-stelliger Code, 7 Tage, Liste, Sperren",
   "ok": true,
-  "ms": 2024,
+  "ms": 1925,
   "note": ""
  },
  {
   "id": "P3-11",
   "name": "Empfängerseite freigabe.html: falscher Code abgelehnt, richtiger Code → Datei, gesperrt/abgelaufen verständlich",
   "ok": true,
-  "ms": 1078,
+  "ms": 882,
   "note": ""
  },
  {
   "id": "P3-12",
   "name": "Alle neuen Ansichten in 6 Sprachen ohne fehlende Texte",
   "ok": true,
-  "ms": 2300,
+  "ms": 2202,
   "note": ""
  },
  {

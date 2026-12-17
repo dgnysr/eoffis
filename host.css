@@ -49,5 +49,5 @@
 #eoAuth .eoA-legal a, #eoConsent .eoA-legal a { color: inherit; }
 #eoConsent label.eoA-check { flex-direction: row; align-items: flex-start; gap: 12px; font-weight: 500; font-size: 1rem; color: inherit; padding: 12px 14px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px rgba(15,23,32,.08); cursor: pointer; }
 #eoConsent label.eoA-check input { width: 22px; height: 22px; flex: none; margin: 2px 0 0; padding: 0; box-shadow: none; accent-color: #0a6b5b; }
-#eoConsent label.eoA-check a { color: #0a6b5b; font-weight: 600; }
-@media (prefers-color-scheme: dark) { #eoConsent label.eoA-check { background: #1c1c1e; box-shadow: 0 0 0 1px rgba(255,255,255,.1); } #eoConsent label.eoA-check a { color: #5fd8bd; } }
+#eoConsent label.eoA-check a, #eoConsent .eoA-hint a { color: #0a6b5b; font-weight: 600; }
+@media (prefers-color-scheme: dark) { #eoConsent label.eoA-check { background: #1c1c1e; box-shadow: 0 0 0 1px rgba(255,255,255,.1); } #eoConsent label.eoA-check a, #eoConsent .eoA-hint a { color: #5fd8bd; } }
