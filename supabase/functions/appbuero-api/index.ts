@@ -262,9 +262,12 @@ async function trialDaily(admin: ReturnType<typeof createClient>) {
   if (blocked) console.error('Brevo hat in den letzten 24 Std. Mails abgelehnt – Erinnerungsmails werden morgen wiederholt');
   await pool(rows, 10, async (r) => {
     if (r.stage === 'delete') {
-      // Zweite Sicherung (EO-BT-13): direkt vor dem Löschen nochmals prüfen – freigeschaltete oder angefragte Konten nie löschen
-      const { data: sub } = await admin.from('subscriptions').select('status, abo_requested_at').eq('owner', r.owner).maybeSingle();
-      if (sub && (sub.status === 'active' || sub.abo_requested_at)) return;
+      // Zweite Sicherung (EO-BT-13): direkt vor dem Löschen nochmals prüfen – freigeschaltete Konten und laufende Anfragen
+      // (30 Tage ab Anfrage, Dogan 18.12.2026) nie löschen; gelöscht wird nur, was der Server jetzt als „expired“ führt
+      const { data: sub } = await admin.from('subscriptions').select('status').eq('owner', r.owner).maybeSingle();
+      if (sub && sub.status === 'active') return;
+      const { data: acc } = await admin.rpc('appbuero_account', { p_owner: r.owner });
+      if (!acc || (acc as { state?: string }).state !== 'expired') return;
       if (await deleteAccount(admin, r.owner)) stats.deleted++;
       return;
     }

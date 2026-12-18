@@ -148,7 +148,7 @@ const ktoMb = (b) => Math.max(0, Math.round((Number(b) || 0) / 1048576));
 const ktoDays = (iso) => Math.max(0, Math.ceil((new Date(iso) - Date.now()) / 86400000));
 const ktoState = () => (S.acct && S.acct.state) || 'unknown';
 // Zustand in einer Zeile (Einstellungen, „Ihr Konto“) – Test mit verbleibenden Tagen, nach Anfrage: alles nutzbar
-const ktoStLine = (A) => (!A || !A.state ? '' : A.state === 'active' ? t('kto.stActive') : A.state === 'requested' ? t('lu.stReq')
+const ktoStLine = (A) => (!A || !A.state ? '' : A.state === 'active' ? t('kto.stActive') : A.state === 'requested' ? (A.request_until ? t('lu.stReqUntil', { date: fmtDate(A.request_until) }) : t('lu.stReq'))
   : A.state === 'readonly' || A.state === 'expired' ? t('kto.stRo', { date: fmtDate(A.delete_at) })
   : A.trial_end ? (ktoDays(A.trial_end) === 1 ? t('lu.stTrial1', { date: fmtDate(A.trial_end) }) : t('lu.stTrialN', { n: ktoDays(A.trial_end), date: fmtDate(A.trial_end) })) : '');
 // Speicher mit einer Nachkommastelle, damit kleine Mengen nicht als „0 MB“ erscheinen
@@ -175,8 +175,8 @@ async function kontoRefresh() {
   const H = KH(); if (!H) return;
   try {
     const a = await H.account.info();
-    // Blindtest EO-BT-13 (Dogan 07.12.): nach „Unverbindlich anfragen“ sofort alles nutzbar – nie Lesemodus- oder Lösch-Hinweise
-    if (a && a.abo_requested && a.state !== 'active') a.state = 'requested';
+    // Blindtest EO-BT-13 (Dogan 07.12.): nach „Unverbindlich anfragen“ sofort alles nutzbar. Seit 18.12. (Dogan) 30 Tage lang –
+    // den Zustand bestimmt allein der Server (requested → danach Lesemodus/Löschung wie beim Test)
     if (a) S.acct = a;
   } catch (e) { console.warn(e); }
 }

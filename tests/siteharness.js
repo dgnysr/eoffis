@@ -38,6 +38,8 @@ class KvStore {
     return { state: this.account.state === 'active' ? 'active' : this.account.abo_requested ? 'requested' : this.account.state || 'trial', anon: !!anon, has_email: !anon, trial_start: new Date(start).toISOString(),
       warn_at: new Date(start + 28 * day).toISOString(), trial_end: new Date(start + 35 * day).toISOString(), delete_at: new Date(start + 65 * day).toISOString(),
       used_bytes: used, quota_bytes: this.account.quota || (anon ? 20 : 200) * 1048576, abo_requested: !!this.account.abo_requested,
+      // Dogan 18.12.2026: Anfrage gilt 30 Tage (Server liefert request_until)
+      request_until: this.account.abo_requested ? new Date(Date.now() + 30 * day).toISOString() : null,
       // Pflichtpunkt 12: zahlender Kunde nach Vertragsende (account.contract = Tage seit Vertragsende)
       ...(this.account.contract != null ? { contract: true, paid_until: new Date(Date.now() - this.account.contract * day).toISOString(), trial_end: new Date(Date.now() - this.account.contract * day).toISOString(), delete_at: new Date(Date.now() + (90 - this.account.contract) * day).toISOString() } : {}) };
   }

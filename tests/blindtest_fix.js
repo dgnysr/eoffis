@@ -133,6 +133,7 @@ async function check(name, fn) {
     await p.waitForTimeout(650); await tap('[data-a=wnPick][data-v=komplett]'); await tap('[data-a=ktoAbo]');
     await p.waitForFunction(() => /Anfrage ist eingegangen/.test(document.getElementById('main').textContent));
     ok(db.aboRequests === 1 && (await ev(() => S.acct.state)) === 'requested', 'Anfrage → Zustand „angefragt“');
+    ok(/bis \d/.test(await ev(() => ktoStLine(S.acct))), 'Anfrage: Zustandszeile nennt das Ende der 30 Tage (Dogan 18.12.)');
     await ev(() => go('home')); await settle(); let tx = await main();
     ok(!/gelöscht|Nur lesen|Test ist beendet/.test(tx), 'Start nach Anfrage: kein Lösch-/Lesemodus-Hinweis');
     await ev(() => go('task', { id: 'new' })); await settle();
@@ -140,7 +141,7 @@ async function check(name, fn) {
     await p.fill('#t_title', 'QA nach Anfrage'); await tap('[data-a=taskSave]');
     ok(await ev(() => S.tasks.some((x) => x.title === 'QA nach Anfrage')), 'Speichern nach Anfrage möglich');
     await tap('[data-a=ktoAccount]'); tx = (await p.textContent('#layer')).replace(/\s+/g, ' ');
-    ok(/Anfrage eingegangen – Sie können AppBüro weiter voll nutzen/.test(tx) && !/gelöscht/.test(tx), '„Ihr Konto“: angefragt, kein Löschdatum');
+    ok(/Anfrage eingegangen – Sie können AppBüro bis \d\d\.\d\d\.\d{4} weiter voll nutzen/.test(tx) && !/gelöscht/.test(tx), '„Ihr Konto“: angefragt, kein Löschdatum');
     ok(/Speicher: [\d,]+ von 200 MB/.test(tx), 'EO-BT-11: „Ihr Konto“ zeigt Speicherstand: ' + (tx.match(/Speicher:[^M]*MB/) || [''])[0]);
     await ev(() => { $('#layer').innerHTML = ''; });
   });
