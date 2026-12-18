@@ -56,6 +56,8 @@ Vorbereitung vom 12.12. (Branch `phase2-umbenennung`) auf den aktuellen Stand vo
 - **Bleibt bewusst bis zum Umzug auf appbuero.de:** Live-Adresse/Repository-Name `dgnysr/eoffis`, Übernahme `eoffis.*`-Browserspeicher (`host.js`), `eoffis-fs` (`src/buchhaltung.js`), alte Caches (`sw.js`), Repo-Variable `BUNNY_STORAGE_ZONE=eoffis-sicherung`. Bis 10.01.2027: Entschlüsseln alter Sicherungen (`EOFFISBK1`, `eoffis-*.enc`).
 - **Außerhalb des Codes offen (je Dogans Ja):** Turnstile-Widget enthält noch eoffis.de/eoffis.com (+www); GitHub-Secret `EOFFIS_ENC_KEY` falls vorhanden (für Claude nicht lesbar); Brevo-Kontoname „eOffis“; IONOS-Einträge eoffis.de (MX belege, Brevo); Dokumente im Projektordner (Startseiten-Entwurf, Vertrieb, Testplan) nennen noch „eOffis“.
 
+## 18.12.2026 abends – LIVE (Dogans Ja 18.12. 21:00 Berlin): Zustimmung zwei Häkchen + Satz, AVV Anlage 2, Einführungspreis 3 Monate ab Online-Gang + 12 Monate Preisgarantie. Alle Punkte stehen auf /mnt/project-files/rechtstexte/ANWALT_PRUEFLISTE.md; ändert der Anwalt etwas, wird nachgezogen. Bestehende Konten stimmen einmal neu zu.
+
 ## 18.12.2026 – ENTWURF: AWS-Zeile in AVV Anlage 2 nach Rechts-Chat (18.12.), Entwurf auf neuesten main gebracht
 Anlage 2: „Amazon Web Services (Amazon Bedrock)“, Zweck KI-Auswertung, Verarbeitung innerhalb der EU (Region eu-north-1, EU-Inferenzprofil), US-Unternehmen, Zugriffe aus Drittländern (Support) nicht auszuschließen, Absicherung über AWS-Auftragsverarbeitungsvertrag [Prüfung: Standardvertragsklauseln im AWS-DPA] [Prüfpunkt Anwalt]. Anthropic steht nicht in Anlage 2 (App nutzt nur Bedrock EU). Platzhalter in eckigen Klammern bleiben für den Anwalt. Zweig mit main zusammengeführt (Umbenennung Phase 2). 1004 Prüfungen, 0 Fehler. Nicht live.
 
