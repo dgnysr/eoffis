@@ -55,6 +55,7 @@ async function login(p) {
     for (const n of ['Supabase', 'Amazon Bedrock', 'Brevo', 'bunny.net', 'Turnstile', 'GitHub Pages', 'INWX', 'IONOS']) assert(a2.includes(n), 'fehlt: ' + n);
     const li = a2.split('<li>').slice(1); assert(li.length === 8 && li.every((x) => /Sitz:/.test(x) && /Zweck:/.test(x) && /Art der Daten:/.test(x) && /Drittland:/.test(x)), 'Angaben je Dienst');
     assert(/Frankfurt \(eu-central-1\)/.test(a2) && /Standardvertragsklauseln/.test(a2) && /Art\. 44 ff\. DSGVO/.test(a2), 'Drittland');
+    assert(/Amazon Web Services \(Amazon Bedrock\)/.test(a2) && /eu-north-1, EU-Inferenzprofil/.test(a2) && /etwa durch den Support, sind nicht auszuschließen/.test(a2) && /\[Prüfung: Standardvertragsklauseln im AWS-DPA\]/.test(a2) && !/Anthropic/i.test(h), 'AWS-Zeile (Rechts-Chat 18.12.)');
     assert(/mindestens 30 Tage vorher per Hinweis in der App und per E-Mail/.test(a2) && /kann widersprechen/.test(a2), 'Änderungshinweis');
   });
   await check('Einführungspreis (Dogan 17.12.): 3 Monate ab Online-Gang, Preisgarantie 12 Monate, nirgends „dauerhaft“ in 6 Sprachen', async () => {

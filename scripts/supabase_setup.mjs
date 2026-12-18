@@ -134,6 +134,24 @@ for (const [name, src] of Object.entries(fns)) {
 // P1 Sicherheit (11.12.2026): KI nur über Bedrock EU. Reste des früheren Anthropic-Wegs (USA) werden entfernt (erst nach dem Bereitstellen der neuen KI-Funktion), damit kein Ausweichweg mehr möglich ist.
 const OLD_AI = ['ANTHROPIC_API_KEY', 'ANTHROPIC_MODEL', 'AI_PROVIDER', 'AI_US_FALLBACK'].filter((k) => have.has(k));
 if (OLD_AI.length) { await api('DELETE', `/v1/projects/${ref}/secrets`, OLD_AI); log('Alte KI-Schlüssel entfernt: ' + OLD_AI.join(', ')); }
+// Phase 2 Umbenennung (Dogans Ja nötig, frühestens 16.12.2026): Reste unter dem früheren Namen entfernen.
+// Server-Funktion eoffis-api (seit 10.12. ungenutzt, alter Code ohne Einladungs- und Zwei-Faktor-Prüfung), Schlüssel EOFFIS_ENC_KEY, leeres Wache-Konto, Brevo-Weiterleitung der alten Beleg-Adressen.
+{
+  const fnList = await api('GET', `/v1/projects/${ref}/functions`);
+  if ((fnList || []).some((f) => f.slug === 'eoffis-api')) { await api('DELETE', `/v1/projects/${ref}/functions/eoffis-api`); log('Alte Server-Funktion eoffis-api entfernt'); }
+  if (have.has('EOFFIS_ENC_KEY')) { await api('DELETE', `/v1/projects/${ref}/secrets`, ['EOFFIS_ENC_KEY']); log('Alter Schlüssel EOFFIS_ENC_KEY entfernt'); }
+  const gone = await sql(`delete from auth.users where email = 'eoffis-wache@example.com' returning id`);
+  if (Array.isArray(gone) && gone.length) log('Altes Wache-Konto entfernt');
+  if (env.BREVO_API_KEY) {
+    const bb = (env.BREVO_API || 'https://api.brevo.com').replace(/\/$/, ''), hh = { 'api-key': env.BREVO_API_KEY.trim(), accept: 'application/json' };
+    const wl = await fetch(bb + '/v3/webhooks?type=inbound', { headers: hh }).then((r) => r.json()).catch(() => ({}));
+    for (const w of ((wl && wl.webhooks) || []).filter((x) => String(x.domain || '').toLowerCase() === 'belege.eoffis.de')) {
+      const dr = await fetch(bb + '/v3/webhooks/' + w.id, { method: 'DELETE', headers: hh });
+      const why = dr.ok ? '' : String(await dr.text().catch(() => '')).replace(/[^\x20-\x7e]/g, ' ').slice(0, 200);
+      log(dr.ok ? 'Alte Brevo-Weiterleitung belege.eoffis.de entfernt' : 'WARNUNG: alte Brevo-Weiterleitung nicht entfernt (' + dr.status + ') ' + why);
+    }
+  }
+}
 
 // 5) Anmeldung: Testen ohne E-Mail, Konto später sichern, Rücksprung zur App
 const authCfg = { site_url: SITE, uri_allow_list: SITE + '**', external_anonymous_users_enabled: true, security_manual_linking_enabled: true };
@@ -169,7 +187,7 @@ const withRegion = (u) => u + (u.includes('?') ? '&' : '?') + 'forceFunctionRegi
 await sql(`create extension if not exists pg_cron;
 do $$ begin if exists (select 1 from pg_extension e join pg_namespace n on n.oid = e.extnamespace where e.extname = 'pg_net' and n.nspname = 'public') then drop extension pg_net; end if; end $$;
 create extension if not exists pg_net with schema extensions;
-select cron.unschedule(jobname) from cron.job where jobname in ('appbuero-morgen', 'eoffis-morgen'); -- zweiter Name: Übergang Umbenennung, sonst liefe der Lauf doppelt
+select cron.unschedule(jobname) from cron.job where jobname in ('appbuero-morgen');
 select cron.schedule('appbuero-morgen', '0 6 * * *', ${lit(`select net.http_post(url := ${lit(withRegion(projUrl.replace(/\/$/, '') + '/functions/v1/appbuero-api'))},
   headers := jsonb_build_object('content-type', 'application/json', 'x-cron-secret', ${lit(cronSecret)}),
   body := '{"action":"daily"}'::jsonb, timeout_milliseconds := 300000)`)});`);
