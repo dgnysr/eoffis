@@ -209,7 +209,9 @@ create or replace function public.appbuero_plan() returns jsonb language sql imm
   select jsonb_build_object('warn_days', 28, 'trial_days', 35, 'readonly_days', 30, 'delete_warn_days', 7,
     'quota_bytes', 200 * 1024 * 1024, 'quota_anon_bytes', 20 * 1024 * 1024,
     -- Pflichtpunkt 12 (Dogan 11.12.2026): zahlende Kunden nach Vertragsende 90 Tage nur lesen, dann Löschung
-    'contract_readonly_days', 90)
+    'contract_readonly_days', 90,
+    -- Dogan 18.12.2026: „AppBüro weiter nutzen“ ohne Bezahlung gilt 30 Tage ab Anfrage (einmalig), danach Lesemodus und Löschung wie beim Test
+    'request_days', 30)
 $$;
 
 -- Freischaltung (status 'active') und Probezeit-Status je Konto (Zeile fehlt = Probezeit ab Kontoerstellung)
@@ -290,6 +292,7 @@ grant select on public.kv_usage to authenticated;
 create or replace function public.appbuero_account(p_owner uuid) returns jsonb
 language plpgsql stable security definer set search_path = public, auth as $$
 declare u record; s public.subscriptions; pl jsonb := public.appbuero_plan(); st timestamptz; state text; used bigint; lim bigint;
+  req_end timestamptz; te timestamptz;
 begin
   select id, created_at, coalesce(is_anonymous, false) as anon, email into u from auth.users where id = p_owner;
   if not found then return null; end if;
@@ -308,18 +311,22 @@ begin
       'delete_at', s.paid_until + make_interval(days => (pl->>'contract_readonly_days')::int),
       'used_bytes', coalesce(used, 0), 'quota_bytes', lim, 'abo_requested', coalesce(s.abo_requested_at >= s.paid_until, false));
   end if;
-  -- Blindtest 07.12.2026 (EO-BT-13, Dogan): Nach „Unverbindlich anfragen“ sofort wieder voller Umfang, kein Lesemodus, keine Löschung,
-  -- bis der Betreiber freischaltet (Zustand 'requested').
+  -- Blindtest 07.12.2026 (EO-BT-13, Dogan): Nach „Unverbindlich anfragen“ sofort wieder voller Umfang (Zustand 'requested').
+  -- Dogan 18.12.2026: das gilt 30 Tage ab Anfrage (request_days). Danach geht es weiter wie beim Test: Lesemodus 30 Tage
+  -- ab dem späteren Ende (Test oder Anfrage), dann Löschung mit Warnung. Eine zweite Anfrage verlängert nicht (abo_request).
+  req_end := s.abo_requested_at + make_interval(days => (pl->>'request_days')::int);
+  te := greatest(st + make_interval(days => (pl->>'trial_days')::int), coalesce(req_end, '-infinity'::timestamptz));
   state := case when s.status = 'active' then 'active'
-    when s.abo_requested_at is not null then 'requested'
+    when req_end is not null and now() < req_end then 'requested'
     when now() < st + make_interval(days => (pl->>'trial_days')::int) then 'trial'
-    when now() < st + make_interval(days => (pl->>'trial_days')::int + (pl->>'readonly_days')::int) then 'readonly'
+    when now() < te + make_interval(days => (pl->>'readonly_days')::int) then 'readonly'
     else 'expired' end;
   return jsonb_build_object('state', state, 'contract', false, 'anon', u.anon, 'has_email', u.email is not null and u.email <> '',
     'trial_start', st, 'paid_until', s.paid_until,
     'warn_at', st + make_interval(days => (pl->>'warn_days')::int),
-    'trial_end', st + make_interval(days => (pl->>'trial_days')::int),
-    'delete_at', st + make_interval(days => (pl->>'trial_days')::int + (pl->>'readonly_days')::int),
+    'trial_end', te,
+    'delete_at', te + make_interval(days => (pl->>'readonly_days')::int),
+    'request_until', req_end,
     'used_bytes', coalesce(used, 0), 'quota_bytes', lim, 'abo_requested', s.abo_requested_at is not null);
 end $$;
 revoke all on function public.appbuero_account(uuid) from public, anon, authenticated;
@@ -332,8 +339,13 @@ grant execute on function public.account_info() to authenticated;
 -- „AppBüro weiter nutzen“ – Anfrage (bis das Bezahlsystem steht: Anfrage vormerken, Betreiber schaltet frei)
 create or replace function public.abo_request() returns jsonb
 language sql security definer set search_path = public as $$
+  -- Dogan 18.12.2026: nur EINE Anfrage im Test (30 Tage); nach Vertragsende (paid_until) zählt eine neue Anfrage
   insert into public.subscriptions (owner, abo_requested_at) values (auth.uid(), now())
-  on conflict (owner) do update set abo_requested_at = now(), updated_at = now();
+  on conflict (owner) do update set abo_requested_at = case
+      when public.subscriptions.abo_requested_at is null
+        or (public.subscriptions.paid_until is not null and public.subscriptions.abo_requested_at < public.subscriptions.paid_until) then now()
+      else public.subscriptions.abo_requested_at end,
+    updated_at = now();
   select public.appbuero_account(auth.uid());
 $$;
 revoke all on function public.abo_request() from public, anon;
@@ -409,7 +421,7 @@ language sql stable security definer set search_path = public, auth as $$
     select u.id, u.email, coalesce(u.is_anonymous, false) as anon, s.notified_end, s.notified_warn, s.abo_requested_at,
       public.appbuero_account(u.id) as acc, s.notified_delwarn
     from auth.users u left join public.subscriptions s on s.owner = u.id
-    where coalesce(s.status, 'trial') <> 'active' and s.abo_requested_at is null
+    where coalesce(s.status, 'trial') <> 'active'
   ), b as (
     select a.*, (acc->>'delete_at')::timestamptz as del_at,
       make_interval(days => (public.appbuero_plan()->>'delete_warn_days')::int) as dw
@@ -422,10 +434,10 @@ language sql stable security definer set search_path = public, auth as $$
     from b
   )
   -- Gelöscht wird nur nach einer Warnung, die mindestens 7 Tage vorher verschickt wurde (auch nach Ausfall des täglichen Laufs),
-  -- und nie, solange eine Anfrage „AppBüro weiter nutzen“ vorliegt (Bezahlsystem fehlt noch: Betreiber schaltet frei).
+  -- und nie, solange eine Anfrage „AppBüro weiter nutzen“ läuft (30 Tage ab Anfrage, Dogan 18.12.2026; Zustand 'requested').
   -- Ohne E-Mail gehen dieselben Nachrichten nur als Push (Stufen anon_*); die App zeigt sie zusätzlich an.
   select id, email, anon, case
-      when abo_requested_at is not null or (acc->>'state') not in ('trial', 'readonly', 'expired') then null
+      when (acc->>'state') not in ('trial', 'readonly', 'expired') then null
       when (acc->>'state') = 'expired' and not warned then case when anon then 'anon_delwarn' else 'delete_warn' end
       when (acc->>'state') = 'expired' and notified_delwarn <= now() - dw then 'delete'
       when (acc->>'state') = 'expired' then null

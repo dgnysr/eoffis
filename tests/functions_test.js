@@ -184,6 +184,8 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
   world.rpc = {
       invite_ok: ({ p_owner }) => ({ data: !(world.noInvite || {})[p_owner], error: null }),
     appbuero_trial_due: () => ({ data: world.due, error: null }),
+    // wie public.appbuero_account: Zustand direkt vor dem Löschen (Standard: abgelaufen)
+    appbuero_account: ({ p_owner }) => ({ data: { state: (world.acctState || {})[p_owner] || 'expired' }, error: null }),
     appbuero_contract_due: () => ({ data: world.cdue || [], error: null }),
     // wie public.share_attempt in schema.sql
     share_attempt: ({ p_id, p_hash, p_hash_alt }) => {
@@ -229,6 +231,14 @@ const ENV = { SUPABASE_URL: 'https://p.test', SUPABASE_ANON_KEY: 'ANON', SUPABAS
   r = await api({ action: 'daily' }, null, { 'x-cron-secret': 'falsch' }); ok(r.status === 401, 'Täglicher Lauf: falsches Kennwort abgelehnt');
   r = await api({ action: 'daily' }, null, { 'x-cron-secret': 'cron-geheim' }); j = await r.json();
   ok(j.trial && j.trial.warn === 1 && j.trial.anon_end === 1 && j.trial.delete_warn === 1 && j.trial.anon_delwarn === 1 && j.trial.deleted === 1 && !('remind' in j.trial), 'Täglicher Lauf: Nachrichten und Löschung ' + JSON.stringify(j.trial));
+  { // Dogan 18.12.2026: laufende Anfrage (30 Tage) oder Freischaltung → nie löschen, auch wenn die Liste „delete“ meldet
+    const due0 = world.due, del0 = world.deleted.length; world.acctState = { u7b: 'requested' };
+    world.tables.subscriptions.push({ owner: 'u7c', status: 'active' });
+    world.due = [{ owner: 'u7b', email: 'u7b@test.de', anon: false, stage: 'delete' }, { owner: 'u7c', email: 'u7c@test.de', anon: false, stage: 'delete' }];
+    const rr = await api({ action: 'daily' }, null, { 'x-cron-secret': 'cron-geheim' }); const jj = await rr.json();
+    ok(jj.trial.deleted === 0 && world.deleted.length === del0 && world.log.includes('service:rpc:appbuero_account'), 'Zweite Prüfung vor dem Löschen: laufende Anfrage und Freischaltung bleiben');
+    world.due = due0; world.acctState = {}; world.tables.subscriptions = world.tables.subscriptions.filter((x) => x.owner !== 'u7c');
+  }
   const m5 = world.mails.find((m) => m.to[0].email === 'u5@test.de'), m6 = world.mails.find((m) => m.to[0].email === 'u6@test.de');
   ok(m5 && /in 7 Tagen gelöscht/.test(m5.subject) && /01\.12\.2027/.test(m5.textContent) && /Aufbewahrungspflicht/.test(m5.textContent) && /Alles herunterladen/.test(m5.htmlContent) && /\?export=1/.test(m5.htmlContent), 'Letzte Warnung 7 Tage vorher: Datum, Aufbewahrungspflicht, „Alles herunterladen“');
   ok(m6 && /in 7 Tagen gelöscht/.test(m6.subject) && /01\.12\.2027/.test(m6.textContent) && /Konto sichern/.test(m6.textContent) && !/Alles herunterladen<\/a>/.test(m6.htmlContent), 'Testzugang mit E-Mail-Eintrag: letzte Warnung mit „Konto sichern“');

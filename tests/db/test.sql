@@ -236,7 +236,7 @@ do $$ declare b text; b2 text; c text; begin
 end $$;
 reset role;
 insert into auth.users (id, is_anonymous, email, created_at) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', false, 'j@test.de', now() - interval '90 days');
-insert into subscriptions (owner, abo_requested_at, notified_delwarn) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', now() - interval '40 days', now() - interval '20 days');
+insert into subscriptions (owner, abo_requested_at, notified_delwarn) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', now() - interval '29 days', now() - interval '20 days');
 insert into auth.users (id, is_anonymous, email, created_at) values ('a2aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', true, null, now() - interval '400 days');
 insert into subscriptions (owner, abo_requested_at) values ('a2aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', now() - interval '1 day');
 set role service_role;
@@ -244,6 +244,41 @@ do $$ begin perform t_ok('Angefragt (auch ohne E-Mail, 400 Tage alt): nie gelös
 do $$ begin perform t_ok('Angefragt: Zustand requested', appbuero_account('a2aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')->>'state' = 'requested', appbuero_account('a2aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')->>'state'); end $$;
 do $$ begin perform t_ok('„AppBüro weiter nutzen“ angefragt: Konto wird nicht gelöscht', not exists (select 1 from appbuero_trial_due() where owner = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' and stage is not null), ''); end $$;
 reset role;
+-- Dogan 18.12.2026: Anfrage ohne Bezahlung gilt 30 Tage, danach Lesemodus 30 Tage ab Anfrage-Ende, dann Löschung wie beim Test
+insert into auth.users (id, is_anonymous, email, created_at) values
+  ('a3aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', false, 'r1@test.de', now() - interval '60 days'),
+  ('a4aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', true, null, now() - interval '200 days'),
+  ('a5aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', false, 'r3@test.de', now() - interval '5 days');
+insert into subscriptions (owner, abo_requested_at) values ('a3aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', now() - interval '31 days');
+insert into subscriptions (owner, abo_requested_at, notified_delwarn) values ('a4aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', now() - interval '100 days', now() - interval '10 days');
+insert into subscriptions (owner, abo_requested_at) values ('a5aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', now() - interval '3 days');
+set role service_role;
+do $$ declare a jsonb := appbuero_account('a3aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'); st text; begin
+  select stage into st from appbuero_trial_due() where owner = 'a3aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+  perform t_ok('Anfrage nach 30 Tagen abgelaufen: Lesemodus', a->>'state' = 'readonly' and (a->>'abo_requested')::boolean, a::text);
+  perform t_ok('Abgelaufene Anfrage: Lesemodus 30 Tage ab Anfrage-Ende (nicht ab Testende)',
+    abs(extract(epoch from ((a->>'delete_at')::timestamptz - (now() + interval '29 days')))) < 60
+    and abs(extract(epoch from ((a->>'trial_end')::timestamptz - (now() - interval '1 day')))) < 60, a::text);
+  perform t_ok('Abgelaufene Anfrage: Hinweis „Test beendet“ wird verschickt', st = 'end', coalesce(st, 'null'));
+  perform t_ok('Laufende Anfrage: Ende in request_until', abs(extract(epoch from ((appbuero_account('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')->>'request_until')::timestamptz - (now() + interval '1 day')))) < 60, '');
+  perform t_ok('Regel: Anfrage gilt 30 Tage', (appbuero_plan()->>'request_days')::int = 30, appbuero_plan()::text);
+end $$;
+do $$ declare a jsonb := appbuero_account('a4aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'); st text; begin
+  select stage into st from appbuero_trial_due() where owner = 'a4aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+  perform t_ok('Lange abgelaufene Anfrage (ohne E-Mail): Zustand expired', a->>'state' = 'expired', a::text);
+  perform t_ok('Lange abgelaufene Anfrage: nach Warnung wird gelöscht', st = 'delete', coalesce(st, 'null'));
+end $$;
+do $$ declare a jsonb := appbuero_account('a5aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'); begin
+  perform t_ok('Frühe Anfrage (Tag 2): 30 Tage voll, Testende bleibt Tag 35', a->>'state' = 'requested'
+    and abs(extract(epoch from ((a->>'trial_end')::timestamptz - (now() + interval '30 days')))) < 60, a::text);
+end $$;
+reset role;
+set role authenticated; set request.jwt.claim.sub = 'a3aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+do $$ declare a jsonb := abo_request(); begin
+  perform t_ok('Zweite Anfrage verlängert nicht (bleibt Lesemodus)', a->>'state' = 'readonly', a::text);
+end $$;
+reset role;
+do $$ begin perform t_ok('Zweite Anfrage: Anfragedatum unverändert', (select abo_requested_at < now() - interval '30 days' from subscriptions where owner = 'a3aaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'), ''); end $$;
 -- Löschen eines Kontos räumt alles ab
 set role authenticated; set request.jwt.claim.sub = '77777777-7777-7777-7777-777777777777';
 reset role;

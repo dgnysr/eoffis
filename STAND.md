@@ -42,6 +42,15 @@ Stand 11.12.2026, 18:00 Uhr. Punkte 2 und 3 live belegt: Sicherung 11.12. 2 Teil
 13. ☐ Repository auf privat stellen – nach dem Umzug auf bunny.net (P4).
 Vorgeschlagene Reihenfolge der offenen Punkte: 7 (pdf.js) → 13 (nach P4) → 4 (wenn UG) → 12 (mit P8).
 
+## 18.12.2026 – „AppBüro weiter nutzen“ ohne Bezahlung nur 30 Tage (Dogans Entscheidung 18.12., Branch `anfrage-30-tage`, NICHT live)
+- Grund: Bisher schaltete die Anfrage jedes Konto (auch anonym) dauerhaft frei, ohne Lesemodus und Löschung (Widerspruch zur Testphase 35 + 30 Tage, Prüfung 15.12. W1/T1).
+- Datenbank (`schema.sql`): Regel `request_days` 30 in `appbuero_plan()`. `appbuero_account` (Test-Weg): `requested` nur bis Anfrage + 30 Tage (`request_until`); danach Lesemodus 30 Tage ab dem späteren Ende (Testende oder Anfrage-Ende), dann Löschung mit Warnung 7 Tage vorher wie beim Test (`trial_end`/`delete_at` entsprechend). `abo_request()` setzt das Datum nur einmal (zweite Anfrage verlängert nicht; nach Vertragsende zählt eine neue). `appbuero_trial_due` berücksichtigt abgelaufene Anfragen wieder.
+- Server (`appbuero-api`): vor jedem Löschen zweite Prüfung über `appbuero_account` – gelöscht wird nur bei Zustand `expired` und nie bei Freischaltung.
+- App: Zustand bestimmt allein der Server; „Ihr Konto“ zeigt „Anfrage eingegangen – Sie können AppBüro bis TT.MM.JJJJ weiter voll nutzen. Wir melden uns.“ (6 Sprachen, `lu.stReqUntil`).
+- Bewusst unverändert: Anfrage nach Vertragsende zahlender Kunden (Pflichtpunkt 12) – es gibt noch keine Zahlenden; vor Stripe (P8) entscheiden.
+- Prüfungen: `tests/db/test.sql` (+14), `tests/functions_test.js` (+1), `tests/blindtest_fix.js` (+1). Gesamt 1006 Prüfungen, 0 Fehler.
+- Live-Gang: Merge in main → „Server einrichten“ spielt schema.sql ein → nur mit Dogans Ja. Heute live 0 Konten mit Anfrage, niemand verliert etwas.
+
 ## 17.12.2026 – Phase 2 Umbenennung LIVE (Dogans Ja 17.12. 22:36 Berlin, Commit 03b5b84)
 Live-Nachweis: „Server einrichten“ grün (eoffis-api, EOFFIS_ENC_KEY, Wache-Konto entfernt), danach live gelesen: 0 Funktionen `eoffis*`, `share_attempt(p_id, p_hash)`, Cron nur `appbuero-morgen`, Server-Funktionen nur appbuero-api/appbuero-backup/smooth-processor; „Live-Seite prüfen“ 35/35 und „System-Wache“ 14/14 grün. Brevo-Weiterleitung `belege.eoffis.de`: erst 403 („api key is not authorized for resource webhooks“ – Brevo-Schlüssel darf Webhooks nur lesen/schreiben, nicht löschen). 18.12. (Dogans Ja): Schlüssel-Bereich Webhooks kurz auf „Alle“, Weiterleitung per „Server einrichten“ gelöscht, Bereich zurück auf „Lesen/Schreiben“; Kontrolllauf grün ohne alten Eintrag, belege.appbuero.de weiter PASS. „Server einrichten“ loggt Brevo-Fehlertexte jetzt mit (c83dd36).
 - 18.12. (Dogans Ja): Turnstile-Widget „AppBüro Anmeldung“ ohne eoffis.de/eoffis.com (+www); bleibt: appbuero.de, www.appbuero.de, dgnysr.github.io (Site-Key unverändert). Danach „Live-Seite prüfen“ 35/35 und System-Wache 14/14 grün (Roboter-Prüfung an, lehnt ohne/falsches Token ab).
