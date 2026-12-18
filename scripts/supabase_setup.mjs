@@ -147,7 +147,8 @@ if (OLD_AI.length) { await api('DELETE', `/v1/projects/${ref}/secrets`, OLD_AI);
     const wl = await fetch(bb + '/v3/webhooks?type=inbound', { headers: hh }).then((r) => r.json()).catch(() => ({}));
     for (const w of ((wl && wl.webhooks) || []).filter((x) => String(x.domain || '').toLowerCase() === 'belege.eoffis.de')) {
       const dr = await fetch(bb + '/v3/webhooks/' + w.id, { method: 'DELETE', headers: hh });
-      log(dr.ok ? 'Alte Brevo-Weiterleitung belege.eoffis.de entfernt' : 'WARNUNG: alte Brevo-Weiterleitung nicht entfernt (' + dr.status + ')');
+      const why = dr.ok ? '' : String(await dr.text().catch(() => '')).replace(/[^\x20-\x7e]/g, ' ').slice(0, 200);
+      log(dr.ok ? 'Alte Brevo-Weiterleitung belege.eoffis.de entfernt' : 'WARNUNG: alte Brevo-Weiterleitung nicht entfernt (' + dr.status + ') ' + why);
     }
   }
 }
