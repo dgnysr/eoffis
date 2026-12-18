@@ -10,7 +10,7 @@ Pflichtpunkt 12 (90 Tage Lesemodus + 5 Hinweise für zahlende Kunden) LIVE seit 
 Offen, in dieser Reihenfolge (Rechtstexte, Praxistest und Online-Gang hängen an der UG-Übernahme, nicht an einem Datum):
 1. 12.12. Server-Lauf, System-Wache, Sicherung, Testzugang-Löschung prüfen.
 2. Rechtstexte einsetzen – erst NACH DER ÜBERNAHME DER UG (Hinweis Rechts-Chat 11.12.: Datenschutz-Unterlagen + Lizenzvertrag als Entwurf, AGB/Datenschutzerklärung/Impressum folgen nach UG-Übernahme). Bis dahin nur Platzhalter, nichts fest einbauen, Claude formuliert keine Rechtstexte.
-3. ✅ Phase 2 Umbenennung LIVE 17.12. (Rest: Brevo-Weiterleitung belege.eoffis.de, Turnstile-Domains eoffis.*).
+3. ✅ Phase 2 Umbenennung LIVE 17.12. (Rest: Turnstile-Domains eoffis.*, Brevo-Schlüsselname „eOffis“).
 4. P4 Umzug bunny.net + appbuero.de → 5. Repository privat (Punkt 13).
 6. pdf.js ≥ 4.8 (Punkt 7, Ja nötig).
 7. Praxistest mit fremden Betrieben (nach 2, also nach UG-Übernahme; Einladungscodes aus der App).
@@ -43,7 +43,7 @@ Stand 11.12.2026, 18:00 Uhr. Punkte 2 und 3 live belegt: Sicherung 11.12. 2 Teil
 Vorgeschlagene Reihenfolge der offenen Punkte: 7 (pdf.js) → 13 (nach P4) → 4 (wenn UG) → 12 (mit P8).
 
 ## 17.12.2026 – Phase 2 Umbenennung LIVE (Dogans Ja 17.12. 22:36 Berlin, Commit 03b5b84)
-Live-Nachweis: „Server einrichten“ grün (eoffis-api, EOFFIS_ENC_KEY, Wache-Konto entfernt), danach live gelesen: 0 Funktionen `eoffis*`, `share_attempt(p_id, p_hash)`, Cron nur `appbuero-morgen`, Server-Funktionen nur appbuero-api/appbuero-backup/smooth-processor; „Live-Seite prüfen“ 35/35 und „System-Wache“ 14/14 grün. **Nicht geschafft:** Brevo-Weiterleitung `belege.eoffis.de` – Brevo antwortete beim Löschen mit 403 (harmlos: Ziel eoffis-api existiert nicht mehr), manuell löschen.
+Live-Nachweis: „Server einrichten“ grün (eoffis-api, EOFFIS_ENC_KEY, Wache-Konto entfernt), danach live gelesen: 0 Funktionen `eoffis*`, `share_attempt(p_id, p_hash)`, Cron nur `appbuero-morgen`, Server-Funktionen nur appbuero-api/appbuero-backup/smooth-processor; „Live-Seite prüfen“ 35/35 und „System-Wache“ 14/14 grün. Brevo-Weiterleitung `belege.eoffis.de`: erst 403 („api key is not authorized for resource webhooks“ – Brevo-Schlüssel darf Webhooks nur lesen/schreiben, nicht löschen). 18.12. (Dogans Ja): Schlüssel-Bereich Webhooks kurz auf „Alle“, Weiterleitung per „Server einrichten“ gelöscht, Bereich zurück auf „Lesen/Schreiben“; Kontrolllauf grün ohne alten Eintrag, belege.appbuero.de weiter PASS. „Server einrichten“ loggt Brevo-Fehlertexte jetzt mit (c83dd36).
 Vorbereitung vom 12.12. (Branch `phase2-umbenennung`) auf den aktuellen Stand von `main` übertragen, alle Tests grün.
 - **Datenbank (`schema.sql`):** alte Funktionen `eoffis_account`, `eoffis_mailkey`, `eoffis_plan`, `eoffis_trial_due` werden gelöscht (live geprüft: nichts ruft sie mehr auf); `share_attempt` ohne zweiten Prüfwert `p_hash_alt` (live 0 aktive Freigabe-Links, alte Links seit 15.12. abgelaufen).
 - **Server (`appbuero-api`, `freigabe.js`):** `check_alt` entfernt.
