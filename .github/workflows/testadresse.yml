@@ -1,0 +1,39 @@
+# P4 Schritt 6 (19.12.2026, Dogans Ja): dieselben Live-Prüfungen wie für github.io, aber gegen die bunny-Testadresse.
+# Nur von Hand. Teil 1 ohne Konto (Dateien, Anmeldeseite, Browser-Fehler), Teil 2 KI-Test wie ein Kunde mit Wegwerf-Konto (ca. 40 KI-Aufrufe, < 2 $).
+name: Testadresse prüfen
+on:
+  workflow_dispatch:
+    inputs:
+      url: { description: 'Adresse', default: 'https://appbuero-web.b-cdn.net/' }
+      ki: { description: 'KI-Test mitlaufen lassen', type: boolean, default: true }
+permissions: {}
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      LIVE_URL: ${{ inputs.url }}
+      SITE_URL: ${{ inputs.url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Browser bereitstellen
+        run: |
+          npm i --no-save --silent playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Seite, Dateien, Anmeldeseite
+        run: |
+          node scripts/live_check.mjs 2>&1 | tee out1.txt
+          code=${PIPESTATUS[0]}
+          { echo '### Seite'; echo '```'; cat out1.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+      - name: KI wie ein Kunde
+        if: inputs.ki
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          node scripts/ki_e2e.mjs 2>&1 | tee out2.txt
+          code=${PIPESTATUS[0]}
+          { echo '### KI'; echo '```'; grep -E '^(PASS|FAIL|KI-Test)' out2.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $code
