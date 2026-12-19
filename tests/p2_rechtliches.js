@@ -41,10 +41,10 @@ async function login(p) {
     assert(L.consentText === undefined, 'altes „ein Häkchen für alles“ noch aktiv');
     assert(L.consentNote === 'Mit der Registrierung bestätige ich, dass ich als Unternehmer handle, die {agb} und die {datenschutz} gelesen habe und die {avv} akzeptiere. Testkonten haben 35 Tage vollen Zugang, danach 30 Tage Lesezugriff und anschließend die Löschung. Für zahlende Kunden gelten die Fristen aus den AGB.', 'consentNote');
     assert(L.require.map((r) => r.kind + (r.box ? '+' : '')).join() === 'b2b+,agb+,art9+,avv,test' && L.require.every((r) => r.version && r.label && L.pages[r.page]), 'require');
-    const b2b = L.require.find((r) => r.kind === 'b2b'); assert(b2b.label === 'Ich nutze AppBüro für meine gewerbliche oder berufliche Tätigkeit.' && b2b.version === 'ENTWURF-2026-12-17', 'Häkchen gewerblich');
-    const agb = L.require.find((r) => r.kind === 'agb'); assert(agb.label === 'Ich habe die {agb} und die {datenschutz} gelesen und akzeptiere sie.', 'Häkchen AGB + DSE');
-    const a9 = L.require.find((r) => r.kind === 'art9'); assert(a9 && a9.page === 'avv' && /Art\. 9 DSGVO/.test(a9.label) && /Rechtsgrundlage/.test(a9.label), 'Häkchen Art. 9');
-    assert(L.require.find((r) => r.kind === 'avv').version === 'ENTWURF-2026-12-17', 'AVV-Fassung nicht erhöht (Anlage 2 neu)');
+    const b2b = L.require.find((r) => r.kind === 'b2b'); assert(b2b.label === 'Ich handle als Unternehmer.' && b2b.version === 'ENTWURF-2026-12-19', 'Häkchen Unternehmer (19.12., Rechts-Chat)');
+    const agb = L.require.find((r) => r.kind === 'agb'); assert(agb.label === 'Ich habe die {agb}, die {datenschutz} und den {avv:Auftragsverarbeitungsvertrag} gelesen. Ich akzeptiere sie.' && agb.version === 'ENTWURF-2026-12-19', 'Häkchen AGB + DSE + AVV');
+    const a9 = L.require.find((r) => r.kind === 'art9'); assert(a9 && a9.page === 'avv' && a9.label === 'Ich speichere in AppBüro möglicherweise Gesundheitsdaten (Art. 9 DSGVO). Dafür gilt der {avv:Auftragsverarbeitungsvertrag}.' && a9.version === 'ENTWURF-2026-12-19', 'Häkchen Art. 9');
+    assert(L.require.find((r) => r.kind === 'avv').version === 'ENTWURF-2026-12-19', 'AVV-Fassung nicht erhöht (19.12. AVV im Häkchen)');
     for (const k of Object.keys(L.pages)) assert(fs.existsSync(path.join(ROOT, L.pages[k])), 'Seite fehlt: ' + L.pages[k]);
     const ex = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'config.example.js'), 'utf8'))(ex);
     assert(JSON.stringify(ex.APPBUERO_CONFIG.legal) === JSON.stringify(L), 'config.example.js weicht ab');
@@ -156,7 +156,7 @@ async function login(p) {
     // 17.12.2026 (Rechts-Chat): getrennte Häkchen (box) + Satz für AVV/Testvereinbarung; jede Vereinbarung einzeln gespeichert
     const db = new FakeDB(2);
     const L1 = Object.assign(LEGAL('T1', 'A1'), { consentNote: 'Mit der Registrierung bestätige ich: {agb}, {datenschutz}, {avv} <b>x</b>.' });
-    L1.require = [{ kind: 'b2b', page: 'agb', version: 'B1', box: true, label: 'Ich nutze AppBüro gewerblich.' }, { kind: 'agb', page: 'agb', version: 'G1', box: true, label: 'Ich habe die {agb} und die {datenschutz} gelesen.' }].concat(L1.require);
+    L1.require = [{ kind: 'b2b', page: 'agb', version: 'B1', box: true, label: 'Ich nutze AppBüro gewerblich.' }, { kind: 'agb', page: 'agb', version: 'G1', box: true, label: 'Ich habe die {agb}, die {datenschutz} und den {avv:Auftragsverarbeitungsvertrag} gelesen.' }].concat(L1.require);
     L1.pages.datenschutz = 'rechtliches/datenschutz.html';
     const { page: p, errors } = await newPage(browser, db, { uid, legal: L1 });
     p.setDefaultTimeout(9000);
@@ -166,7 +166,7 @@ async function login(p) {
       const boxes = await p.$$eval('#eoConsent input[type=checkbox]', (x) => x.map((e) => e.dataset.kind + ':' + e.checked));
       assert(boxes.join() === 'b2b:false,agb:false', boxes.join());
       const l2 = await p.$$eval('#eoConsent label', (x) => x[1].querySelectorAll('a').length && [...x[1].querySelectorAll('a')].map((e) => e.textContent + '>' + e.getAttribute('href')).join('|'));
-      assert(l2 === 'AGB>rechtliches/agb.html|Datenschutzerklärung>rechtliches/datenschutz.html', l2);
+      assert(l2 === 'AGB>rechtliches/agb.html|Datenschutzerklärung>rechtliches/datenschutz.html|Auftragsverarbeitungsvertrag>rechtliches/avv.html', l2);
       const n = await p.$$eval('#eoC-note a', (x) => x.map((e) => e.textContent).join('|'));
       assert(n === 'AGB|Datenschutzerklärung|Auftragsverarbeitungsvereinbarung', n);
       assert(!(await p.$('#eoC-note b')) && /<b>x<\/b>/.test(await p.textContent('#eoC-note')), 'HTML im Text nicht maskiert');

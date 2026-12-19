@@ -27,14 +27,14 @@ window.APPBUERO_CONFIG = {
       impressum: 'rechtliches/impressum.html', datenschutz: 'rechtliches/datenschutz.html', agb: 'rechtliches/agb.html',
       avv: 'rechtliches/avv.html', test: 'rechtliches/testvereinbarung.html',
     },
-    // 17.12.2026 (Rechts-Chat, noch ohne Anwaltsprüfung): zwei getrennte, nicht vorausgewählte Häkchen (gewerbliche Nutzung; AGB + Datenschutz),
-    // dazu das Häkchen Art. 9. Einträge ohne box: true bestätigt der Satz consentNote (Knopf „Zustimmen und weiter“). {agb} {datenschutz} {avv} {test} = Links.
+    // 19.12.2026 (Dogan, Wortlaut Rechts-Chat, noch ohne Anwaltsprüfung): Häkchen 1 Unternehmer, Häkchen 2 AGB + Datenschutz + AVV (alle drei verlinkt),
+    // dazu das eigene Häkchen Art. 9. Neue Fassung ENTWURF-2026-12-19 → alle Konten bestätigen einmal neu. Einträge ohne box: true bestätigt der Satz consentNote (Knopf „Zustimmen und weiter“). {agb} {datenschutz} {avv} {test} = Links.
     consentNote: 'Mit der Registrierung bestätige ich, dass ich als Unternehmer handle, die {agb} und die {datenschutz} gelesen habe und die {avv} akzeptiere. Testkonten haben 35 Tage vollen Zugang, danach 30 Tage Lesezugriff und anschließend die Löschung. Für zahlende Kunden gelten die Fristen aus den AGB.',
     require: [
-      { kind: 'b2b', page: 'agb', version: 'ENTWURF-2026-12-17', box: true, read: false, label: 'Ich nutze AppBüro für meine gewerbliche oder berufliche Tätigkeit.' },
-      { kind: 'agb', page: 'agb', version: 'ENTWURF-2026-12-17', box: true, label: 'Ich habe die {agb} und die {datenschutz} gelesen und akzeptiere sie.' },
-      { kind: 'art9', page: 'avv', version: 'ENTWURF-2026-12-15', box: true, label: 'Falls ich Gesundheitsdaten oder andere besondere Daten (Art. 9 DSGVO) speichere, habe ich dafür eine Rechtsgrundlage.' },
-      { kind: 'avv', page: 'avv', version: 'ENTWURF-2026-12-17', label: 'Ich schließe den Vertrag zur Auftragsverarbeitung (AVV) ab.' },
+      { kind: 'b2b', page: 'agb', version: 'ENTWURF-2026-12-19', box: true, read: false, label: 'Ich handle als Unternehmer.' },
+      { kind: 'agb', page: 'agb', version: 'ENTWURF-2026-12-19', box: true, label: 'Ich habe die {agb}, die {datenschutz} und den {avv:Auftragsverarbeitungsvertrag} gelesen. Ich akzeptiere sie.' },
+      { kind: 'art9', page: 'avv', version: 'ENTWURF-2026-12-19', box: true, label: 'Ich speichere in AppBüro möglicherweise Gesundheitsdaten (Art. 9 DSGVO). Dafür gilt der {avv:Auftragsverarbeitungsvertrag}.' },
+      { kind: 'avv', page: 'avv', version: 'ENTWURF-2026-12-19', label: 'Ich habe den Auftragsverarbeitungsvertrag gelesen und akzeptiere ihn (bestätigt mit dem Häkchen AGB/Datenschutz/AVV).' },
       { kind: 'test', page: 'test', version: 'ENTWURF-2026-12-17', label: 'Ich habe die Testvereinbarung gelesen und stimme ihr zu.' },
     ],
   },

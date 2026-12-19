@@ -275,9 +275,10 @@
      Ohne consentNote: je Vereinbarung ein Häkchen wie bisher. {test} {avv} {agb} {datenschutz} werden zu Links. */
   const NOTE = typeof LEGAL.consentNote === 'string' && LEGAL.consentNote.trim().length > 0;
   const DOCN = { test: 'Testvereinbarung', avv: 'Auftragsverarbeitungsvereinbarung', agb: 'AGB', datenschutz: 'Datenschutzerklärung' };
-  const linkify = (txt) => hesc(txt).replace(/\{(test|avv|agb|datenschutz)\}/g, (m, k) => (LPAGES[k] ? `<a href="${hesc(LPAGES[k])}" target="_blank" rel="noopener">${DOCN[k]}</a>` : DOCN[k]));
+  // {avv} → Link mit Standardnamen; {avv:Auftragsverarbeitungsvertrag} → Link mit eigenem Text (19.12.2026, Wortlaut Rechts-Chat)
+  const linkify = (txt) => hesc(txt).replace(/\{(test|avv|agb|datenschutz)(?::([^{}]{1,60}))?\}/g, (m, k, t) => (LPAGES[k] ? `<a href="${hesc(LPAGES[k])}" target="_blank" rel="noopener">${t || DOCN[k]}</a>` : (t || DOCN[k])));
   const isBox = (r) => !NOTE || r.box === true;
-  const boxLabel = (r) => (/\{(test|avv|agb|datenschutz)\}/.test(r.label) ? linkify(r.label) : hesc(r.label) + (LPAGES[r.page] && r.read !== false ? ` <a href="${hesc(LPAGES[r.page])}" target="_blank" rel="noopener">(${hesc(TC.read)})</a>` : ''));
+  const boxLabel = (r) => (/\{(test|avv|agb|datenschutz)(:[^{}]{1,60})?\}/.test(r.label) ? linkify(r.label) : hesc(r.label) + (LPAGES[r.page] && r.read !== false ? ` <a href="${hesc(LPAGES[r.page])}" target="_blank" rel="noopener">(${hesc(TC.read)})</a>` : ''));
   const noteHtml = (miss) => {
     if (!NOTE || !miss.some((r) => !isBox(r))) return '';
     const docs = ['agb', 'datenschutz', 'avv', 'test'].filter((k) => LPAGES[k]).map((k) => `<a href="${hesc(LPAGES[k])}" target="_blank" rel="noopener">${k === 'avv' ? 'AVV' : DOCN[k]}</a>`);
