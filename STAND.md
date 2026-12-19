@@ -11,7 +11,7 @@ Offen, in dieser Reihenfolge (Rechtstexte, Praxistest und Online-Gang hängen an
 1. 12.12. Server-Lauf, System-Wache, Sicherung, Testzugang-Löschung prüfen.
 2. Rechtstexte einsetzen – erst NACH DER ÜBERNAHME DER UG (Hinweis Rechts-Chat 11.12.: Datenschutz-Unterlagen + Lizenzvertrag als Entwurf, AGB/Datenschutzerklärung/Impressum folgen nach UG-Übernahme). Bis dahin nur Platzhalter, nichts fest einbauen, Claude formuliert keine Rechtstexte.
 3. ✅ Phase 2 Umbenennung LIVE 17.12. .
-4. P4 Umzug bunny.net + appbuero.de → 5. Repository privat (Punkt 13).
+4. P4 Umzug bunny.net + appbuero.de (19.12.: Schritte 1–3 erledigt – Zonen appbuero-web, Variablen/Secrets, Workflow „Auf bunny.net veröffentlichen“, Testadresse https://appbuero-web.b-cdn.net/; Schritt 4 Workflow „bunny-Regeln setzen“ für Dateityp .mjs/.webmanifest + Sicherheits-Kopfzeilen) → 5. Repository privat (Punkt 13).
 6. pdf.js ≥ 4.8 (Punkt 7, Ja nötig).
 7. Praxistest mit fremden Betrieben (nach 2, also nach UG-Übernahme; Einladungscodes aus der App).
 8. Fremder Software-Test (mit Einladungscode) → Funde beheben.

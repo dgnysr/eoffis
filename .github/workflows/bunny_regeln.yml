@@ -1,0 +1,42 @@
+# P4 Schritt 4 (19.12.2026, Dogans Ja): Kantenregeln der bunny Pull Zone setzen – Dateityp für .mjs/.webmanifest + Sicherheits-Kopfzeilen.
+# Nur von Hand starten. Wiederholbar: löscht zuerst alle eigenen Regeln (Beschreibung beginnt mit „appbuero:“) und legt sie neu an.
+# Braucht: Secret BUNNY_API_KEY, Variable BUNNY_PULL_ZONE_ID.
+name: bunny-Regeln setzen
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: bunny-web, cancel-in-progress: false }
+jobs:
+  regeln:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PZ: ${{ vars.BUNNY_PULL_ZONE_ID }}
+      AKEY: ${{ secrets.BUNNY_API_KEY }}
+    steps:
+      - name: Regeln setzen
+        run: |
+          set -euo pipefail
+          [ -n "$PZ" ] && [ -n "$AKEY" ] || { echo "BUNNY_PULL_ZONE_ID / BUNNY_API_KEY fehlen"; exit 1; }
+          API="https://api.bunny.net/pullzone/$PZ"
+          curl -sf "$API" -H "AccessKey: $AKEY" -H 'accept: application/json' > pz.json
+          for g in $(jq -r '.EdgeRules[]? | select((.Description // "") | startswith("appbuero:")) | .Guid' pz.json); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -X DELETE "$API/edgerules/$g" -H "AccessKey: $AKEY")
+            echo "alte Regel $g gelöscht: $code"
+          done
+          CSP="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' https://lqohxlxemawzrtdqjnci.supabase.co wss://lqohxlxemawzrtdqjnci.supabase.co https://challenges.cloudflare.com data: blob:; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+          add() { code=$(curl -s -o resp.txt -w '%{http_code}' -X POST "$API/edgerules/addOrUpdate" -H "AccessKey: $AKEY" -H 'content-type: application/json' --data "$1"); echo "$2: $code"; [ "$code" = 201 ] || [ "$code" = 200 ] || { cat resp.txt; exit 1; }; }
+          typ() { jq -nc --arg p "$1" --arg t "$2" --arg d "$3" '{ActionType:5,ActionParameter1:"Content-Type",ActionParameter2:$t,Triggers:[{Type:0,PatternMatches:[$p],PatternMatchingType:0}],TriggerMatchingType:0,Description:$d,Enabled:true}'; }
+          add "$(typ '*.mjs' 'text/javascript; charset=utf-8' 'appbuero: Dateityp .mjs')" "Dateityp .mjs"
+          add "$(typ '*.webmanifest' 'application/manifest+json' 'appbuero: Dateityp .webmanifest')" "Dateityp .webmanifest"
+          add "$(jq -nc --arg csp "$CSP" '{ActionType:5,ActionParameter1:"Content-Security-Policy",ActionParameter2:$csp,
+            ExtraActions:[
+              {ActionType:5,ActionParameter1:"X-Content-Type-Options",ActionParameter2:"nosniff"},
+              {ActionType:5,ActionParameter1:"Referrer-Policy",ActionParameter2:"strict-origin-when-cross-origin"},
+              {ActionType:5,ActionParameter1:"Permissions-Policy",ActionParameter2:"camera=(self), microphone=(self), geolocation=()"},
+              {ActionType:5,ActionParameter1:"Strict-Transport-Security",ActionParameter2:"max-age=31536000"}],
+            Triggers:[{Type:0,PatternMatches:["*"],PatternMatchingType:0}],TriggerMatchingType:0,Description:"appbuero: Sicherheits-Kopfzeilen",Enabled:true}')" "Sicherheits-Kopfzeilen"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API/purgeCache" -H "AccessKey: $AKEY")
+          echo "Cache leeren: $code"
+          curl -sf "$API" -H "AccessKey: $AKEY" -H 'accept: application/json' | jq -r '.EdgeRules[]? | "Regel: \(.Description) aktiv=\(.Enabled)"'
