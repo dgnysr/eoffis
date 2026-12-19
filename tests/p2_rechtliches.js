@@ -40,11 +40,11 @@ async function login(p) {
     const L = w.APPBUERO_CONFIG.legal; assert(L && L.operator.name === '{{BETREIBER}}', 'Betreiber nicht Platzhalter');
     assert(L.consentText === undefined, 'altes „ein Häkchen für alles“ noch aktiv');
     assert(L.consentNote === 'Mit der Registrierung bestätige ich, dass ich als Unternehmer handle, die {agb} und die {datenschutz} gelesen habe und die {avv} akzeptiere. Testkonten haben 35 Tage vollen Zugang, danach 30 Tage Lesezugriff und anschließend die Löschung. Für zahlende Kunden gelten die Fristen aus den AGB.', 'consentNote');
-    assert(L.require.map((r) => r.kind + (r.box ? '+' : '')).join() === 'b2b+,agb+,art9+,avv,test' && L.require.every((r) => r.version && r.label && L.pages[r.page]), 'require');
-    const b2b = L.require.find((r) => r.kind === 'b2b'); assert(b2b.label === 'Ich handle als Unternehmer.' && b2b.version === 'ENTWURF-2026-12-19', 'Häkchen Unternehmer (19.12., Rechts-Chat)');
-    const agb = L.require.find((r) => r.kind === 'agb'); assert(agb.label === 'Ich habe die {agb}, die {datenschutz} und den {avv:Auftragsverarbeitungsvertrag} gelesen. Ich akzeptiere sie.' && agb.version === 'ENTWURF-2026-12-19', 'Häkchen AGB + DSE + AVV');
+    assert(L.require.map((r) => r.kind + (r.box ? '+' : '')).join() === 'agb+,b2b,art9+,avv,test' && L.require.every((r) => r.version && r.label && L.pages[r.page]), 'require');
+    const b2b = L.require.find((r) => r.kind === 'b2b'); assert(!b2b.box && b2b.version === 'ENTWURF-2026-12-19B', 'Unternehmer im gemeinsamen Häkchen');
+    const agb = L.require.find((r) => r.kind === 'agb'); assert(agb.label === 'Ich handle als Unternehmer und habe die {agb}, die {datenschutz} und den {avv:Auftragsverarbeitungsvertrag} gelesen. Ich akzeptiere sie.' && agb.version === 'ENTWURF-2026-12-19B', 'Häkchen AGB + DSE + AVV');
     const a9 = L.require.find((r) => r.kind === 'art9'); assert(a9 && a9.page === 'avv' && a9.label === 'Ich speichere in AppBüro möglicherweise Gesundheitsdaten (Art. 9 DSGVO). Dafür gilt der {avv:Auftragsverarbeitungsvertrag}.' && a9.version === 'ENTWURF-2026-12-19', 'Häkchen Art. 9');
-    assert(L.require.find((r) => r.kind === 'avv').version === 'ENTWURF-2026-12-19', 'AVV-Fassung nicht erhöht (19.12. AVV im Häkchen)');
+    assert(L.require.find((r) => r.kind === 'avv').version === 'ENTWURF-2026-12-19B', 'AVV-Fassung nicht erhöht (19.12. AVV im Häkchen)');
     for (const k of Object.keys(L.pages)) assert(fs.existsSync(path.join(ROOT, L.pages[k])), 'Seite fehlt: ' + L.pages[k]);
     const ex = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'config.example.js'), 'utf8'))(ex);
     assert(JSON.stringify(ex.APPBUERO_CONFIG.legal) === JSON.stringify(L), 'config.example.js weicht ab');
