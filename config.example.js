@@ -13,7 +13,7 @@ window.APPBUERO_CONFIG = {
   showGoogle: false,
   // P3 (11.12.2026): Hinweis auf der Startseite „nur mit Einladung“. Die Sperre selbst sitzt im Server (appbuero_invite_only() in schema.sql) –
   // zum öffentlichen Start beide umstellen.
-  inviteOnly: true,
+  inviteOnly: false, // 19.12.2026 (Dogans Ja): Einladungspflicht aus – kein Hinweis, kein Code-Feld; Server-Schalter ebenfalls aus
   // P2 Rechtliches (11.12.2026): Betreiber und Rechtstexte ZENTRAL. Bei Betreiberwechsel (z. B. neue GmbH) nur hier ändern.
   // Die Texte selbst stehen in rechtliches/*.html (Platzhalter, bis die geprüften Texte eingefügt sind).
   // require: welche Vereinbarungen jedes Konto vor der Nutzung bestätigen muss. Neue Fassung → version erhöhen →

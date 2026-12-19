@@ -20,15 +20,42 @@ async function startNoMail(p) {
 
 (async () => {
   const browser = await chromium.launch();
-  await check('Server: Sperre in schema.sql (kv, KI, Freigaben) und Schalter appbuero_invite_only(); config.js zeigt Hinweis', async () => {
+  await check('Server: Sperre in schema.sql (kv, KI, Freigaben) und Schalter appbuero_invite_only() AUS (19.12.2026), Codes bleiben; config.js ohne Hinweis', async () => {
     const sql = fs.readFileSync(path.join(ROOT, 'supabase', 'schema.sql'), 'utf8');
     assert(/if not public\.invite_ok\(new\.owner\) then\s+raise exception 'appbuero_invite_required'/.test(sql), 'kv-Sperre');
-    assert(/appbuero_invite_only\(\) returns boolean language sql immutable set search_path = '' as \$\$ select true \$\$/.test(sql), 'Schalter nicht an');
+    assert(/appbuero_invite_only\(\) returns boolean language sql immutable set search_path = '' as \$\$ select false \$\$/.test(sql), 'Schalter nicht aus (19.12.2026: Einladungspflicht aus)');
+    assert(/create table if not exists public\.invites/.test(sql) && !/drop table[^;]*invites/i.test(sql), 'Einladungscodes dürfen nicht gelöscht werden');
     assert(/created_at < timestamptz '2026-12-11 18:00:00\+00'/.test(sql), 'Bestandskonten-Stichtag');
     assert(/invite_required/.test(fs.readFileSync(path.join(ROOT, 'supabase', 'functions', 'ai', 'index.ts'), 'utf8')), 'KI ohne Sperre');
     const w = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'config.js'), 'utf8'))(w);
-    assert(w.APPBUERO_CONFIG.inviteOnly === true, 'inviteOnly');
+    assert(w.APPBUERO_CONFIG.inviteOnly === false, 'inviteOnly muss aus sein (19.12.2026)');
+    const w2 = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'config.example.js'), 'utf8'))(w2);
+    assert(w2.APPBUERO_CONFIG.inviteOnly === false, 'config.example.js inviteOnly');
   });
+  {
+    // 19.12.2026: Einladungspflicht aus – kein Hinweis auf der Startseite, kein Code-Feld, App startet nach den Häkchen
+    const db = new FakeDB(2);
+    const { page: p, errors } = await newPage(browser, db, { uid: '88888888-8888-4888-8888-888888888884', legal: LEGAL });
+    p.setDefaultTimeout(9000);
+    await check('Pflicht aus: Startseite ohne Hinweis „nur mit Einladung“', async () => {
+      await p.goto('https://appbuero.test/index.html'); await p.waitForSelector('#eoA-no-mail, [data-a], body');
+      await p.waitForTimeout(500);
+      assert(!(await p.$('#eoA-invite')), 'Hinweis sichtbar');
+      assert(!/Einladung/.test(await p.textContent('body')), 'Wort Einladung auf der Startseite');
+    });
+    await check('Pflicht aus: nach „Ohne E-Mail starten“ kein Code-Feld, App startet und speichert', async () => {
+      await startNoMail(p);
+      assert(!(await p.$('#eoC-code')), 'Code-Feld sichtbar');
+      for (const c of await p.$$('#eoConsent input[type=checkbox]')) await c.check();
+      await p.click('#eoC-go');
+      await p.waitForFunction(() => typeof S !== 'undefined' && S.loaded, null, { timeout: 30000 });
+      if (await p.evaluate(() => S.view === 'setup')) { await p.fill('#s_name', 'Ohne Code'); await p.click('[data-a=setupSave]'); }
+      await p.waitForFunction(() => S.view === 'home');
+      assert([...db.rows.keys()].some((k) => k.includes('88888888-8888-4888-8888-888888888884')), 'nichts gespeichert');
+      assert(!errors.length, errors.join(' | '));
+    });
+    await p.close();
+  }
   {
     const db = new FakeDB(2); db.invite = { codes: { ABCDE12345: 1, VOLL000001: 0 } };
     const { page: p, errors } = await newPage(browser, db, { uid: '88888888-8888-4888-8888-888888888881', legal: LEGAL, inviteOnly: true });

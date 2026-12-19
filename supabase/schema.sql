@@ -777,8 +777,8 @@ create trigger consents_stamp before insert on public.consents for each row exec
 -- P3 Test nur mit Einladung (11.12.2026, Dogans Freigabe P1–P3): Ein Konto kann erst Daten speichern und die KI nutzen,
 -- wenn es einen Einladungscode eingelöst hat. Codes erzeugt nur der Betreiber (E-Mail in public.operators) über die App
 -- („Mehr“ → „Einladungscodes“); gespeichert wird nur ein Prüfwert (SHA-256), der Code selbst wird nur einmal angezeigt.
--- EIN Schalter: appbuero_invite_only() – zum öffentlichen Start auf false stellen (dann darf jedes Konto testen).
-create or replace function public.appbuero_invite_only() returns boolean language sql immutable set search_path = '' as $$ select true $$;
+-- EIN Schalter: appbuero_invite_only(). 19.12.2026 (Dogans Ja): AUS (false) – jedes Konto darf testen; Codes und Tabellen bleiben erhalten, Wiedereinschalten = true.
+create or replace function public.appbuero_invite_only() returns boolean language sql immutable set search_path = '' as $$ select false $$;
 create table if not exists public.invites (
   code_hash text primary key check (code_hash ~ '^[0-9a-f]{64}$'),
   label text check (label is null or length(label) <= 80),
