@@ -50,7 +50,7 @@ const EXTRA = {
     forwardHint: 'PDF herunterladen und mit dem kopierten Text an Ihren Steuerberater senden.',
     infoTitle: 'Gesetzliche Hinweise',
     info_mindest_t: 'Mindestlohn', info_mindest: 'Seit 01.01.2026 gilt ein gesetzlicher Mindestlohn von 13,90 € je Stunde, ab 01.01.2027 sind es 14,60 €. Die Minijob-Grenze steigt jeweils mit.',
-    info_erech_t: 'E-Rechnungspflicht', info_erech: 'Seit 01.01.2025 müssen alle Betriebe E-Rechnungen empfangen können. Ausstellen wird Pflicht ab 2027 (Vorjahresumsatz über 800.000 €) und ab 2028 für alle.',
+    info_erech_t: 'E-Rechnungspflicht', info_erech: 'Seit 01.01.2025 müssen alle Betriebe E-Rechnungen empfangen können. AppBüro liest empfangene E-Rechnungen und bewahrt das Original unverändert auf.',
     info_kasse_t: 'Kassen & Belege', info_kasse: 'Elektronische Kassen brauchen eine TSE, jeder Verkauf einen Beleg (Belegausgabepflicht). Seit 2025 müssen elektronische Kassen dem Finanzamt gemeldet werden. Eine allgemeine Kassenpflicht ist geplant, aber noch nicht beschlossen.',
     info_aufb_t: 'Aufbewahrung', info_aufb: 'Rechnungen und Buchungsbelege 8 Jahre, Bücher und Jahresabschlüsse 10 Jahre, Geschäftsbriefe 6 Jahre.',
     info_frist_t: 'Fristen am Wochenende', info_frist: 'Fällt eine Steuerfrist auf ein Wochenende oder einen Feiertag, gilt der nächste Werktag. Feiertage Ihres Bundeslands zählen mit, wenn Sie es in den Einstellungen angeben.',

@@ -29,13 +29,13 @@
 <main>
   <div class="brand">AppBüro</div>
   <div class="card" id="box">
-    <h1>Belege abrufen</h1>
-    <p class="muted">Diese Belege wurden Ihnen verschlüsselt freigegeben. Bitte geben Sie den Code ein, den Sie getrennt erhalten haben (z. B. K7M4-9PX2). Nach 5 falschen Versuchen wird der Link gesperrt.</p>
+    <h1 id="t_h">Belege abrufen</h1>
+    <p class="muted" id="t_intro">Diese Belege wurden Ihnen verschlüsselt freigegeben. Bitte geben Sie den Code ein, den Sie getrennt erhalten haben (z. B. K7M4-9PX2). Nach 5 falschen Versuchen wird der Link gesperrt.</p>
     <form id="f"><input id="code" autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" aria-label="Code" required>
     <button id="go" type="submit">Öffnen</button></form>
     <p id="msg" class="muted" role="status"></p>
   </div>
-  <p class="muted" style="margin-top:16px">Die Dateien werden erst in Ihrem Browser entschlüsselt. Weder AppBüro noch der Server können sie lesen.</p>
+  <p class="muted" id="t_note" style="margin-top:16px">Die Dateien werden erst in Ihrem Browser entschlüsselt. Weder AppBüro noch der Server können sie lesen.</p>
 </main>
 <script src="config.js"></script>
 <script src="freigabe.js"></script>
