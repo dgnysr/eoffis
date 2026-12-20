@@ -26,50 +26,50 @@ const KTO_TEXT = {
     quotaAnon: 'Ohne E-Mail stehen 20 MB zur Verfügung. Mit Ihrer E-Mail-Adresse bekommen Sie 200 MB.', quotaFree: 'Platz freimachen', 
   },
   tr: {
-    trialLeft: 'Ücretsiz deneme · {{n}} gün kaldı', trialLeft1: 'Ücretsiz deneme · 1 gün kaldı', secure: 'Hesabı güvenceye al', anonDel: 'Deneme erişimin {{n}} gün içinde silinecek ({{date}}). AppBüro’yu kullanmaya devam etmek ister misin? Hesabını şimdi güvenceye al – her şey korunur.', anonDel1: 'Deneme erişimin yarın silinecek. AppBüro’yu kullanmaya devam etmek ister misin? Hesabını bugün güvenceye al – her şey korunur.', anonDel0: 'Deneme erişimin bugün silinecek. Her şeyin korunması için hesabını şimdi güvenceye al.',
+    trialLeft: 'Ücretsiz deneme · {{n}} gün kaldı', trialLeft1: 'Ücretsiz deneme · 1 gün kaldı', secure: 'Hesabı güvenceye al', anonDel: 'Deneme erişiminiz {{n}} gün içinde silinecek ({{date}}). AppBüro’yu kullanmaya devam etmek ister misiniz? Hesabınızı şimdi güvenceye alın – her şey korunur.', anonDel1: 'Deneme erişiminiz yarın silinecek. AppBüro’yu kullanmaya devam etmek ister misiniz? Hesabınızı bugün güvenceye alın – her şey korunur.', anonDel0: 'Deneme erişiminiz bugün silinecek. Her şeyin korunması için hesabınızı şimdi güvenceye alın.',
     
     
-    quotaWarn: 'Depolama %{{p}} dolu ({{used}} / {{max}} MB)', quotaMore: 'Daha fazla alan', aiLeft: 'Bugün {{n}} yapay zekâ değerlendirmesi kaldı.', aiLeft1: 'Bugün 1 yapay zekâ değerlendirmesi kaldı.', aiLeft0: 'Bugün yapay zekâ değerlendirmesi kalmadı. Yarın devam edebilirsin.', aiLeftM: 'Bu ay {{n}} yapay zekâ değerlendirmesi kaldı.', aiLeftM1: 'Bu ay 1 yapay zekâ değerlendirmesi kaldı.', aiLeftM0: 'Bu ay yapay zekâ değerlendirmesi kalmadı.', aiCustomer: 'Müşteri ol', aiIntro: '{{date}} tarihine kadar kayıtta tanıtım fiyatı: Start {{s}}, Komplett {{k}} (KDV hariç) aylık.', aiFrom: 'Müşteri olarak aylık {{p}} (KDV hariç) başlayan fiyatlarla.',
-    secureTitle: 'Belgelerini güvenceye al', secureText: 'E-posta adresinle sana süreleri hatırlatırız, belgelerin güvende kalır ve AppBüro’yu başka cihazlarda da kullanabilirsin. Şimdiye kadar taradığın her şey korunur.',
-    secureFrist: 'AppBüro bir süre tespit etti. Sana e-postayla hatırlatalım mı?',
-    secureAi: 'E-posta olmadan günde 5 yapay zekâ değerlendirmesi mümkün. E-posta adresinle tüm kapsamı kullanırsın.',
+    quotaWarn: 'Depolama %{{p}} dolu ({{used}} / {{max}} MB)', quotaMore: 'Daha fazla alan', aiLeft: 'Bugün {{n}} yapay zekâ değerlendirmesi kaldı.', aiLeft1: 'Bugün 1 yapay zekâ değerlendirmesi kaldı.', aiLeft0: 'Bugün yapay zekâ değerlendirmesi kalmadı. Yarın devam edebilirsiniz.', aiLeftM: 'Bu ay {{n}} yapay zekâ değerlendirmesi kaldı.', aiLeftM1: 'Bu ay 1 yapay zekâ değerlendirmesi kaldı.', aiLeftM0: 'Bu ay yapay zekâ değerlendirmesi kalmadı.', aiCustomer: 'Müşteri ol', aiIntro: '{{date}} tarihine kadar kayıtta tanıtım fiyatı: Start {{s}}, Komplett {{k}} (KDV hariç) aylık.', aiFrom: 'Müşteri olarak aylık {{p}} (KDV hariç) başlayan fiyatlarla.',
+    secureTitle: 'Belgelerinizi güvenceye alın', secureText: 'E-posta adresinizle size süreleri hatırlatırız, belgeleriniz güvende kalır ve AppBüro’yu başka cihazlarda da kullanabilirsiniz. Şimdiye kadar taradığınız her şey korunur.',
+    secureFrist: 'AppBüro bir süre tespit etti. Size e-postayla hatırlatalım mı?',
+    secureAi: 'E-posta olmadan günde 5 yapay zekâ değerlendirmesi mümkün. E-posta adresinizle tüm kapsamı kullanırsınız.',
     emailLabel: 'E-posta adresi', sendLink: 'Onay bağlantısı gönder', or: 'veya',
-    linkSent: 'Neredeyse tamam: {{mail}} adresine bir bağlantı gönderdik. Onayladıktan sonra hesabın güvende.',
-    emailBad: 'Lütfen geçerli bir e-posta adresi gir.', emailTaken: 'Bu e-posta adresiyle zaten bir hesap var. Oradan giriş yap veya başka bir adres kullan.',
+    linkSent: 'Neredeyse tamam: {{mail}} adresine bir bağlantı gönderdik. Onayladıktan sonra hesabınız güvende.',
+    emailBad: 'Lütfen geçerli bir e-posta adresi girin.', emailTaken: 'Bu e-posta adresiyle zaten bir hesap var. Oradan giriş yapın veya başka bir adres kullanın.',
     later: 'Sonra', google: 'Google ile güvenceye al', apple: 'Apple ile güvenceye al',
     
     
     
     
-    stTrial: 'Deneme {{date}} tarihine kadar', stRo: '{{date}} tarihine kadar yalnızca okuma – sonra belgeler silinir', 
+    stTrial: 'Ücretsiz deneme süresi {{date}} tarihine kadar', stRo: '{{date}} tarihine kadar yalnızca okuma – sonra belgeler silinir', 
     storage: 'Depolama: {{used}} / {{max}} MB', anonAccount: 'E-postasız deneme hesabı', pending: 'Onay bekleniyor: {{mail}}',
     roTitle: 'Yalnızca okuma', 
     
-    quotaTitle: 'Depolama dolu', quotaText: 'Depolama alanın ({{max}} MB) dolu. Gereksiz belgeleri sil veya alanını genişlet.',
-    quotaAnon: 'E-posta olmadan 20 MB kullanılabilir. E-posta adresinle 200 MB alırsın.', quotaFree: 'Yer aç', 
+    quotaTitle: 'Depolama dolu', quotaText: 'Depolama alanınız ({{max}} MB) dolu. Gereksiz belgeleri silin veya alanınızı genişletin.',
+    quotaAnon: 'E-posta olmadan 20 MB kullanılabilir. E-posta adresinizle 200 MB alırsınız.', quotaFree: 'Yer aç', 
   },
   pl: {
-    trialLeft: 'Bezpłatny test · zostało {{n}} dni', trialLeft1: 'Bezpłatny test · został 1 dzień', secure: 'Zabezpiecz konto', anonDel: 'Dostęp testowy zostanie usunięty za {{n}} dni ({{date}}). Chcesz dalej korzystać z AppBüro? Zabezpiecz teraz konto – wszystko zostanie zachowane.', anonDel1: 'Dostęp testowy zostanie jutro usunięty. Chcesz dalej korzystać z AppBüro? Zabezpiecz dziś konto – wszystko zostanie zachowane.', anonDel0: 'Dostęp testowy zostanie dziś usunięty. Zabezpiecz teraz konto, aby wszystko zachować.',
+    trialLeft: 'Bezpłatny test · zostało {{n}} dni', trialLeft1: 'Bezpłatny test · został 1 dzień', secure: 'Zabezpiecz konto', anonDel: 'Dostęp testowy zostanie usunięty za {{n}} dni ({{date}}). Czy chcą Państwo dalej korzystać z AppBüro? Proszę zabezpieczyć teraz konto – wszystko zostanie zachowane.', anonDel1: 'Dostęp testowy zostanie jutro usunięty. Czy chcą Państwo dalej korzystać z AppBüro? Proszę zabezpieczyć dziś konto – wszystko zostanie zachowane.', anonDel0: 'Dostęp testowy zostanie dziś usunięty. Proszę zabezpieczyć teraz konto, aby wszystko zachować.',
     
     
-    quotaWarn: 'Pamięć zajęta w {{p}} % ({{used}} z {{max}} MB)', quotaMore: 'Więcej miejsca', aiLeft: 'Dziś pozostało {{n}} analiz AI.', aiLeft1: 'Dziś pozostała 1 analiza AI.', aiLeft0: 'Na dziś nie ma już analiz AI. Jutro można kontynuować.', aiLeftM: 'W tym miesiącu pozostało {{n}} analiz AI.', aiLeftM1: 'W tym miesiącu pozostała 1 analiza AI.', aiLeftM0: 'W tym miesiącu nie ma już analiz AI.', aiCustomer: 'Zostań klientem', aiIntro: 'Cena wprowadzająca przy rejestracji do {{date}}: Start {{s}}, Komplett {{k}} netto miesięcznie.', aiFrom: 'Jako klient od {{p}} netto miesięcznie.',
-    secureTitle: 'Zabezpiecz dokumenty', secureText: 'Dzięki adresowi e-mail przypomnimy Ci o terminach, Twoje dokumenty pozostaną bezpieczne i możesz używać AppBüro także na innych urządzeniach. Wszystko, co już zeskanowałeś, zostaje.',
-    secureFrist: 'AppBüro rozpoznał termin. Przypomnieć Ci o nim e-mailem?',
-    secureAi: 'Bez e-maila możliwych jest 5 analiz AI dziennie. Z adresem e-mail korzystasz z pełnego zakresu.',
+    quotaWarn: 'Pamięć zajęta w {{p}} % ({{used}} z {{max}} MB)', quotaMore: 'Więcej miejsca', aiLeft: 'Pozostałe analizy AI dziś: {{n}}.', aiLeft1: 'Dziś pozostała 1 analiza AI.', aiLeft0: 'Na dziś nie ma już analiz AI. Jutro można kontynuować.', aiLeftM: 'Pozostałe analizy AI w tym miesiącu: {{n}}.', aiLeftM1: 'W tym miesiącu pozostała 1 analiza AI.', aiLeftM0: 'W tym miesiącu nie ma już analiz AI.', aiCustomer: 'Zostań klientem', aiIntro: 'Cena wprowadzająca przy rejestracji do {{date}}: Start {{s}}, Komplett {{k}} netto miesięcznie.', aiFrom: 'Jako klient od {{p}} netto miesięcznie.',
+    secureTitle: 'Zabezpiecz dokumenty', secureText: 'Dzięki adresowi e-mail przypomnimy Państwu o terminach, Państwa dokumenty pozostaną bezpieczne i mogą Państwo używać AppBüro także na innych urządzeniach. Wszystko, co dotąd zostało zeskanowane, zostaje zachowane.',
+    secureFrist: 'AppBüro rozpoznał termin. Czy przypomnieć Państwu o nim e-mailem?',
+    secureAi: 'Bez e-maila możliwych jest 5 analiz AI dziennie. Z adresem e-mail mogą Państwo korzystać z pełnego zakresu.',
     emailLabel: 'Adres e-mail', sendLink: 'Wyślij link potwierdzający', or: 'lub',
-    linkSent: 'Prawie gotowe: wysłaliśmy link na {{mail}}. Po potwierdzeniu Twoje konto jest zabezpieczone.',
-    emailBad: 'Podaj prawidłowy adres e-mail.', emailTaken: 'Dla tego adresu istnieje już konto. Zaloguj się tam lub użyj innego adresu.',
+    linkSent: 'Prawie gotowe: wysłaliśmy link na {{mail}}. Po potwierdzeniu Państwa konto jest zabezpieczone.',
+    emailBad: 'Proszę podać prawidłowy adres e-mail.', emailTaken: 'Dla tego adresu istnieje już konto. Proszę zalogować się tam lub użyć innego adresu.',
     later: 'Później', google: 'Zabezpiecz przez Google', apple: 'Zabezpiecz przez Apple',
     
     
     
     
-    stTrial: 'Dostęp testowy do {{date}}', stRo: 'Tylko odczyt do {{date}} – potem dokumenty zostaną usunięte', 
+    stTrial: 'Bezpłatny okres próbny do {{date}}', stRo: 'Tylko odczyt do {{date}} – potem dokumenty zostaną usunięte', 
     storage: 'Pamięć: {{used}} z {{max}} MB', anonAccount: 'Dostęp testowy bez e-maila', pending: 'Oczekuje na potwierdzenie: {{mail}}',
     roTitle: 'Tylko odczyt', 
     
-    quotaTitle: 'Pamięć pełna', quotaText: 'Twoja pamięć ({{max}} MB) jest pełna. Usuń niepotrzebne dokumenty lub rozszerz pamięć.',
-    quotaAnon: 'Bez e-maila dostępne jest 20 MB. Z adresem e-mail otrzymasz 200 MB.', quotaFree: 'Zwolnij miejsce', 
+    quotaTitle: 'Pamięć pełna', quotaText: 'Państwa pamięć ({{max}} MB) jest pełna. Proszę usunąć niepotrzebne dokumenty lub rozszerzyć pamięć.',
+    quotaAnon: 'Bez e-maila dostępne jest 20 MB. Z adresem e-mail otrzymają Państwo 200 MB.', quotaFree: 'Zwolnij miejsce', 
   },
   ru: {
     trialLeft: 'Бесплатный тест · осталось {{n}} дн.', trialLeft1: 'Бесплатный тест · остался 1 день', secure: 'Сохранить аккаунт', anonDel: 'Тестовый доступ будет удалён через {{n}} дн. ({{date}}). Хотите и дальше пользоваться AppBüro? Сохраните аккаунт сейчас – всё останется.', anonDel1: 'Тестовый доступ будет удалён завтра. Хотите и дальше пользоваться AppBüro? Сохраните аккаунт сегодня – всё останется.', anonDel0: 'Тестовый доступ будет удалён сегодня. Сохраните аккаунт сейчас, чтобы всё осталось.',
@@ -87,7 +87,7 @@ const KTO_TEXT = {
     
     
     
-    stTrial: 'Пробный доступ до {{date}}', stRo: 'Только чтение до {{date}} – затем документы будут удалены', 
+    stTrial: 'Бесплатный пробный доступ до {{date}}', stRo: 'Только чтение до {{date}} – затем документы будут удалены', 
     storage: 'Память: {{used}} из {{max}} МБ', anonAccount: 'Пробный доступ без e-mail', pending: 'Ожидает подтверждения: {{mail}}',
     roTitle: 'Только чтение', 
     
@@ -95,10 +95,10 @@ const KTO_TEXT = {
     quotaAnon: 'Без e-mail доступно 20 МБ. С e-mail вы получите 200 МБ.', quotaFree: 'Освободить место', 
   },
   ar: {
-    trialLeft: 'تجربة مجانية · متبقٍ {{n}} يومًا', trialLeft1: 'تجربة مجانية · متبقٍ يوم واحد', secure: 'تأمين الحساب', anonDel: 'سيُحذف وصولك التجريبي خلال {{n}} أيام ({{date}}). هل تريد مواصلة استخدام AppBüro؟ أمّن حسابك الآن – وسيُحفظ كل شيء.', anonDel1: 'سيُحذف وصولك التجريبي غدًا. هل تريد مواصلة استخدام AppBüro؟ أمّن حسابك اليوم – وسيُحفظ كل شيء.', anonDel0: 'سيُحذف وصولك التجريبي اليوم. أمّن حسابك الآن ليُحفظ كل شيء.',
+    trialLeft: 'تجربة مجانية · الأيام المتبقية: {{n}}', trialLeft1: 'تجربة مجانية · متبقٍ يوم واحد', secure: 'تأمين الحساب', anonDel: 'سيُحذف وصولك التجريبي بعد {{n}} من الأيام ({{date}}). هل تريد مواصلة استخدام AppBüro؟ أمّن حسابك الآن – وسيُحفظ كل شيء.', anonDel1: 'سيُحذف وصولك التجريبي غدًا. هل تريد مواصلة استخدام AppBüro؟ أمّن حسابك اليوم – وسيُحفظ كل شيء.', anonDel0: 'سيُحذف وصولك التجريبي اليوم. أمّن حسابك الآن ليُحفظ كل شيء.',
     
     
-    quotaWarn: 'التخزين ممتلئ بنسبة {{p}} % ({{used}} من {{max}} ميغابايت)', quotaMore: 'مساحة أكبر', aiLeft: 'تبقّى {{n}} تحليلات بالذكاء الاصطناعي اليوم.', aiLeft1: 'تبقّى تحليل واحد بالذكاء الاصطناعي اليوم.', aiLeft0: 'لم يتبقَّ أي تحليل بالذكاء الاصطناعي اليوم. يمكنك المتابعة غدًا.', aiLeftM: 'تبقّى {{n}} تحليلات بالذكاء الاصطناعي هذا الشهر.', aiLeftM1: 'تبقّى تحليل واحد بالذكاء الاصطناعي هذا الشهر.', aiLeftM0: 'لم يتبقَّ أي تحليل بالذكاء الاصطناعي هذا الشهر.', aiCustomer: 'كن عميلًا', aiIntro: 'سعر الإطلاق عند التسجيل حتى {{date}}: Start {{s}}، Komplett {{k}} شهريًا دون ضريبة.', aiFrom: 'للعملاء ابتداءً من {{p}} شهريًا دون ضريبة.',
+    quotaWarn: 'التخزين ممتلئ بنسبة {{p}} % ({{used}} من {{max}} ميغابايت)', quotaMore: 'مساحة أكبر', aiLeft: 'التحليلات المتبقية بالذكاء الاصطناعي اليوم: {{n}}.', aiLeft1: 'تبقّى تحليل واحد بالذكاء الاصطناعي اليوم.', aiLeft0: 'لم يتبقَّ أي تحليل بالذكاء الاصطناعي اليوم. يمكنك المتابعة غدًا.', aiLeftM: 'التحليلات المتبقية بالذكاء الاصطناعي هذا الشهر: {{n}}.', aiLeftM1: 'تبقّى تحليل واحد بالذكاء الاصطناعي هذا الشهر.', aiLeftM0: 'لم يتبقَّ أي تحليل بالذكاء الاصطناعي هذا الشهر.', aiCustomer: 'كن عميلًا', aiIntro: 'سعر الإطلاق عند التسجيل حتى {{date}}: Start {{s}}، Komplett {{k}} شهريًا دون ضريبة.', aiFrom: 'للعملاء ابتداءً من {{p}} شهريًا دون ضريبة.',
     secureTitle: 'تأمين مستنداتك', secureText: 'مع بريدك الإلكتروني نذكّرك بالمواعيد، وتبقى مستنداتك محفوظة ويمكنك استخدام AppBüro على أجهزة أخرى. كل ما مسحته يبقى محفوظًا.',
     secureFrist: 'اكتشف AppBüro موعدًا نهائيًا. هل نذكّرك به عبر البريد الإلكتروني؟',
     secureAi: 'بدون بريد إلكتروني: 5 تحليلات ذكاء اصطناعي يوميًا. مع بريدك تحصل على الاستخدام الكامل.',
@@ -110,7 +110,7 @@ const KTO_TEXT = {
     
     
     
-    stTrial: 'التجربة حتى {{date}}', stRo: 'قراءة فقط حتى {{date}} – بعدها تُحذف المستندات', 
+    stTrial: 'فترة تجريبية مجانية حتى {{date}}', stRo: 'قراءة فقط حتى {{date}} – بعدها تُحذف المستندات', 
     storage: 'التخزين: {{used}} من {{max}} ميغابايت', anonAccount: 'حساب تجريبي بدون بريد', pending: 'بانتظار التأكيد: {{mail}}',
     roTitle: 'قراءة فقط', 
     
@@ -118,27 +118,27 @@ const KTO_TEXT = {
     quotaAnon: 'بدون بريد إلكتروني تتوفر 20 ميغابايت. مع بريدك تحصل على 200 ميغابايت.', quotaFree: 'إفراغ مساحة', 
   },
   ro: {
-    trialLeft: 'Test gratuit · mai ai {{n}} zile', trialLeft1: 'Test gratuit · mai ai 1 zi', secure: 'Securizează contul', anonDel: 'Accesul de test va fi șters în {{n}} zile ({{date}}). Vrei să folosești în continuare AppBüro? Securizează acum contul – totul rămâne păstrat.', anonDel1: 'Accesul de test va fi șters mâine. Vrei să folosești în continuare AppBüro? Securizează astăzi contul – totul rămâne păstrat.', anonDel0: 'Accesul de test va fi șters astăzi. Securizează acum contul ca să păstrezi totul.',
+    trialLeft: 'Test gratuit · zile rămase: {{n}}', trialLeft1: 'Test gratuit · mai aveți 1 zi', secure: 'Securizează contul', anonDel: 'Accesul de test va fi șters la data de {{date}} (zile rămase: {{n}}). Doriți să folosiți în continuare AppBüro? Securizați acum contul – totul rămâne păstrat.', anonDel1: 'Accesul de test va fi șters mâine. Doriți să folosiți în continuare AppBüro? Securizați astăzi contul – totul rămâne păstrat.', anonDel0: 'Accesul de test va fi șters astăzi. Securizați acum contul ca să păstrați totul.',
     
     
-    quotaWarn: 'Spațiu ocupat {{p}} % ({{used}} din {{max}} MB)', quotaMore: 'Mai mult spațiu', aiLeft: 'Mai ai {{n}} analize AI azi.', aiLeft1: 'Mai ai 1 analiză AI azi.', aiLeft0: 'Azi nu mai ai analize AI. Mâine poți continua.', aiLeftM: 'Mai ai {{n}} analize AI luna aceasta.', aiLeftM1: 'Mai ai 1 analiză AI luna aceasta.', aiLeftM0: 'Luna aceasta nu mai ai analize AI.', aiCustomer: 'Devino client', aiIntro: 'Preț de lansare la înregistrare până la {{date}}: Start {{s}}, Komplett {{k}} net pe lună.', aiFrom: 'Ca client de la {{p}} net pe lună.',
-    secureTitle: 'Securizează documentele', secureText: 'Cu adresa ta de e-mail îți amintim de termene, documentele rămân în siguranță și poți folosi AppBüro și pe alte dispozitive. Tot ce ai scanat rămâne păstrat.',
-    secureFrist: 'AppBüro a găsit un termen. Să îți amintim prin e-mail?',
-    secureAi: 'Fără e-mail sunt posibile 5 analize AI pe zi. Cu adresa de e-mail folosești totul.',
+    quotaWarn: 'Spațiu ocupat {{p}} % ({{used}} din {{max}} MB)', quotaMore: 'Mai mult spațiu', aiLeft: 'Analize AI rămase azi: {{n}}.', aiLeft1: 'Mai aveți 1 analiză AI azi.', aiLeft0: 'Azi nu mai aveți analize AI. Mâine puteți continua.', aiLeftM: 'Analize AI rămase luna aceasta: {{n}}.', aiLeftM1: 'Mai aveți 1 analiză AI luna aceasta.', aiLeftM0: 'Luna aceasta nu mai aveți analize AI.', aiCustomer: 'Devino client', aiIntro: 'Preț de lansare la înregistrare până la {{date}}: Start {{s}}, Komplett {{k}} net pe lună.', aiFrom: 'Ca client de la {{p}} net pe lună.',
+    secureTitle: 'Securizează documentele', secureText: 'Cu adresa dumneavoastră de e-mail vă amintim de termene, documentele rămân în siguranță și puteți folosi AppBüro și pe alte dispozitive. Tot ce ați scanat până acum rămâne păstrat.',
+    secureFrist: 'AppBüro a găsit un termen. Să vă amintim prin e-mail?',
+    secureAi: 'Fără e-mail sunt posibile 5 analize AI pe zi. Cu adresa dumneavoastră de e-mail folosiți tot.',
     emailLabel: 'Adresă de e-mail', sendLink: 'Trimite link de confirmare', or: 'sau',
-    linkSent: 'Aproape gata: am trimis un link la {{mail}}. După confirmare, contul tău este securizat.',
-    emailBad: 'Introdu o adresă de e-mail validă.', emailTaken: 'Există deja un cont pentru această adresă. Autentifică-te acolo sau folosește altă adresă.',
+    linkSent: 'Aproape gata: am trimis un link la {{mail}}. După confirmare, contul dumneavoastră este securizat.',
+    emailBad: 'Introduceți o adresă de e-mail validă.', emailTaken: 'Există deja un cont pentru această adresă. Autentificați-vă acolo sau folosiți altă adresă.',
     later: 'Mai târziu', google: 'Securizează cu Google', apple: 'Securizează cu Apple',
     
     
     
     
-    stTrial: 'Acces de test până la {{date}}', stRo: 'Doar citire până la {{date}} – apoi documentele sunt șterse', 
+    stTrial: 'Perioadă de probă gratuită până la {{date}}', stRo: 'Doar citire până la {{date}} – apoi documentele sunt șterse', 
     storage: 'Spațiu: {{used}} din {{max}} MB', anonAccount: 'Acces de test fără e-mail', pending: 'Confirmare în așteptare: {{mail}}',
     roTitle: 'Doar citire', 
     
-    quotaTitle: 'Spațiu plin', quotaText: 'Spațiul tău ({{max}} MB) este plin. Șterge documentele de care nu mai ai nevoie sau extinde spațiul.',
-    quotaAnon: 'Fără e-mail ai 20 MB. Cu adresa de e-mail primești 200 MB.', quotaFree: 'Eliberează spațiu', 
+    quotaTitle: 'Spațiu plin', quotaText: 'Spațiul dumneavoastră ({{max}} MB) este plin. Ștergeți documentele de care nu mai aveți nevoie sau extindeți spațiul.',
+    quotaAnon: 'Fără e-mail aveți 20 MB. Cu adresa de e-mail primiți 200 MB.', quotaFree: 'Eliberează spațiu', 
   },
 };
 for (const l of Object.keys(KTO_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].kto = Object.assign({}, I18N[l].kto || {}, KTO_TEXT[l]); }
@@ -372,11 +372,11 @@ document.addEventListener('click', async (e) => {
 /* ---------- Kontoanzeige oben rechts (20.11.2026): Testzugang oder eigenes Konto auf einen Blick, Abmelden mit Schutz ---------- */
 const KTO_ACC = {
   de: { accTest: 'Testzugang', accTitle: 'Ihr Konto', accAnon: 'Sie nutzen AppBüro ohne Konto (Testzugang nur auf diesem Gerät). Sichern Sie Ihr Konto mit Ihrer E-Mail-Adresse, damit Ihre Unterlagen nicht verloren gehen.', accMail: 'Angemeldet als {{mail}}', accWarn: 'Achtung: Ihr Testzugang ist nicht gesichert. Nach dem Abmelden kommen Sie nicht mehr an Ihre Unterlagen. Wirklich abmelden?', accYes: 'Trotzdem abmelden', accLogin: 'Ich habe schon ein Konto – anmelden', accSafe: '✓ Konto gesichert – Ihre Unterlagen sind mit Ihrer E-Mail-Adresse verbunden.' },
-  tr: { accTest: 'Deneme', accTitle: 'Hesabın', accAnon: 'AppBüro’yu hesapsız kullanıyorsun (deneme yalnızca bu cihazda). Belgelerin kaybolmasın diye hesabını e-posta adresinle güvenceye al.', accMail: '{{mail}} olarak giriş yapıldı', accWarn: 'Dikkat: Deneme erişimin güvencede değil. Çıkış yaptıktan sonra belgelerine ulaşamazsın. Gerçekten çıkış yapılsın mı?', accYes: 'Yine de çıkış yap', accLogin: 'Zaten hesabım var – giriş yap', accSafe: '✓ Hesap güvende – belgelerin e-posta adresine bağlı.' },
-  pl: { accTest: 'Test', accTitle: 'Twoje konto', accAnon: 'Korzystasz z AppBüro bez konta (test tylko na tym urządzeniu). Zabezpiecz konto adresem e-mail, aby nie stracić dokumentów.', accMail: 'Zalogowano jako {{mail}}', accWarn: 'Uwaga: Twój dostęp testowy nie jest zabezpieczony. Po wylogowaniu stracisz dostęp do dokumentów. Na pewno wylogować?', accYes: 'Mimo to wyloguj', accLogin: 'Mam już konto – zaloguj', accSafe: '✓ Konto zabezpieczone – dokumenty są powiązane z Twoim adresem e-mail.' },
+  tr: { accTest: 'Deneme', accTitle: 'Hesabınız', accAnon: 'AppBüro’yu hesapsız kullanıyorsunuz (deneme yalnızca bu cihazda). Belgeleriniz kaybolmasın diye hesabınızı e-posta adresinizle güvenceye alın.', accMail: '{{mail}} olarak giriş yapıldı', accWarn: 'Dikkat: Deneme erişiminiz güvencede değil. Çıkış yaptıktan sonra belgelerinize ulaşamazsınız. Gerçekten çıkış yapılsın mı?', accYes: 'Yine de çıkış yap', accLogin: 'Zaten hesabım var – giriş yap', accSafe: '✓ Hesap güvende – belgeleriniz e-posta adresinize bağlı.' },
+  pl: { accTest: 'Test', accTitle: 'Państwa konto', accAnon: 'Korzystają Państwo z AppBüro bez konta (test tylko na tym urządzeniu). Proszę zabezpieczyć konto adresem e-mail, aby nie stracić dokumentów.', accMail: 'Zalogowano jako {{mail}}', accWarn: 'Uwaga: Państwa dostęp testowy nie jest zabezpieczony. Po wylogowaniu stracą Państwo dostęp do dokumentów. Na pewno wylogować?', accYes: 'Mimo to wyloguj', accLogin: 'Mam już konto – zaloguj', accSafe: '✓ Konto zabezpieczone – dokumenty są powiązane z Państwa adresem e-mail.' },
   ru: { accTest: 'Тест', accTitle: 'Ваш аккаунт', accAnon: 'Вы пользуетесь AppBüro без аккаунта (тест только на этом устройстве). Сохраните аккаунт с e-mail, чтобы не потерять документы.', accMail: 'Вход выполнен: {{mail}}', accWarn: 'Внимание: тестовый доступ не сохранён. После выхода документы будут недоступны. Всё равно выйти?', accYes: 'Всё равно выйти', accLogin: 'У меня уже есть аккаунт – войти', accSafe: '✓ Аккаунт сохранён – документы привязаны к вашему e-mail.' },
   ar: { accTest: 'تجربة', accTitle: 'حسابك', accAnon: 'أنت تستخدم AppBüro بدون حساب (تجربة على هذا الجهاز فقط). احفظ حسابك ببريدك الإلكتروني حتى لا تضيع مستنداتك.', accMail: 'تم تسجيل الدخول باسم {{mail}}', accWarn: 'تنبيه: وصولك التجريبي غير محفوظ. بعد تسجيل الخروج لن تصل إلى مستنداتك. هل تريد الخروج فعلًا؟', accYes: 'الخروج رغم ذلك', accLogin: 'لدي حساب بالفعل – تسجيل الدخول', accSafe: '✓ الحساب محفوظ – مستنداتك مرتبطة ببريدك الإلكتروني.' },
-  ro: { accTest: 'Test', accTitle: 'Contul tău', accAnon: 'Folosești AppBüro fără cont (test doar pe acest dispozitiv). Asigură-ți contul cu adresa de e-mail ca să nu pierzi documentele.', accMail: 'Conectat ca {{mail}}', accWarn: 'Atenție: accesul de test nu este asigurat. După deconectare nu mai ajungi la documente. Sigur te deconectezi?', accYes: 'Deconectează oricum', accLogin: 'Am deja cont – conectare', accSafe: '✓ Cont asigurat – documentele sunt legate de adresa ta de e-mail.' },
+  ro: { accTest: 'Test', accTitle: 'Contul dumneavoastră', accAnon: 'Folosiți AppBüro fără cont (test doar pe acest dispozitiv). Asigurați-vă contul cu adresa de e-mail ca să nu pierdeți documentele.', accMail: 'Conectat ca {{mail}}', accWarn: 'Atenție: accesul de test nu este asigurat. După deconectare nu mai ajungeți la documente. Sigur vă deconectați?', accYes: 'Deconectează oricum', accLogin: 'Am deja cont – conectare', accSafe: '✓ Cont asigurat – documentele sunt legate de adresa dumneavoastră de e-mail.' },
 };
 for (const l of Object.keys(KTO_ACC)) { I18N[l] = I18N[l] || {}; I18N[l].kto = Object.assign({}, I18N[l].kto || {}, KTO_ACC[l]); }
 const KTO_USER_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
@@ -438,35 +438,35 @@ const KTO_DEL = {
     delBtn: 'Hesabı ve tüm belgeleri sil', delTitle: 'Hesabı kalıcı olarak sil', delText: 'Hesabınız ve tüm belgeleriniz hemen ve kalıcı olarak silinir. Bu geri alınamaz.',
     delAck: 'Belgelerimi indirdim veya artık saklamam gerekmiyor.', delWord: 'SİL', delType: 'Onaylamak için {{w}} yazın:',
     delGo: 'Kalıcı olarak sil', cancel: 'Vazgeç', delFail: 'Silme başarısız: {{msg}}', delDone: 'Hesabınız ve tüm belgeleriniz silindi.',
-    readme: 'AppBüro – tüm belgeleriniz, tarih {{date}}\r\n\r\nUnterlagen/  Belgeleriniz PDF veya e-fatura (XML) olarak, klasör ve yıla göre\r\nUebersicht.csv  Tüm belgelerin listesi\r\nDaten/appbuero_daten.json  Tüm veriler\r\n\r\n{{ret}}\r\n\r\nNot: Hukuki danışmanlık değildir.' },
+    readme: 'AppBüro – tüm belgeleriniz, tarih {{date}}\r\n\r\nUnterlagen/  Mektuplarınız ve belgeleriniz PDF veya e-fatura (XML) olarak, klasör ve yıla göre sıralı\r\nUebersicht.csv  Tüm belgelerin listesi (Excel, Numbers veya LibreOffice ile açın)\r\nDaten/appbuero_daten.json  tüm veriler (süreler, envanter, yükümlülükler, sözleşmeler, ayarlar), başka yerde kullanmak için\r\n\r\n{{ret}}\r\n\r\nNot: Hukuki danışmanlık değildir. Saklamayla ilgili sorularınızı lütfen mali müşavirinizle netleştirin.' },
   pl: { dlAll: 'Pobierz wszystko', dlBusy: 'Paczka jest przygotowywana …', dlTitle: 'Pobierz wszystkie dokumenty',
     retention: 'Ustawowy obowiązek przechowywania (Niemcy): faktury i dowody księgowe zwykle 8 lat, księgi, sprawozdania roczne i niektóre inne dokumenty 10 lat (§ 147 AO, § 257 HGB). Za przechowywanie odpowiadają Państwo – dlatego proszę pobrać wszystko i bezpiecznie przechowywać.',
     dlText: 'Otrzymają Państwo plik ZIP ze wszystkimi dokumentami w PDF (wg folderu i roku), zestawieniem w tabeli i wszystkimi danymi (terminy, inwentarz, obowiązki, umowy).',
     delBtn: 'Usuń konto i wszystkie dokumenty', delTitle: 'Trwale usuń konto', delText: 'Konto i wszystkie dokumenty zostaną natychmiast i trwale usunięte. Tego nie można cofnąć.',
-    delAck: 'Pobrałem/-am dokumenty lub nie muszę ich już przechowywać.', delWord: 'USUŃ', delType: 'Aby potwierdzić, wpisz {{w}}:',
+    delAck: 'Pobrałem/-am dokumenty lub nie muszę ich już przechowywać.', delWord: 'USUŃ', delType: 'Aby potwierdzić, proszę wpisać {{w}}:',
     delGo: 'Usuń trwale', cancel: 'Anuluj', delFail: 'Usuwanie nie powiodło się: {{msg}}', delDone: 'Konto i wszystkie dokumenty zostały usunięte.',
-    readme: 'AppBüro – wszystkie dokumenty, stan {{date}}\r\n\r\nUnterlagen/  dokumenty jako PDF lub e-faktura (XML), wg folderu i roku\r\nUebersicht.csv  lista wszystkich dokumentów\r\nDaten/appbuero_daten.json  wszystkie dane\r\n\r\n{{ret}}\r\n\r\nUwaga: to nie jest porada prawna.' },
+    readme: 'AppBüro – wszystkie Państwa dokumenty, stan {{date}}\r\n\r\nUnterlagen/  Państwa pisma i dokumenty jako PDF lub e-faktura (XML), posortowane wg folderu i roku\r\nUebersicht.csv  lista wszystkich dokumentów (do otwarcia w Excelu, Numbers lub LibreOffice)\r\nDaten/appbuero_daten.json  wszystkie dane (terminy, inwentarz, obowiązki, umowy, ustawienia) do dalszego wykorzystania\r\n\r\n{{ret}}\r\n\r\nUwaga: to nie jest porada prawna. Pytania dotyczące przechowywania proszę wyjaśnić z doradcą podatkowym.' },
   ru: { dlAll: 'Скачать всё', dlBusy: 'Пакет создаётся …', dlTitle: 'Скачать все документы',
     retention: 'Законная обязанность хранения (Германия): счета и бухгалтерские документы, как правило, 8 лет, книги, годовые отчёты и некоторые другие документы 10 лет (§ 147 AO, § 257 HGB). За хранение отвечаете вы – поэтому скачайте всё и надёжно сохраните.',
     dlText: 'Вы получите ZIP-файл со всеми документами в PDF (по папкам и годам), обзором в виде таблицы и всеми данными (сроки, инвентарь, обязанности, договоры).',
     delBtn: 'Удалить аккаунт и все документы', delTitle: 'Удалить аккаунт навсегда', delText: 'Ваш аккаунт и все документы будут удалены сразу и навсегда. Отменить это нельзя.',
     delAck: 'Я скачал(а) документы или мне больше не нужно их хранить.', delWord: 'УДАЛИТЬ', delType: 'Для подтверждения введите {{w}}:',
     delGo: 'Удалить навсегда', cancel: 'Отмена', delFail: 'Не удалось удалить: {{msg}}', delDone: 'Ваш аккаунт и все документы удалены.',
-    readme: 'AppBüro – все ваши документы, на {{date}}\r\n\r\nUnterlagen/  документы в PDF или e-счёт (XML), по папкам и годам\r\nUebersicht.csv  список всех документов\r\nDaten/appbuero_daten.json  все данные\r\n\r\n{{ret}}\r\n\r\nПримечание: это не юридическая консультация.' },
+    readme: 'AppBüro – все ваши документы, на {{date}}\r\n\r\nUnterlagen/  ваши письма и документы в PDF или электронный счёт (XML), по папкам и годам\r\nUebersicht.csv  список всех документов (открывается в Excel, Numbers или LibreOffice)\r\nDaten/appbuero_daten.json  все данные (сроки, инвентарь, обязанности, договоры, настройки) для дальнейшего использования\r\n\r\n{{ret}}\r\n\r\nПримечание: это не юридическая консультация. Вопросы о хранении уточните, пожалуйста, у налогового консультанта.' },
   ar: { dlAll: 'تنزيل الكل', dlBusy: 'جارٍ إعداد الملف …', dlTitle: 'تنزيل جميع المستندات',
     retention: 'واجب الحفظ القانوني (ألمانيا): تُحفظ الفواتير ومستندات المحاسبة عادةً 8 سنوات، والدفاتر والحسابات الختامية وبعض المستندات الأخرى 10 سنوات (§ 147 AO، § 257 HGB). الحفظ مسؤوليتك – لذلك نزّل كل شيء واحفظه بأمان.',
     dlText: 'ستحصل على ملف ZIP يضم جميع المستندات بصيغة PDF (حسب المجلد والسنة) وجدولًا عامًا وجميع البيانات (المواعيد، الجرد، الالتزامات، العقود).',
     delBtn: 'حذف الحساب وجميع المستندات', delTitle: 'حذف الحساب نهائيًا', delText: 'سيُحذف حسابك وجميع مستنداتك فورًا ونهائيًا. لا يمكن التراجع عن ذلك.',
     delAck: 'لقد نزّلت مستنداتي أو لم أعد ملزمًا بحفظها.', delWord: 'حذف', delType: 'للتأكيد اكتب {{w}}:',
     delGo: 'حذف نهائي', cancel: 'إلغاء', delFail: 'تعذّر الحذف: {{msg}}', delDone: 'تم حذف حسابك وجميع المستندات.',
-    readme: 'AppBüro – جميع مستنداتك، بتاريخ {{date}}\r\n\r\nUnterlagen/  المستندات بصيغة PDF أو فاتورة إلكترونية (XML)\r\nUebersicht.csv  قائمة بجميع المستندات\r\nDaten/appbuero_daten.json  جميع البيانات\r\n\r\n{{ret}}\r\n\r\nملاحظة: ليست استشارة قانونية.' },
+    readme: 'AppBüro – جميع مستنداتك، بتاريخ {{date}}\r\n\r\nUnterlagen/  رسائلك ومستنداتك بصيغة PDF أو فاتورة إلكترونية (XML)، مرتبة حسب المجلد والسنة\r\nUebersicht.csv  قائمة بجميع المستندات (تُفتح بـ Excel أو Numbers أو LibreOffice)\r\nDaten/appbuero_daten.json  جميع البيانات (المواعيد، الجرد، الالتزامات، العقود، الإعدادات) لإعادة استخدامها\r\n\r\n{{ret}}\r\n\r\nملاحظة: ليست استشارة قانونية. اتفق على أسئلة الحفظ مع مستشارك الضريبي.' },
   ro: { dlAll: 'Descărcați tot', dlBusy: 'Pachetul se pregătește …', dlTitle: 'Descărcați toate documentele',
     retention: 'Obligația legală de păstrare (Germania): facturile și documentele contabile de regulă 8 ani, registrele, situațiile anuale și alte documente 10 ani (§ 147 AO, § 257 HGB). Păstrarea este responsabilitatea dumneavoastră – de aceea descărcați tot și păstrați în siguranță.',
     dlText: 'Primiți un fișier ZIP cu toate documentele în PDF (pe dosare și ani), o listă sub formă de tabel și toate datele (termene, inventar, obligații, contracte).',
     delBtn: 'Ștergeți contul și toate documentele', delTitle: 'Ștergeți definitiv contul', delText: 'Contul și toate documentele vor fi șterse imediat și definitiv. Acest lucru nu poate fi anulat.',
     delAck: 'Am descărcat documentele sau nu mai trebuie să le păstrez.', delWord: 'ȘTERGE', delType: 'Pentru confirmare, introduceți {{w}}:',
     delGo: 'Ștergeți definitiv', cancel: 'Anulare', delFail: 'Ștergerea nu a reușit: {{msg}}', delDone: 'Contul și toate documentele au fost șterse.',
-    readme: 'AppBüro – toate documentele, la {{date}}\r\n\r\nUnterlagen/  documentele ca PDF sau e-factură (XML), pe dosare și ani\r\nUebersicht.csv  lista tuturor documentelor\r\nDaten/appbuero_daten.json  toate datele\r\n\r\n{{ret}}\r\n\r\nNotă: nu reprezintă consultanță juridică.' },
+    readme: 'AppBüro – toate documentele dumneavoastră, la {{date}}\r\n\r\nUnterlagen/  scrisorile și documentele dumneavoastră ca PDF sau e-factură (XML), pe dosare și ani\r\nUebersicht.csv  lista tuturor documentelor (se deschide cu Excel, Numbers sau LibreOffice)\r\nDaten/appbuero_daten.json  toate datele (termene, inventar, obligații, contracte, setări) pentru reutilizare\r\n\r\n{{ret}}\r\n\r\nNotă: nu reprezintă consultanță juridică. Întrebările privind păstrarea clarificați-le vă rugăm cu consultantul fiscal.' },
 };
 for (const l of Object.keys(KTO_DEL)) { I18N[l] = I18N[l] || {}; I18N[l].kto = Object.assign({}, I18N[l].kto || {}, KTO_DEL[l]); }
 
@@ -533,9 +533,12 @@ function ktoDelDialog() {
     <button class="btn sec" data-a="ktoClose">${esc(t('kto.cancel'))}</button>`);
 }
 // EO-CL-31: „Endgültig löschen“ erst aktiv, wenn Häkchen gesetzt UND Wort richtig
+// Abacus 20.12.2026: Löschwort tolerant vergleichen – Groß/klein nach App-Sprache, ohne Akzente/Punkte
+// (Türkisch „sil“ → „SIL“ = „SİL“, Polnisch „USUN“ = „USUŃ“, Rumänisch Ş/Ș gleich); deutsches „LÖSCHEN“ gilt immer.
+const ktoWordNorm = (s) => String(s || '').trim().toLocaleUpperCase(lang).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const ktoWordOk = (s) => { const w = ktoWordNorm(s); return !!w && (w === ktoWordNorm(t('kto.delWord')) || w === ktoWordNorm('LÖSCHEN')); };
 function ktoDelOk() {
-  const w = (val('kto_word') || '').trim().toLocaleUpperCase();
-  return !!($('#kto_ack') && $('#kto_ack').checked) && (w === t('kto.delWord').toLocaleUpperCase() || w === 'LÖSCHEN');
+  return !!($('#kto_ack') && $('#kto_ack').checked) && ktoWordOk(val('kto_word'));
 }
 ['input', 'change'].forEach((ev) => document.addEventListener(ev, (e) => {
   if (!e.target || !['kto_ack', 'kto_word'].includes(e.target.id)) return;
@@ -544,9 +547,9 @@ function ktoDelOk() {
 }));
 async function ktoDelGo(btn) {
   const H = KH(), err = $('#kto_derr');
-  const ack = $('#kto_ack') && $('#kto_ack').checked, word = (val('kto_word') || '').trim().toLocaleUpperCase();
+  const ack = $('#kto_ack') && $('#kto_ack').checked;
   if (!ack) { err.textContent = t('kto.delAck'); return; }
-  if (word !== t('kto.delWord').toLocaleUpperCase() && word !== 'LÖSCHEN') { err.textContent = t('kto.delType', { w: t('kto.delWord') }); $('#kto_word').focus(); return; }
+  if (!ktoWordOk(val('kto_word'))) { err.textContent = t('kto.delType', { w: t('kto.delWord') }); $('#kto_word').focus(); return; }
   btn.disabled = true;
   try {
     await H.fn('appbuero-api', { action: 'account_delete', confirm: 'LÖSCHEN', retention_ack: true });

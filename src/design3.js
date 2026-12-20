@@ -7,8 +7,8 @@ const D3_TEXT = {
   tr: { left: '{{count}} gün kaldı', left1: 'yarın', today: 'bugün', over: '{{count}} gün gecikti', over1: 'dünden beri gecikti' },
   pl: { left: 'jeszcze {{count}} dni', left1: 'jutro', today: 'dziś', over: 'po terminie od {{count}} dni', over1: 'po terminie od wczoraj' },
   ru: { left: 'осталось {{count}} дн.', left1: 'завтра', today: 'сегодня', over: 'просрочено на {{count}} дн.', over1: 'просрочено со вчера' },
-  ar: { left: 'باقٍ {{count}} أيام', left1: 'غدًا', today: 'اليوم', over: 'متأخر منذ {{count}} أيام', over1: 'متأخر منذ أمس' },
-  ro: { left: 'încă {{count}} zile', left1: 'mâine', today: 'azi', over: 'întârziat de {{count}} zile', over1: 'întârziat de ieri' },
+  ar: { left: 'باقٍ {{count}} من الأيام', left1: 'غدًا', today: 'اليوم', over: 'متأخر منذ {{count}} من الأيام', over1: 'متأخر منذ أمس' },
+  ro: { left: 'zile rămase: {{count}}', left1: 'mâine', today: 'azi', over: 'întârziere (zile): {{count}}', over1: 'întârziat de ieri' },
 };
 for (const l of Object.keys(D3_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].d3 = Object.assign({}, I18N[l].d3 || {}, D3_TEXT[l]); }
 

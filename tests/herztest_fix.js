@@ -120,6 +120,17 @@ async function check(name, fn) {
     await ev(() => { document.getElementById('layer').innerHTML = ''; });
   });
 
+  await check('Abacus 20.12. Löschwort je Sprache tolerant', async () => {
+    const r = await ev(() => { const old = lang; const res = {};
+      setLang('tr'); res.tr = [ktoWordOk('sil'), ktoWordOk('SIL'), ktoWordOk('SİL'), ktoWordOk('LÖSCHEN'), ktoWordOk('si')];
+      setLang('pl'); res.pl = [ktoWordOk('usun'), ktoWordOk('USUŃ'), ktoWordOk('usu')];
+      setLang('ro'); res.ro = [ktoWordOk('sterge'), ktoWordOk('ŞTERGE'), ktoWordOk('ȘTERGE')];
+      setLang(old); return res; });
+    ok(r.tr.join() === 'true,true,true,true,false', 'Türkisch: sil/SIL/SİL/LÖSCHEN ja, „si“ nein ' + r.tr);
+    ok(r.pl.join() === 'true,true,false', 'Polnisch: usun/USUŃ ja, „usu“ nein ' + r.pl);
+    ok(r.ro.join() === 'true,true,true', 'Rumänisch: sterge/ŞTERGE/ȘTERGE ja ' + r.ro);
+  });
+
   await check('EO-CL-04 Branchensuche', async () => {
     await ev(() => dwStart && dwStart()); await settle();
     if (!(await p.$('#dw_q'))) { ok(true, 'Pflichten-Assistent nicht erreichbar (übersprungen)'); return; }
