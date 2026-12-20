@@ -58,13 +58,15 @@ try {
   ok(await ev(() => typeof einvCheck === 'function' && typeof origFile === 'function'), 'Live-App hat den E-Rechnungs-Stand');
   step('XRechnung einlesen');
   const x = await scanSave('Test_XRechnung.xml', 'text/xml', UBL);
-  ok(!!x.einvoice && !!x.invoice_number && x.amount_gross != null && !x.analyzed_at, `XRechnung erkannt ohne KI: Nr. ${x.invoice_number}, ${x.amount_gross} ${x.currency}, Absender ${x.sender}`);
+  ok(!!x.einvoice && !!x.invoice_number&& x.amount_gross != null && x.doc_type === 'Eingangsrechnung (E-Rechnung)', `XRechnung erkannt ohne KI: Nr. ${x.invoice_number}, ${x.amount_gross} ${x.currency}, Absender ${x.sender}`);
   ok(x.einvoice_check && x.einvoice_check.ok && x.einvoice_check.profile === 'XRechnung', 'Grundprüfung: ' + JSON.stringify(x.einvoice_check && { ok: x.einvoice_check.ok, profil: x.einvoice_check.profile, regeln: x.einvoice_check.rules, fehler: x.einvoice_check.errors }));
   ok(/E-Rechnung geprüft/.test(await p.textContent('#main')) && !!(await p.$('[data-a=docOrig]')), 'Beleg zeigt „E-Rechnung geprüft“ und „Original herunterladen“');
   step('ZUGFeRD einlesen');
   const z = await scanSave('Test_ZUGFeRD.pdf', 'application/pdf', ZF);
-  ok(!!z.einvoice && z.file_kind === 'pdf' && z.page_count >= 1 && !z.analyzed_at, `ZUGFeRD erkannt ohne KI: Nr. ${z.invoice_number}, ${z.amount_gross} ${z.currency}, ${z.page_count} Seite(n)`);
+  ok(!!z.einvoice && z.file_kind === 'pdf' && z.page_count >= 1 && z.doc_type === 'Eingangsrechnung (E-Rechnung)', `ZUGFeRD erkannt ohne KI: Nr. ${z.invoice_number}, ${z.amount_gross} ${z.currency}, ${z.page_count} Seite(n)`);
   ok(z.einvoice_check && z.einvoice_check.ok && z.einvoice_check.profile === 'EN 16931', 'Grundprüfung ZUGFeRD: ' + JSON.stringify(z.einvoice_check && { ok: z.einvoice_check.ok, profil: z.einvoice_check.profile }));
+  const ai = await sql(`select coalesce(sum(calls),0)::int n from public.ai_usage where owner='${uid}'`);
+  ok(ai[0].n === 0, `Keine KI benutzt (KI-Aufrufe dieses Kontos: ${ai[0].n})`);
   await p.waitForTimeout(6000);
   step('Neu laden');
   await p.goto(BASE + '?nc=' + Date.now(), { waitUntil: 'load' });
