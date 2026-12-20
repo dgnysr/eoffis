@@ -29,6 +29,7 @@ for (const l of Object.keys(VR_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].vr = Ob
  *  und der Kunde kann erneut löschen – es bleiben keine unsichtbaren Reste zurück. */
 async function vrDeleteDoc(d) {
   for (const pg of await store.where('pages', 'docId', d.id)) await store.del('pages', pg.id);
+  if (typeof origDelDoc === 'function') await origDelDoc(d.id); // E-Rechnung: Original-Datei mit löschen
   for (const x of (S.tasks || []).filter((k) => k.document_id === d.id)) { await store.del('tasks', x.id); S.tasks = S.tasks.filter((k) => k.id !== x.id); }
   for (const r of (S.replies || []).filter((k) => k.docId === d.id)) { await store.del('replies', r.id); S.replies = S.replies.filter((k) => k.id !== r.id); }
   for (const a of (S.assets || []).filter((k) => (k.doc_ids || []).includes(d.id))) {

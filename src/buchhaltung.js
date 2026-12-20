@@ -312,6 +312,9 @@ function progName(P, to) {
 const accDocs = () => S.docs.filter((d) => d.folder === 'buchhaltung');
 async function docFile(d) {
   await libsReady();
+  // E-Rechnung (20.12.2026): das empfangene Original geht hinaus (XRechnung-XML bzw. ZUGFeRD-PDF mit eingebetteter XML), nicht die Kopie
+  const om = typeof origMain === 'function' ? origMain(d) : null;
+  if (om) { const f = await origFile(d, accFileName(d, origExt(om))); if (f) return f; }
   const pages = (await store.where('pages', 'docId', d.id)).sort((a, b) => a.idx - b.idx);
   if (d.file_kind === 'xml') return new File([(pages[0] && pages[0].xml) || ''], accFileName(d, 'xml'), { type: 'application/xml' });
   // Buchhaltungsbelege: Name nach Buchhaltungs-Schema (Datum_Absender_Nummer_Betrag); alles andere nach dem Titel,

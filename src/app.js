@@ -1120,8 +1120,12 @@ async function importFiles(files) {
         // Nur echte E-Rechnungen (XRechnung/ZUGFeRD) – wie im Leser „E-Rechnung lesen“
         let ok = false; try { ok = !!parseEInvoice(text); } catch { ok = false; }
         if (!ok) { toast(`${f.name}: ${t('web.erechNone')}`); continue; }
-        await store.put('pages', { id, docId: 'draft', idx: 0, xml: text.slice(0, 200000) });
-        S.scan.items.push({ id, kind: 'xml', name: f.name, size: f.size });
+        await store.put('pages', { id, docId: 'draft', idx: 0, xml: einCopy(text) });
+        const item = { id, kind: 'xml', name: f.name, size: f.size };
+        // E-Rechnung (20.12.2026): Original Byte für Byte aufbewahren – die gespeicherte XML-Seite ist nur die Anzeige
+        try { const raw = await einBytesOf(f); if (await origPut('draft', id, raw, f.name, 'application/xml')) item.orig = true; else if (raw.length > ORIG_MAX) toast(t('ein.origTooBig')); }
+        catch (e) { console.warn(e); toast(t('ein.origFail')); }
+        S.scan.items.push(item);
       } else if (kind === 'pdf') {
         S.busy = t('web.pdfRender'); render();
         try {
@@ -1145,7 +1149,13 @@ async function importFiles(files) {
           }
           if (zx && S.scan.items[firstIdx]) {
             const pg = await store.one('pages', S.scan.items[firstIdx].id);
-            if (pg) { pg.zugferd = zx.slice(0, 200000); await store.put('pages', pg); S.scan.items[firstIdx].name += ' · E-Rechnung'; }
+            if (pg) { pg.zugferd = einCopy(zx); await store.put('pages', pg); S.scan.items[firstIdx].name += ' · E-Rechnung'; }
+            // E-Rechnung (20.12.2026): die PDF selbst unverändert aufbewahren (Datei neu lesen – pdf.js kann den Puffer übernehmen)
+            let einOk = false; try { einOk = !!parseEInvoice(zx); } catch { einOk = false; }
+            if (pg && einOk) {
+              try { const raw = new Uint8Array(await f.arrayBuffer()); if (await origPut('draft', S.scan.items[firstIdx].id, raw, f.name, 'application/pdf')) S.scan.items[firstIdx].orig = true; else if (raw.length > ORIG_MAX) toast(t('ein.origTooBig')); }
+              catch (e) { console.warn(e); toast(t('ein.origFail')); }
+            }
           }
         } catch (e) { console.warn(e && e.name ? e.name : e); toast(`${f.name}: ${t('web.pdfFail')}`); } // kaputte PDF: erwartbar, kein Konsolenfehler (D1.1)
       } else if (IMG_KINDS.includes(kind)) {
@@ -1307,9 +1317,12 @@ async function useCrop(full) {
   await guard(async () => { await addPageFromCanvas(c, `${t('web.camera')} ${S.scan.items.length + 1}`, cr.file.size, { photo: true }); await persistDraft(); });
   S.busy = null; render();
 }
-async function finishScan(mode) {
-  const items = S.scan.items;
-  if (!items.length || draftProblem(items)) return;
+async function finishScan(mode, opt) {
+  let items = S.scan.items;
+  // Beleg-Postfach (20.12.2026): eine E-Rechnung (XML) mit weiteren Anhängen (z. B. PDF-Ansicht) wird EIN Beleg – XML vorn, Original ist die XML
+  const mix = !!(opt && opt.einvMix) && items.length > 1 && items.filter((i) => i.kind === 'xml').length === 1;
+  if (mix) items = S.scan.items = items.filter((i) => i.kind === 'xml').concat(items.filter((i) => i.kind !== 'xml'));
+  if (!items.length || (mix ? draftProblem(items.filter((i) => i.kind !== 'xml')) : draftProblem(items))) return;
   if (!mode && !(await ask(t('scan.finishConfirm'), t('scan.finish')))) return;
   // Gleiche Datei schon gespeichert (z. B. zweimal hochgeladen)? → nachfragen, sonst doppelte Zahlung/Übertragung
   try {
@@ -1321,11 +1334,11 @@ async function finishScan(mode) {
   await guard(async () => {
     const id = uid();
     const isXml = items.length === 1 && items[0].kind === 'xml';
-    let hashSrc = '', exml = null;
+    let hashSrc = '', exml = null, exPid = null;
     for (const [i, it] of items.entries()) {
       const pg = await store.one('pages', it.id);
       if (!pg) continue;
-      if (!exml) exml = pg.xml || pg.zugferd || null;
+      if (!exml && (pg.xml || pg.zugferd)) { exml = pg.xml || pg.zugferd; exPid = it.id; }
       pg.docId = id; pg.idx = i; hashSrc += pg.dataUrl || pg.xml || '';
       await store.put('pages', pg);
     }
@@ -1336,11 +1349,12 @@ async function finishScan(mode) {
       tax_flag: 'none', archived: false, paid: false, payment_required: false, is_contract: false, is_incoming_invoice: false,
       next_steps: [], dates: [], created_at: nowIso(), version: 0,
     };
+    if (exml && exPid && (items.find((i) => i.id === exPid) || {}).orig) exml = await einFullXml(exPid, exml); // große E-Rechnung: aus dem Original lesen
     const parsed = exml ? parseEInvoice(exml) : null;
-    if (parsed) Object.assign(rec, einvoicePatch(parsed), { tax_flag: 'prebook' });
+    if (parsed) { Object.assign(rec, einvoicePatch(parsed), { tax_flag: 'prebook' }); await einvFinish(rec, items, exml, exPid); }
     const saved = await saveVersioned('docs', rec, parsed ? t('web.erech') : '');
     upsertLocal('docs', saved);
-    S.scan.items = []; await persistDraft(); S.scan = null;
+    S.scan.items = []; await persistDraft(); S.scan = null; await origSweep([]);
     S.busy = null; S.docUi = { step: 1 };
     go('doc', parsed || mode === 'save' ? { id } : { id, analyze: 1 }, { replace: true });
   });
@@ -1395,7 +1409,9 @@ function einvoiceTable(e) {
 function docStep1(d, st) {
   return `${accCards(d, st)}${prepayCard(d)}<div class="card"><div class="row between"><h2>${esc(t('doc.original'))}</h2>
       ${d.page_count ? `<button class="btn sm sec" data-a="docDownload">${esc(d.file_kind === 'xml' ? t('web.downloadXml') : t('web.downloadPdf'))}</button>` : ''}</div>
-      <div class="thumbs" id="thumbs">${d.page_count ? '<div class="spin"></div>' : `<p class="muted">${esc(t('doc.noFile'))}</p>`}</div></div>
+      <div class="thumbs" id="thumbs">${d.page_count ? '<div class="spin"></div>' : `<p class="muted">${esc(t('doc.noFile'))}</p>`}</div>
+      ${origMain(d) ? `<p class="small muted">${esc(t('ein.origT'))}: ${esc(origMain(d).name)}</p><button class="btn sm sec" data-a="docOrig">${esc(t('ein.origDl'))}</button>` : ''}</div>
+    ${d.einvoice ? einvCheckCard(d.einvoice_check) : ''}
     ${st.analyzing ? busyCard(t('doc.analyzing')) : !d.analyzed_at && d.page_count ? (S.sample ? `<button class="btn" data-a="analyze">${ico('spark')}${esc(t('doc.analyze'))}</button>` : `<div class="banner">${esc(t('web.noAi'))}</div>`) : ''}
     ${st.aiNote ? `<div class="banner warn">${esc(st.aiNote)}</div>` : ''}
     ${calOfferCard(st)}
@@ -1799,7 +1815,7 @@ VIEWS.erech = {
         <div class="tot"><span class="muted">${esc(t('inv.net'))}</span><span>${money(e.net, e.currency)}</span>
           ${(e.taxes || []).map((x) => `<span class="muted">${esc(t('inv.vat'))} ${esc(numStr(x.rate))} %</span><span>${money(x.vat, e.currency)}</span>`).join('')}
           <span class="g">${esc(t('inv.gross'))}</span><span class="g">${money(e.gross ?? e.payable, e.currency)}</span></div>
-        <button class="btn" data-a="erTake">${esc(t('web.erechTake'))}</button></div>` : ''}`;
+        <button class="btn" data-a="erTake">${esc(t('web.erechTake'))}</button></div>${einvCheckCard(E.check)}` : ''}`;
   },
   after() {
     const inp = $('#erIn'); if (!inp) return;
@@ -1810,7 +1826,7 @@ async function readEInvoiceFile(f) {
   await libsReady();
   const E = S.erech; E.busy = true; E.error = null; E.parsed = null; render();
   try {
-    let xml = null; E.pdfPages = null; E.file = f.name;
+    let xml = null; E.pdfPages = null; E.file = f.name; E.raw = null; E.check = null;
     if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
       pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
       const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false /* P1: Schutz gegen CVE-2024-4367 (Schadcode in PDF-Schriften) */ }).promise;
@@ -1821,7 +1837,7 @@ async function readEInvoiceFile(f) {
       }
     } else xml = await f.text();
     const parsed = xml ? parseEInvoice(xml) : null;
-    if (!parsed) E.error = t('web.erechNone'); else { E.parsed = parsed; E.xml = xml; }
+    if (!parsed) E.error = t('web.erechNone'); else { E.parsed = parsed; E.xml = xml; E.check = einvCheck(xml); E.raw = new Uint8Array(await f.arrayBuffer()); E.mime = E.pdfPages ? 'application/pdf' : 'application/xml'; }
   } catch (e) { console.error(e); E.error = t('web.erechNone'); }
   E.busy = false; if (S.view === 'erech') render();
 }
@@ -1830,11 +1846,15 @@ async function erTake() {
   await guard(async () => {
     let idx = 0;
     if (E.pdfPages) for (const p of E.pdfPages) await store.put('pages', { id: uid(), docId: id, idx: idx++, dataUrl: p.dataUrl, w: p.w, h: p.h });
-    else await store.put('pages', { id: uid(), docId: id, idx: idx++, xml: E.xml.slice(0, 200000) });
+    else await store.put('pages', { id: uid(), docId: id, idx: idx++, xml: einCopy(E.xml) });
     const rec = Object.assign({
       id, file_kind: E.pdfPages ? 'pdf' : 'xml', page_count: E.pdfPages ? E.pdfPages.length : 1, size_bytes: E.xml.length, sources: [E.file],
       sha256: await sha256(E.xml), status: 'saved', tax_flag: 'prebook', archived: false, paid: false, is_contract: false, created_at: nowIso(), version: 0,
     }, einvoicePatch(E.parsed));
+    rec.einvoice_check = E.check || einvCheck(E.xml);
+    // Original unverändert aufbewahren (20.12.2026); scheitert es, bleibt die Rechnung trotzdem abgelegt
+    try { const m = E.raw ? await origPut(id, uid(), E.raw, E.file, E.mime) : null; if (m) rec.origs = [Object.assign(m, { main: true })]; else if (E.raw && E.raw.length > ORIG_MAX) toast(t('ein.origTooBig')); }
+    catch (e) { console.warn(e); toast(t('ein.origFail')); }
     const saved = await saveVersioned('docs', rec, t('web.erech'));
     upsertLocal('docs', saved);
     S.erech = null; S.docUi = { step: 2 }; toast(t('web.erechTaken'));
@@ -2501,7 +2521,7 @@ async function purgeExamples() {
   const inv = (S.invoices || []).filter((x) => x.example);
   const rep = (S.replies || []).filter((r) => ids.has(r.docId));
   let n = 0;
-  for (const d of docs) { for (const pg of await store.where('pages', 'docId', d.id)) await store.del('pages', pg.id); await store.del('docs', d.id); n++; }
+  for (const d of docs) { for (const pg of await store.where('pages', 'docId', d.id)) await store.del('pages', pg.id); if (d.origs) await origDelDoc(d.id); await store.del('docs', d.id); n++; }
   for (const x of tasks) { await store.del('tasks', x.id); n++; }
   for (const x of inv) { await store.del('invoices', x.id); n++; }
   for (const x of rep) { await store.del('replies', x.id); n++; }
@@ -2580,10 +2600,10 @@ document.addEventListener('click', async (e) => {
     case 'docFolder': S.filters.folder = S.filters.folder === v ? null : v; return render();
     case 'togglePages': S.scan.open = !S.scan.open; return render();
     case 'partUp': case 'partDown': { const j = i + (A === 'partUp' ? -1 : 1); const it = S.scan.items; [it[i], it[j]] = [it[j], it[i]]; await guard(persistDraft); return render(); }
-    case 'partDel': { const [x] = S.scan.items.splice(i, 1); await guard(async () => { await store.del('pages', x.id); await persistDraft(); }); return render(); }
+    case 'partDel': { const [x] = S.scan.items.splice(i, 1); await guard(async () => { await store.del('pages', x.id); await persistDraft(); if (x.orig) await origDrop([x.id]); }); return render(); }
     case 'finishScan': return finishScan(v || '');
     case 'finishAnalyze': return finishScan('ai');
-    case 'discardScan': if (!(await ask(t('scan.discardConfirm'), t('scan.discard'), true))) return; await guard(async () => { for (const x of S.scan.items) await store.del('pages', x.id); S.scan.items = []; S.scan.restored = false; await persistDraft(); }); return render();
+    case 'discardScan': if (!(await ask(t('scan.discardConfirm'), t('scan.discard'), true))) return; await guard(async () => { for (const x of S.scan.items) await store.del('pages', x.id); S.scan.items = []; S.scan.restored = false; await persistDraft(); await origSweep([]); }); return render();
     case 'cropUse': return useCrop(false);
     case 'cropFull': return useCrop(true);
     case 'cropCancel': S.crop = null; return render();
@@ -2599,6 +2619,7 @@ document.addEventListener('click', async (e) => {
     case 'docStatus': return guard(async () => { await persistDoc(d, Object.assign({ status: v }, v === 'reviewed' ? { reviewed_at: nowIso() } : v === 'done' ? { done_at: nowIso(), reviewed_at: d.reviewed_at || nowIso() } : { done_at: null }), t('docs.status_' + v)); if (v === 'done') { toast(t('web.filed')); back(); } else render(); });
     case 'docArchive': if (!(await ask(t('doc.archiveConfirm'), t('doc.archive'), true))) return; return guard(async () => { const y = Math.max(Number((d.document_date || d.created_at || todayISO()).slice(0, 4)), new Date().getFullYear()); await persistDoc(d, { archived: true, archived_at: nowIso(), retain_until: `${y + 11}-01-01` }, t('doc.archive')); render(); });
     case 'docDownload': return docDownload();
+    case 'docOrig': return guard(async () => { const f = await origFile(d); if (!f) return toast(t('ein.origMissing')); await saveFile(f.name, f); });
     case 'showQr': S.docUi = Object.assign({}, S.docUi, { qr: true }); return render();
     case 'copyPay': return copy([`${t('doc.recipient')}: ${d.sender || ''}`, `IBAN: ${fmtIban(d.iban)}`, d.bic ? `BIC: ${d.bic}` : '', d.amount_gross != null ? `${t('doc.gross')}: ${money(d.amount_gross, d.currency)}` : '', d.payment_reference ? `${t('doc.reference')}: ${d.payment_reference}` : ''].filter(Boolean).join('\n'));
     case 'showPage': { const p = await store.one('pages', a.dataset.pid); if (p) showModal(`<div class="viewer"><img src="${p.dataUrl}" alt=""></div>`); return; }

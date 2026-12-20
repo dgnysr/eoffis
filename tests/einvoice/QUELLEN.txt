@@ -1,0 +1,4 @@
+Testdateien für tests/erechnung.js (E-Rechnungen empfangen, 20.12.2026)
+- xrechnung_ubl.xml, xrechnung_cii.xml: KoSIT XRechnung-Testsuite (https://github.com/itplr-kosit/xrechnung-testsuite), Fall 01.01a, Apache License 2.0
+- zugferd_en16931.pdf, zugferd_minimum.pdf: ZUGFeRD-Korpus (https://github.com/ZUGFeRD/corpus), intarsys-Beispiele, Apache License 2.0
+Unverändert übernommen.

@@ -96,7 +96,9 @@ async function pfTake(id) {
     await H.remove(m);
     PF.list = (PF.list || []).filter((x) => x.id !== id);
     PF.busy = false;
-    await finishScan('ai');
+    await finishScan('ai', { einvMix: true });
+    // Nicht speicherbar (z. B. zwei E-Rechnungen in einer Mail): Entwurf bleibt erhalten – im Scan zeigen statt still liegen lassen
+    if (S.scan && S.scan.items && S.scan.items.length) { const pr = draftProblem(S.scan.items); toast(t(pr === 'scan.xmlAlone' ? 'ein.oneOnly' : pr || 'pf.takeFail')); go('scan'); }
   } catch (e) { console.warn(e); PF.busy = false; toast(t('pf.takeFail')); if (S.view === 'postfach') render(); }
   PF.busy = false;
 }

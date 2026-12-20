@@ -490,11 +490,19 @@ async function ktoExportAll() {
         if (pages.length) {
           const year = (String(d.document_date || d.created_at || '').match(/^\d{4}/) || ['ohne_Jahr'])[0];
           const folder = safeName(t('docs.folder_' + d.folder) || d.folder || 'Sonstiges') || 'Sonstiges';
-          file = `Unterlagen/${folder}/${year}/${String(i + 1).padStart(4, '0')}_${safeName(d.title || 'Dokument') || 'Dokument'}.${d.file_kind === 'xml' ? 'xml' : 'pdf'}`;
+          // E-Rechnung (20.12.2026): das unveränderte Original (XML bzw. ZUGFeRD-PDF); fehlt es, wie bisher die Kopie
+          const om = typeof origMain === 'function' ? origMain(d) : null, of = om ? await origFile(d) : null;
+          file = `Unterlagen/${folder}/${year}/${String(i + 1).padStart(4, '0')}_${safeName(d.title || 'Dokument') || 'Dokument'}.${of ? origExt(om) : d.file_kind === 'xml' ? 'xml' : 'pdf'}`;
           while (used.has(file)) file = file.replace(/(\.\w+)$/, '_2$1');
           used.add(file);
           // Ein kaputtes Seitenbild darf das Gesamtpaket nicht verhindern: Datei auslassen, in der Übersicht vermerken
-          try { zip.file(file, d.file_kind === 'xml' ? (pages[0] && pages[0].xml) || '' : pagesToPdf(pages)); }
+          try {
+            if (of) {
+              zip.file(file, of);
+              // XML-Rechnung mit mitgeschickter Ansicht (Beleg-Postfach): Seitenbilder zusätzlich als PDF-Kopie
+              if (origExt(om) === 'xml' && pages.some((x) => x.dataUrl)) zip.file(file.replace(/\.xml$/, '_Ansicht.pdf'), pagesToPdf(pages));
+            } else zip.file(file, d.file_kind === 'xml' ? (pages[0] && pages[0].xml) || '' : pagesToPdf(pages));
+          }
           catch (e) { console.warn(e); file = 'FEHLER: ' + file; }
         }
       }

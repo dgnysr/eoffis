@@ -336,22 +336,24 @@ VIEWS.invbulk = {
 /** Seiten aus dem Scan-Zwischenspeicher als eigenen Beleg anlegen (wie finishScan, ohne Seitenwechsel). Doppelte (gleiche Prüfsumme) werden verworfen. */
 async function baDocFromItems(items) {
   const id = uid(), isXml = items.length === 1 && items[0].kind === 'xml';
-  let hashSrc = '', exml = null; const pgs = [];
+  let hashSrc = '', exml = null, exPid = null; const pgs = [];
   for (const [i, it] of items.entries()) {
     const pg = await store.one('pages', it.id); if (!pg) continue;
-    if (!exml) exml = pg.xml || pg.zugferd || null;
+    if (!exml && (pg.xml || pg.zugferd)) { exml = pg.xml || pg.zugferd; exPid = it.id; }
     pg.docId = id; pg.idx = i; hashSrc += pg.dataUrl || pg.xml || ''; pgs.push(pg);
   }
   const sha = await sha256(hashSrc);
-  if (!pgs.length || S.docs.some((x) => x.sha256 === sha)) { for (const it of items) await store.del('pages', it.id); return { dup: !!pgs.length }; }
+  if (!pgs.length || S.docs.some((x) => x.sha256 === sha)) { for (const it of items) await store.del('pages', it.id); await origDrop(items.map((i) => i.id)); return { dup: !!pgs.length }; }
   for (const pg of pgs) await store.put('pages', pg);
   const rec = { id, title: isXml ? items[0].name.replace(/\.xml$/i, '') : (items[0].name || '').replace(/ · \d+$/, '').replace(/\.[a-z0-9]{2,5}$/i, '') || `Scan ${fmtDate(todayISO())}`, file_kind: isXml ? 'xml' : 'pdf',
     page_count: isXml ? 1 : items.length, size_bytes: Math.round(items.reduce((s, i) => s + (i.size || 0), 0)), sources: items.map((i) => i.name).slice(0, 60), sha256: sha,
     status: 'saved', folder: 'sonstiges', tax_flag: 'none', archived: false, paid: false, payment_required: false, is_contract: false, is_incoming_invoice: false,
     next_steps: [], dates: [], bulk: true, created_at: nowIso(), version: 0 };
+  if (exml && exPid && (items.find((i) => i.id === exPid) || {}).orig) exml = await einFullXml(exPid, exml); // große E-Rechnung: aus dem Original lesen
   const parsed = exml ? parseEInvoice(exml) : null;
-  if (parsed) Object.assign(rec, einvoicePatch(parsed), { tax_flag: 'prebook' });
+  if (parsed) { Object.assign(rec, einvoicePatch(parsed), { tax_flag: 'prebook' }); await einvFinish(rec, items, exml, exPid); }
   upsertLocal('docs', await saveVersioned('docs', rec, parsed ? t('web.erech') : ''));
+  await origDrop(items.map((i) => i.id)); // nicht übernommene Zwischen-Originale (z. B. ohne lesbare E-Rechnung)
   return { id, parsed: !!parsed };
 }
 /** Auswerten, bis die KI ausfällt (Tageslimit) – danach nur noch ablegen. Rückgabe: neue Inventar-Einträge */
@@ -377,7 +379,7 @@ async function baBulk(files) {
       let failed = false;
       try { await importFiles([f]); } catch (e) { console.warn(e); failed = true; }
       const items = S.scan.items;
-      if (failed || !items.length || draftProblem(items)) { for (const it of items) await store.del('pages', it.id).catch(() => {}); B.fail.push(f.name); continue; }
+      if (failed || !items.length || draftProblem(items)) { for (const it of items) await store.del('pages', it.id).catch(() => {}); await origDrop(items.map((i) => i.id)); B.fail.push(f.name); continue; }
       const r = await baDocFromItems(items);
       if (r.dup) { B.dup++; continue; }
       if (!r.id) { B.fail.push(f.name); continue; }
