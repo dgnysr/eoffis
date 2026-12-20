@@ -53,8 +53,8 @@ async function login(p) {
   await check('AVV Anlage 2 (Rechts-Chat 17.12.): je Dienst Name, Sitz, Zweck, Art der Daten; Drittland-Absatz; Änderungshinweis 30 Tage', async () => {
     const h = fs.readFileSync(path.join(ROOT, 'rechtliches', 'avv.html'), 'utf8');
     const a2 = h.slice(h.indexOf('<h2>Anlage 2'));
-    for (const n of ['Supabase', 'Amazon Bedrock', 'Brevo', 'bunny.net', 'Turnstile', 'GitHub Pages', 'INWX', 'IONOS']) assert(a2.includes(n), 'fehlt: ' + n);
-    const li = a2.split('<li>').slice(1); assert(li.length === 8 && li.every((x) => /Sitz:/.test(x) && /Zweck:/.test(x) && /Art der Daten:/.test(x) && /Drittland:/.test(x)), 'Angaben je Dienst');
+    for (const n of ['Supabase', 'Amazon Bedrock', 'Brevo', 'bunny.net', 'Turnstile', 'GitHub Pages', 'INWX', 'IONOS', 'Google-Anmeldung', 'Push-Dienste']) assert(a2.includes(n), 'fehlt: ' + n);
+    const li = a2.split('<li>').slice(1); assert(li.length === 10 && li.every((x) => /Sitz:/.test(x) && /Zweck:/.test(x) && /Art der Daten:/.test(x) && /Drittland:/.test(x)), 'Angaben je Dienst');
     assert(/Frankfurt \(eu-central-1\)/.test(a2) && /Standardvertragsklauseln/.test(a2) && /Art\. 44 ff\. DSGVO/.test(a2), 'Drittland');
     assert(/Amazon Web Services \(Amazon Bedrock\)/.test(a2) && /eu-north-1, EU-Inferenzprofil/.test(a2) && /etwa durch den Support, sind nicht auszuschließen/.test(a2) && /\[Prüfung: Standardvertragsklauseln im AWS-DPA\]/.test(a2) && !/Anthropic/i.test(h), 'AWS-Zeile (Rechts-Chat 18.12.)');
     assert(/mindestens 30 Tage vorher per Hinweis in der App und per E-Mail/.test(a2) && /kann widersprechen/.test(a2), 'Änderungshinweis');
@@ -82,9 +82,10 @@ async function login(p) {
     assert(vals.length === 5 && vals.every((v) => /AppBüro/.test(v) && /EN 16931/.test(v) && /2027/.test(v) && !/800/.test(v)), 'Info-Karte 5 weitere Sprachen');
     const agb = fs.readFileSync(path.join(ROOT, 'rechtliches', 'agb.html'), 'utf8'), dse = fs.readFileSync(path.join(ROOT, 'rechtliches', 'datenschutz.html'), 'utf8');
     assert(agb.includes('Die KI-Auswertung unterstützt die Ordnung Ihrer Unterlagen. Die Ergebnisse sind vom Kunden zu prüfen. Die monatlichen Auswertungsgrenzen richten sich nach dem gewählten Tarif.') && /Entwurf 20\.12\.2026/.test(agb), 'AGB KI-Baustein');
+    assert(/nicht automatisch in einen kostenpflichtigen Vertrag/.test(agb) && /nur bei Vorsatz und grober Fahrlässigkeit/.test(agb) && /Gerichtsstand ist Köln, soweit der Kunde Kaufmann ist/.test(agb), 'AGB: Nicht-Automatik, Haftung, Gerichtsstand aus Testvereinbarung');
     assert(dse.includes('Für die KI-Auswertung werden Ihre Unterlagen über Amazon Web Services (Amazon Bedrock) innerhalb der EU verarbeitet.') && /Entwurf 20\.12\.2026/.test(dse), 'DSE KI-Baustein');
     const avv = fs.readFileSync(path.join(ROOT, 'rechtliches', 'avv.html'), 'utf8'), imp = fs.readFileSync(path.join(ROOT, 'rechtliches', 'impressum.html'), 'utf8');
-    assert(/Apple und Google/.test(avv) && /Platzhalter Rechts-Chat 20\.12\./.test(avv) && /Platzhalter Rechts-Chat 20\.12\./.test(imp) && !/\d{5} \d{6}|Keupstr|Fuchskuhl/.test(imp), 'Platzhalter, keine Anschrift/Telefon im Repo');
+    assert(/Apple-Anmeldung ist in AppBüro NICHT eingeschaltet/.test(avv) && /Nachweis offen/.test(avv) && /Platzhalter Rechts-Chat 20\.12\./.test(imp) && !/\d{5} \d{6}|Keupstr|Fuchskuhl/.test(imp), 'Platzhalter, keine Anschrift/Telefon im Repo');
   });
   await check('AVV-Entwurf 13.12.2026: Köln, 90 Tage Lesemodus, fünf Hinweise, Betreiber nur als Platzhalter, kein alter Name', async () => {
     const h = fs.readFileSync(path.join(ROOT, 'rechtliches', 'avv.html'), 'utf8');

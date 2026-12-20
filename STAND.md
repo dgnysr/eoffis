@@ -11,7 +11,8 @@
 - Punkt 7 KI-Hinweis: Bausteine als Entwurf in agb.html und datenschutz.html (Grenzen 120/300 als Platzhalter).
 - Punkt 6 Sacheinlage: nichts in der App.
 - Platzhalter (nicht eingebaut): AVV Anlage 2 (Apple/Google, Beleg Sicherung bunny Frankfurt), Impressum (Anschrift/Telefon widersprechen bisherigen Angaben – keine Daten im öffentlichen Repo), §-Nummern AGB § 11 / AVV § 9, Kleinunternehmer-Frage (Steuerberater).
-- Tests: p2_rechtliches angepasst + neue Prüfung (Info-Karte 6 Sprachen, KI-Bausteine, Platzhalter). Alle Prüfungen grün (1040, 0 Fehler).
+- Folgearbeit (Dogan 20.12.): AGB-Entwurf um „Testzugang“ (keine automatische Umwandlung in einen kostenpflichtigen Vertrag – „Abo“ ersetzt –, Haftung nur Vorsatz/grobe Fahrlässigkeit) und „Anwendbares Recht und Gerichtsstand“ (Köln, soweit Kaufmann) ergänzt – Wortlaut aus der alten Testvereinbarung. AVV Anlage 2: Google-Anmeldung und Push-Dienste der Browser ergänzt (laut Technische Fakten); Apple-Anmeldung ist nicht eingeschaltet → kein eigener Eintrag, Hinweis + Prüfpunkt; bunny-Sicherung Frankfurt: Nachweis als Platzhalter (Bildschirmfoto Speicherzone).
+- Tests: p2_rechtliches angepasst + neue Prüfung (Info-Karte 6 Sprachen, KI-Bausteine, AGB-Übernahme, Anlage 2 mit 10 Diensten, Platzhalter). Alle Prüfungen grün (1040, 0 Fehler).
 
 ## 20.12.2026 – LIVE (Dogans Ja 20.12. 12:09 Berlin, Commit 02e28c0): E-Rechnungen empfangen vervollständigt + Pflichten-Kalender
 - Server einrichten (duties.sql) + Live-Seite prüfen grün. Echt-Test live per neuem Workflow „E-Rechnungen live prüfen“ (live_erechnung.yml, nur Dispatch, Roboter-Prüfung nur während des Laufs aus): Lauf 50625492614 – XRechnung + ZUGFeRD erkannt, Grundprüfung ok, Originale nach Neuladen Byte für Byte vom Server, Steuerbüro-Datei = Original, Konto gelöscht ohne Reste. Rot nur wegen falscher Prüfbedingungen im Skript (analyzed_at, Inventar-KI-Aufruf je E-Rechnung ist gewollt) – Skript korrigiert.
