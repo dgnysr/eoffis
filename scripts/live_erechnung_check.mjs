@@ -66,7 +66,8 @@ try {
   ok(!!z.einvoice && z.file_kind === 'pdf' && z.page_count >= 1 && z.doc_type === 'Eingangsrechnung (E-Rechnung)', `ZUGFeRD erkannt ohne KI: Nr. ${z.invoice_number}, ${z.amount_gross} ${z.currency}, ${z.page_count} Seite(n)`);
   ok(z.einvoice_check && z.einvoice_check.ok && z.einvoice_check.profile === 'EN 16931', 'Grundprüfung ZUGFeRD: ' + JSON.stringify(z.einvoice_check && { ok: z.einvoice_check.ok, profil: z.einvoice_check.profile }));
   const ai = await sql(`select coalesce(sum(calls),0)::int n from public.ai_usage where owner='${uid}'`);
-  ok(ai[0].n === 0, `Keine KI benutzt (KI-Aufrufe dieses Kontos: ${ai[0].n})`);
+  // Rechnungsdaten kommen aus der Datei; die KI prüft je E-Rechnung nur einmal die Positionen fürs Inventar (seit 21.11.2026 so gewollt)
+  ok(ai[0].n <= 2, `KI nur für die Inventar-Prüfung der Positionen (KI-Aufrufe dieses Kontos: ${ai[0].n}, erlaubt höchstens 2)`);
   await p.waitForTimeout(6000);
   step('Neu laden');
   await p.goto(BASE + '?nc=' + Date.now(), { waitUntil: 'load' });
