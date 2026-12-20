@@ -39,7 +39,8 @@ async function login(p) {
     const w = {}; new Function('window', fs.readFileSync(path.join(ROOT, 'config.js'), 'utf8'))(w);
     const L = w.APPBUERO_CONFIG.legal; assert(L && L.operator.name === '{{BETREIBER}}', 'Betreiber nicht Platzhalter');
     assert(L.consentText === undefined, 'altes „ein Häkchen für alles“ noch aktiv');
-    assert(L.consentNote === 'Mit der Registrierung bestätige ich, dass ich als Unternehmer handle, die {agb} und die {datenschutz} gelesen habe und die {avv} akzeptiere. Testkonten haben 35 Tage vollen Zugang, danach 30 Tage Lesezugriff und anschließend die Löschung. Für zahlende Kunden gelten die Fristen aus den AGB.', 'consentNote');
+    assert(L.consentNote === 'Mit „Zustimmen und weiter“ stimme ich der {test} zu: Mit dem Testzugang erhalte ich 35 Tage vollen Zugang zu AppBüro. Danach stehen mir 30 Tage Lesezugriff zum Herunterladen meiner Daten zur Verfügung. Danach werden die Daten gelöscht. Es gelten die {agb} und der {avv:Auftragsverarbeitungsvertrag}.' && !/zahlende/.test(L.consentNote), 'consentNote (Rechts-Chat 20.12. Punkt 1: nur Testkunden, keine Fristen zahlender Kunden)');
+    assert(L.require.find((r) => r.kind === 'test').version === 'ENTWURF-2026-12-20', 'Fassung Testvereinbarung 20.12.');
     assert(L.require.map((r) => r.kind + (r.box ? '+' : '')).join() === 'agb+,b2b,art9+,avv,test' && L.require.every((r) => r.version && r.label && L.pages[r.page]), 'require');
     const b2b = L.require.find((r) => r.kind === 'b2b'); assert(!b2b.box && b2b.version === 'ENTWURF-2026-12-19B', 'Unternehmer im gemeinsamen Häkchen');
     const agb = L.require.find((r) => r.kind === 'agb'); assert(agb.label === 'Ich handle als Unternehmer und habe die {agb}, die {datenschutz} und den {avv:Auftragsverarbeitungsvertrag} gelesen. Ich akzeptiere sie.' && agb.version === 'ENTWURF-2026-12-19B', 'Häkchen AGB + DSE + AVV');
@@ -69,10 +70,21 @@ async function login(p) {
     assert(intros.every((x) => /\{\{m\}\}/.test(x)), 'Garantie-Monate fehlen');
         assert(!/behält diesen Preis|dauerhaft|kalıcı|na stałe|навсегда|دائمًا|permanent/.test(intros.join('\n')), intros.join(' | '));
   });
-  await check('Testvereinbarung (Rechts-Chat 15.12.): 35 + 30 Tage, Köln, kein Abo-Automatismus, Betreiber nur Platzhalter', async () => {
+  await check('Testvereinbarung (Rechts-Chat 20.12. Punkt 1): ein Satz, 35 + 30 Tage, Verweis AGB + AVV, keine Fristen zahlender Kunden, Betreiber nur Platzhalter', async () => {
     const h = fs.readFileSync(path.join(ROOT, 'rechtliches', 'testvereinbarung.html'), 'utf8');
-    assert(/35 Tage mit vollem Zugang/.test(h) && /30 Tage Lesezugriff/.test(h) && /Gerichtsstand ist Köln/.test(h) && /nicht automatisch/.test(h), 'Inhalt');
+    assert(h.includes('Mit dem Testzugang erhalte ich 35 Tage vollen Zugang zu AppBüro. Danach stehen mir 30 Tage Lesezugriff zum Herunterladen meiner Daten zur Verfügung. Danach werden die Daten gelöscht. Es gelten die <a href="agb.html">AGB</a> und der <a href="avv.html">Auftragsverarbeitungsvertrag</a>.') && !/90 Tage/.test(h) && /AGB § 11 und AVV § 9/.test(h), 'Inhalt');
     assert(/<span data-op="name">/.test(h) && !/DY Knowledge|Kolibri|eOffis/i.test(h), 'Betreiber/alter Name');
+  });
+  await check('Rechts-Chat 20.12.: Info-Karte E-Rechnung (nur Empfang, kein Ausstellen, 6 Sprachen), KI-Bausteine AGB + DSE, Platzhalter Anlage 2 und Impressum', async () => {
+    const app = fs.readFileSync(path.join(ROOT, 'src', 'app.js'), 'utf8'), spr = fs.readFileSync(path.join(ROOT, 'src', 'sprachen.js'), 'utf8');
+    assert(/info_erech: 'Seit 01\.01\.2025 [^']*AppBüro empfängt E-Rechnungen \(XRechnung, ZUGFeRD\)[^']*Original unverändert\. AppBüro stellt derzeit keine E-Rechnungen aus\.[^']*Steuerberater/.test(app), 'Info-Karte Deutsch');
+    const vals = [...spr.matchAll(/"info_erech": ?"([^"]*)"/g)].map((m) => m[1]);
+    assert(vals.length === 5 && vals.every((v) => /AppBüro/.test(v) && /EN 16931/.test(v) && /2027/.test(v) && !/800/.test(v)), 'Info-Karte 5 weitere Sprachen');
+    const agb = fs.readFileSync(path.join(ROOT, 'rechtliches', 'agb.html'), 'utf8'), dse = fs.readFileSync(path.join(ROOT, 'rechtliches', 'datenschutz.html'), 'utf8');
+    assert(agb.includes('Die KI-Auswertung unterstützt die Ordnung Ihrer Unterlagen. Die Ergebnisse sind vom Kunden zu prüfen. Die monatlichen Auswertungsgrenzen richten sich nach dem gewählten Tarif.') && /Entwurf 20\.12\.2026/.test(agb), 'AGB KI-Baustein');
+    assert(dse.includes('Für die KI-Auswertung werden Ihre Unterlagen über Amazon Web Services (Amazon Bedrock) innerhalb der EU verarbeitet.') && /Entwurf 20\.12\.2026/.test(dse), 'DSE KI-Baustein');
+    const avv = fs.readFileSync(path.join(ROOT, 'rechtliches', 'avv.html'), 'utf8'), imp = fs.readFileSync(path.join(ROOT, 'rechtliches', 'impressum.html'), 'utf8');
+    assert(/Apple und Google/.test(avv) && /Platzhalter Rechts-Chat 20\.12\./.test(avv) && /Platzhalter Rechts-Chat 20\.12\./.test(imp) && !/\d{5} \d{6}|Keupstr|Fuchskuhl/.test(imp), 'Platzhalter, keine Anschrift/Telefon im Repo');
   });
   await check('AVV-Entwurf 13.12.2026: Köln, 90 Tage Lesemodus, fünf Hinweise, Betreiber nur als Platzhalter, kein alter Name', async () => {
     const h = fs.readFileSync(path.join(ROOT, 'rechtliches', 'avv.html'), 'utf8');

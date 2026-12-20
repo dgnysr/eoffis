@@ -29,13 +29,15 @@ window.APPBUERO_CONFIG = {
     },
     // 19.12.2026 (Dogan, Wortlaut Rechts-Chat, noch ohne Anwaltsprüfung): ein Häkchen Unternehmer + AGB + Datenschutz + AVV (alle drei verlinkt, Fassung 19B),
     // dazu das eigene Häkchen Art. 9. Neue Fassung ENTWURF-2026-12-19 → alle Konten bestätigen einmal neu. Einträge ohne box: true bestätigt der Satz consentNote (Knopf „Zustimmen und weiter“). {agb} {datenschutz} {avv} {test} = Links.
-    consentNote: 'Mit der Registrierung bestätige ich, dass ich als Unternehmer handle, die {agb} und die {datenschutz} gelesen habe und die {avv} akzeptiere. Testkonten haben 35 Tage vollen Zugang, danach 30 Tage Lesezugriff und anschließend die Löschung. Für zahlende Kunden gelten die Fristen aus den AGB.',
+    // 20.12.2026 (Rechts-Chat Punkt 1, ENTWURF, nicht live): Testvereinbarung = ein Satz mit Verweis auf AGB und AVV, gilt nur für Testkunden.
+    // Fristen für zahlende Kunden (90 Tage Lesemodus, 5 Hinweise) stehen NICHT hier, sondern in AGB und AVV [Platzhalter: §-Nummern AGB § 11 / AVV § 9 bestätigen].
+    consentNote: 'Mit „Zustimmen und weiter“ stimme ich der {test} zu: Mit dem Testzugang erhalte ich 35 Tage vollen Zugang zu AppBüro. Danach stehen mir 30 Tage Lesezugriff zum Herunterladen meiner Daten zur Verfügung. Danach werden die Daten gelöscht. Es gelten die {agb} und der {avv:Auftragsverarbeitungsvertrag}.',
     require: [
       { kind: 'agb', page: 'agb', version: 'ENTWURF-2026-12-19B', box: true, label: 'Ich handle als Unternehmer und habe die {agb}, die {datenschutz} und den {avv:Auftragsverarbeitungsvertrag} gelesen. Ich akzeptiere sie.' },
       { kind: 'b2b', page: 'agb', version: 'ENTWURF-2026-12-19B', read: false, label: 'Ich handle als Unternehmer (bestätigt mit dem Häkchen AGB/Datenschutz/AVV).' },
       { kind: 'art9', page: 'avv', version: 'ENTWURF-2026-12-19B', box: true, label: 'Ich gebe in AppBüro möglicherweise Gesundheitsdaten (Art. 9 DSGVO) ein, zum Beispiel durch Scannen oder Hochladen. Für deren Verarbeitung gilt der {avv:Auftragsverarbeitungsvertrag}. Ich bin als Verantwortlicher für die Rechtmäßigkeit dieser Daten verantwortlich.' },
       { kind: 'avv', page: 'avv', version: 'ENTWURF-2026-12-19B', label: 'Ich habe den Auftragsverarbeitungsvertrag gelesen und akzeptiere ihn (bestätigt mit dem Häkchen AGB/Datenschutz/AVV).' },
-      { kind: 'test', page: 'test', version: 'ENTWURF-2026-12-17', label: 'Ich habe die Testvereinbarung gelesen und stimme ihr zu.' },
+      { kind: 'test', page: 'test', version: 'ENTWURF-2026-12-20', label: 'Ich habe die Testvereinbarung gelesen und stimme ihr zu.' },
     ],
   },
 };
