@@ -133,7 +133,11 @@ function setLang(l) {
   lang = LANGS.includes(l) ? l : 'de';
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  // 20.12.2026: Sprache merken – die Anmeldeseite (host.js) erscheint beim nächsten Mal in derselben Sprache
+  try { localStorage.setItem('appbuero.lang', lang); } catch { /* ohne Speicher */ }
 }
+// Sprache, die auf der Anmeldeseite gewählt (oder vom Browser übernommen) wurde; sonst Deutsch
+const startLang = () => { try { const l = localStorage.getItem('appbuero.lang'); return LANGS.includes(l) ? l : 'de'; } catch { return 'de'; } };
 
 /* =================== Hilfen =================== */
 const $ = (s, r = document) => r.querySelector(s);
@@ -585,7 +589,7 @@ function libsReady() {
   return LIBS_P;
 }
 async function boot() {
-  setLang('de');
+  setLang(startLang());
   render();
   const c = window.claude;
   const timer = setTimeout(() => { if (!S.loaded) { S.loadError = true; render(); } }, 12000);

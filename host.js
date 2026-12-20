@@ -80,7 +80,265 @@
 
   /* ---------- Anmeldung ---------- */
   // Start ohne E-Mail („Kostenlos testen“, 4 Wochen voller Umfang); E-Mail wird erst gefragt, wenn sie dem Kunden etwas bringt.
-  const T = {
+  /* ---------- Anmeldeseiten in 6 Sprachen (20.12.2026, Dogans Ja) ----------
+     Gleiche Sprachen wie in der App. Wahl: gespeicherte Sprache (appbuero.lang, auch von der App gesetzt) → Sprache des Browsers → Deutsch.
+     Rechtstexte aus config.js (Häkchen-Texte, consentNote) bleiben deutsch – sie kommen aus dem Rechts-Chat. {mail} = Support-Adresse. */
+  const ALANGS = ['de', 'tr', 'pl', 'ru', 'ar', 'ro'];
+  const ALNAME = { de: 'Deutsch', tr: 'Türkçe', pl: 'Polski', ru: 'Русский', ar: 'العربية', ro: 'Română' };
+  const AUTH_TXT = {
+    tr: {
+      T: {
+        title: 'AppBüro’ya hoş geldiniz', sub: 'Dijital büro asistanınız', email: 'E-posta', pw: 'Şifre (en az 8 karakter)',
+        trial: 'Ücretsiz deneyin', startTitle: '35 gün ücretsiz deneyin', startSub: 'Mektupları anlayın, son tarihleri takip edin, belgeleri mali müşavire iletin.',
+        startMail: 'E-posta adresiniz', startHint: 'Size yalnızca son tarihleriniz ve deneme süresinin bitişi için hatırlatma göndeririz. Reklam yok. Ödeme bilgisi yok.',
+        noMailLink: 'E-posta olmadan denemeyi tercih ediyorum', noMailTitle: 'Sorun değil, AppBüro’yu e-posta olmadan da deneyebilirsiniz.',
+        noMailNote: 'Lütfen dikkat edin:\n• E-posta olmadan size son tarihleri ve deneme süresinin bitişini hatırlatamayız.\n• Telefonunuz kaybolursa veya tarayıcı verilerini silerseniz belgelerinizi kurtaramayız.\n• E-postanızı daha sonra istediğiniz zaman „Hesabı güvenceye al“ bölümünden ekleyebilirsiniz.',
+        noMailGo: 'E-posta olmadan başla', noMailBack: 'Yine de e-posta gir',
+        or: 'Zaten müşteri misiniz?', login: 'Giriş yap', signup: 'Yeni hesap oluştur', demo: 'Ücretsiz deneyin', toStart: 'Ücretsiz denemeye geri dön',
+        google: 'Google ile devam et', apple: 'Apple ile devam et',
+        forgot: 'Şifrenizi mi unuttunuz?', checkMail: 'Neredeyse tamam: Lütfen e-postadaki bağlantıyla adresinizi onaylayın, ardından burada giriş yapın.',
+        resetSent: 'Size bir e-posta gönderdik. Lütfen içindeki bağlantıyı açın. Birden fazla e-posta istediyseniz yalnızca en yenisindeki bağlantı geçerlidir.',
+        forgotTitle: 'Şifreyi sıfırla', forgotHint: 'E-posta adresinizi girin. Yeni bir şifre belirleyebileceğiniz bir bağlantı göndereceğiz.',
+        sendLink: 'Bağlantı gönder', back: 'Girişe geri dön', errMail: 'Lütfen geçerli bir e-posta adresi girin.',
+        errRate: 'Yeni bir e-posta istemeden önce lütfen yaklaşık bir dakika bekleyin.', errSend: 'E-posta gönderilemedi. Lütfen daha sonra tekrar deneyin.', newPw: 'Yeni şifre belirle', savePw: 'Şifreyi kaydet',
+        setPw: 'Şifre belirle', setPwHint: 'Hesabınız güvencede. Bir şifre ile bundan sonra başka cihazlarda da giriş yapabilirsiniz.', later: 'Daha sonra',
+        pwSaved: 'Şifre kaydedildi.', notConfigured: 'Veritabanı bağlantısı yüklenemedi. Lütfen internet bağlantınızı kontrol edin ve sayfayı yeniden yükleyin.',
+        errLogin: 'Giriş başarısız. E-postayı veya şifreyi kontrol edin.', errShort: 'Lütfen e-posta ve en az 8 karakterli bir şifre girin.',
+        errDemo: 'Deneme başlatılamadı. Lütfen daha sonra tekrar deneyin.', captcha: 'Lütfen robot olmadığınızı kısaca onaylayın.',
+        capFail: 'Güvenlik kontrolü bu tarayıcıda çalışmadı. Lütfen sayfayı yeniden yükleyin. Bu işe yaramazsa AppBüro’yu başka bir tarayıcıda (ör. Chrome, Firefox veya Safari) açın ve AppBüro için reklam engelleyicileri kapatın.',
+        wait: 'Lütfen bekleyin …', inviteOnly: 'Deneme şu anda yalnızca davetle mümkün. Davet kodunuzu başlattıktan hemen sonra gireceksiniz.',
+        linkExpired: 'E-postadaki bağlantının süresi dolmuş veya bağlantı zaten kullanılmış. Lütfen e-posta adresinizi girin, „Şifrenizi mi unuttunuz?“ seçeneğine dokunun ve yalnızca en yeni e-postadaki bağlantıyı açın.',
+        samePw: 'Lütfen öncekinden farklı bir şifre seçin.',
+        linkError: 'E-postadaki bağlantı çalışmadı. Lütfen yeni bir e-posta isteyin.',
+        keepNote: 'Bu cihazda deneme erişiminiz hâlâ duruyor.', keepGo: 'Denemeye devam et',
+        keepFail: 'Deneme erişimine devam edilemedi. Oturum kapatılmış veya süresi dolmuş. Yeni bir deneme başlatabilir veya e-posta adresinizle giriş yapabilirsiniz.',
+        langLabel: 'Dil',
+      },
+      TC: {
+        title: 'Başlamadan önce', sub: 'Lütfen okuyun ve onaylayın:', newer: 'Yeni bir sürüm var. Lütfen okuyun ve onaylayın:',
+        go: 'Kabul et ve devam et', need: 'Lütfen tüm kutuları işaretleyin.', read: 'oku',
+        fail: 'Onayınız kaydedilemedi. Lütfen internet bağlantınızı kontrol edin ve tekrar dokunun.',
+        out: 'Kabul etme ve çıkış yap',
+        codeOnly: 'Lütfen davet kodunuzu girin:', code: 'Davet kodu', codeHint: 'Kodu davetinizle birlikte aldınız. Deneme şu anda yalnızca davetle mümkün.',
+        codeMiss: 'Lütfen davet kodunuzu girin.', codeBad: 'Bu kod geçerli değil. Lütfen yazımı kontrol edin. Kalan deneme: {n}.', codeBad1: 'Bu kod geçerli değil. Lütfen yazımı kontrol edin. Kalan deneme: 1.',
+        codeUsed: 'Bu kod zaten kullanılmış veya süresi dolmuş. Lütfen yeni bir kod isteyin.',
+        codeLocked: 'Çok fazla hatalı deneme. Lütfen 15 dakika sonra tekrar deneyin.',
+      },
+      TM: {
+        title: 'Doğrulama kodu', sub: 'Doğrulama (Authenticator) uygulamanızı açın ve AppBüro için 6 haneli kodu girin.',
+        code: 'Uygulamadaki kod', go: 'Onayla', out: 'Çıkış yap', bad: 'Kod doğru değil. Lütfen uygulamadaki güncel kodu girin.',
+        rate: 'Çok fazla deneme. Lütfen biraz bekleyin ve sonra tekrar deneyin.', fail: 'Bu şu anda olmadı. Lütfen internet bağlantınızı kontrol edin ve tekrar deneyin.',
+        lost: 'Uygulamaya erişiminiz yok mu (ör. telefon kayboldu)? {mail} adresine yazın. Hesabın size ait olup olmadığını kontrol eder ve ikinci adımı kapatırız.',
+      },
+    },
+    pl: {
+      T: {
+        title: 'Witamy w AppBüro', sub: 'Twój cyfrowy asystent biurowy', email: 'E-mail', pw: 'Hasło (min. 8 znaków)',
+        trial: 'Wypróbuj za darmo', startTitle: '35 dni za darmo', startSub: 'Zrozumiałe pisma, terminy pod kontrolą, dokumenty dla biura rachunkowego.',
+        startMail: 'Adres e-mail', startHint: 'Wysyłamy wyłącznie przypomnienia o terminach i o końcu okresu testowego. Bez reklam. Bez danych płatniczych.',
+        noMailLink: 'Wolę wypróbować bez e-maila', noMailTitle: 'Nie ma problemu – AppBüro można wypróbować także bez e-maila.',
+        noMailNote: 'Prosimy pamiętać:\n• Bez e-maila nie możemy przypominać o terminach ani o końcu okresu testowego.\n• W razie utraty telefonu lub usunięcia danych przeglądarki nie odzyskamy dokumentów.\n• Adres e-mail można w każdej chwili dodać później w „Zabezpiecz konto“.',
+        noMailGo: 'Zacznij bez e-maila', noMailBack: 'Jednak podam e-mail',
+        or: 'Masz już konto?', login: 'Zaloguj się', signup: 'Załóż nowe konto', demo: 'Wypróbuj za darmo', toStart: 'Wróć do darmowego testu',
+        google: 'Kontynuuj z Google', apple: 'Kontynuuj z Apple',
+        forgot: 'Nie pamiętasz hasła?', checkMail: 'Prawie gotowe: proszę potwierdzić adres e-mail linkiem z wiadomości, a następnie zalogować się tutaj.',
+        resetSent: 'Wysłaliśmy wiadomość e-mail. Proszę otworzyć zawarty w niej link. Przy kilku wiadomościach ważny jest tylko link z najnowszej.',
+        forgotTitle: 'Resetowanie hasła', forgotHint: 'Proszę podać adres e-mail. Wyślemy link do ustawienia nowego hasła.',
+        sendLink: 'Wyślij link', back: 'Wróć do logowania', errMail: 'Proszę podać prawidłowy adres e-mail.',
+        errRate: 'Proszę odczekać około minuty przed wysłaniem kolejnej wiadomości.', errSend: 'Nie udało się wysłać wiadomości. Proszę spróbować później.', newPw: 'Ustaw nowe hasło', savePw: 'Zapisz hasło',
+        setPw: 'Ustaw hasło', setPwHint: 'Konto jest zabezpieczone. Z hasłem można logować się także na innych urządzeniach.', later: 'Później',
+        pwSaved: 'Hasło zapisane.', notConfigured: 'Nie udało się nawiązać połączenia z bazą danych. Proszę sprawdzić połączenie z internetem i odświeżyć stronę.',
+        errLogin: 'Logowanie nieudane. Proszę sprawdzić e-mail lub hasło.', errShort: 'Proszę podać e-mail i hasło o długości co najmniej 8 znaków.',
+        errDemo: 'Nie udało się uruchomić testu. Proszę spróbować później.', captcha: 'Proszę krótko potwierdzić, że nie jesteś robotem.',
+        capFail: 'Kontrola bezpieczeństwa nie zadziałała w tej przeglądarce. Proszę odświeżyć stronę. Jeśli to nie pomoże, otwórz AppBüro w innej przeglądarce (np. Chrome, Firefox lub Safari) i wyłącz blokowanie reklam dla AppBüro.',
+        wait: 'Proszę czekać …', inviteOnly: 'Test jest obecnie dostępny tylko z zaproszeniem. Kod zaproszenia podasz zaraz po starcie.',
+        linkExpired: 'Link z wiadomości wygasł lub został już użyty. Proszę podać adres e-mail, wybrać „Nie pamiętasz hasła?“ i otworzyć tylko link z najnowszej wiadomości.',
+        samePw: 'Proszę wybrać hasło inne niż dotychczasowe.',
+        linkError: 'Link z wiadomości nie zadziałał. Proszę zamówić nową wiadomość.',
+        keepNote: 'Na tym urządzeniu nadal jest Twój dostęp testowy.', keepGo: 'Kontynuuj test',
+        keepFail: 'Nie udało się kontynuować testu. Został wylogowany lub wygasł. Możesz rozpocząć nowy test lub zalogować się adresem e-mail.',
+        langLabel: 'Język',
+      },
+      TC: {
+        title: 'Zanim zaczniemy', sub: 'Proszę przeczytać i potwierdzić:', newer: 'Jest nowa wersja. Proszę przeczytać i potwierdzić:',
+        go: 'Akceptuję i dalej', need: 'Proszę zaznaczyć wszystkie pola.', read: 'czytaj',
+        fail: 'Nie udało się zapisać zgody. Proszę sprawdzić połączenie z internetem i spróbować ponownie.',
+        out: 'Nie akceptuję i wyloguj',
+        codeOnly: 'Proszę podać kod zaproszenia:', code: 'Kod zaproszenia', codeHint: 'Kod otrzymałeś/aś razem z zaproszeniem. Test jest obecnie dostępny tylko z zaproszeniem.',
+        codeMiss: 'Proszę podać kod zaproszenia.', codeBad: 'Ten kod jest nieprawidłowy. Proszę sprawdzić pisownię. Pozostałe próby: {n}.', codeBad1: 'Ten kod jest nieprawidłowy. Proszę sprawdzić pisownię. Pozostała 1 próba.',
+        codeUsed: 'Ten kod został już użyty lub wygasł. Proszę poprosić o nowy kod.',
+        codeLocked: 'Zbyt wiele błędnych prób. Proszę spróbować ponownie za 15 minut.',
+      },
+      TM: {
+        title: 'Kod weryfikacyjny', sub: 'Otwórz aplikację uwierzytelniającą i wpisz 6-cyfrowy kod dla AppBüro.',
+        code: 'Kod z aplikacji', go: 'Potwierdź', out: 'Wyloguj', bad: 'Kod jest nieprawidłowy. Proszę wpisać aktualny kod z aplikacji.',
+        rate: 'Zbyt wiele prób. Proszę chwilę odczekać i spróbować ponownie.', fail: 'Coś poszło nie tak. Proszę sprawdzić połączenie z internetem i spróbować ponownie.',
+        lost: 'Brak dostępu do aplikacji (np. zgubiony telefon)? Napisz na {mail}. Sprawdzimy, czy konto należy do Ciebie, i wyłączymy drugi krok.',
+      },
+    },
+    ru: {
+      T: {
+        title: 'Добро пожаловать в AppBüro', sub: 'Ваш цифровой офисный помощник', email: 'Эл. почта', pw: 'Пароль (не менее 8 символов)',
+        trial: 'Попробовать бесплатно', startTitle: '35 дней бесплатно', startSub: 'Понятные письма, сроки под контролем, документы для налогового консультанта.',
+        startMail: 'Ваш адрес эл. почты', startHint: 'Мы пишем только напоминания о ваших сроках и об окончании теста. Без рекламы. Без платёжных данных.',
+        noMailLink: 'Попробовать без эл. почты', noMailTitle: 'Не проблема: AppBüro можно попробовать и без эл. почты.',
+        noMailNote: 'Обратите внимание:\n• Без эл. почты мы не сможем напоминать вам о сроках и об окончании теста.\n• Если телефон потеряется или вы удалите данные браузера, мы не сможем восстановить ваши документы.\n• Эл. почту можно в любой момент указать позже в разделе «Защитить аккаунт».',
+        noMailGo: 'Начать без эл. почты', noMailBack: 'Всё же указать эл. почту',
+        or: 'Уже клиент?', login: 'Войти', signup: 'Создать новый аккаунт', demo: 'Попробовать бесплатно', toStart: 'Назад к бесплатному тесту',
+        google: 'Продолжить с Google', apple: 'Продолжить с Apple',
+        forgot: 'Забыли пароль?', checkMail: 'Почти готово: подтвердите адрес эл. почты по ссылке из письма, затем войдите здесь.',
+        resetSent: 'Мы отправили вам письмо. Откройте ссылку в нём. Если вы запросили несколько писем, действует только ссылка из самого нового.',
+        forgotTitle: 'Сброс пароля', forgotHint: 'Введите адрес эл. почты. Мы пришлём ссылку для установки нового пароля.',
+        sendLink: 'Отправить ссылку', back: 'Назад ко входу', errMail: 'Пожалуйста, введите действительный адрес эл. почты.',
+        errRate: 'Подождите примерно минуту, прежде чем запросить новое письмо.', errSend: 'Не удалось отправить письмо. Попробуйте позже.', newPw: 'Задать новый пароль', savePw: 'Сохранить пароль',
+        setPw: 'Задать пароль', setPwHint: 'Ваш аккаунт защищён. С паролем вы сможете входить и на других устройствах.', later: 'Позже',
+        pwSaved: 'Пароль сохранён.', notConfigured: 'Не удалось подключиться к базе данных. Проверьте подключение к интернету и обновите страницу.',
+        errLogin: 'Не удалось войти. Проверьте эл. почту или пароль.', errShort: 'Введите эл. почту и пароль не короче 8 символов.',
+        errDemo: 'Не удалось начать тест. Попробуйте позже.', captcha: 'Пожалуйста, подтвердите, что вы не робот.',
+        capFail: 'Проверка безопасности не сработала в этом браузере. Обновите страницу. Если не поможет, откройте AppBüro в другом браузере (например, Chrome, Firefox или Safari) и отключите блокировщик рекламы для AppBüro.',
+        wait: 'Подождите …', inviteOnly: 'Тест сейчас доступен только по приглашению. Код приглашения вы введёте сразу после начала.',
+        linkExpired: 'Ссылка из письма устарела или уже использована. Введите адрес эл. почты, нажмите «Забыли пароль?» и откройте ссылку только из самого нового письма.',
+        samePw: 'Выберите пароль, отличный от прежнего.',
+        linkError: 'Ссылка из письма не сработала. Запросите новое письмо.',
+        keepNote: 'На этом устройстве сохранён ваш тестовый доступ.', keepGo: 'Продолжить тест',
+        keepFail: 'Не удалось продолжить тест: был выполнен выход или срок истёк. Вы можете начать новый тест или войти по адресу эл. почты.',
+        langLabel: 'Язык',
+      },
+      TC: {
+        title: 'Перед началом', sub: 'Пожалуйста, прочитайте и подтвердите:', newer: 'Есть новая редакция. Пожалуйста, прочитайте и подтвердите:',
+        go: 'Согласиться и продолжить', need: 'Пожалуйста, отметьте все пункты.', read: 'читать',
+        fail: 'Не удалось сохранить согласие. Проверьте подключение к интернету и нажмите ещё раз.',
+        out: 'Не соглашаться и выйти',
+        codeOnly: 'Пожалуйста, введите код приглашения:', code: 'Код приглашения', codeHint: 'Код вы получили вместе с приглашением. Тест сейчас доступен только по приглашению.',
+        codeMiss: 'Пожалуйста, введите код приглашения.', codeBad: 'Этот код недействителен. Проверьте написание. Осталось попыток: {n}.', codeBad1: 'Этот код недействителен. Проверьте написание. Осталась 1 попытка.',
+        codeUsed: 'Этот код уже использован или устарел. Попросите новый код.',
+        codeLocked: 'Слишком много неверных попыток. Попробуйте снова через 15 минут.',
+      },
+      TM: {
+        title: 'Код подтверждения', sub: 'Откройте приложение-аутентификатор и введите 6-значный код для AppBüro.',
+        code: 'Код из приложения', go: 'Подтвердить', out: 'Выйти', bad: 'Код неверный. Введите текущий код из приложения.',
+        rate: 'Слишком много попыток. Подождите немного и попробуйте снова.', fail: 'Сейчас не получилось. Проверьте подключение к интернету и попробуйте снова.',
+        lost: 'Нет доступа к приложению (например, потерян телефон)? Напишите на {mail}. Мы проверим, что аккаунт принадлежит вам, и отключим второй шаг.',
+      },
+    },
+    ar: {
+      T: {
+        title: 'مرحبًا بكم في AppBüro', sub: 'مساعدكم الرقمي للمكتب', email: 'البريد الإلكتروني', pw: 'كلمة المرور (8 أحرف على الأقل)',
+        trial: 'جرّبوا مجانًا', startTitle: 'جرّبوا مجانًا لمدة 35 يومًا', startSub: 'فهم الرسائل، ومتابعة المواعيد، وتسليم المستندات لمكتب الضرائب.',
+        startMail: 'عنوان بريدكم الإلكتروني', startHint: 'نرسل لكم فقط تذكيرات بمواعيدكم وبنهاية فترة التجربة. بلا إعلانات. بلا بيانات دفع.',
+        noMailLink: 'أفضّل التجربة بدون بريد إلكتروني', noMailTitle: 'لا مشكلة، يمكنكم تجربة AppBüro بدون بريد إلكتروني أيضًا.',
+        noMailNote: 'يرجى الانتباه:\n• بدون بريد إلكتروني لا يمكننا تذكيركم بالمواعيد ولا بنهاية فترة التجربة.\n• إذا ضاع هاتفكم أو حذفتم بيانات المتصفح، فلن نستطيع استعادة مستنداتكم.\n• يمكنكم إضافة بريدكم الإلكتروني لاحقًا في أي وقت من خلال „تأمين الحساب“.',
+        noMailGo: 'البدء بدون بريد إلكتروني', noMailBack: 'إدخال بريد إلكتروني',
+        or: 'هل أنتم عملاء بالفعل؟', login: 'تسجيل الدخول', signup: 'إنشاء حساب جديد', demo: 'جرّبوا مجانًا', toStart: 'العودة إلى التجربة المجانية',
+        google: 'المتابعة باستخدام Google', apple: 'المتابعة باستخدام Apple',
+        forgot: 'نسيتم كلمة المرور؟', checkMail: 'اقتربنا: يرجى تأكيد عنوان بريدكم الإلكتروني عبر الرابط في الرسالة، ثم تسجيل الدخول هنا.',
+        resetSent: 'أرسلنا لكم رسالة. يرجى فتح الرابط الموجود فيها. إذا طلبتم عدة رسائل، فالرابط الصالح هو الموجود في أحدثها فقط.',
+        forgotTitle: 'إعادة تعيين كلمة المرور', forgotHint: 'أدخلوا عنوان بريدكم الإلكتروني. سنرسل لكم رابطًا لتعيين كلمة مرور جديدة.',
+        sendLink: 'إرسال الرابط', back: 'العودة إلى تسجيل الدخول', errMail: 'يرجى إدخال عنوان بريد إلكتروني صالح.',
+        errRate: 'يرجى الانتظار دقيقة تقريبًا قبل طلب رسالة جديدة.', errSend: 'تعذّر إرسال الرسالة. يرجى المحاولة لاحقًا.', newPw: 'تعيين كلمة مرور جديدة', savePw: 'حفظ كلمة المرور',
+        setPw: 'تعيين كلمة مرور', setPwHint: 'حسابكم مؤمَّن. بكلمة مرور يمكنكم تسجيل الدخول من أجهزة أخرى أيضًا.', later: 'لاحقًا',
+        pwSaved: 'تم حفظ كلمة المرور.', notConfigured: 'تعذّر تحميل الاتصال بقاعدة البيانات. يرجى التحقق من اتصال الإنترنت وإعادة تحميل الصفحة.',
+        errLogin: 'فشل تسجيل الدخول. تحققوا من البريد الإلكتروني أو كلمة المرور.', errShort: 'يرجى إدخال البريد الإلكتروني وكلمة مرور من 8 أحرف على الأقل.',
+        errDemo: 'تعذّر بدء التجربة. يرجى المحاولة لاحقًا.', captcha: 'يرجى التأكيد بسرعة أنكم لستم روبوتًا.',
+        capFail: 'لم ينجح فحص الأمان في هذا المتصفح. يرجى إعادة تحميل الصفحة. إذا لم يساعد ذلك، افتحوا AppBüro في متصفح آخر مثل Chrome أو Firefox أو Safari، وأوقفوا مانع الإعلانات لـ AppBüro.',
+        wait: 'يرجى الانتظار …', inviteOnly: 'التجربة متاحة حاليًا بدعوة فقط. ستُدخلون رمز الدعوة مباشرة بعد البدء.',
+        linkExpired: 'انتهت صلاحية الرابط في الرسالة أو تم استخدامه بالفعل. يرجى إدخال عنوان بريدكم الإلكتروني، والضغط على „نسيتم كلمة المرور؟“، وفتح الرابط من أحدث رسالة فقط.',
+        samePw: 'يرجى اختيار كلمة مرور مختلفة عن السابقة.',
+        linkError: 'لم يعمل الرابط في الرسالة. يرجى طلب رسالة جديدة.',
+        keepNote: 'لا يزال وصولكم التجريبي موجودًا على هذا الجهاز.', keepGo: 'متابعة التجربة',
+        keepFail: 'تعذّرت متابعة الوصول التجريبي، فقد تم تسجيل الخروج أو انتهت صلاحيته. يمكنكم بدء تجربة جديدة أو تسجيل الدخول بعنوان بريدكم الإلكتروني.',
+        langLabel: 'اللغة',
+      },
+      TC: {
+        title: 'قبل البدء', sub: 'يرجى القراءة والتأكيد:', newer: 'توجد نسخة جديدة. يرجى القراءة والتأكيد:',
+        go: 'موافقة ومتابعة', need: 'يرجى تحديد جميع الخانات.', read: 'قراءة',
+        fail: 'تعذّر حفظ موافقتكم. يرجى التحقق من اتصال الإنترنت والضغط مرة أخرى.',
+        out: 'عدم الموافقة وتسجيل الخروج',
+        codeOnly: 'يرجى إدخال رمز الدعوة:', code: 'رمز الدعوة', codeHint: 'حصلتم على الرمز مع دعوتكم. التجربة متاحة حاليًا بدعوة فقط.',
+        codeMiss: 'يرجى إدخال رمز الدعوة.', codeBad: 'هذا الرمز غير صالح. يرجى التحقق من الكتابة. المحاولات المتبقية: {n}.', codeBad1: 'هذا الرمز غير صالح. يرجى التحقق من الكتابة. تبقّت محاولة واحدة.',
+        codeUsed: 'تم استخدام هذا الرمز بالفعل أو انتهت صلاحيته. يرجى طلب رمز جديد.',
+        codeLocked: 'محاولات خاطئة كثيرة جدًا. يرجى المحاولة مرة أخرى بعد 15 دقيقة.',
+      },
+      TM: {
+        title: 'رمز التأكيد', sub: 'افتحوا تطبيق المصادقة وأدخلوا الرمز المكوّن من 6 أرقام لـ AppBüro.',
+        code: 'الرمز من التطبيق', go: 'تأكيد', out: 'تسجيل الخروج', bad: 'الرمز غير صحيح. يرجى إدخال الرمز الحالي من التطبيق.',
+        rate: 'محاولات كثيرة جدًا. يرجى الانتظار قليلًا ثم المحاولة مرة أخرى.', fail: 'لم ينجح ذلك الآن. يرجى التحقق من اتصال الإنترنت والمحاولة مرة أخرى.',
+        lost: 'لا يمكنكم الوصول إلى التطبيق (مثلًا ضاع الهاتف)؟ اكتبوا إلى {mail}. سنتحقق من أن الحساب لكم ونوقف الخطوة الثانية.',
+      },
+    },
+    ro: {
+      T: {
+        title: 'Bun venit la AppBüro', sub: 'Asistentul dumneavoastră digital de birou', email: 'E-mail', pw: 'Parolă (min. 8 caractere)',
+        trial: 'Testați gratuit', startTitle: 'Testați gratuit 35 de zile', startSub: 'Scrisori pe înțeles, termene sub control, documente pentru consultantul fiscal.',
+        startMail: 'Adresa dumneavoastră de e-mail', startHint: 'Vă scriem doar memento-uri despre termenele dumneavoastră și despre sfârșitul testului. Fără reclame. Fără date de plată.',
+        noMailLink: 'Prefer să testez fără e-mail', noMailTitle: 'Nicio problemă, puteți testa AppBüro și fără e-mail.',
+        noMailNote: 'Vă rugăm să rețineți:\n• Fără e-mail nu vă putem aminti de termene și de sfârșitul testului.\n• Dacă pierdeți telefonul sau ștergeți datele browserului, nu vă putem recupera documentele.\n• Adresa de e-mail o puteți adăuga oricând mai târziu la „Securizați contul“.',
+        noMailGo: 'Începe fără e-mail', noMailBack: 'Totuși introduc e-mailul',
+        or: 'Sunteți deja client?', login: 'Autentificare', signup: 'Creați un cont nou', demo: 'Testați gratuit', toStart: 'Înapoi la testul gratuit',
+        google: 'Continuați cu Google', apple: 'Continuați cu Apple',
+        forgot: 'Ați uitat parola?', checkMail: 'Aproape gata: vă rugăm să confirmați adresa de e-mail prin linkul din mesaj, apoi să vă autentificați aici.',
+        resetSent: 'V-am trimis un e-mail. Vă rugăm să deschideți linkul din el. Dacă ați solicitat mai multe e-mailuri, este valabil doar linkul din cel mai recent.',
+        forgotTitle: 'Resetare parolă', forgotHint: 'Introduceți adresa de e-mail. Vă trimitem un link cu care stabiliți o parolă nouă.',
+        sendLink: 'Trimite linkul', back: 'Înapoi la autentificare', errMail: 'Vă rugăm să introduceți o adresă de e-mail validă.',
+        errRate: 'Vă rugăm să așteptați aproximativ un minut înainte de a solicita un nou e-mail.', errSend: 'E-mailul nu a putut fi trimis. Vă rugăm să încercați mai târziu.', newPw: 'Stabiliți o parolă nouă', savePw: 'Salvați parola',
+        setPw: 'Stabiliți o parolă', setPwHint: 'Contul dumneavoastră este securizat. Cu o parolă vă puteți autentifica și pe alte dispozitive.', later: 'Mai târziu',
+        pwSaved: 'Parola a fost salvată.', notConfigured: 'Conexiunea la baza de date nu a putut fi încărcată. Vă rugăm să verificați conexiunea la internet și să reîncărcați pagina.',
+        errLogin: 'Autentificare eșuată. Verificați e-mailul sau parola.', errShort: 'Vă rugăm să introduceți e-mailul și o parolă de cel puțin 8 caractere.',
+        errDemo: 'Testul nu a putut fi pornit. Vă rugăm să încercați mai târziu.', captcha: 'Vă rugăm să confirmați scurt că nu sunteți un robot.',
+        capFail: 'Verificarea de securitate nu a funcționat în acest browser. Vă rugăm să reîncărcați pagina. Dacă nu ajută, deschideți AppBüro în alt browser, de ex. Chrome, Firefox sau Safari, și dezactivați blocarea reclamelor pentru AppBüro.',
+        wait: 'Vă rugăm să așteptați …', inviteOnly: 'Testul este momentan posibil doar cu invitație. Codul de invitație îl introduceți imediat după pornire.',
+        linkExpired: 'Linkul din e-mail a expirat sau a fost deja folosit. Vă rugăm să introduceți adresa de e-mail, să atingeți „Ați uitat parola?“ și să deschideți doar linkul din cel mai recent e-mail.',
+        samePw: 'Vă rugăm să alegeți o parolă diferită de cea anterioară.',
+        linkError: 'Linkul din e-mail nu a funcționat. Vă rugăm să solicitați un e-mail nou.',
+        keepNote: 'Pe acest dispozitiv există încă accesul dumneavoastră de test.', keepGo: 'Continuați testul',
+        keepFail: 'Accesul de test nu a putut fi continuat: a fost deconectat sau a expirat. Puteți porni un test nou sau vă puteți autentifica cu adresa de e-mail.',
+        langLabel: 'Limbă',
+      },
+      TC: {
+        title: 'Înainte de a începe', sub: 'Vă rugăm să citiți și să confirmați:', newer: 'Există o versiune nouă. Vă rugăm să citiți și să confirmați:',
+        go: 'Accept și continui', need: 'Vă rugăm să bifați toate căsuțele.', read: 'citiți',
+        fail: 'Acordul dumneavoastră nu a putut fi salvat. Vă rugăm să verificați conexiunea la internet și să atingeți din nou.',
+        out: 'Nu accept și mă deconectez',
+        codeOnly: 'Vă rugăm să introduceți codul de invitație:', code: 'Cod de invitație', codeHint: 'Codul l-ați primit odată cu invitația. Testul este momentan posibil doar cu invitație.',
+        codeMiss: 'Vă rugăm să introduceți codul de invitație.', codeBad: 'Acest cod nu este valid. Vă rugăm să verificați scrierea. Încercări rămase: {n}.', codeBad1: 'Acest cod nu este valid. Vă rugăm să verificați scrierea. A mai rămas 1 încercare.',
+        codeUsed: 'Acest cod a fost deja folosit sau a expirat. Vă rugăm să cereți un cod nou.',
+        codeLocked: 'Prea multe încercări greșite. Vă rugăm să încercați din nou peste 15 minute.',
+      },
+      TM: {
+        title: 'Cod de confirmare', sub: 'Deschideți aplicația de autentificare și introduceți codul de 6 cifre pentru AppBüro.',
+        code: 'Codul din aplicație', go: 'Confirmați', out: 'Deconectare', bad: 'Codul nu este corect. Vă rugăm să introduceți codul actual din aplicație.',
+        rate: 'Prea multe încercări. Vă rugăm să așteptați puțin și să încercați din nou.', fail: 'Nu a funcționat acum. Vă rugăm să verificați conexiunea la internet și să încercați din nou.',
+        lost: 'Nu aveți acces la aplicație (de ex. telefon pierdut)? Scrieți la {mail}. Verificăm dacă contul vă aparține și dezactivăm al doilea pas.',
+      },
+    },
+  };
+  const LKEY = 'appbuero.lang';
+  const pickLang = () => {
+    try { const s = localStorage.getItem(LKEY); if (ALANGS.includes(s)) return s; } catch { /* ohne Speicher */ }
+    try { for (const l of (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''])) { const k = String(l || '').slice(0, 2).toLowerCase(); if (ALANGS.includes(k)) return k; } } catch { /* egal */ }
+    return 'de';
+  };
+  let alang = pickLang();
+  const atx = (part) => (AUTH_TXT[alang] || {})[part] || {};
+  const capLang = () => ({ ar: 'ar-eg', ro: 'ro-ro' }[alang] || alang);
+  // Sprachwahl: schlichte Zeile mit allen Sprachnamen in eigener Schrift, oben auf jeder Anmeldeseite (wie auf internationalen Seiten üblich)
+  const langBar = () => `<nav class="eoA-lang" aria-label="${ALANGS.map((l) => (l === 'de' ? 'Sprache' : (AUTH_TXT[l].T.langLabel))).filter((v, i, a) => a.indexOf(v) === i).join(' / ')}">${ALANGS.map((l) => `<button type="button" class="eoA-lg${l === alang ? ' on' : ''}" data-lang="${l}" lang="${l}"${l === 'ar' ? ' dir="rtl"' : ''}${l === alang ? ' aria-current="true"' : ''}>${ALNAME[l]}</button>`).join('')}</nav>`;
+  const langDir = (el) => { el.setAttribute('lang', alang); el.setAttribute('dir', alang === 'ar' ? 'rtl' : 'ltr'); };
+  // Klick auf eine Sprache: merken (die App übernimmt sie bei der Einrichtung) und die aktuelle Seite neu zeichnen
+  // Ein angezeigter Hinweis (z. B. „Link abgelaufen“) erscheint danach in der neuen Sprache; unbekannte Hinweise entfallen.
+  const langWire = (el, note, redraw) => el.querySelectorAll('.eoA-lg').forEach((b) => { b.onclick = () => {
+    const l = b.getAttribute('data-lang'); if (!ALANGS.includes(l) || l === alang) return;
+    const src = note ? [T, TC, TM].map((d) => [d, Object.keys(d).find((k) => d[k] === note)]).find((x) => x[1]) : null;
+    setAuthLang(l); redraw(src ? src[0][src[1]] : '');
+  }; });
+  function setAuthLang(l) {
+    alang = ALANGS.includes(l) ? l : 'de';
+    try { localStorage.setItem(LKEY, alang); } catch { /* egal */ }
+    Object.assign(T, T_DE, atx('T'));
+    Object.assign(TC, TC_DE, atx('TC'));
+    Object.assign(TM, TM_DE, atx('TM')); TM.lost = TM.lost.replace('{mail}', SUPPORT);
+  }
+  const T_DE = {
     title: 'Willkommen bei AppBüro', sub: 'Ihr digitaler Büroassistent', email: 'E-Mail', pw: 'Passwort (mind. 8 Zeichen)',
     trial: 'Kostenlos testen', startTitle: '35 Tage kostenlos testen', startSub: 'Briefe verstehen, Fristen im Blick, Belege ans Steuerbüro.',
     startMail: 'Ihre E-Mail-Adresse', startHint: 'Wir schreiben Ihnen nur Erinnerungen an Ihre Fristen und an das Testende. Keine Werbung. Keine Zahlungsdaten.',
@@ -106,6 +364,7 @@
     keepNote: 'Auf diesem Gerät gibt es noch Ihren Testzugang.', keepGo: 'Testzugang fortsetzen',
     keepFail: 'Der Testzugang konnte nicht fortgesetzt werden. Er wurde abgemeldet oder ist abgelaufen. Sie können einen neuen Test starten oder sich mit Ihrer E-Mail-Adresse anmelden.',
   };
+  const T = Object.assign({}, T_DE, atx('T'));
   // Herztest (Nebenbefund): Testzugang ohne E-Mail nach Abmeldung durch Ablauf/anderen Tab wieder aufnehmen können
   const KEEP = 'appbuero.anonKeep';
   const keepGet = () => { try { const k = JSON.parse(localStorage.getItem(KEEP) || 'null'); return k && k.rt ? k : null; } catch { return null; } };
@@ -122,7 +381,7 @@
   const capFailShow = () => { capFailed = true; const n = document.getElementById('eoA-capErr'); if (n && ![...document.querySelectorAll('#eoAuth .eoA-note')].some((x) => x !== n && x.textContent === T.capFail)) { n.textContent = T.capFail; n.hidden = false; } };
   function captchaMount(box) {
     if (!CFG.turnstileSiteKey || !box) return;
-    const draw = () => { if (!window.turnstile) return; capToken = ''; capWidget = window.turnstile.render(box, { sitekey: CFG.turnstileSiteKey, language: 'de', callback: (tk) => { capToken = tk; }, 'expired-callback': () => { capToken = ''; }, 'error-callback': () => { capToken = ''; capFailShow(); }, 'unsupported-callback': () => { capToken = ''; capFailShow(); } }); };
+    const draw = () => { if (!window.turnstile) return; capToken = ''; capWidget = window.turnstile.render(box, { sitekey: CFG.turnstileSiteKey, language: capLang(), callback: (tk) => { capToken = tk; }, 'expired-callback': () => { capToken = ''; }, 'error-callback': () => { capToken = ''; capFailShow(); }, 'unsupported-callback': () => { capToken = ''; capFailShow(); } }); };
     if (window.turnstile) return draw();
     if (!capLoading) capLoading = new Promise((res) => { const sc = document.createElement('script'); sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; sc.async = true; sc.onload = res; sc.onerror = () => { capFailShow(); res(); }; document.head.appendChild(sc); });
     capLoading.then(draw);
@@ -140,7 +399,7 @@
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const pwMode = mode === 'reset' || mode === 'setpw';
     const forgot = mode === 'forgot';
-    el.innerHTML = `<div class="eoA-card" role="dialog" aria-labelledby="eoA-t">
+    el.innerHTML = `<div class="eoA-card" role="dialog" aria-labelledby="eoA-t">${langBar()}
       <div class="eoA-logo"><img src="icon.svg" alt="" width="56" height="56"><span>AppBüro</span></div>
       <h1 id="eoA-t"${mode === 'nomail' ? ' class="eoA-h2"' : ''}>${esc(mode === 'reset' ? T.newPw : mode === 'setpw' ? T.setPw : forgot ? T.forgotTitle : mode === 'start' ? T.startTitle : mode === 'nomail' ? T.noMailTitle : T.title)}</h1>
       ${pwMode ? (mode === 'setpw' ? `<p class="eoA-sub">${esc(T.setPwHint)}</p>` : '') : forgot ? (done ? '' : `<p class="eoA-sub">${esc(T.forgotHint)}</p>`) : mode === 'nomail' ? '' : `<p class="eoA-sub">${esc(mode === 'start' ? T.startSub : T.sub)}</p>`}
@@ -178,6 +437,7 @@
       ${legalLinks()}
     </div>`;
     const $ = (id) => document.getElementById(id);
+    langDir(el); langWire(el, note, (n) => { const m = $('eoA-mail'); if (m) lastMail = m.value.trim(); overlay(mode, n, isError, done); });
     captchaMount($('eoA-cap'));
     const val = () => { const m = ($('eoA-mail') || {}).value?.trim() || ''; if ($('eoA-mail')) lastMail = m; return [m, ($('eoA-pw') || {}).value || '']; };
     if ($('eoA-mail') && !$('eoA-mail').value && lastMail) $('eoA-mail').value = lastMail;
@@ -260,7 +520,7 @@
     const a = Object.keys(LNAMES).filter((k) => LPAGES[k]).map((k) => `<a href="${hesc(LPAGES[k])}" target="_blank" rel="noopener">${LNAMES[k]}</a>`);
     return a.length ? `<p class="eoA-legal">${a.join(' · ')}</p>` : '';
   };
-  const TC = {
+  const TC_DE = {
     title: 'Bevor es losgeht', sub: 'Bitte lesen und bestätigen Sie:', newer: 'Es gibt eine neue Fassung. Bitte lesen und bestätigen Sie:',
     go: 'Zustimmen und weiter', need: 'Bitte setzen Sie alle Häkchen.', read: 'lesen',
     fail: 'Ihre Zustimmung konnte nicht gespeichert werden. Bitte prüfen Sie Ihre Internetverbindung und tippen Sie erneut.',
@@ -270,6 +530,7 @@
     codeUsed: 'Dieser Code wurde schon verwendet oder ist abgelaufen. Bitte fragen Sie nach einem neuen Code.',
     codeLocked: 'Zu viele falsche Versuche. Bitte versuchen Sie es in 15 Minuten erneut.',
   };
+  const TC = Object.assign({}, TC_DE, atx('TC'));
   /* 17.12.2026 (Rechts-Chat): getrennte, nicht vorausgewählte Häkchen für Einträge mit box: true; die übrigen (AVV, Testvereinbarung)
      bestätigt der Satz legal.consentNote unter den Häkchen. Gespeichert wird jede Vereinbarung einzeln (Art + Fassung + Zeitpunkt).
      Ohne consentNote: je Vereinbarung ein Häkchen wie bisher. {test} {avv} {agb} {datenschutz} werden zu Links. */
@@ -317,7 +578,7 @@
   function consentOverlay(missing, older, uid, done, note, needCode, codeVal) {
     let el = document.getElementById('eoConsent');
     if (!el) { el = document.createElement('div'); el.id = 'eoConsent'; document.body.appendChild(el); }
-    el.innerHTML = `<div class="eoA-card" role="dialog" aria-modal="true" aria-labelledby="eoC-t">
+    el.innerHTML = `<div class="eoA-card" role="dialog" aria-modal="true" aria-labelledby="eoC-t">${langBar()}
       <div class="eoA-logo"><img src="icon.svg" alt="" width="56" height="56"><span>AppBüro</span></div>
       <h1 id="eoC-t">${hesc(TC.title)}</h1>${missing.length ? `<p class="eoA-sub">${hesc(older ? TC.newer : TC.sub)}</p>` : `<p class="eoA-sub">${hesc(TC.codeOnly)}</p>`}
       ${note ? `<p class="eoA-note err" role="alert">${hesc(note)}</p>` : ''}
@@ -329,6 +590,7 @@
     </div>`;
     const go = document.getElementById('eoC-go');
     const again = (n, keep) => consentOverlay(missing, older, uid, done, n, needCode, keep);
+    langDir(el); langWire(el, note, (n) => again(n, needCode ? (document.getElementById('eoC-code').value || '') : ''));
     go.onclick = async () => {
       const code = needCode ? (document.getElementById('eoC-code').value || '').trim() : '';
       if (needCode && code.replace(/[^A-Za-z0-9]/g, '').length < 6) return again(TC.codeMiss, code);
@@ -354,12 +616,13 @@
      lädt die App erst nach dem 6-stelligen Code. Der Server verlangt dann ebenfalls die höhere Stufe (aal2): Datenbank-Regeln
      public.mfa_ok() und Server-Funktionen (mfa_required) – ein gestohlenes Passwort allein reicht nicht. */
   const SUPPORT = CFG.supportEmail || 'info@appbuero.de';
-  const TM = {
+  const TM_DE = {
     title: 'Bestätigungscode', sub: 'Öffnen Sie Ihre Authenticator-App und geben Sie den 6-stelligen Code für AppBüro ein.',
     code: 'Code aus der App', go: 'Bestätigen', out: 'Abmelden', bad: 'Der Code stimmt nicht. Bitte geben Sie den aktuellen Code aus der App ein.',
     rate: 'Zu viele Versuche. Bitte warten Sie einen Moment und versuchen Sie es dann erneut.', fail: 'Das hat gerade nicht geklappt. Bitte prüfen Sie die Internetverbindung und versuchen Sie es erneut.',
     lost: 'Kein Zugriff auf die App (z. B. Handy verloren)? Schreiben Sie an ' + SUPPORT + '. Wir prüfen, ob das Konto Ihnen gehört, und schalten den zweiten Schritt ab.',
   };
+  const TM = Object.assign({}, TM_DE, atx('TM')); TM.lost = TM.lost.replace('{mail}', SUPPORT);
   let mfaP = null, mfaUid = null;
   function mfaGate() {
     if (!sb || !session || !session.user || session.user.is_anonymous) return Promise.resolve();
@@ -378,7 +641,7 @@
   function mfaOverlay(factorId, done, note) {
     let el = document.getElementById('eoConsent');
     if (!el) { el = document.createElement('div'); el.id = 'eoConsent'; document.body.appendChild(el); }
-    el.innerHTML = `<div class="eoA-card" role="dialog" aria-modal="true" aria-labelledby="eoM-t">
+    el.innerHTML = `<div class="eoA-card" role="dialog" aria-modal="true" aria-labelledby="eoM-t">${langBar()}
       <div class="eoA-logo"><img src="icon.svg" alt="" width="56" height="56"><span>AppBüro</span></div>
       <h1 id="eoM-t">${hesc(TM.title)}</h1><p class="eoA-sub">${hesc(TM.sub)}</p>
       ${note ? `<p class="eoA-note err" role="alert">${hesc(note)}</p>` : ''}
@@ -389,6 +652,7 @@
       ${legalLinks()}
     </div>`;
     const inp = document.getElementById('eoM-code'), go = document.getElementById('eoM-go');
+    langDir(el); langWire(el, note, (n) => mfaOverlay(factorId, done, n));
     setTimeout(() => inp.focus(), 0);
     inp.onkeydown = (e) => { if (e.key === 'Enter') go.click(); };
     go.onclick = async () => {
