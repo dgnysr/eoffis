@@ -117,7 +117,15 @@ const BAD = Buffer.from(CII.toString('utf8').replace(/(<ram:GrandTotalAmount>)([
     const d = await saveScan();
     assert(d.einvoice && d.einvoice_check && !d.einvoice_check.ok && d.einvoice_check.errors.some((e) => e.m === 'profileLow'), JSON.stringify(d.einvoice_check));
     await ev((id) => { S.docUi = { step: 1 }; go('doc', { id }); }, d.id);
-    await p.waitForFunction(() => /Mängel gefunden/.test(document.querySelector('#main').innerText));
+    await p.waitForFunction(() => /E-Rechnung: 1 Mangel gefunden/.test(document.querySelector('#main').innerText));
+    const pl = await ev(() => { const o = {}; for (const l of ['de', 'tr', 'pl', 'ru', 'ar', 'ro']) { setLang(l); o[l] = [1, 2, 5, 21, 22].map((n) => t(einBadKey(n), { n })); } setLang('de'); return o; });
+    assert(pl.de[0] === 'E-Rechnung: 1 Mangel gefunden' && pl.de[1] === 'E-Rechnung: 2 Mängel gefunden', JSON.stringify(pl.de));
+    assert(/1 brak$/.test(pl.pl[0]) && /2 braki$/.test(pl.pl[1]) && /5 braków$/.test(pl.pl[2]) && /21 braków$/.test(pl.pl[3]) && /22 braki$/.test(pl.pl[4]), JSON.stringify(pl.pl));
+    assert(/1 замечание$/.test(pl.ru[0]) && /2 замечания$/.test(pl.ru[1]) && /5 замечаний$/.test(pl.ru[2]) && /21 замечание$/.test(pl.ru[3]) && /22 замечания$/.test(pl.ru[4]), JSON.stringify(pl.ru));
+    assert(/1 lipsă/.test(pl.ro[0]) && /واحد/.test(pl.ar[0]) && Object.values(pl).every((a) => a.every((x) => !/\{\{|undefined/.test(x))), JSON.stringify(pl));
+    const misc = await ev(() => { const o = {}; for (const l of ['de', 'tr', 'pl', 'ru', 'ar', 'ro']) { setLang(l); o[l] = [t('heu.voiceListening'), t('web.info_erech')]; } setLang('de'); return o; });
+    assert(misc.de[0] === 'Ich höre zu … sprechen Sie jetzt', 'Sie-Form: ' + misc.de[0]);
+    assert(Object.values(misc).every(([, i]) => i && !/2027|2028|web\./.test(i)), 'Info-Karte nur Empfang: ' + JSON.stringify(misc));
     assert(/MINIMUM oder BASIC WL/.test(await p.textContent('#main')) && /trotzdem gespeichert/.test(await p.textContent('#main')), 'Hinweis fehlt');
   });
   await check('B6 Fehlerhafte XRechnung: trotzdem gespeichert, Mängel mit Regel-Nummer angezeigt', async () => {

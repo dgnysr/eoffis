@@ -79,7 +79,7 @@ async function login(p) {
     const app = fs.readFileSync(path.join(ROOT, 'src', 'app.js'), 'utf8'), spr = fs.readFileSync(path.join(ROOT, 'src', 'sprachen.js'), 'utf8');
     assert(/info_erech: 'Seit 01\.01\.2025 [^']*AppBüro empfängt E-Rechnungen \(XRechnung, ZUGFeRD\)[^']*Original unverändert\. AppBüro stellt derzeit keine E-Rechnungen aus\.[^']*Steuerberater/.test(app), 'Info-Karte Deutsch');
     const vals = [...spr.matchAll(/"info_erech": ?"([^"]*)"/g)].map((m) => m[1]);
-    assert(vals.length === 5 && vals.every((v) => /AppBüro/.test(v) && /EN 16931/.test(v) && /2027/.test(v) && !/800/.test(v)), 'Info-Karte 5 weitere Sprachen');
+    assert(vals.length === 5 && vals.every((v) => /AppBüro/.test(v) && /EN 16931/.test(v) && !/2027|2028|800/.test(v)), 'Info-Karte 5 weitere Sprachen');
     const agb = fs.readFileSync(path.join(ROOT, 'rechtliches', 'agb.html'), 'utf8'), dse = fs.readFileSync(path.join(ROOT, 'rechtliches', 'datenschutz.html'), 'utf8');
     assert(agb.includes('Die KI-Auswertung unterstützt die Ordnung Ihrer Unterlagen. Die Ergebnisse sind vom Kunden zu prüfen. Die monatlichen Auswertungsgrenzen richten sich nach dem gewählten Tarif.') && /Entwurf 20\.12\.2026/.test(agb), 'AGB KI-Baustein');
     assert(/nicht automatisch in einen kostenpflichtigen Vertrag/.test(agb) && /nur bei Vorsatz und grober Fahrlässigkeit/.test(agb) && /Gerichtsstand ist Köln, soweit der Kunde Kaufmann ist/.test(agb), 'AGB: Nicht-Automatik, Haftung, Gerichtsstand aus Testvereinbarung');

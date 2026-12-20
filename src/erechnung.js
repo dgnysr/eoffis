@@ -247,12 +247,20 @@ function einvCheckCard(c) {
     return `<div class="card"><h2>${ico('check')} ${esc(t('ein.okT'))}</h2><p class="small">${esc(t('ein.ok', { n: c.rules }))}</p>${prof}
       ${c.warnings && c.warnings.length ? `<ul class="small">${c.warnings.map(li).join('')}</ul>` : ''}<p class="small muted">${esc(t('ein.note'))}</p></div>`;
   }
-  return `<div class="card"><h2>${ico('info')} ${esc(t('ein.badT', { n: c.errors.length }))}</h2>${prof}<ul class="small">${c.errors.concat(c.warnings || []).map(li).join('')}</ul>
+  return `<div class="card"><h2>${ico('info')} ${esc(t(einBadKey(c.errors.length), { n: c.errors.length }))}</h2>${prof}<ul class="small">${c.errors.concat(c.warnings || []).map(li).join('')}</ul>
     <p class="small">${esc(t('ein.badHint'))}</p><p class="small muted">${esc(t('ein.note'))}</p></div>`;
 }
 
+/** Titel „n Mängel“ mit richtiger Einzahl/Mehrzahl (PL/RU: drei Formen) */
+function einBadKey(n) {
+  const l = typeof lang === 'string' ? lang : 'de', m10 = n % 10, m100 = n % 100;
+  if (l === 'ru') return m10 === 1 && m100 !== 11 ? 'ein.badT1' : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'ein.badT2' : 'ein.badT';
+  if (l === 'pl') return n === 1 ? 'ein.badT1' : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'ein.badT2' : 'ein.badT';
+  return n === 1 ? 'ein.badT1' : 'ein.badT';
+}
+
 const EIN_TEXT = {
-  de: { okT: 'E-Rechnung geprüft', ok: 'Grundprüfung nach EN 16931: keine Mängel gefunden ({{n}} Regeln geprüft).', badT: 'E-Rechnung: {{n}} Mängel gefunden',
+  de: { okT: 'E-Rechnung geprüft', ok: 'Grundprüfung nach EN 16931: keine Mängel gefunden ({{n}} Regeln geprüft).', badT: 'E-Rechnung: {{n}} Mängel gefunden', badT1: 'E-Rechnung: 1 Mangel gefunden',
     badHint: 'Die Rechnung ist trotzdem gespeichert. Bitten Sie den Absender um eine korrigierte E-Rechnung oder klären Sie es mit Ihrem Steuerbüro.',
     note: 'Grundprüfung der wichtigsten Regeln – keine vollständige amtliche Prüfung.', profile: 'Format', profUnknown: 'unbekannt',
     origT: 'Original-Datei', origDl: 'Original herunterladen', origFail: 'Die Original-Datei konnte nicht gespeichert werden. Die Rechnung ist trotzdem abgelegt.',
@@ -265,7 +273,7 @@ const EIN_TEXT = {
     m_sumDue: 'Zahlbetrag stimmt nicht.', m_vatMissing: 'Aufschlüsselung der Umsatzsteuer fehlt.', m_vatCalc: 'Umsatzsteuer passt nicht zum Nettobetrag (Anzahl Steuersätze: {{n}}).',
     m_vatSum: 'Umsatzsteuer gesamt passt nicht zur Aufschlüsselung.', m_sellerVat: 'USt-IdNr. oder Steuernummer des Verkäufers fehlt.',
     m_profileLow: 'Format MINIMUM oder BASIC WL: enthält keine Positionen und erfüllt EN 16931 nicht vollständig.', m_buyerRef: 'Käuferreferenz (z. B. Leitweg-ID) fehlt – bei XRechnung vorgeschrieben.' },
-  tr: { okT: 'E-fatura kontrol edildi', ok: 'EN 16931’e göre temel kontrol: eksik bulunmadı ({{n}} kural kontrol edildi).', badT: 'E-fatura: {{n}} eksik bulundu',
+  tr: { okT: 'E-fatura kontrol edildi', ok: 'EN 16931’e göre temel kontrol: eksik bulunmadı ({{n}} kural kontrol edildi).', badT: 'E-fatura: {{n}} eksik bulundu', badT1: 'E-fatura: 1 eksik bulundu',
     badHint: 'Fatura yine de kaydedildi. Gönderenden düzeltilmiş bir e-fatura isteyin veya mali müşavirinizle görüşün.',
     note: 'En önemli kuralların temel kontrolü – resmî tam kontrol değildir.', profile: 'Biçim', profUnknown: 'bilinmiyor',
     origT: 'Orijinal dosya', origDl: 'Orijinali indir', origFail: 'Orijinal dosya kaydedilemedi. Fatura yine de dosyalandı.',
@@ -278,7 +286,7 @@ const EIN_TEXT = {
     m_sumDue: 'Ödenecek tutar tutmuyor.', m_vatMissing: 'KDV dökümü eksik.', m_vatCalc: '{{n}} KDV oranında vergi net tutarla uyuşmuyor.',
     m_vatSum: 'Toplam KDV dökümle uyuşmuyor.', m_sellerVat: 'Satıcının KDV numarası veya vergi numarası eksik.',
     m_profileLow: 'MINIMUM veya BASIC WL biçimi: kalem içermez ve EN 16931’i tam karşılamaz.', m_buyerRef: 'Alıcı referansı (ör. Leitweg-ID) eksik – XRechnung’da zorunlu.' },
-  pl: { okT: 'E-faktura sprawdzona', ok: 'Kontrola podstawowa wg EN 16931: nie znaleziono braków (sprawdzono reguł: {{n}}).', badT: 'E-faktura: znalezione braki: {{n}}',
+  pl: { okT: 'E-faktura sprawdzona', ok: 'Kontrola podstawowa wg EN 16931: nie znaleziono braków (sprawdzono reguł: {{n}}).', badT: 'E-faktura: znaleziono {{n}} braków', badT1: 'E-faktura: znaleziono 1 brak', badT2: 'E-faktura: znaleziono {{n}} braki',
     badHint: 'Faktura i tak została zapisana. Poproś nadawcę o poprawioną e-fakturę lub wyjaśnij to z biurem rachunkowym.',
     note: 'Kontrola podstawowa najważniejszych reguł – nie pełna kontrola urzędowa.', profile: 'Typ formatu', profUnknown: 'nieznany',
     origT: 'Plik oryginalny', origDl: 'Pobierz oryginał', origFail: 'Nie udało się zapisać pliku oryginalnego. Faktura mimo to została zapisana.',
@@ -291,7 +299,7 @@ const EIN_TEXT = {
     m_sumDue: 'Kwota do zapłaty się nie zgadza.', m_vatMissing: 'Brak zestawienia VAT.', m_vatCalc: 'VAT nie pasuje do kwoty netto przy stawkach: {{n}}.',
     m_vatSum: 'VAT łącznie nie pasuje do zestawienia.', m_sellerVat: 'Brak numeru VAT lub numeru podatkowego sprzedawcy.',
     m_profileLow: 'Format MINIMUM lub BASIC WL: bez pozycji, nie spełnia w pełni EN 16931.', m_buyerRef: 'Brak referencji nabywcy (np. Leitweg-ID) – wymagana w XRechnung.' },
-  ru: { okT: 'Э-счёт проверен', ok: 'Базовая проверка по EN 16931: замечаний нет (проверено правил: {{n}}).', badT: 'Э-счёт: найдено замечаний: {{n}}',
+  ru: { okT: 'Э-счёт проверен', ok: 'Базовая проверка по EN 16931: замечаний нет (проверено правил: {{n}}).', badT: 'Э-счёт: найдено {{n}} замечаний', badT1: 'Э-счёт: найдено {{n}} замечание', badT2: 'Э-счёт: найдено {{n}} замечания',
     badHint: 'Счёт всё равно сохранён. Попросите отправителя прислать исправленный э-счёт или уточните у налогового консультанта.',
     note: 'Базовая проверка важнейших правил – не полная официальная проверка.', profile: 'Формат', profUnknown: 'неизвестен',
     origT: 'Исходный файл', origDl: 'Скачать оригинал', origFail: 'Не удалось сохранить исходный файл. Счёт всё равно сохранён.',
@@ -304,7 +312,7 @@ const EIN_TEXT = {
     m_sumDue: 'Сумма к оплате не сходится.', m_vatMissing: 'Нет расшифровки НДС.', m_vatCalc: 'НДС не соответствует сумме нетто (ставок: {{n}}).',
     m_vatSum: 'Итоговый НДС не соответствует расшифровке.', m_sellerVat: 'Нет номера НДС или налогового номера продавца.',
     m_profileLow: 'Формат MINIMUM или BASIC WL: без позиций, EN 16931 выполняется не полностью.', m_buyerRef: 'Нет референса покупателя (напр. Leitweg-ID) – обязателен в XRechnung.' },
-  ar: { okT: 'تم فحص الفاتورة الإلكترونية', ok: 'فحص أساسي وفق EN 16931: لم يُعثر على نواقص (تم فحص {{n}} قاعدة).', badT: 'الفاتورة الإلكترونية: تم العثور على {{n}} نقص',
+  ar: { okT: 'تم فحص الفاتورة الإلكترونية', ok: 'فحص أساسي وفق EN 16931: لم يُعثر على نواقص (تم فحص {{n}} قاعدة).', badT: 'الفاتورة الإلكترونية: تم العثور على {{n}} نقص', badT1: 'الفاتورة الإلكترونية: تم العثور على نقص واحد',
     badHint: 'تم حفظ الفاتورة رغم ذلك. اطلب من المرسل فاتورة إلكترونية مصححة أو راجع مكتب الضرائب.',
     note: 'فحص أساسي لأهم القواعد – ليس فحصًا رسميًا كاملًا.', profile: 'الصيغة', profUnknown: 'غير معروفة',
     origT: 'الملف الأصلي', origDl: 'تنزيل الأصل', origFail: 'تعذّر حفظ الملف الأصلي. تم حفظ الفاتورة رغم ذلك.',
@@ -317,7 +325,7 @@ const EIN_TEXT = {
     m_sumDue: 'المبلغ المستحق غير صحيح.', m_vatMissing: 'تفصيل ضريبة القيمة المضافة مفقود.', m_vatCalc: 'الضريبة لا تتطابق مع المبلغ الصافي في {{n}} نسبة.',
     m_vatSum: 'إجمالي الضريبة لا يطابق التفصيل.', m_sellerVat: 'رقم ضريبة القيمة المضافة أو الرقم الضريبي للبائع مفقود.',
     m_profileLow: 'صيغة MINIMUM أو BASIC WL: لا تحتوي على بنود ولا تستوفي EN 16931 بالكامل.', m_buyerRef: 'مرجع المشتري (مثل Leitweg-ID) مفقود – إلزامي في XRechnung.' },
-  ro: { okT: 'Factură electronică verificată', ok: 'Verificare de bază conform EN 16931: nicio lipsă găsită ({{n}} reguli verificate).', badT: 'Factură electronică: {{n}} lipsuri găsite',
+  ro: { okT: 'Factură electronică verificată', ok: 'Verificare de bază conform EN 16931: nicio lipsă găsită ({{n}} reguli verificate).', badT: 'Factură electronică: {{n}} lipsuri găsite', badT1: 'Factură electronică: 1 lipsă găsită',
     badHint: 'Factura a fost totuși salvată. Cereți expeditorului o factură electronică corectată sau clarificați cu biroul de contabilitate.',
     note: 'Verificare de bază a celor mai importante reguli – nu o verificare oficială completă.', profile: 'Formatul', profUnknown: 'necunoscut',
     origT: 'Fișierul original', origDl: 'Descarcă originalul', origFail: 'Fișierul original nu a putut fi salvat. Factura a fost totuși arhivată.',

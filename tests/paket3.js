@@ -182,6 +182,8 @@ const RECH = Object.assign({}, BASE, { title: 'Rechnung Goldhandel', doc_type: '
     mode = 'revoked'; await p.goto('about:blank'); await p.goto('https://appbuero.test/freigabe.html#' + secret); await p.fill('#code', share.code); await p.click('#go');
     await p.waitForFunction(() => /gesperrt/.test(document.getElementById('msg').textContent));
     await p.goto('about:blank'); await p.goto('https://appbuero.test/freigabe.html'); assert(/unvollständig/.test(await p.textContent('#msg')), 'Link ohne Schlüssel');
+    await p.goto('https://appbuero.test/freigabe.html?lang=tr'); assert(/Bağlantı eksik/.test(await p.textContent('#msg')) && (await p.textContent('#go')) === 'Aç', 'Freigabe Türkisch');
+    await p.goto('https://appbuero.test/freigabe.html?lang=ar'); assert((await ev(() => document.documentElement.dir)) === 'rtl' && /الرابط غير مكتمل/.test(await p.textContent('#msg')), 'Freigabe Arabisch');
     await loadApp(p, ''); await settle();
   });
   await check('P3-12', 'Alle neuen Ansichten in 6 Sprachen ohne fehlende Texte', async () => {

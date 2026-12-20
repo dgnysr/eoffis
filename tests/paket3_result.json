@@ -3,139 +3,91 @@
   "id": "P3-01",
   "name": "Einrichtung",
   "ok": true,
-<<<<<<< HEAD
-  "ms": 156,
-=======
-  "ms": 153,
->>>>>>> 5233ca0 („AppBüro weiter nutzen“ ohne Bezahlung nur 30 Tage, einmalig, danach Lesemodus und Löschung wie beim Test (Dogan 18.12., nicht live))
+  "ms": 172,
   "note": ""
  },
  {
   "id": "P3-02",
   "name": "Versicherungspolice scannen: KI liest Partner, Kosten, Kündigungsfrist; Vertragskarte mit Bearbeiten/Kündigen",
   "ok": true,
-<<<<<<< HEAD
-  "ms": 468,
-=======
-  "ms": 457,
->>>>>>> 5233ca0 („AppBüro weiter nutzen“ ohne Bezahlung nur 30 Tage, einmalig, danach Lesemodus und Löschung wie beim Test (Dogan 18.12., nicht live))
+  "ms": 544,
   "note": ""
  },
  {
   "id": "P3-03",
   "name": "Übersicht Verträge & Versicherungen: Liste, Jahreskosten, aus Mehr und Ablage erreichbar",
   "ok": true,
-<<<<<<< HEAD
-  "ms": 478,
-=======
-  "ms": 405,
->>>>>>> 5233ca0 („AppBüro weiter nutzen“ ohne Bezahlung nur 30 Tage, einmalig, danach Lesemodus und Löschung wie beim Test (Dogan 18.12., nicht live))
+  "ms": 468,
   "note": ""
  },
  {
   "id": "P3-04",
   "name": "Vertrag bearbeiten: ungültiges Datum abgelehnt; neue Kündigungsfrist verschiebt die Frist",
   "ok": true,
-<<<<<<< HEAD
-  "ms": 616,
-=======
-  "ms": 568,
->>>>>>> 5233ca0 („AppBüro weiter nutzen“ ohne Bezahlung nur 30 Tage, einmalig, danach Lesemodus und Löschung wie beim Test (Dogan 18.12., nicht live))
+  "ms": 622,
   "note": ""
  },
  {
   "id": "P3-05",
   "name": "Ein Klick „Kündigung schreiben“ öffnet das Kündigungsschreiben",
   "ok": true,
-<<<<<<< HEAD
-  "ms": 2613,
-=======
-  "ms": 2605,
->>>>>>> 5233ca0 („AppBüro weiter nutzen“ ohne Bezahlung nur 30 Tage, einmalig, danach Lesemodus und Löschung wie beim Test (Dogan 18.12., nicht live))
+  "ms": 2627,
   "note": ""
  },
  {
   "id": "P3-06",
   "name": "Verfahrensdokumentation: im Firma-Ordner „fehlt“; einfache Fassung (12 Fragen) erstellen; PDF, Ablage, jährliche Erinnerung",
   "ok": true,
-<<<<<<< HEAD
-  "ms": 3283,
-=======
-  "ms": 3059,
->>>>>>> 5233ca0 („AppBüro weiter nutzen“ ohne Bezahlung nur 30 Tage, einmalig, danach Lesemodus und Löschung wie beim Test (Dogan 18.12., nicht live))
+  "ms": 3250,
   "note": ""
  },
  {
   "id": "P3-07",
   "name": "Vollständige Fassung: 16 Fragen, frühere Antworten vorbelegt, nur eine offene Jahresaufgabe",
   "ok": true,
-<<<<<<< HEAD
-  "ms": 2435,
-=======
-  "ms": 2284,
->>>>>>> 5233ca0 („AppBüro weiter nutzen“ ohne Bezahlung nur 30 Tage, einmalig, danach Lesemodus und Löschung wie beim Test (Dogan 18.12., nicht live))
+  "ms": 2572,
   "note": ""
  },
  {
   "id": "P3-08",
   "name": "Firmenunterlagen als ein PDF: Auswahl, Aufdruck „Nur zur Vorlage bei …“ schräg auf jeder Seite",
   "ok": true,
-<<<<<<< HEAD
-  "ms": 13148,
-=======
-  "ms": 13117,
->>>>>>> 5233ca0 („AppBüro weiter nutzen“ ohne Bezahlung nur 30 Tage, einmalig, danach Lesemodus und Löschung wie beim Test (Dogan 18.12., nicht live))
+  "ms": 13194,
   "note": ""
  },
  {
   "id": "P3-09",
   "name": "Freigabe-Link ohne Server: verständlicher Hinweis statt Fehler",
   "ok": true,
-<<<<<<< HEAD
-  "ms": 1696,
-=======
-  "ms": 1644,
->>>>>>> 5233ca0 („AppBüro weiter nutzen“ ohne Bezahlung nur 30 Tage, einmalig, danach Lesemodus und Löschung wie beim Test (Dogan 18.12., nicht live))
+  "ms": 1744,
   "note": ""
  },
  {
   "id": "P3-10",
   "name": "Freigabe-Link (Server simuliert): nur verschlüsselt hochgeladen, Link + 8-stelliger Code, 7 Tage, Liste, Sperren",
   "ok": true,
-<<<<<<< HEAD
-  "ms": 1929,
-=======
-  "ms": 1903,
->>>>>>> 5233ca0 („AppBüro weiter nutzen“ ohne Bezahlung nur 30 Tage, einmalig, danach Lesemodus und Löschung wie beim Test (Dogan 18.12., nicht live))
+  "ms": 1973,
   "note": ""
  },
  {
   "id": "P3-11",
   "name": "Empfängerseite freigabe.html: falscher Code abgelehnt, richtiger Code → Datei, gesperrt/abgelaufen verständlich",
   "ok": true,
-<<<<<<< HEAD
-  "ms": 849,
-=======
-  "ms": 764,
->>>>>>> 5233ca0 („AppBüro weiter nutzen“ ohne Bezahlung nur 30 Tage, einmalig, danach Lesemodus und Löschung wie beim Test (Dogan 18.12., nicht live))
+  "ms": 1113,
   "note": ""
  },
  {
   "id": "P3-12",
   "name": "Alle neuen Ansichten in 6 Sprachen ohne fehlende Texte",
   "ok": true,
-<<<<<<< HEAD
-  "ms": 2212,
-=======
-  "ms": 2100,
->>>>>>> 5233ca0 („AppBüro weiter nutzen“ ohne Bezahlung nur 30 Tage, einmalig, danach Lesemodus und Löschung wie beim Test (Dogan 18.12., nicht live))
+  "ms": 2257,
   "note": ""
  },
  {
   "id": "ERR",
   "name": "Konsolenfehler",
   "ok": true,
-  "ms": 0,
+  "ms": 1,
   "note": ""
  }
 ]
