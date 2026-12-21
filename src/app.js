@@ -487,7 +487,7 @@ function toast(msg) {
   const el = document.createElement('div');
   el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = msg;
   document.body.appendChild(el);
-  setTimeout(() => el.remove(), 2600);
+  setTimeout(() => el.remove(), 5500); // Kundentest Runde 3 (21.12.2026): Hinweise 5,5 s lesbar (vorher 2,6 s)
 }
 function ask(message, okLabel, danger) {
   return new Promise((resolve) => {

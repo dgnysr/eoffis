@@ -187,3 +187,20 @@ for (const l of Object.keys(FX_TEXT)) I18N[l].dut = Object.assign({}, I18N[l].du
   const rr = render;
   render = function () { const x = rr.apply(this, arguments); if (!tried && S.loaded) setTimeout(reopen, 0); return x; };
 }
+
+/* ---------- Runde 3 (21.12.2026, Dogan): EIN Textbaustein für die Antwortfrist nach „Unverbindlich anfragen“ ----------
+   Derselbe Satz in der Bestätigung (wn.done), in der Kontoübersicht (lu.stReq, lu.stReqUntil) und auf der Paketseite (wn.reqSoon). */
+const FX_REPLY = {
+  de: { reply: 'Wir melden uns innerhalb von 2 Werktagen.', thanks: 'Danke! Ihre Anfrage ist eingegangen.', st: 'Anfrage eingegangen – Sie können AppBüro weiter voll nutzen.', stUntil: 'Anfrage eingegangen – Sie können AppBüro bis {{date}} weiter voll nutzen.', soon: 'Die Online-Bezahlung wird gerade eingerichtet. Tippen Sie auf „Unverbindlich anfragen“ – wir schalten Ihr Konto frei.' },
+  tr: { reply: '2 iş günü içinde size döneceğiz.', thanks: 'Teşekkürler! Talebiniz alındı.', st: 'Talebiniz alındı – AppBüro’yu tam olarak kullanmaya devam edebilirsiniz.', stUntil: 'Talebiniz alındı – AppBüro’yu {{date}} tarihine kadar tam olarak kullanmaya devam edebilirsiniz.', soon: 'Çevrimiçi ödeme şu anda kuruluyor. „Bağlayıcı olmadan sor“a dokunun – hesabınızı açarız.' },
+  pl: { reply: 'Odezwiemy się w ciągu 2 dni roboczych.', thanks: 'Dziękujemy! Zapytanie dotarło.', st: 'Zapytanie dotarło – można dalej w pełni korzystać z AppBüro.', stUntil: 'Zapytanie dotarło – do {{date}} można dalej w pełni korzystać z AppBüro.', soon: 'Płatność online jest właśnie uruchamiana. Proszę dotknąć „Zapytaj niezobowiązująco” – odblokujemy konto.' },
+  ru: { reply: 'Мы свяжемся с вами в течение 2 рабочих дней.', thanks: 'Спасибо! Запрос получен.', st: 'Запрос получен – вы можете и дальше полностью пользоваться AppBüro.', stUntil: 'Запрос получен – до {{date}} вы можете и дальше полностью пользоваться AppBüro.', soon: 'Онлайн-оплата сейчас настраивается. Нажмите «Запросить без обязательств» – мы откроем доступ.' },
+  ar: { reply: 'سنتواصل معك خلال يومي عمل.', thanks: 'شكرًا! وصل طلبك.', st: 'وصل طلبك – يمكنك متابعة استخدام AppBüro بالكامل.', stUntil: 'وصل طلبك – يمكنك متابعة استخدام AppBüro بالكامل حتى {{date}}.', soon: 'الدفع الإلكتروني قيد الإعداد. اضغط «استفسار دون التزام» – سنفعّل حسابك.' },
+  ro: { reply: 'Revenim în termen de 2 zile lucrătoare.', thanks: 'Mulțumim! Cererea a fost primită.', st: 'Cererea a fost primită – puteți folosi AppBüro în continuare complet.', stUntil: 'Cererea a fost primită – puteți folosi AppBüro complet până la {{date}}.', soon: 'Plata online este în curs de configurare. Atingeți „Întrebați fără obligații” – vă activăm contul.' },
+};
+for (const l of Object.keys(FX_REPLY)) {
+  const R = FX_REPLY[l];
+  I18N[l].fx.reply = R.reply;
+  I18N[l].wn = Object.assign({}, I18N[l].wn || {}, { done: R.thanks + ' ' + R.reply, reqSoon: R.soon + ' ' + R.reply });
+  I18N[l].lu = Object.assign({}, I18N[l].lu || {}, { stReq: R.st + ' ' + R.reply, stReqUntil: R.stUntil + ' ' + R.reply });
+}

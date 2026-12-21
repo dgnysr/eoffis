@@ -101,6 +101,10 @@ async function check(name, fn) {
     ok(/blockiert/.test(await toastTxt()), 'Erlaubnis abgelehnt → Hinweis „blockiert“');
     await ev(() => { window.Notification = window.__realNotif; localStorage.removeItem('appbuero.push'); render(); });
     const done = await ev(() => ['de', 'tr', 'pl', 'ru', 'ar', 'ro'].map((l) => I18N[l].wn.done));
+    const R3 = await ev(() => ['de', 'tr', 'pl', 'ru', 'ar', 'ro'].map((l) => { const r = I18N[l].fx.reply; return [I18N[l].wn.done, I18N[l].lu.stReq, I18N[l].lu.stReqUntil, I18N[l].wn.reqSoon].every((x) => x.endsWith(' ' + r)) && !/\{\{reply/.test(I18N[l].lu.stReq); }));
+    ok(R3.every(Boolean), 'Runde 3: Bestätigung, Kontoübersicht (mit/ohne Datum) und Paketseite enden mit demselben Frist-Satz, 6 Sprachen: ' + R3);
+    const deTxt = await ev(() => [t('lu.stReq'), t('lu.stReqUntil', { date: '31.12.2026' })]);
+    ok(deTxt[0] === 'Anfrage eingegangen – Sie können AppBüro weiter voll nutzen. Wir melden uns innerhalb von 2 Werktagen.' && /bis 31\.12\.2026 weiter voll nutzen\. Wir melden uns innerhalb von 2 Werktagen\.$/.test(deTxt[1]), 'Kontoübersicht Deutsch: ' + deTxt.join(' | '));
     ok(/innerhalb von 2 Werktagen\.$/.test(done[0]) && /2 iş günü/.test(done[1]) && /2 dni roboczych/.test(done[2]) && /2 рабочих дней/.test(done[3]) && /يومي عمل/.test(done[4]) && /2 zile lucrătoare/.test(done[5]), 'EO-CL-18: „Wir melden uns innerhalb von 2 Werktagen.“ in 6 Sprachen');
   });
 
