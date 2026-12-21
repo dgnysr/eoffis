@@ -89,7 +89,19 @@ async function check(name, fn) {
     ok(/Erinnerung ist an – jeden Morgen zwischen 7 und 8 Uhr/.test(await main()) && !!(await p.$('[data-a=pushOff]')), 'Erfolg → Karte zeigt „✓ Erinnerung ist an …“ mit „Ausschalten“');
     await ev(() => go('home')); await settle();
     ok(/Erinnerung ist an/.test(await main()), 'Startseite zeigt ebenfalls „an“');
-    await ev(() => { localStorage.removeItem('appbuero.push'); render(); });
+    await ev(() => { localStorage.removeItem('appbuero.push'); go('settings'); }); await settle(); await pause();
+    // Nachtrag 21.12.: hängt das Anmelden, kommt nach höchstens 15 s eine Meldung und der Knopf ist wieder da
+    await ev(() => { const H = window.APPBUERO_HOST; H.push.enable = () => new Promise(() => {}); });
+    const t0 = Date.now(); await ev(() => document.querySelector('[data-a=pushOn]').click()); await p.waitForTimeout(300);
+    ok(/wird eingeschaltet/.test(await main()), 'Während des Einschaltens: „Erinnerung wird eingeschaltet …“');
+    await p.waitForFunction(() => !S.pushBusy, null, { timeout: 20000 });
+    ok(Date.now() - t0 < 17000 && /konnten nicht eingeschaltet werden/.test(await toastTxt()) && !!(await p.$('[data-a=pushOn]')), 'Hängt der Browser: nach höchstens 15 s Meldung, Knopf wieder da (' + (Date.now() - t0) + ' ms)');
+    await ev(() => { window.__realNotif = window.Notification; window.Notification = { permission: 'default', requestPermission: async () => 'denied' }; }); await pause();
+    await tap('[data-a=pushOn]'); await p.waitForTimeout(100);
+    ok(/blockiert/.test(await toastTxt()), 'Erlaubnis abgelehnt → Hinweis „blockiert“');
+    await ev(() => { window.Notification = window.__realNotif; localStorage.removeItem('appbuero.push'); render(); });
+    const done = await ev(() => ['de', 'tr', 'pl', 'ru', 'ar', 'ro'].map((l) => I18N[l].wn.done));
+    ok(/innerhalb von 2 Werktagen\.$/.test(done[0]) && /2 iş günü/.test(done[1]) && /2 dni roboczych/.test(done[2]) && /2 рабочих дней/.test(done[3]) && /يومي عمل/.test(done[4]) && /2 zile lucrătoare/.test(done[5]), 'EO-CL-18: „Wir melden uns innerhalb von 2 Werktagen.“ in 6 Sprachen');
   });
 
   await check('EO-CL-16 PDF über 50 Seiten / kaputte PDF', async () => {

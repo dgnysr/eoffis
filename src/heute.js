@@ -299,15 +299,22 @@ async function pushOn() {
   const H = window.APPBUERO_HOST;
   if (S.pushBusy) return;
   S.pushBusy = true; render();
+  const limit = (p, ms, code) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error(code), { code })), ms))]);
   try {
-    // EO-CL-38: nie „nichts passiert“ – hängt der Browser (Service Worker/Push-Dienst), nach 20 s eine verständliche Meldung
-    await Promise.race([H.push.enable(lang, store.space), new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('timeout'), { code: 'timeout' })), 20000))]);
+    // EO-CL-38 (Nachtrag 21.12.): nie „nichts passiert“ und nie endlos hängen.
+    // 1) Erlaubnis des Browsers: der Nutzer hat 60 s Zeit zu antworten (ohne Antwort: Hinweis statt Warten ohne Ende)
+    if (typeof Notification !== 'undefined' && Notification.permission === 'default' && H.push.supported()) {
+      const perm = await limit(Promise.resolve(Notification.requestPermission()), 60000, 'no_answer');
+      if (perm !== 'granted') throw Object.assign(new Error('denied'), { code: perm === 'denied' ? 'denied' : 'no_answer' });
+    }
+    // 2) Anmelden beim Push-Dienst (Service Worker, Server): höchstens 15 s
+    await limit(H.push.enable(lang, store.space), 15000, 'timeout');
     S.pushBusy = false; toast(t('heu.pushOk'));
   } catch (e) {
     S.pushBusy = false;
     console.warn('Erinnerung:', e); // technischer Fehler nur in die Konsole
     try { localStorage.removeItem('appbuero.push'); } catch { /* egal */ }
-    toast(e && e.code === 'denied' ? t('heu.pushDenied') : e && e.code === 'not_configured' ? t('heu.pushMissing') : e && e.code === 'unsupported' ? t('heu.pushUnsupported') : t('fx.pushFail'));
+    toast(e && e.code === 'no_answer' ? t('fx.pushNoAnswer') : e && e.code === 'denied' ? t('heu.pushDenied') : e && e.code === 'not_configured' ? t('heu.pushMissing') : e && e.code === 'unsupported' ? t('heu.pushUnsupported') : t('fx.pushFail'));
   }
   render();
 }

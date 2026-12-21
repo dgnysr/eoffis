@@ -3802,15 +3802,22 @@ async function pushOn() {
   const H = window.APPBUERO_HOST;
   if (S.pushBusy) return;
   S.pushBusy = true; render();
+  const limit = (p, ms, code) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error(code), { code })), ms))]);
   try {
-    // EO-CL-38: nie „nichts passiert“ – hängt der Browser (Service Worker/Push-Dienst), nach 20 s eine verständliche Meldung
-    await Promise.race([H.push.enable(lang, store.space), new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('timeout'), { code: 'timeout' })), 20000))]);
+    // EO-CL-38 (Nachtrag 21.12.): nie „nichts passiert“ und nie endlos hängen.
+    // 1) Erlaubnis des Browsers: der Nutzer hat 60 s Zeit zu antworten (ohne Antwort: Hinweis statt Warten ohne Ende)
+    if (typeof Notification !== 'undefined' && Notification.permission === 'default' && H.push.supported()) {
+      const perm = await limit(Promise.resolve(Notification.requestPermission()), 60000, 'no_answer');
+      if (perm !== 'granted') throw Object.assign(new Error('denied'), { code: perm === 'denied' ? 'denied' : 'no_answer' });
+    }
+    // 2) Anmelden beim Push-Dienst (Service Worker, Server): höchstens 15 s
+    await limit(H.push.enable(lang, store.space), 15000, 'timeout');
     S.pushBusy = false; toast(t('heu.pushOk'));
   } catch (e) {
     S.pushBusy = false;
     console.warn('Erinnerung:', e); // technischer Fehler nur in die Konsole
     try { localStorage.removeItem('appbuero.push'); } catch { /* egal */ }
-    toast(e && e.code === 'denied' ? t('heu.pushDenied') : e && e.code === 'not_configured' ? t('heu.pushMissing') : e && e.code === 'unsupported' ? t('heu.pushUnsupported') : t('fx.pushFail'));
+    toast(e && e.code === 'no_answer' ? t('fx.pushNoAnswer') : e && e.code === 'denied' ? t('heu.pushDenied') : e && e.code === 'not_configured' ? t('heu.pushMissing') : e && e.code === 'unsupported' ? t('heu.pushUnsupported') : t('fx.pushFail'));
   }
   render();
 }
@@ -6678,7 +6685,7 @@ const WN_TEXT = {
     net: 'netto / Monat', gross: '{{p}} inkl. 19 % USt', chosen: 'gewählt', all: 'Alle Leistungen', claimS: 'Verstehen und nichts verpassen', claimK: 'AppBüro erledigt mit',
     year: 'Bei jährlicher Zahlung schenken wir Ihnen 2 Monate. Alle Unterlagen, Fristen und Einstellungen bleiben erhalten.',
     reqSoon: 'Die Online-Bezahlung wird gerade eingerichtet. Tippen Sie auf „Unverbindlich anfragen“ – wir schalten Ihr Konto frei und melden uns per E-Mail.',
-    req: 'Unverbindlich anfragen', done: 'Danke! Ihre Anfrage ist eingegangen. Wir melden uns in Kürze.', active: 'AppBüro ist für Sie freigeschaltet. Danke!', stActive: 'Freigeschaltet',
+    req: 'Unverbindlich anfragen', done: 'Danke! Ihre Anfrage ist eingegangen. Wir melden uns innerhalb von 2 Werktagen.', active: 'AppBüro ist für Sie freigeschaltet. Danke!', stActive: 'Freigeschaltet',
     needMail: 'Damit wir Sie erreichen können, sichern Sie bitte zuerst Ihr Konto mit Ihrer E-Mail-Adresse.',
     quotaSoon: 'Mehr Speicher gibt es mit dem Paket Komplett. Tippen Sie dazu auf „AppBüro weiter nutzen“.',
     aiLeft: 'Noch {{n}} von {{limit}} KI-Auswertungen in diesem Monat.',
@@ -6706,7 +6713,7 @@ const WN_TEXT = {
     net: 'net / ay', gross: 'KDV %19 dahil {{p}}', chosen: 'seçildi', all: 'Tüm hizmetler', claimS: 'Anlamak ve hiçbir şeyi kaçırmamak', claimK: 'AppBüro işinizi birlikte yapar',
     year: 'Yıllık ödemede 2 ay hediye. Tüm belgeler, süreler ve ayarlar korunur.',
     reqSoon: 'Çevrimiçi ödeme şu anda kuruluyor. „Bağlayıcı olmadan sor“a dokunun – hesabınızı açar ve e-posta ile size döneriz.',
-    req: 'Bağlayıcı olmadan sor', done: 'Teşekkürler! Talebiniz alındı. Kısa süre içinde size döneceğiz.', active: 'AppBüro sizin için açıldı. Teşekkürler!', stActive: 'Açıldı',
+    req: 'Bağlayıcı olmadan sor', done: 'Teşekkürler! Talebiniz alındı. 2 iş günü içinde size döneceğiz.', active: 'AppBüro sizin için açıldı. Teşekkürler!', stActive: 'Açıldı',
     needMail: 'Size ulaşabilmemiz için lütfen önce hesabınızı e-posta adresinizle güvenceye alın.',
     quotaSoon: 'Daha fazla depolama Komplett paketinde var. Bunun için „AppBüro’yu kullanmaya devam et“e dokunun.',
     aiLeft: 'Bu ay {{limit}} yapay zekâ analizinden {{n}} tane kaldı.',
@@ -6734,7 +6741,7 @@ const WN_TEXT = {
     net: 'netto / miesiąc', gross: '{{p}} z 19% VAT', chosen: 'wybrano', all: 'Wszystkie usługi', claimS: 'Rozumieć i niczego nie przegapić', claimK: 'AppBüro załatwia razem z Państwem',
     year: 'Przy płatności rocznej 2 miesiące gratis. Wszystkie dokumenty, terminy i ustawienia zostają.',
     reqSoon: 'Płatność online jest właśnie uruchamiana. Proszę dotknąć „Zapytaj niezobowiązująco” – odblokujemy konto i odezwiemy się mailowo.',
-    req: 'Zapytaj niezobowiązująco', done: 'Dziękujemy! Zapytanie dotarło. Wkrótce się odezwiemy.', active: 'AppBüro jest odblokowany. Dziękujemy!', stActive: 'Odblokowane',
+    req: 'Zapytaj niezobowiązująco', done: 'Dziękujemy! Zapytanie dotarło. Odezwiemy się w ciągu 2 dni roboczych.', active: 'AppBüro jest odblokowany. Dziękujemy!', stActive: 'Odblokowane',
     needMail: 'Abyśmy mogli się skontaktować, proszę najpierw zabezpieczyć konto adresem e-mail.',
     quotaSoon: 'Więcej miejsca jest w pakiecie Komplett. Proszę dotknąć „Korzystaj dalej z AppBüro”.',
     aiLeft: 'W tym miesiącu pozostało {{n}} z {{limit}} analiz AI.',
@@ -6762,7 +6769,7 @@ const WN_TEXT = {
     net: 'нетто / месяц', gross: '{{p}} с НДС 19 %', chosen: 'выбрано', all: 'Все услуги', claimS: 'Понимать и ничего не пропускать', claimK: 'AppBüro делает вместе с вами',
     year: 'При оплате за год 2 месяца в подарок. Все документы, сроки и настройки сохраняются.',
     reqSoon: 'Онлайн-оплата сейчас настраивается. Нажмите «Запросить без обязательств» – мы откроем доступ и напишем вам.',
-    req: 'Запросить без обязательств', done: 'Спасибо! Запрос получен. Мы скоро свяжемся с вами.', active: 'AppBüro для вас открыт. Спасибо!', stActive: 'Открыт',
+    req: 'Запросить без обязательств', done: 'Спасибо! Запрос получен. Мы свяжемся с вами в течение 2 рабочих дней.', active: 'AppBüro для вас открыт. Спасибо!', stActive: 'Открыт',
     needMail: 'Чтобы мы могли с вами связаться, сначала сохраните аккаунт с вашим e-mail.',
     quotaSoon: 'Больше места – в пакете Komplett. Нажмите «Продолжить с AppBüro».',
     aiLeft: 'В этом месяце осталось {{n}} из {{limit}} анализов ИИ.',
@@ -6790,7 +6797,7 @@ const WN_TEXT = {
     net: 'صافٍ / شهريًا', gross: '{{p}} شاملًا ضريبة 19 %', chosen: 'مختار', all: 'كل الخدمات', claimS: 'افهم ولا تفوّت شيئًا', claimK: 'AppBüro ينجز معك',
     year: 'عند الدفع السنوي نهديك شهرين. تبقى كل المستندات والمواعيد والإعدادات.',
     reqSoon: 'الدفع الإلكتروني قيد الإعداد. اضغط «استفسار دون التزام» – سنفعّل حسابك ونراسلك بالبريد.',
-    req: 'استفسار دون التزام', done: 'شكرًا! وصل طلبك. سنتواصل معك قريبًا.', active: 'تم تفعيل AppBüro لك. شكرًا!', stActive: 'مفعّل',
+    req: 'استفسار دون التزام', done: 'شكرًا! وصل طلبك. سنتواصل معك خلال يومي عمل.', active: 'تم تفعيل AppBüro لك. شكرًا!', stActive: 'مفعّل',
     needMail: 'حتى نتمكن من التواصل معك، أمّن حسابك أولًا ببريدك الإلكتروني.',
     quotaSoon: 'مساحة أكبر متاحة في باقة Komplett. اضغط «مواصلة استخدام AppBüro».',
     aiLeft: 'التحليلات المتبقية بالذكاء الاصطناعي هذا الشهر: {{n}} من {{limit}}.',
@@ -6818,7 +6825,7 @@ const WN_TEXT = {
     net: 'net / lună', gross: '{{p}} cu TVA 19 %', chosen: 'ales', all: 'Toate serviciile', claimS: 'Înțelegeți și nu ratați nimic', claimK: 'AppBüro rezolvă împreună cu dumneavoastră',
     year: 'La plata anuală vă oferim 2 luni gratuit. Toate documentele, termenele și setările rămân.',
     reqSoon: 'Plata online este în curs de configurare. Atingeți „Întrebați fără obligații” – vă activăm contul și vă scriem pe e-mail.',
-    req: 'Întrebați fără obligații', done: 'Mulțumim! Cererea a fost primită. Revenim în curând.', active: 'AppBüro este activat pentru dumneavoastră. Mulțumim!', stActive: 'Activat',
+    req: 'Întrebați fără obligații', done: 'Mulțumim! Cererea a fost primită. Revenim în termen de 2 zile lucrătoare.', active: 'AppBüro este activat pentru dumneavoastră. Mulțumim!', stActive: 'Activat',
     needMail: 'Ca să vă putem contacta, securizați mai întâi contul cu adresa de e-mail.',
     quotaSoon: 'Mai mult spațiu există în pachetul Komplett. Atingeți „Folosiți AppBüro în continuare”.',
     aiLeft: 'Analize AI rămase în această lună: {{n}} din {{limit}}.',
@@ -8529,6 +8536,7 @@ const FX_TEXT = {
     offT: 'Keine Internetverbindung', offX: 'Ihre Daten erscheinen, sobald Sie wieder online sind.', retry: 'Erneut versuchen',
     failT: 'Daten konnten nicht geladen werden', failX: 'Der Server antwortet gerade nicht. Ihre Daten sind nicht verloren. Bitte später erneut versuchen.',
     pushIsOn: '✓ Erinnerung ist an – jeden Morgen zwischen 7 und 8 Uhr.', pushBusy: 'Erinnerung wird eingeschaltet …',
+    pushNoAnswer: 'Der Browser hat keine Antwort auf die Frage nach Benachrichtigungen bekommen. Bitte erneut auf „Erinnerungen einschalten“ tippen und „Zulassen“ wählen.',
     pushFail: 'Erinnerungen konnten nicht eingeschaltet werden. Bitte später erneut versuchen.',
     vAudio: 'Kein Mikrofon gefunden. Bitte Mikrofon prüfen oder den Termin eintippen.',
     vNet: 'Die Spracherkennung braucht Internet. Bitte Verbindung prüfen oder den Termin eintippen.',
@@ -8545,6 +8553,7 @@ const FX_TEXT = {
     offT: 'İnternet bağlantısı yok', offX: 'Tekrar çevrimiçi olduğunuzda verileriniz görünür.', retry: 'Tekrar dene',
     failT: 'Veriler yüklenemedi', failX: 'Sunucu şu anda yanıt vermiyor. Verileriniz kaybolmadı. Lütfen daha sonra tekrar deneyin.',
     pushIsOn: '✓ Hatırlatma açık – her sabah saat 7 ile 8 arasında.', pushBusy: 'Hatırlatma açılıyor …',
+    pushNoAnswer: 'Tarayıcı bildirim sorusuna yanıt almadı. Lütfen tekrar “Hatırlatmaları aç”a dokunun ve “İzin ver”i seçin.',
     pushFail: 'Hatırlatmalar açılamadı. Lütfen daha sonra tekrar deneyin.',
     vAudio: 'Mikrofon bulunamadı. Lütfen mikrofonu kontrol edin veya randevuyu yazın.',
     vNet: 'Ses tanıma için internet gerekir. Lütfen bağlantıyı kontrol edin veya randevuyu yazın.',
@@ -8561,6 +8570,7 @@ const FX_TEXT = {
     offT: 'Brak połączenia z internetem', offX: 'Dane pojawią się, gdy znów będzie połączenie.', retry: 'Spróbuj ponownie',
     failT: 'Nie udało się wczytać danych', failX: 'Serwer w tej chwili nie odpowiada. Dane nie zostały utracone. Proszę spróbować później.',
     pushIsOn: '✓ Przypomnienie włączone – codziennie rano między 7 a 8.', pushBusy: 'Włączanie przypomnienia …',
+    pushNoAnswer: 'Przeglądarka nie otrzymała odpowiedzi na pytanie o powiadomienia. Proszę ponownie wybrać „Włącz przypomnienia” i kliknąć „Zezwól”.',
     pushFail: 'Nie udało się włączyć przypomnień. Proszę spróbować później.',
     vAudio: 'Nie znaleziono mikrofonu. Proszę sprawdzić mikrofon lub wpisać termin.',
     vNet: 'Rozpoznawanie mowy wymaga internetu. Proszę sprawdzić połączenie lub wpisać termin.',
@@ -8577,6 +8587,7 @@ const FX_TEXT = {
     offT: 'Нет подключения к интернету', offX: 'Ваши данные появятся, как только вы снова будете онлайн.', retry: 'Повторить',
     failT: 'Не удалось загрузить данные', failX: 'Сервер сейчас не отвечает. Ваши данные не потеряны. Пожалуйста, попробуйте позже.',
     pushIsOn: '✓ Напоминание включено – каждое утро с 7 до 8 часов.', pushBusy: 'Напоминание включается …',
+    pushNoAnswer: 'Браузер не получил ответа на запрос уведомлений. Пожалуйста, снова нажмите «Включить напоминания» и выберите «Разрешить».',
     pushFail: 'Не удалось включить напоминания. Пожалуйста, попробуйте позже.',
     vAudio: 'Микрофон не найден. Пожалуйста, проверьте микрофон или введите встречу вручную.',
     vNet: 'Для распознавания речи нужен интернет. Пожалуйста, проверьте подключение или введите встречу вручную.',
@@ -8593,6 +8604,7 @@ const FX_TEXT = {
     offT: 'لا يوجد اتصال بالإنترنت', offX: 'ستظهر بياناتك بمجرد عودتك إلى الاتصال.', retry: 'إعادة المحاولة',
     failT: 'تعذّر تحميل البيانات', failX: 'الخادم لا يستجيب حاليًا. بياناتك لم تُفقد. يرجى المحاولة لاحقًا.',
     pushIsOn: '✓ التذكير مُفعّل – كل صباح بين الساعة 7 و8.', pushBusy: 'جارٍ تفعيل التذكير …',
+    pushNoAnswer: 'لم يتلقَّ المتصفح ردًا على طلب الإشعارات. يرجى الضغط مرة أخرى على „تشغيل التذكيرات“ واختيار „سماح“.',
     pushFail: 'تعذّر تفعيل التذكيرات. يرجى المحاولة لاحقًا.',
     vAudio: 'لم يتم العثور على ميكروفون. يرجى التحقق من الميكروفون أو كتابة الموعد.',
     vNet: 'يحتاج التعرّف على الكلام إلى الإنترنت. يرجى التحقق من الاتصال أو كتابة الموعد.',
@@ -8609,6 +8621,7 @@ const FX_TEXT = {
     offT: 'Nu există conexiune la internet', offX: 'Datele dumneavoastră apar imediat ce sunteți din nou online.', retry: 'Încercați din nou',
     failT: 'Datele nu au putut fi încărcate', failX: 'Serverul nu răspunde momentan. Datele dumneavoastră nu s-au pierdut. Vă rugăm să încercați mai târziu.',
     pushIsOn: '✓ Mementoul este pornit – în fiecare dimineață între orele 7 și 8.', pushBusy: 'Mementoul se pornește …',
+    pushNoAnswer: 'Browserul nu a primit niciun răspuns la întrebarea despre notificări. Vă rugăm să atingeți din nou „Pornește mementourile” și să alegeți „Permite”.',
     pushFail: 'Mementourile nu au putut fi pornite. Vă rugăm să încercați mai târziu.',
     vAudio: 'Nu a fost găsit niciun microfon. Vă rugăm să verificați microfonul sau să introduceți programarea manual.',
     vNet: 'Recunoașterea vocală necesită internet. Vă rugăm să verificați conexiunea sau să introduceți programarea manual.',
