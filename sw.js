@@ -2,7 +2,7 @@
    Herztest EO-CL-30 (08.12.2026): App-Hülle (Seite, Skripte, Symbole) wird zwischengespeichert – immer zuerst aus dem Netz
    (so kommt nach jeder Veröffentlichung sofort die neue Version), nur ohne Internet aus dem Zwischenspeicher.
    Ohne Internet und ohne gespeicherte Hülle: verständliche Seite in der Sprache des Geräts statt der Browser-Fehlerseite. */
-const SHELL = 'appbuero-shell-v1';
+const SHELL = 'appbuero-shell-v2'; // 21.12.2026: neue Fassung (Kundentest-Fehlerliste) → alter Zwischenspeicher v1 wird beim Aktivieren gelöscht
 const SHELL_RX = /^\/?(index\.html|appbuero-app\.js|host\.js|host\.css|config\.js|manifest\.webmanifest|icon[^/]*\.(svg|png)|vendor\/[^/]+\.m?js|freigabe\.(html|js)|setup\.(html|js))?$/;
 async function shellPut(req, res) {
   try {
@@ -30,6 +30,8 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
   // Übergang Umbenennung (10.12.2026, entfällt mit dem Umzug auf appbuero.de): Zwischenspeicher unter dem früheren
   // App-Namen entfernen. Nur diese – auf derselben Adresse können andere Seiten eigene Zwischenspeicher haben.
   try { for (const k of await caches.keys()) if (/^eoffis-/.test(k)) await caches.delete(k); } catch { /* egal */ }
+  // ältere Fassungen der App-Hülle (appbuero-shell-v1 …) entfernen
+  try { for (const k of await caches.keys()) if (/^appbuero-shell-/.test(k) && k !== SHELL) await caches.delete(k); } catch { /* egal */ }
   await self.clients.claim();
 })()));
 const OFFLINE = {

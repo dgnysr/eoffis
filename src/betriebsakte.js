@@ -763,7 +763,7 @@ async function dwStart(direct) {
 }
 function dwRead() {
   const W = S.dw; if (!W || W.step !== 'ind') return;
-  const e = document.getElementById('dw_emp'); if (e) { const n = parseIntInput(e.value, 0, 9999); if (n !== false) W.facts.employees = n || 0; }
+  const e = document.getElementById('dw_emp'); if (e) { const n = parseIntInput(e.value, 0, 999); if (n !== false) W.facts.employees = n || 0; }
   document.querySelectorAll('[data-a="baDwFact"]').forEach((c) => { W.facts[c.dataset.v] = c.checked; });
 }
 function dwFacts() {
@@ -978,7 +978,7 @@ document.addEventListener('click', async (e) => {
     case 'baDwFact': W.facts[v] = a.checked; return;
     case 'baDwSuggest': { const name = val('dw_new').trim(); if (name.length < 2) return fieldErr('dw_new', t('hz.indSugMiss'));
       return guard(async () => { await DH().suggest(name, (S.profile && S.profile.company_name) || null); toast(t('dut.sent')); const el = $('#dw_new'); if (el) el.value = ''; }); }
-    case 'baDwNext': { const n = parseIntInput(val('dw_emp'), 0, 9999); if (n === false) return fieldErr('dw_emp', t('hz.empBad')); dwRead(); return dwLoadList(); }
+    case 'baDwNext': { const n = parseIntInput(val('dw_emp'), 0, 999); if (n === false) return fieldErr('dw_emp', t('fx.empBad')); /* EO-CL-05: 0–999 */ dwRead(); return dwLoadList(); }
     case 'baDwSel': a.checked ? W.chosen.add(v) : W.chosen.delete(v); return;
     case 'baDwYes': W.adding = true; render(); setTimeout(() => { const el = $('#dwc_title'); if (el) el.focus(); }, 30); return;
     case 'baDwAdd': { const x = dutCustomRead('dwc_'); if (!x) return; W.extra.push(x); toast(t('dut.cAdded', { title: x.title })); return render(); }

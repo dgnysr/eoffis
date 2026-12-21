@@ -133,7 +133,7 @@ const BESCHEID = {
       enable: async (l, sp) => { window.__push.calls.push(['enable', l, sp]); window.__push.on = true; }, disable: async () => { window.__push.calls.push(['disable']); window.__push.on = false; }, test: async (l) => { window.__push.calls.push(['test', l]); }, updateLang: async (l) => { window.__push.calls.push(['lang', l]); } }; render(); });
     await p.click('[data-a=pushOn]'); assert(await ev(() => window.__push.on && window.__push.calls[0][1] === 'de' && window.__push.calls[0][2] === 'main'), 'Einschalten');
     assert(!/Tägliche Erinnerung am Morgen/.test(await text()), 'Karte bleibt nach Einschalten');
-    await p.click('.tab[data-go=more]'); await p.click('[data-go=settings]'); assert(/Eingeschaltet auf diesem Gerät/.test(await text()), 'Status in Einstellungen');
+    await p.click('.tab[data-go=more]'); await p.click('[data-go=settings]'); assert(/Erinnerung ist an – jeden Morgen zwischen 7 und 8 Uhr/.test(await text()), 'Status in Einstellungen');
     await p.click('[data-a=pushTest]'); await p.click('[data-a=pushOff]'); assert(await ev(() => !window.__push.on && window.__push.calls.some((c) => c[0] === 'test')), 'Test/Aus');
     await p.click('.langbtn'); await p.click('[data-a=langPick][data-v=ro]'); await p.waitForFunction(() => S.profile.language === 'ro');
     await p.click('.langbtn'); await p.click('[data-a=langPick][data-v=de]');

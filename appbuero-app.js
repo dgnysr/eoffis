@@ -589,24 +589,31 @@ async function boot() {
   setLang('de');
   render();
   const c = window.claude;
-  const timer = setTimeout(() => { if (!S.loaded) { S.loadError = true; render(); } }, 12000);
+  let timer = null;
+  // Solange Anmeldung/Zustimmung offen ist, nichts dahinter anzeigen (vorher erledigte das die 12-Sekunden-Uhr nebenbei)
+  const hide = setInterval(() => { if (S.loaded) clearInterval(hide); else if (document.getElementById('eoAuth') || document.getElementById('eoConsent')) render(); }, 500);
   try {
     if (c && c.use) {
       const [db, user, sample, downloads] = await Promise.all([c.use('db'), c.use('user'), c.use('sample'), c.use('downloads')]);
+      // EO-CL-33 (21.12.2026): die 12 Sekunden zählen erst ab hier – vorher wartet die App auf Anmeldung/Zustimmung („Bevor es losgeht“)
       S.sample = sample; S.downloads = downloads;
       if (sample) S.sampleLimits = await sample.limits().catch(() => null);
       const id = user ? await user.id().catch(() => null) : null;
       if (db && id) { store.db = db; store.uid = id; store.mode = 'db'; }
     }
   } catch (e) { console.warn(e); }
+  timer = setTimeout(() => { if (!S.loaded) { S.loadError = true; render(); } }, 12000);
   try { const sp = localStorage.getItem('appbuero.space'); if (sp === 'demo') store.space = 'demo'; } catch {}
-  await reloadAll().catch((e) => { console.error(e); S.loadError = true; });
+  let loadErr = null;
+  await reloadAll().catch((e) => { console.warn(e); loadErr = e; S.loadError = true; });
   // Früher automatisch angelegte Beispielunterlagen entfernen – jeder sieht nur seine eigenen Unterlagen
   if (!S.loadError) { try { if (await purgeExamples()) await reloadAll(); } catch (e) { console.error(e); } }
   clearTimeout(timer);
   if (!S.loadError) { try { await accSecret(); await ensureAdvisorTask(); } catch (e) { console.warn(e); } }
   S.loaded = true;
-  if (!S.profile) S.view = 'setup';
+  // EO-CL-37 (21.12.2026): Laden gescheitert (z. B. ohne Internet) → Hinweis, NIE der Einrichtungsassistent (er könnte Betriebsdaten überschreiben)
+  if (S.loadError && typeof fxLoadFailed === 'function') fxLoadFailed(loadErr);
+  else if (!S.profile) S.view = 'setup';
   render();
   // nach dem ersten Bild im Leerlauf einbinden, damit Knöpfe danach ohne Wartezeit arbeiten
   (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(() => libsReady(), { timeout: 4000 });
@@ -657,7 +664,7 @@ function render() {
   renderTop(); renderTabs();
   const main = $('#main');
   if (!S.loaded) {
-    if (document.getElementById('eoAuth')) { main.innerHTML = ''; return; } // Anmelde-/Startseite offen: kein „Daten werden geladen …“ dahinter (Blindtest EO-BT-02)
+    if (document.getElementById('eoAuth') || document.getElementById('eoConsent')) { main.innerHTML = ''; return; } // Anmelde-/Startseite oder „Bevor es losgeht“ offen: kein „Daten werden geladen …“ dahinter (Blindtest EO-BT-02, EO-CL-33)
     main.innerHTML = `<div class="card"><div class="spin"></div><p class="muted" style="text-align:center">${esc(S.loadError ? t('web.storeSlow') : t('web.loadingStore'))}</p></div>`;
     return;
   }
@@ -792,6 +799,8 @@ function ckHit(k, re, d) {
   if (Array.isArray(d.requested_documents) && d.requested_documents.length) return false;
   if (d.folder === 'buchhaltung' || d.is_incoming_invoice || (d.acc_type && d.acc_type !== 'none') || d.invoice_number) return false;
   const head = [d.title, d.doc_type].filter(Boolean).join(' ').toLowerCase();
+  // EO-CL-26 (21.12.2026): Schreiben, die eine Unterlage anfordern/anmahnen, sind kein Nachweis
+  if (/anforder|aufforder|nachforder|erinnerung|mahnung|vorlage|vorzulegen|einreichen|nachreichen|fehlende|fehlt|anfrage|bitte um/.test(head)) return false;
   if (re.test(head)) return true;
   return (CK_FOLDERS[k] || ['firma']).includes(d.folder) && re.test(docText(d));
 }
@@ -1136,10 +1145,10 @@ async function importFiles(files) {
           const per = f.size / pdf.numPages;
           const zx = await zugferdXml(pdf);
           const firstIdx = S.scan.items.length;
-          // Herztest EO-CL-16: nie mehr als 50 Seiten je Dokument – Rest abschneiden und deutlich sagen
+          // EO-CL-16 (21.12.2026): nie mehr als 50 Seiten je Dokument – zu lange PDF ganz abweisen (nicht still abschneiden)
           const room = MAX_PAGES - S.scan.items.length;
           if (room <= 0) { toast(t('scan.limitPages')); continue; }
-          if (pdf.numPages > room) toast(t('hz.pdfCut', { n: room, total: pdf.numPages, name: f.name }));
+          if (pdf.numPages > room) { toast(t('fx.pdfMany', { name: f.name, total: pdf.numPages, max: room })); try { pdf.destroy(); } catch { /* egal */ } continue; }
           for (let i = 1; i <= pdf.numPages && S.scan.items.length < MAX_PAGES; i++) {
             const page = await pdf.getPage(i);
             const vp0 = page.getViewport({ scale: 1 });
@@ -1158,7 +1167,7 @@ async function importFiles(files) {
               catch (e) { console.warn(e); toast(t('ein.origFail')); }
             }
           }
-        } catch (e) { console.warn(e && e.name ? e.name : e); toast(`${f.name}: ${t('web.pdfFail')}`); } // kaputte PDF: erwartbar, kein Konsolenfehler (D1.1)
+        } catch (e) { toast(t('fx.pdfBroken', { name: f.name || '' })); } // kaputte PDF: erwartbar, verständliche Meldung, nichts in der Konsole (EO-CL-16)
       } else if (IMG_KINDS.includes(kind)) {
         // Einzeln absichern: ein kaputtes/leeres/nicht lesbares Bild (z. B. HEIC außerhalb von Safari) bricht die übrigen nicht ab.
         // Sehr große Fotos (48 MP) direkt verkleinert zeichnen – iPhones zeichnen sonst eine leere Seite.
@@ -1634,6 +1643,8 @@ async function docSave() {
     patch[k] = r.v;
   }
   if (cur) patch.currency = cur;
+  // EO-CL-40 (21.12.2026): Betrag ohne Währungszeichen (und kein anderes Betragsfeld mit Währung) = Euro – nie still bei $ bleiben
+  else if (DOC_MONEY.some((k) => patch[k] !== null) && d.currency && normCur(d.currency) !== 'EUR') patch.currency = 'EUR';
   const big = DOC_MONEY.find((k) => patch[k] !== null && Math.abs(patch[k]) >= 1000000 && patch[k] !== d[k]);
   if (big && S.hzBigOk !== big + ':' + patch[big]) { S.hzBigOk = big + ':' + patch[big]; return fieldErr('f_' + big, t('hz.amt_confirm', { amt: money(patch[big], cur || d.currency) })); }
   S.hzBigOk = null;
@@ -2537,7 +2548,9 @@ async function switchSpace(space) {
   S.loaded = false; render();
   await reloadAll().catch(() => { S.loadError = true; });
   try { if (await purgeExamples()) await reloadAll(); } catch (e) { console.error(e); }
-  S.loaded = true; S.stack = []; S.view = !S.profile ? 'setup' : 'home'; S.params = {}; render();
+  S.loaded = true; S.stack = []; S.view = !S.profile ? 'setup' : 'home'; S.params = {};
+  if (S.loadError && typeof fxLoadFailed === 'function') fxLoadFailed(); // EO-CL-37
+  render();
 }
 
 /* =================== Aktionen (Event-Delegation) =================== */
@@ -2971,7 +2984,7 @@ function monthLabel(iso, l) { const [y, m] = iso.split('-').map(Number); try { r
 /** Ordner auf dem PC: Jahr / „11_November“ / Belegart (immer deutsche Namen, damit der Steuerberater sie versteht) */
 function accDirs(d) {
   const iso = accDateOf(d), mm = iso.slice(5, 7);
-  return [iso.slice(0, 4), `${mm}_${monthLabel(iso, 'de').replace(/[^\wäöüÄÖÜß]/g, '')}`, ACC_DIR[accTypeOf(d) || 'rechnung']];
+  return [iso.slice(0, 4), `${mm}_${safeName(monthLabel(iso, 'de')).replace(/[^\w]/g, '')}`, ACC_DIR[accTypeOf(d) || 'rechnung']]; // EO-CL-22: 03_Maerz statt 03_März
 }
 function accPathText(d) {
   const iso = accDateOf(d);
@@ -3691,10 +3704,18 @@ function voiceListen() {
     for (let i = ev.resultIndex; i < ev.results.length; i++) { const tr = ev.results[i][0].transcript; if (ev.results[i].isFinal) finalText += tr + ' '; else interim += tr; }
     V.text = (finalText + interim).trim(); const ta = $('#v_text'); if (ta) ta.value = V.text;
   };
-  r.onerror = (ev) => { V.listening = false; V.err = ev.error === 'not-allowed' || ev.error === 'service-not-allowed' ? t('heu.voiceDenied') : ev.error === 'no-speech' ? '' : String(ev.error || ''); voiceModal(); };
-  r.onend = () => { const was = V.listening; V.listening = false; REC = null; if (S.voice === V) { voiceModal(); if (was && V.text && V.text.trim()) voiceParse(); } };
+  // EO-CL-35 (21.12.2026): jeder Fehler als ganzer Satz in der App-Sprache, nie ein Code-Wort; „aborted“ = keine Meldung
+  r.onerror = (ev) => {
+    const c = String((ev && ev.error) || '');
+    if (c === 'aborted') { V.listening = false; return; } // nur durch eigenes Abbrechen (Schließen/„Fertig“) – keine Meldung
+    V.listening = false;
+    V.err = c === 'not-allowed' || c === 'service-not-allowed' ? t('heu.voiceDenied') : c === 'audio-capture' ? t('fx.vAudio') : c === 'network' ? t('fx.vNet') : c === 'no-speech' ? t('fx.vNoSpeech') : t('fx.vOther');
+    if (c && c !== 'no-speech') console.info('Spracheingabe:', c);
+    if (S.voice === V) { voiceModal(); const ta = $('#v_text'); if (ta) ta.focus(); }
+  };
+  r.onend = () => { const was = V.listening; V.listening = false; if (REC === r) REC = null; if (S.voice === V) { voiceModal(); if (V.err) { const ta = $('#v_text'); if (ta) ta.focus(); } if (was && V.text && V.text.trim()) voiceParse(); } };
   V.listening = true; V.err = ''; voiceModal();
-  try { r.start(); } catch (e) { V.listening = false; V.err = errText(e); voiceModal(); }
+  try { r.start(); } catch (e) { console.info(e); V.listening = false; V.err = t('fx.vOther'); voiceModal(); const ta = $('#v_text'); if (ta) ta.focus(); }
 }
 /** Einfache Erkennung ohne KI (Zeit „10 Uhr“/„10:30“, Datum „20.11.“, „morgen“, „übermorgen“, „heute“) */
 const WEEKDAYS = [ // Index = getDay() (0 = Sonntag); längere Wörter zuerst prüfen (cumartesi vor cuma)
@@ -3763,10 +3784,13 @@ function pushState() {
 }
 function pushCard(inSettings) {
   const st = pushState(), dismissed = (S.profile && S.profile.push_later) || '';
-  if (!inSettings && (st === 'on' || st === 'unsupported' || (dismissed && dismissed > addDays(todayISO(), -14)))) return '';
+  // EO-CL-38 (21.12.2026): nach dem Einschalten bleibt die Karte sichtbar und zeigt „an“ (auch nach dem Neuladen); Startseite: kompakt
+  if (!inSettings && st === 'on') return `<div class="card"><p class="small" style="margin:0"><b>${esc(t('fx.pushIsOn'))}</b></p><button class="btn sm ghost" data-a="pushOff">${esc(t('heu.pushOff'))}</button></div>`;
+  if (!inSettings && (st === 'unsupported' || (dismissed && dismissed > addDays(todayISO(), -14)))) return '';
   const head = `<h2>${ico('bell')} ${esc(t('heu.pushTitle'))}</h2><p class="small">${esc(t('heu.pushText'))} <span class="muted">(${esc(t('heu.pushHow'))})</span></p>`;
   let body = '';
-  if (st === 'on') body = `<p class="small"><b>✓ ${esc(t('heu.pushIsOn'))}</b></p><div class="grid2"><button class="btn sm sec" data-a="pushTest">${esc(t('heu.pushTest'))}</button><button class="btn sm ghost" data-a="pushOff">${esc(t('heu.pushOff'))}</button></div>`;
+  if (S.pushBusy) body = `<p class="small" role="status"><span class="spin" style="display:inline-block;width:14px;height:14px;vertical-align:middle"></span> ${esc(t('fx.pushBusy'))}</p>`;
+  else if (st === 'on') body = `<p class="small"><b>${esc(t('fx.pushIsOn'))}</b></p><div class="grid2"><button class="btn sm sec" data-a="pushTest">${esc(t('heu.pushTest'))}</button><button class="btn sm ghost" data-a="pushOff">${esc(t('heu.pushOff'))}</button></div>`;
   else if (st === 'ios') body = `<p class="small">${esc(t('heu.pushIos'))}</p>`;
   else if (st === 'denied') body = `<div class="banner warn">${esc(t('heu.pushDenied'))}</div>`;
   else if (st === 'unsupported') body = `<p class="small muted">${esc(t('heu.pushUnsupported'))}</p>`;
@@ -3776,13 +3800,29 @@ function pushCard(inSettings) {
 }
 async function pushOn() {
   const H = window.APPBUERO_HOST;
-  try { await H.push.enable(lang, store.space); toast(t('heu.pushOk')); }
-  catch (e) {
-    console.warn(e);
-    toast(e && e.code === 'denied' ? t('heu.pushDenied') : e && e.code === 'not_configured' ? t('heu.pushMissing') : e && e.code === 'unsupported' ? t('heu.pushUnsupported') : t('web.saveFailed', { msg: errText(e) }));
+  if (S.pushBusy) return;
+  S.pushBusy = true; render();
+  try {
+    // EO-CL-38: nie „nichts passiert“ – hängt der Browser (Service Worker/Push-Dienst), nach 20 s eine verständliche Meldung
+    await Promise.race([H.push.enable(lang, store.space), new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('timeout'), { code: 'timeout' })), 20000))]);
+    S.pushBusy = false; toast(t('heu.pushOk'));
+  } catch (e) {
+    S.pushBusy = false;
+    console.warn('Erinnerung:', e); // technischer Fehler nur in die Konsole
+    try { localStorage.removeItem('appbuero.push'); } catch { /* egal */ }
+    toast(e && e.code === 'denied' ? t('heu.pushDenied') : e && e.code === 'not_configured' ? t('heu.pushMissing') : e && e.code === 'unsupported' ? t('heu.pushUnsupported') : t('fx.pushFail'));
   }
   render();
 }
+// EO-CL-38: „an“ nur, wenn der Browser wirklich ein Abo hat (sonst nach dem Neuladen wieder den Knopf zeigen)
+async function pushVerify() {
+  try {
+    const H = window.APPBUERO_HOST; if (!H || !H.push || !H.push.enabledHere() || !navigator.serviceWorker) return;
+    const reg = await navigator.serviceWorker.getRegistration(); const sub = reg && (await reg.pushManager.getSubscription());
+    if (!sub) { localStorage.removeItem('appbuero.push'); if (S.loaded) render(); }
+  } catch { /* egal */ }
+}
+setTimeout(pushVerify, 3000);
 
 /* ---------- Vorauszahlungen aus dem Finanzamt-Bescheid ---------- */
 function prepayCard(d) {
@@ -5008,7 +5048,7 @@ async function ktoExportAll() {
           catch (e) { console.warn(e); file = 'FEHLER: ' + file; }
         }
       }
-      rows.push([i + 1, t('docs.folder_' + d.folder), file, d.title, d.doc_type, d.sender, d.invoice_number, nf(d.amount_net), nf(d.vat_amount), nf(d.amount_gross), (d.amount_gross != null || d.amount_net != null ? normCur(d.currency) || 'EUR' : ''), fmtDate(d.due_date), d.paid ? 'ja' : 'nein', fmtDate(d.created_at), d.archived ? 'ja' : 'nein', d.sha256].map(cell).join(';'));
+      rows.push([i + 1, t('docs.folder_' + d.folder), file, d.title, d.doc_type, d.sender, d.invoice_number, nf(d.amount_net), nf(d.vat_amount), nf(d.amount_gross), normCur(d.currency) || 'EUR' /* EO-CL-23: immer gefüllt, wie im Steuerberater-ZIP */, fmtDate(d.due_date), d.paid ? 'ja' : 'nein', fmtDate(d.created_at), d.archived ? 'ja' : 'nein', d.sha256].map(cell).join(';'));
     }
     zip.file('Uebersicht.csv', '﻿' + rows.join('\r\n'));
     zip.file('Daten/appbuero_daten.json', JSON.stringify(data, null, 1));
@@ -5872,7 +5912,7 @@ async function dwStart(direct) {
 }
 function dwRead() {
   const W = S.dw; if (!W || W.step !== 'ind') return;
-  const e = document.getElementById('dw_emp'); if (e) { const n = parseIntInput(e.value, 0, 9999); if (n !== false) W.facts.employees = n || 0; }
+  const e = document.getElementById('dw_emp'); if (e) { const n = parseIntInput(e.value, 0, 999); if (n !== false) W.facts.employees = n || 0; }
   document.querySelectorAll('[data-a="baDwFact"]').forEach((c) => { W.facts[c.dataset.v] = c.checked; });
 }
 function dwFacts() {
@@ -6087,7 +6127,7 @@ document.addEventListener('click', async (e) => {
     case 'baDwFact': W.facts[v] = a.checked; return;
     case 'baDwSuggest': { const name = val('dw_new').trim(); if (name.length < 2) return fieldErr('dw_new', t('hz.indSugMiss'));
       return guard(async () => { await DH().suggest(name, (S.profile && S.profile.company_name) || null); toast(t('dut.sent')); const el = $('#dw_new'); if (el) el.value = ''; }); }
-    case 'baDwNext': { const n = parseIntInput(val('dw_emp'), 0, 9999); if (n === false) return fieldErr('dw_emp', t('hz.empBad')); dwRead(); return dwLoadList(); }
+    case 'baDwNext': { const n = parseIntInput(val('dw_emp'), 0, 999); if (n === false) return fieldErr('dw_emp', t('fx.empBad')); /* EO-CL-05: 0–999 */ dwRead(); return dwLoadList(); }
     case 'baDwSel': a.checked ? W.chosen.add(v) : W.chosen.delete(v); return;
     case 'baDwYes': W.adding = true; render(); setTimeout(() => { const el = $('#dwc_title'); if (el) el.focus(); }, 30); return;
     case 'baDwAdd': { const x = dutCustomRead('dwc_'); if (!x) return; W.extra.push(x); toast(t('dut.cAdded', { title: x.title })); return render(); }
@@ -8479,5 +8519,189 @@ const EIN_TEXT = {
 };
 for (const l of Object.keys(EIN_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].ein = Object.assign({}, I18N[l].ein || {}, EIN_TEXT[l]); }
 if (!ICON.check) ICON.check = '<path d="M20 6 9 17l-5-5"/>';
+
+/* =================== Kundentest 21.12.2026 (FEHLER_UND_LOESUNGEN.md): Texte in 6 Sprachen + kleine Ergänzungen ===================
+   EO-CL-37 Offline-Hinweis statt Einrichtungsassistent · EO-CL-38 Erinnerung mit sichtbarem Ergebnis · EO-CL-35 Spracheingabe-Fehler als Satz ·
+   EO-CL-05 Mitarbeiter 0–999 · EO-CL-16 PDF über 50 Seiten abweisen / kaputte PDF · EO-CL-18 Bestätigung ausstehend + „Erneut senden“ ·
+   EO-CL-14 Link zur Datenschutzerklärung · EO-CL-17 Knopf „Branche melden“ · EO-CL-06 Pflichten-Assistent nach Neuladen wieder offen */
+const FX_TEXT = {
+  de: {
+    offT: 'Keine Internetverbindung', offX: 'Ihre Daten erscheinen, sobald Sie wieder online sind.', retry: 'Erneut versuchen',
+    failT: 'Daten konnten nicht geladen werden', failX: 'Der Server antwortet gerade nicht. Ihre Daten sind nicht verloren. Bitte später erneut versuchen.',
+    pushIsOn: '✓ Erinnerung ist an – jeden Morgen zwischen 7 und 8 Uhr.', pushBusy: 'Erinnerung wird eingeschaltet …',
+    pushFail: 'Erinnerungen konnten nicht eingeschaltet werden. Bitte später erneut versuchen.',
+    vAudio: 'Kein Mikrofon gefunden. Bitte Mikrofon prüfen oder den Termin eintippen.',
+    vNet: 'Die Spracherkennung braucht Internet. Bitte Verbindung prüfen oder den Termin eintippen.',
+    vNoSpeech: 'Ich habe nichts gehört. Bitte noch einmal sprechen.',
+    vOther: 'Die Spracheingabe hat nicht geklappt. Bitte den Termin eintippen.',
+    empBad: 'Bitte eine ganze Zahl von 0 bis 999 eingeben.',
+    pdfMany: '„{{name}}“ hat {{total}} Seiten. Höchstens {{max}} Seiten sind möglich – bitte aufteilen.',
+    pdfBroken: '„{{name}}“: Die Datei ist beschädigt und kann nicht gelesen werden.',
+    privLink: 'Datenschutzerklärung lesen',
+    pending: 'Bestätigung ausstehend – bitte die E-Mail an {{mail}} prüfen und den Link darin antippen.', resend: 'Erneut senden', resent: 'Der Link wurde erneut an {{mail}} gesendet.',
+    indSend: 'Branche melden',
+  },
+  tr: {
+    offT: 'İnternet bağlantısı yok', offX: 'Tekrar çevrimiçi olduğunuzda verileriniz görünür.', retry: 'Tekrar dene',
+    failT: 'Veriler yüklenemedi', failX: 'Sunucu şu anda yanıt vermiyor. Verileriniz kaybolmadı. Lütfen daha sonra tekrar deneyin.',
+    pushIsOn: '✓ Hatırlatma açık – her sabah saat 7 ile 8 arasında.', pushBusy: 'Hatırlatma açılıyor …',
+    pushFail: 'Hatırlatmalar açılamadı. Lütfen daha sonra tekrar deneyin.',
+    vAudio: 'Mikrofon bulunamadı. Lütfen mikrofonu kontrol edin veya randevuyu yazın.',
+    vNet: 'Ses tanıma için internet gerekir. Lütfen bağlantıyı kontrol edin veya randevuyu yazın.',
+    vNoSpeech: 'Hiçbir şey duymadım. Lütfen tekrar konuşun.',
+    vOther: 'Sesli giriş işe yaramadı. Lütfen randevuyu yazın.',
+    empBad: 'Lütfen 0 ile 999 arasında bir tam sayı girin.',
+    pdfMany: '“{{name}}” {{total}} sayfa. En fazla {{max}} sayfa mümkündür – lütfen bölün.',
+    pdfBroken: '“{{name}}”: Dosya bozuk ve okunamıyor.',
+    privLink: 'Gizlilik bildirimini okuyun',
+    pending: 'Onay bekleniyor – lütfen {{mail}} adresine gelen e-postayı kontrol edin ve içindeki bağlantıya dokunun.', resend: 'Tekrar gönder', resent: 'Bağlantı {{mail}} adresine tekrar gönderildi.',
+    indSend: 'Sektörü bildir',
+  },
+  pl: {
+    offT: 'Brak połączenia z internetem', offX: 'Dane pojawią się, gdy znów będzie połączenie.', retry: 'Spróbuj ponownie',
+    failT: 'Nie udało się wczytać danych', failX: 'Serwer w tej chwili nie odpowiada. Dane nie zostały utracone. Proszę spróbować później.',
+    pushIsOn: '✓ Przypomnienie włączone – codziennie rano między 7 a 8.', pushBusy: 'Włączanie przypomnienia …',
+    pushFail: 'Nie udało się włączyć przypomnień. Proszę spróbować później.',
+    vAudio: 'Nie znaleziono mikrofonu. Proszę sprawdzić mikrofon lub wpisać termin.',
+    vNet: 'Rozpoznawanie mowy wymaga internetu. Proszę sprawdzić połączenie lub wpisać termin.',
+    vNoSpeech: 'Nic nie usłyszałem. Proszę powiedzieć jeszcze raz.',
+    vOther: 'Wprowadzanie głosowe nie zadziałało. Proszę wpisać termin.',
+    empBad: 'Proszę wpisać liczbę całkowitą od 0 do 999.',
+    pdfMany: 'Plik „{{name}}” ma {{total}} stron. Możliwe jest najwyżej {{max}} stron – proszę go podzielić.',
+    pdfBroken: '„{{name}}”: plik jest uszkodzony i nie można go odczytać.',
+    privLink: 'Przeczytaj politykę prywatności',
+    pending: 'Oczekuje na potwierdzenie – proszę sprawdzić wiadomość wysłaną na {{mail}} i kliknąć zawarty w niej link.', resend: 'Wyślij ponownie', resent: 'Link został ponownie wysłany na {{mail}}.',
+    indSend: 'Zgłoś branżę',
+  },
+  ru: {
+    offT: 'Нет подключения к интернету', offX: 'Ваши данные появятся, как только вы снова будете онлайн.', retry: 'Повторить',
+    failT: 'Не удалось загрузить данные', failX: 'Сервер сейчас не отвечает. Ваши данные не потеряны. Пожалуйста, попробуйте позже.',
+    pushIsOn: '✓ Напоминание включено – каждое утро с 7 до 8 часов.', pushBusy: 'Напоминание включается …',
+    pushFail: 'Не удалось включить напоминания. Пожалуйста, попробуйте позже.',
+    vAudio: 'Микрофон не найден. Пожалуйста, проверьте микрофон или введите встречу вручную.',
+    vNet: 'Для распознавания речи нужен интернет. Пожалуйста, проверьте подключение или введите встречу вручную.',
+    vNoSpeech: 'Я ничего не услышал. Пожалуйста, скажите ещё раз.',
+    vOther: 'Голосовой ввод не сработал. Пожалуйста, введите встречу вручную.',
+    empBad: 'Пожалуйста, введите целое число от 0 до 999.',
+    pdfMany: 'В «{{name}}» {{total}} стр. Возможно не более {{max}} стр. – пожалуйста, разделите файл.',
+    pdfBroken: '«{{name}}»: файл повреждён и не может быть прочитан.',
+    privLink: 'Прочитать политику конфиденциальности',
+    pending: 'Ожидает подтверждения – пожалуйста, проверьте письмо на {{mail}} и нажмите на ссылку в нём.', resend: 'Отправить снова', resent: 'Ссылка снова отправлена на {{mail}}.',
+    indSend: 'Сообщить отрасль',
+  },
+  ar: {
+    offT: 'لا يوجد اتصال بالإنترنت', offX: 'ستظهر بياناتك بمجرد عودتك إلى الاتصال.', retry: 'إعادة المحاولة',
+    failT: 'تعذّر تحميل البيانات', failX: 'الخادم لا يستجيب حاليًا. بياناتك لم تُفقد. يرجى المحاولة لاحقًا.',
+    pushIsOn: '✓ التذكير مُفعّل – كل صباح بين الساعة 7 و8.', pushBusy: 'جارٍ تفعيل التذكير …',
+    pushFail: 'تعذّر تفعيل التذكيرات. يرجى المحاولة لاحقًا.',
+    vAudio: 'لم يتم العثور على ميكروفون. يرجى التحقق من الميكروفون أو كتابة الموعد.',
+    vNet: 'يحتاج التعرّف على الكلام إلى الإنترنت. يرجى التحقق من الاتصال أو كتابة الموعد.',
+    vNoSpeech: 'لم أسمع شيئًا. يرجى التحدث مرة أخرى.',
+    vOther: 'لم ينجح الإدخال الصوتي. يرجى كتابة الموعد.',
+    empBad: 'يرجى إدخال عدد صحيح من 0 إلى 999.',
+    pdfMany: 'الملف „{{name}}“ يحتوي على {{total}} صفحة. الحد الأقصى {{max}} صفحة – يرجى تقسيمه.',
+    pdfBroken: '„{{name}}“: الملف تالف ولا يمكن قراءته.',
+    privLink: 'قراءة سياسة الخصوصية',
+    pending: 'التأكيد قيد الانتظار – يرجى التحقق من الرسالة المرسلة إلى {{mail}} والضغط على الرابط فيها.', resend: 'إرسال مرة أخرى', resent: 'تم إرسال الرابط مرة أخرى إلى {{mail}}.',
+    indSend: 'الإبلاغ عن المجال',
+  },
+  ro: {
+    offT: 'Nu există conexiune la internet', offX: 'Datele dumneavoastră apar imediat ce sunteți din nou online.', retry: 'Încercați din nou',
+    failT: 'Datele nu au putut fi încărcate', failX: 'Serverul nu răspunde momentan. Datele dumneavoastră nu s-au pierdut. Vă rugăm să încercați mai târziu.',
+    pushIsOn: '✓ Mementoul este pornit – în fiecare dimineață între orele 7 și 8.', pushBusy: 'Mementoul se pornește …',
+    pushFail: 'Mementourile nu au putut fi pornite. Vă rugăm să încercați mai târziu.',
+    vAudio: 'Nu a fost găsit niciun microfon. Vă rugăm să verificați microfonul sau să introduceți programarea manual.',
+    vNet: 'Recunoașterea vocală necesită internet. Vă rugăm să verificați conexiunea sau să introduceți programarea manual.',
+    vNoSpeech: 'Nu am auzit nimic. Vă rugăm să vorbiți din nou.',
+    vOther: 'Introducerea vocală nu a funcționat. Vă rugăm să introduceți programarea manual.',
+    empBad: 'Vă rugăm să introduceți un număr întreg între 0 și 999.',
+    pdfMany: '„{{name}}” are {{total}} pagini. Sunt posibile cel mult {{max}} pagini – vă rugăm să îl împărțiți.',
+    pdfBroken: '„{{name}}”: fișierul este deteriorat și nu poate fi citit.',
+    privLink: 'Citiți politica de confidențialitate',
+    pending: 'Confirmare în așteptare – vă rugăm să verificați e-mailul trimis la {{mail}} și să atingeți linkul din el.', resend: 'Trimite din nou', resent: 'Linkul a fost trimis din nou la {{mail}}.',
+    indSend: 'Raportați domeniul',
+  },
+};
+for (const l of Object.keys(FX_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].fx = Object.assign({}, I18N[l].fx || {}, FX_TEXT[l]); }
+
+/* ---------- EO-CL-37: ohne Internet kein Einrichtungsassistent ---------- */
+VIEWS.offline = {
+  title: () => 'AppBüro',
+  render() {
+    const off = S.fxOffline !== 'server';
+    return `<div class="card fx-off" role="alert"><h2>${ico('info')} ${esc(t(off ? 'fx.offT' : 'fx.failT'))}</h2><p>${esc(t(off ? 'fx.offX' : 'fx.failX'))}</p>
+      <button class="btn" data-a="fxRetry">${esc(t('fx.retry'))}</button></div>`;
+  },
+};
+/** Laden gescheitert → Hinweis statt „neues Konto“ (der Assistent erscheint nur, wenn der Server wirklich kein Profil liefert) */
+function fxLoadFailed(e) {
+  S.fxOffline = (typeof navigator !== 'undefined' && navigator.onLine === false) || (e && e.code === 'unavailable') || /fetch|network/i.test(String(e && e.message)) ? 'net' : 'server';
+  S.view = 'offline'; S.stack = []; S.params = {};
+}
+async function fxRetry() {
+  S.loaded = false; S.loadError = false; render();
+  try { await reloadAll(); S.fxOffline = null; } catch (e) { console.warn(e); S.loadError = true; }
+  S.loaded = true;
+  if (S.loadError) fxLoadFailed(); else S.view = S.profile ? 'home' : 'setup';
+  render();
+}
+window.addEventListener('online', () => { if (S.loaded && S.view === 'offline') fxRetry(); });
+document.addEventListener('click', (e) => { if (e.target.closest('[data-a="fxRetry"]')) { e.preventDefault(); e.stopImmediatePropagation(); fxRetry(); } }, true);
+
+/* ---------- EO-CL-14: Link zur Datenschutzerklärung unter dem Datenschutz-Text ---------- */
+{
+  const r = VIEWS.settings.render;
+  VIEWS.settings.render = function () {
+    const h = r.apply(this, arguments);
+    const P = (((window.APPBUERO_CONFIG || {}).legal) || {}).pages || {}, url = P.datenschutz || 'rechtliches/datenschutz.html';
+    if (!h) return h;
+    const txt = esc(t('web.privacyText'));
+    return h.replace(`<p class="small muted">${txt}</p>`, `<p class="small muted">${txt}</p><p class="small"><a href="${esc(url)}" target="_blank" rel="noopener">${esc(t('fx.privLink'))}</a></p>`);
+  };
+}
+
+/* ---------- EO-CL-18: Bestätigung ausstehend + „Erneut senden“ ---------- */
+for (const l of Object.keys(FX_TEXT)) I18N[l].kto = Object.assign({}, I18N[l].kto || {}, { linkSent: FX_TEXT[l].pending });
+function fxPendingMail() { const H = window.APPBUERO_HOST; return (typeof ktoAnon === 'function' && ktoAnon() && (S.ktoSent || (H && H.pendingEmail && H.pendingEmail()))) || null; }
+{
+  const r = VIEWS.abo.render;
+  VIEWS.abo.render = function () {
+    const h = r.apply(this, arguments), mail = fxPendingMail();
+    if (!mail) return h;
+    return h + `<p class="banner" role="status">${esc(t('fx.pending', { mail }))}</p><button class="btn sm ghost" data-a="fxResend">${esc(t('fx.resend'))}</button>`;
+  };
+}
+// „Erneut senden“ auch im Fenster „Unterlagen sichern“, sobald eine Bestätigung unterwegs ist
+new MutationObserver(() => {
+  const L = document.getElementById('layer'); if (!L || L.querySelector('[data-a="fxResend"]')) return;
+  const b = L.querySelector('.kto-sheet [data-a="hzOtherMail"]'); if (!b || !fxPendingMail()) return;
+  b.insertAdjacentHTML('beforebegin', `<button class="btn sm sec" data-a="fxResend">${esc(t('fx.resend'))}</button>`);
+}).observe(document.getElementById('layer') || document.body, { childList: true, subtree: true });
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('[data-a="fxResend"]')) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const H = window.APPBUERO_HOST, mail = fxPendingMail(); if (!H || !H.account || !mail) return;
+  guard(async () => { await H.account.linkEmail(mail); S.ktoSent = mail; toast(t('fx.resent', { mail })); });
+}, true);
+
+/* ---------- EO-CL-17: Knopf „Branche melden“ (vorher „Vorschlag senden“ – nie „Vorschlag“) ---------- */
+for (const l of Object.keys(FX_TEXT)) I18N[l].dut = Object.assign({}, I18N[l].dut || {}, { send: FX_TEXT[l].indSend });
+
+/* ---------- EO-CL-06: Pflichten-Assistent nach Neuladen (F5) wieder an derselben Stelle öffnen ---------- */
+{
+  const r = VIEWS.dutwiz.render;
+  VIEWS.dutwiz.render = function () { try { sessionStorage.setItem('appbuero.dwOpen', '1'); } catch { /* egal */ } return r.apply(this, arguments); };
+  const g = go;
+  go = function (v) { if (v !== 'dutwiz') { try { sessionStorage.removeItem('appbuero.dwOpen'); } catch { /* egal */ } } return g.apply(this, arguments); };
+  let tried = false;
+  const reopen = () => {
+    if (tried || !S.loaded || !S.profile || S.view === 'dutwiz') return;
+    tried = true;
+    let open = null; try { open = sessionStorage.getItem('appbuero.dwOpen'); } catch { open = null; }
+    if (open === '1' && typeof hzDwLoad === 'function' && hzDwLoad() && typeof dwStart === 'function') dwStart();
+  };
+  const rr = render;
+  render = function () { const x = rr.apply(this, arguments); if (!tried && S.loaded) setTimeout(reopen, 0); return x; };
+}
 
 boot();

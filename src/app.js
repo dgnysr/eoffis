@@ -588,24 +588,31 @@ async function boot() {
   setLang('de');
   render();
   const c = window.claude;
-  const timer = setTimeout(() => { if (!S.loaded) { S.loadError = true; render(); } }, 12000);
+  let timer = null;
+  // Solange Anmeldung/Zustimmung offen ist, nichts dahinter anzeigen (vorher erledigte das die 12-Sekunden-Uhr nebenbei)
+  const hide = setInterval(() => { if (S.loaded) clearInterval(hide); else if (document.getElementById('eoAuth') || document.getElementById('eoConsent')) render(); }, 500);
   try {
     if (c && c.use) {
       const [db, user, sample, downloads] = await Promise.all([c.use('db'), c.use('user'), c.use('sample'), c.use('downloads')]);
+      // EO-CL-33 (21.12.2026): die 12 Sekunden zählen erst ab hier – vorher wartet die App auf Anmeldung/Zustimmung („Bevor es losgeht“)
       S.sample = sample; S.downloads = downloads;
       if (sample) S.sampleLimits = await sample.limits().catch(() => null);
       const id = user ? await user.id().catch(() => null) : null;
       if (db && id) { store.db = db; store.uid = id; store.mode = 'db'; }
     }
   } catch (e) { console.warn(e); }
+  timer = setTimeout(() => { if (!S.loaded) { S.loadError = true; render(); } }, 12000);
   try { const sp = localStorage.getItem('appbuero.space'); if (sp === 'demo') store.space = 'demo'; } catch {}
-  await reloadAll().catch((e) => { console.error(e); S.loadError = true; });
+  let loadErr = null;
+  await reloadAll().catch((e) => { console.warn(e); loadErr = e; S.loadError = true; });
   // Früher automatisch angelegte Beispielunterlagen entfernen – jeder sieht nur seine eigenen Unterlagen
   if (!S.loadError) { try { if (await purgeExamples()) await reloadAll(); } catch (e) { console.error(e); } }
   clearTimeout(timer);
   if (!S.loadError) { try { await accSecret(); await ensureAdvisorTask(); } catch (e) { console.warn(e); } }
   S.loaded = true;
-  if (!S.profile) S.view = 'setup';
+  // EO-CL-37 (21.12.2026): Laden gescheitert (z. B. ohne Internet) → Hinweis, NIE der Einrichtungsassistent (er könnte Betriebsdaten überschreiben)
+  if (S.loadError && typeof fxLoadFailed === 'function') fxLoadFailed(loadErr);
+  else if (!S.profile) S.view = 'setup';
   render();
   // nach dem ersten Bild im Leerlauf einbinden, damit Knöpfe danach ohne Wartezeit arbeiten
   (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(() => libsReady(), { timeout: 4000 });
@@ -656,7 +663,7 @@ function render() {
   renderTop(); renderTabs();
   const main = $('#main');
   if (!S.loaded) {
-    if (document.getElementById('eoAuth')) { main.innerHTML = ''; return; } // Anmelde-/Startseite offen: kein „Daten werden geladen …“ dahinter (Blindtest EO-BT-02)
+    if (document.getElementById('eoAuth') || document.getElementById('eoConsent')) { main.innerHTML = ''; return; } // Anmelde-/Startseite oder „Bevor es losgeht“ offen: kein „Daten werden geladen …“ dahinter (Blindtest EO-BT-02, EO-CL-33)
     main.innerHTML = `<div class="card"><div class="spin"></div><p class="muted" style="text-align:center">${esc(S.loadError ? t('web.storeSlow') : t('web.loadingStore'))}</p></div>`;
     return;
   }
@@ -791,6 +798,8 @@ function ckHit(k, re, d) {
   if (Array.isArray(d.requested_documents) && d.requested_documents.length) return false;
   if (d.folder === 'buchhaltung' || d.is_incoming_invoice || (d.acc_type && d.acc_type !== 'none') || d.invoice_number) return false;
   const head = [d.title, d.doc_type].filter(Boolean).join(' ').toLowerCase();
+  // EO-CL-26 (21.12.2026): Schreiben, die eine Unterlage anfordern/anmahnen, sind kein Nachweis
+  if (/anforder|aufforder|nachforder|erinnerung|mahnung|vorlage|vorzulegen|einreichen|nachreichen|fehlende|fehlt|anfrage|bitte um/.test(head)) return false;
   if (re.test(head)) return true;
   return (CK_FOLDERS[k] || ['firma']).includes(d.folder) && re.test(docText(d));
 }
@@ -1135,10 +1144,10 @@ async function importFiles(files) {
           const per = f.size / pdf.numPages;
           const zx = await zugferdXml(pdf);
           const firstIdx = S.scan.items.length;
-          // Herztest EO-CL-16: nie mehr als 50 Seiten je Dokument – Rest abschneiden und deutlich sagen
+          // EO-CL-16 (21.12.2026): nie mehr als 50 Seiten je Dokument – zu lange PDF ganz abweisen (nicht still abschneiden)
           const room = MAX_PAGES - S.scan.items.length;
           if (room <= 0) { toast(t('scan.limitPages')); continue; }
-          if (pdf.numPages > room) toast(t('hz.pdfCut', { n: room, total: pdf.numPages, name: f.name }));
+          if (pdf.numPages > room) { toast(t('fx.pdfMany', { name: f.name, total: pdf.numPages, max: room })); try { pdf.destroy(); } catch { /* egal */ } continue; }
           for (let i = 1; i <= pdf.numPages && S.scan.items.length < MAX_PAGES; i++) {
             const page = await pdf.getPage(i);
             const vp0 = page.getViewport({ scale: 1 });
@@ -1157,7 +1166,7 @@ async function importFiles(files) {
               catch (e) { console.warn(e); toast(t('ein.origFail')); }
             }
           }
-        } catch (e) { console.warn(e && e.name ? e.name : e); toast(`${f.name}: ${t('web.pdfFail')}`); } // kaputte PDF: erwartbar, kein Konsolenfehler (D1.1)
+        } catch (e) { toast(t('fx.pdfBroken', { name: f.name || '' })); } // kaputte PDF: erwartbar, verständliche Meldung, nichts in der Konsole (EO-CL-16)
       } else if (IMG_KINDS.includes(kind)) {
         // Einzeln absichern: ein kaputtes/leeres/nicht lesbares Bild (z. B. HEIC außerhalb von Safari) bricht die übrigen nicht ab.
         // Sehr große Fotos (48 MP) direkt verkleinert zeichnen – iPhones zeichnen sonst eine leere Seite.
@@ -1633,6 +1642,8 @@ async function docSave() {
     patch[k] = r.v;
   }
   if (cur) patch.currency = cur;
+  // EO-CL-40 (21.12.2026): Betrag ohne Währungszeichen (und kein anderes Betragsfeld mit Währung) = Euro – nie still bei $ bleiben
+  else if (DOC_MONEY.some((k) => patch[k] !== null) && d.currency && normCur(d.currency) !== 'EUR') patch.currency = 'EUR';
   const big = DOC_MONEY.find((k) => patch[k] !== null && Math.abs(patch[k]) >= 1000000 && patch[k] !== d[k]);
   if (big && S.hzBigOk !== big + ':' + patch[big]) { S.hzBigOk = big + ':' + patch[big]; return fieldErr('f_' + big, t('hz.amt_confirm', { amt: money(patch[big], cur || d.currency) })); }
   S.hzBigOk = null;
@@ -2536,7 +2547,9 @@ async function switchSpace(space) {
   S.loaded = false; render();
   await reloadAll().catch(() => { S.loadError = true; });
   try { if (await purgeExamples()) await reloadAll(); } catch (e) { console.error(e); }
-  S.loaded = true; S.stack = []; S.view = !S.profile ? 'setup' : 'home'; S.params = {}; render();
+  S.loaded = true; S.stack = []; S.view = !S.profile ? 'setup' : 'home'; S.params = {};
+  if (S.loadError && typeof fxLoadFailed === 'function') fxLoadFailed(); // EO-CL-37
+  render();
 }
 
 /* =================== Aktionen (Event-Delegation) =================== */

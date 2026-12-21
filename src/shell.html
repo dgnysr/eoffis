@@ -20,7 +20,7 @@
   --amber: #f5a524;
   --shadow: 0 1px 2px rgba(15, 23, 32, .04), 0 4px 16px rgba(15, 23, 32, .06);
   --shadow-lg: 0 12px 40px rgba(15, 23, 32, .18);
-  --bar: rgba(249, 249, 251, .82);
+  --bar: rgb(249, 249, 251); /* EO-CL-39: deckend */
   --f-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", Roboto, system-ui, sans-serif;
   --f-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Roboto, "Noto Sans", system-ui, sans-serif;
   --f-mono: ui-monospace, "SF Mono", "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, monospace;
@@ -31,7 +31,7 @@
     --paper: #000000; --sheet: #1c1c1e; --ink: #f5f5f7; --muted: #98989f; --line: rgba(84, 84, 88, .55); --fill: rgba(118, 118, 128, .24);
     --accent: #2fbf9f; --accent-ink: #00241d; --accent-soft: #0f2f29; --stamp: #ff6961;
     --warn: #ff9f43; --caution: #e3c94e; --ok: #30d17a; --amber: #ffb340;
-    --shadow: none; --shadow-lg: 0 12px 40px rgba(0,0,0,.6); --bar: rgba(22, 22, 24, .82);
+    --shadow: none; --shadow-lg: 0 12px 40px rgba(0,0,0,.6); --bar: rgb(22, 22, 24);
     color-scheme: dark;
   }
 }
@@ -39,7 +39,7 @@
   --paper: #000000; --sheet: #1c1c1e; --ink: #f5f5f7; --muted: #98989f; --line: rgba(84, 84, 88, .55); --fill: rgba(118, 118, 128, .24);
   --accent: #2fbf9f; --accent-ink: #00241d; --accent-soft: #0f2f29; --stamp: #ff6961;
   --warn: #ff9f43; --caution: #e3c94e; --ok: #30d17a; --amber: #ffb340;
-  --shadow: none; --shadow-lg: 0 12px 40px rgba(0,0,0,.6); --bar: rgba(22, 22, 24, .82);
+  --shadow: none; --shadow-lg: 0 12px 40px rgba(0,0,0,.6); --bar: rgb(22, 22, 24);
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -333,7 +333,7 @@ body::before { background: var(--bar); -webkit-backdrop-filter: blur(20px); back
 /* Großer Titel (Large Title) auf den Hauptseiten */
 .lt { font-family: var(--f-display); font-size: 2.05rem; font-weight: 700; letter-spacing: -.025em; line-height: 1.1; margin: 2px 4px 0; }
 .lt-sub { margin: -8px 4px 0; color: var(--muted); font-size: .95rem; }
-main { padding-block: 12px 128px; }
+main { padding-block: 12px calc(128px + env(safe-area-inset-bottom, 0px)); }
 .wrap { gap: 16px; }
 /* Tab-Leiste */
 .tabs { background: var(--bar); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-top: .5px solid var(--line); }

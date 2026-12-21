@@ -506,7 +506,7 @@ async function ktoExportAll() {
           catch (e) { console.warn(e); file = 'FEHLER: ' + file; }
         }
       }
-      rows.push([i + 1, t('docs.folder_' + d.folder), file, d.title, d.doc_type, d.sender, d.invoice_number, nf(d.amount_net), nf(d.vat_amount), nf(d.amount_gross), (d.amount_gross != null || d.amount_net != null ? normCur(d.currency) || 'EUR' : ''), fmtDate(d.due_date), d.paid ? 'ja' : 'nein', fmtDate(d.created_at), d.archived ? 'ja' : 'nein', d.sha256].map(cell).join(';'));
+      rows.push([i + 1, t('docs.folder_' + d.folder), file, d.title, d.doc_type, d.sender, d.invoice_number, nf(d.amount_net), nf(d.vat_amount), nf(d.amount_gross), normCur(d.currency) || 'EUR' /* EO-CL-23: immer gefüllt, wie im Steuerberater-ZIP */, fmtDate(d.due_date), d.paid ? 'ja' : 'nein', fmtDate(d.created_at), d.archived ? 'ja' : 'nein', d.sha256].map(cell).join(';'));
     }
     zip.file('Uebersicht.csv', '﻿' + rows.join('\r\n'));
     zip.file('Daten/appbuero_daten.json', JSON.stringify(data, null, 1));

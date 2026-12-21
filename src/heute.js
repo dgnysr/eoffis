@@ -201,10 +201,18 @@ function voiceListen() {
     for (let i = ev.resultIndex; i < ev.results.length; i++) { const tr = ev.results[i][0].transcript; if (ev.results[i].isFinal) finalText += tr + ' '; else interim += tr; }
     V.text = (finalText + interim).trim(); const ta = $('#v_text'); if (ta) ta.value = V.text;
   };
-  r.onerror = (ev) => { V.listening = false; V.err = ev.error === 'not-allowed' || ev.error === 'service-not-allowed' ? t('heu.voiceDenied') : ev.error === 'no-speech' ? '' : String(ev.error || ''); voiceModal(); };
-  r.onend = () => { const was = V.listening; V.listening = false; REC = null; if (S.voice === V) { voiceModal(); if (was && V.text && V.text.trim()) voiceParse(); } };
+  // EO-CL-35 (21.12.2026): jeder Fehler als ganzer Satz in der App-Sprache, nie ein Code-Wort; „aborted“ = keine Meldung
+  r.onerror = (ev) => {
+    const c = String((ev && ev.error) || '');
+    if (c === 'aborted') { V.listening = false; return; } // nur durch eigenes Abbrechen (Schließen/„Fertig“) – keine Meldung
+    V.listening = false;
+    V.err = c === 'not-allowed' || c === 'service-not-allowed' ? t('heu.voiceDenied') : c === 'audio-capture' ? t('fx.vAudio') : c === 'network' ? t('fx.vNet') : c === 'no-speech' ? t('fx.vNoSpeech') : t('fx.vOther');
+    if (c && c !== 'no-speech') console.info('Spracheingabe:', c);
+    if (S.voice === V) { voiceModal(); const ta = $('#v_text'); if (ta) ta.focus(); }
+  };
+  r.onend = () => { const was = V.listening; V.listening = false; if (REC === r) REC = null; if (S.voice === V) { voiceModal(); if (V.err) { const ta = $('#v_text'); if (ta) ta.focus(); } if (was && V.text && V.text.trim()) voiceParse(); } };
   V.listening = true; V.err = ''; voiceModal();
-  try { r.start(); } catch (e) { V.listening = false; V.err = errText(e); voiceModal(); }
+  try { r.start(); } catch (e) { console.info(e); V.listening = false; V.err = t('fx.vOther'); voiceModal(); const ta = $('#v_text'); if (ta) ta.focus(); }
 }
 /** Einfache Erkennung ohne KI (Zeit „10 Uhr“/„10:30“, Datum „20.11.“, „morgen“, „übermorgen“, „heute“) */
 const WEEKDAYS = [ // Index = getDay() (0 = Sonntag); längere Wörter zuerst prüfen (cumartesi vor cuma)
@@ -273,10 +281,13 @@ function pushState() {
 }
 function pushCard(inSettings) {
   const st = pushState(), dismissed = (S.profile && S.profile.push_later) || '';
-  if (!inSettings && (st === 'on' || st === 'unsupported' || (dismissed && dismissed > addDays(todayISO(), -14)))) return '';
+  // EO-CL-38 (21.12.2026): nach dem Einschalten bleibt die Karte sichtbar und zeigt „an“ (auch nach dem Neuladen); Startseite: kompakt
+  if (!inSettings && st === 'on') return `<div class="card"><p class="small" style="margin:0"><b>${esc(t('fx.pushIsOn'))}</b></p><button class="btn sm ghost" data-a="pushOff">${esc(t('heu.pushOff'))}</button></div>`;
+  if (!inSettings && (st === 'unsupported' || (dismissed && dismissed > addDays(todayISO(), -14)))) return '';
   const head = `<h2>${ico('bell')} ${esc(t('heu.pushTitle'))}</h2><p class="small">${esc(t('heu.pushText'))} <span class="muted">(${esc(t('heu.pushHow'))})</span></p>`;
   let body = '';
-  if (st === 'on') body = `<p class="small"><b>✓ ${esc(t('heu.pushIsOn'))}</b></p><div class="grid2"><button class="btn sm sec" data-a="pushTest">${esc(t('heu.pushTest'))}</button><button class="btn sm ghost" data-a="pushOff">${esc(t('heu.pushOff'))}</button></div>`;
+  if (S.pushBusy) body = `<p class="small" role="status"><span class="spin" style="display:inline-block;width:14px;height:14px;vertical-align:middle"></span> ${esc(t('fx.pushBusy'))}</p>`;
+  else if (st === 'on') body = `<p class="small"><b>${esc(t('fx.pushIsOn'))}</b></p><div class="grid2"><button class="btn sm sec" data-a="pushTest">${esc(t('heu.pushTest'))}</button><button class="btn sm ghost" data-a="pushOff">${esc(t('heu.pushOff'))}</button></div>`;
   else if (st === 'ios') body = `<p class="small">${esc(t('heu.pushIos'))}</p>`;
   else if (st === 'denied') body = `<div class="banner warn">${esc(t('heu.pushDenied'))}</div>`;
   else if (st === 'unsupported') body = `<p class="small muted">${esc(t('heu.pushUnsupported'))}</p>`;
@@ -286,13 +297,29 @@ function pushCard(inSettings) {
 }
 async function pushOn() {
   const H = window.APPBUERO_HOST;
-  try { await H.push.enable(lang, store.space); toast(t('heu.pushOk')); }
-  catch (e) {
-    console.warn(e);
-    toast(e && e.code === 'denied' ? t('heu.pushDenied') : e && e.code === 'not_configured' ? t('heu.pushMissing') : e && e.code === 'unsupported' ? t('heu.pushUnsupported') : t('web.saveFailed', { msg: errText(e) }));
+  if (S.pushBusy) return;
+  S.pushBusy = true; render();
+  try {
+    // EO-CL-38: nie „nichts passiert“ – hängt der Browser (Service Worker/Push-Dienst), nach 20 s eine verständliche Meldung
+    await Promise.race([H.push.enable(lang, store.space), new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('timeout'), { code: 'timeout' })), 20000))]);
+    S.pushBusy = false; toast(t('heu.pushOk'));
+  } catch (e) {
+    S.pushBusy = false;
+    console.warn('Erinnerung:', e); // technischer Fehler nur in die Konsole
+    try { localStorage.removeItem('appbuero.push'); } catch { /* egal */ }
+    toast(e && e.code === 'denied' ? t('heu.pushDenied') : e && e.code === 'not_configured' ? t('heu.pushMissing') : e && e.code === 'unsupported' ? t('heu.pushUnsupported') : t('fx.pushFail'));
   }
   render();
 }
+// EO-CL-38: „an“ nur, wenn der Browser wirklich ein Abo hat (sonst nach dem Neuladen wieder den Knopf zeigen)
+async function pushVerify() {
+  try {
+    const H = window.APPBUERO_HOST; if (!H || !H.push || !H.push.enabledHere() || !navigator.serviceWorker) return;
+    const reg = await navigator.serviceWorker.getRegistration(); const sub = reg && (await reg.pushManager.getSubscription());
+    if (!sub) { localStorage.removeItem('appbuero.push'); if (S.loaded) render(); }
+  } catch { /* egal */ }
+}
+setTimeout(pushVerify, 3000);
 
 /* ---------- Vorauszahlungen aus dem Finanzamt-Bescheid ---------- */
 function prepayCard(d) {

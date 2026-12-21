@@ -286,7 +286,7 @@ function monthLabel(iso, l) { const [y, m] = iso.split('-').map(Number); try { r
 /** Ordner auf dem PC: Jahr / „11_November“ / Belegart (immer deutsche Namen, damit der Steuerberater sie versteht) */
 function accDirs(d) {
   const iso = accDateOf(d), mm = iso.slice(5, 7);
-  return [iso.slice(0, 4), `${mm}_${monthLabel(iso, 'de').replace(/[^\wäöüÄÖÜß]/g, '')}`, ACC_DIR[accTypeOf(d) || 'rechnung']];
+  return [iso.slice(0, 4), `${mm}_${safeName(monthLabel(iso, 'de')).replace(/[^\w]/g, '')}`, ACC_DIR[accTypeOf(d) || 'rechnung']]; // EO-CL-22: 03_Maerz statt 03_März
 }
 function accPathText(d) {
   const iso = accDateOf(d);
