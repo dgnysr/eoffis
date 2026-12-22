@@ -195,7 +195,7 @@ const CAPTURE = (cfg) => {
 };
 
 async function newPage(browser, store, cfg) {
-  const ctx = await browser.newContext(Object.assign({ viewport: { width: 400, height: 860 }, permissions: ['clipboard-read', 'clipboard-write'] }, cfg.ua ? { userAgent: cfg.ua } : {}, cfg.dpr ? { deviceScaleFactor: cfg.dpr } : {}, cfg.dark ? { colorScheme: 'dark' } : {}));
+  const ctx = await browser.newContext(Object.assign({ viewport: { width: 400, height: 860 }, permissions: ['clipboard-read', 'clipboard-write'] }, cfg.ua ? { userAgent: cfg.ua } : {}, cfg.dpr ? { deviceScaleFactor: cfg.dpr } : {}, cfg.dark ? { colorScheme: 'dark' } : {}, cfg.locale ? { locale: cfg.locale } : {}));
   const page = await ctx.newPage();
   // Ältere Tests scannen absichtlich mehrmals dasselbe Bild: die Rückfrage „schon gespeichert“ dort automatisch bestätigen
   // (paket7.js prüft die Rückfrage selbst und schaltet das mit window.__noAutoDup ab).

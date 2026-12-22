@@ -51,3 +51,10 @@
 #eoConsent label.eoA-check input { width: 22px; height: 22px; flex: none; margin: 2px 0 0; padding: 0; box-shadow: none; accent-color: #0a6b5b; }
 #eoConsent label.eoA-check a, #eoConsent .eoA-hint a { color: #0a6b5b; font-weight: 600; }
 @media (prefers-color-scheme: dark) { #eoConsent label.eoA-check { background: #1c1c1e; box-shadow: 0 0 0 1px rgba(255,255,255,.1); } #eoConsent label.eoA-check a, #eoConsent .eoA-hint a { color: #5fd8bd; } }
+
+/* Anmeldeseiten in 6 Sprachen (20.12.2026): schlichte Sprachzeile oben, wie auf internationalen Seiten üblich – kein Hinweis auf eine Zielgruppe */
+#eoAuth .eoA-lang, #eoConsent .eoA-lang { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 2px; margin: -8px 0 4px; }
+#eoAuth .eoA-lg, #eoConsent .eoA-lg { background: none; border: 0; font: inherit; font-size: .8rem; color: #5f6672; padding: 6px 5px; border-radius: 8px; cursor: pointer; min-height: 32px; }
+#eoAuth .eoA-lg.on, #eoConsent .eoA-lg.on { color: #0a6b5b; font-weight: 700; background: #e3f3ef; }
+@media (prefers-color-scheme: dark) { #eoAuth .eoA-lg, #eoConsent .eoA-lg { color: #a1a1aa; } #eoAuth .eoA-lg.on, #eoConsent .eoA-lg.on { color: #5fd8bd; background: #0f2f29; } }
+#eoAuth[dir=rtl] input[type=email], #eoAuth[dir=rtl] input[type=password], #eoConsent[dir=rtl] input { direction: ltr; text-align: right; }
