@@ -7,6 +7,10 @@ on:
       pubkey:
         description: 'Öffentlicher Schlüssel (Base64) zum Verschlüsseln der Zugangsdaten'
         required: true
+      nur:
+        description: 'Nur diese Konten (Kürzel mit Komma, z. B. KI1,KIS); leer = alle'
+        required: false
+        default: ''
 permissions:
   contents: write
 concurrency: { group: roboter-pruefung, cancel-in-progress: false }
@@ -43,6 +47,7 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           PUBKEY: ${{ inputs.pubkey }}
+          NUR: ${{ inputs.nur }}
         run: |
           sleep 30
           node scripts/testkonten.mjs 2>&1 | tee out.txt
