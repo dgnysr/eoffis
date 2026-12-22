@@ -590,7 +590,13 @@ async function boot() {
   const c = window.claude;
   let timer = null;
   // Solange Anmeldung/Zustimmung offen ist, nichts dahinter anzeigen (vorher erledigte das die 12-Sekunden-Uhr nebenbei)
-  const hide = setInterval(() => { if (S.loaded) clearInterval(hide); else if (document.getElementById('eoAuth') || document.getElementById('eoConsent')) render(); }, 500);
+  // 22.12.2026: auch die Zeit VOR dem Laden (Anmeldung prüfen, Zustimmung abfragen) hat eine Grenze: nach 15 s ohne sichtbares Fenster Hinweis + „Erneut versuchen“
+  let blank = 0;
+  const hide = setInterval(() => {
+    if (S.loaded) clearInterval(hide);
+    else if (document.getElementById('eoAuth') || document.getElementById('eoConsent')) { blank = 0; S.loadError = false; render(); }
+    else if (!timer && ++blank === 30) { S.loadError = true; render(); }
+  }, 500);
   try {
     if (c && c.use) {
       const [db, user, sample, downloads] = await Promise.all([c.use('db'), c.use('user'), c.use('sample'), c.use('downloads')]);
@@ -664,7 +670,7 @@ function render() {
   const main = $('#main');
   if (!S.loaded) {
     if (document.getElementById('eoAuth') || document.getElementById('eoConsent')) { main.innerHTML = ''; return; } // Anmelde-/Startseite oder „Bevor es losgeht“ offen: kein „Daten werden geladen …“ dahinter (Blindtest EO-BT-02, EO-CL-33)
-    main.innerHTML = `<div class="card"><div class="spin"></div><p class="muted" style="text-align:center">${esc(S.loadError ? t('web.storeSlow') : t('web.loadingStore'))}</p></div>`;
+    main.innerHTML = `<div class="card"><div class="spin"></div><p class="muted" style="text-align:center">${esc(S.loadError ? t('web.storeSlow') : t('web.loadingStore'))}</p>${S.loadError ? `<button class="btn" data-a="fxReload">${esc(t('fx.retry'))}</button>` : ''}</div>`;
     return;
   }
   const v = VIEWS[S.view] || VIEWS.home;

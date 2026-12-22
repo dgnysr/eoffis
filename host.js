@@ -70,8 +70,30 @@
     }
   } catch { /* Speicher gesperrt (z. B. privater Modus) – dann gibt es nichts umzuziehen */ }
   const configured = !!CFG.supabaseUrl && !/DEIN-PROJEKT/.test(CFG.supabaseUrl) && !!CFG.supabaseAnonKey && !/DEIN-ANON/.test(CFG.supabaseAnonKey);
+  /* 22.12.2026 (Dogans Android-Handy): Die Anmeldung wird zwischen allen offenen Fenstern der App (installierte App, Browser-Tab)
+     mit einer Browser-Sperre abgestimmt. Hält ein im Hintergrund eingefrorenes Fenster diese Sperre, wartete ein neues Fenster
+     ohne Ende („Daten werden geladen …“). Jetzt: höchstens 4 s warten, dann ohne Sperre weiter; danach je Aufruf nur kurz. */
+  let lockWait = 4000;
+  const authLock = async (name, acquireTimeout, run) => {
+    if (!navigator.locks || !navigator.locks.request) return run();
+    if (acquireTimeout === 0) {
+      return navigator.locks.request(name, { mode: 'exclusive', ifAvailable: true }, (l) => {
+        if (!l) throw Object.assign(new Error('Anmelde-Sperre belegt'), { isAcquireTimeout: true });
+        return run();
+      });
+    }
+    const ac = new AbortController(); let started = false;
+    const timer = setTimeout(() => ac.abort(), lockWait);
+    try {
+      return await navigator.locks.request(name, { mode: 'exclusive', signal: ac.signal }, () => { started = true; clearTimeout(timer); lockWait = 4000; return run(); });
+    } catch (e) {
+      if (started || !ac.signal.aborted) throw e;
+      lockWait = 200;
+      return run();
+    } finally { clearTimeout(timer); }
+  };
   const sb = window.supabase && configured ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'appbuero.auth' },
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'appbuero.auth', lock: authLock },
   }) : null;
   let session = null;
   let recovery = false; // true, solange nach dem Link „Passwort zurücksetzen“ das neue Passwort noch fehlt

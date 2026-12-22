@@ -54,5 +54,6 @@ run P12Vertragsende node p12_vertragsende.js
 run P7ZweiFaktor node p7_zwei_faktor.js
 run ERechnung node erechnung.js
 run Fehlerliste node fehlerliste_1221.js
+run StartHaengt node start_haengt.js
 echo "Gesamt: $total Prüfungen, $failed Fehler"
 [ $failed -eq 0 ]

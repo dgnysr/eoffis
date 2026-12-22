@@ -130,6 +130,8 @@ async function fxRetry() {
   render();
 }
 window.addEventListener('online', () => { if (S.loaded && S.view === 'offline') fxRetry(); });
+// Start hängt (22.12.2026): Seite neu laden – die Anmeldung ist hier evtl. noch nicht geprüft, deshalb nicht fxRetry
+document.addEventListener('click', (e) => { if (e.target.closest('[data-a="fxReload"]')) { e.preventDefault(); e.stopImmediatePropagation(); location.reload(); } }, true);
 document.addEventListener('click', (e) => { if (e.target.closest('[data-a="fxRetry"]')) { e.preventDefault(); e.stopImmediatePropagation(); fxRetry(); } }, true);
 
 /* ---------- EO-CL-14: Link zur Datenschutzerklärung unter dem Datenschutz-Text ---------- */
