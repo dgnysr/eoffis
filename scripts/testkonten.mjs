@@ -59,7 +59,7 @@ const migSetup = async (p) => {
   await p.waitForFunction(() => S.dw && S.dw.step === 'list');
   const v = p.locator('[data-a=baDwSel][data-v="alle.versicherungen"]'); if (!(await v.isChecked())) await v.check();
   await p.click('[data-a=baDwNo]'); await p.check('#dw_ack'); await p.click('#dw_make');
-  await p.waitForFunction(() => S.dw === null && S.view === 'duties', null, { timeout: 60000 });
+  await p.waitForFunction(() => S.dw === null && S.view !== 'dutwiz' && S.profile.duty_setup && S.duties.length, null, { timeout: 60000 });
   await p.evaluate(async () => {
     const alt = {
       'alle.erechnung': { template_version: 2, title: { de: 'E-Rechnungen: empfangen und ab 2027/2028 selbst ausstellen' },
