@@ -92,8 +92,25 @@
       return run();
     } finally { clearTimeout(timer); }
   };
+  /* Nachtest 24.12.2026 (Server-Antwort 429 beim Erneuern der Anmeldung): supabase-js meldet dann ab, als wäre die Anmeldung ungültig.
+     (1) 429 wird wie „Server gerade nicht erreichbar“ (503) behandelt: Sitzung bleibt, später neuer Versuch.
+     (2) Ablaufzeit nach der Uhr dieses Geräts (jetzt + Gültigkeitsdauer): geht die Geräteuhr falsch, würde sonst bei jedem Aufruf erneuert → 429. */
+  const authFetch = async (input, init) => {
+    const res = await fetch(input, init), url = String((input && input.url) || input);
+    if (!/\/auth\/v1\/(token|signup|verify)\b/.test(url)) return res;
+    if (res.status === 429 && /grant_type=refresh_token/.test(url)) return new Response('{"message":"rate limited"}', { status: 503, headers: { 'content-type': 'application/json' } });
+    if (!res.ok) return res;
+    try {
+      const j = await res.clone().json();
+      if (!j || !j.access_token || !(j.expires_in > 0)) return res;
+      j.expires_at = Math.floor(Date.now() / 1000) + Number(j.expires_in);
+      const headers = new Headers(res.headers); headers.delete('content-length'); headers.delete('content-encoding');
+      return new Response(JSON.stringify(j), { status: res.status, statusText: res.statusText, headers });
+    } catch { return res; }
+  };
   const sb = window.supabase && configured ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'appbuero.auth', lock: authLock },
+    global: { fetch: authFetch },
   }) : null;
   let session = null;
   let recovery = false; // true, solange nach dem Link „Passwort zurücksetzen“ das neue Passwort noch fehlt

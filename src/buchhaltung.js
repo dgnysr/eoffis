@@ -345,6 +345,13 @@ function folderChips(d, exclude) {
 function typeChips(d) {
   return `<div class="chips">${ACC_TYPES.map((k) => chip(t('acc.type_' + k), accTypeOf(d) === k, `data-a="accSetType" data-v="${k}"`)).join('')}</div>`;
 }
+/** Kennzeichen eines Belegs, je mit „Markierung entfernen“ (Nachtest O-25) */
+function accMarks(d) {
+  const lt = lastTransfer(d), ro = typeof ktoRO === 'function' && ktoRO();
+  const m = (k, txt) => `<div class="row between" style="gap:8px"><span class="small" style="min-width:0">✓ ${esc(txt)}</span>${ro ? '' : `<button class="btn sm ghost" data-a="accUnmark" data-v="${k}" style="width:auto;flex:none;margin:0">${esc(t('nt.unmark'))}</button>`}</div>`;
+  return (lt ? m('transfer', t('acc.transferredTo', { to: progName(accProfile(), lt.to), date: fmtDate(lt.at) })) : '')
+    + (d.advisor_sent_at ? m('advisor', `${t('acc.advisorSent')} · ${fmtDate(d.advisor_sent_at)}`) : '') + (d.pc_saved_at ? m('pc', t('acc.pcSaved')) : '');
+}
 function fileCard(d) {
   const type = accTypeOf(d), P = accProfile(), lt = lastTransfer(d);
   const actions = (filed) => `${lt || (d.advisor_sent_at && typeof hoTarget === 'function' && hoTarget() === 'zip') ? '' : `<button class="btn" data-a="accTransfer">${ico('box')}${esc(t('acc.fileTransfer'))}${P.program ? ` · ${esc(progName(P))}` : ''}</button>`}
@@ -352,9 +359,7 @@ function fileCard(d) {
       ${filed && pcSupported() && !d.pc_saved_at ? `<button class="btn ghost" data-a="accPc">${ico('folder')}${esc(t('acc.pcSave'))}</button>` : ''}`;
   if (d.filed_at && d.folder === 'buchhaltung' && type) {
     return `<div class="card acc-card ${lt || d.advisor_sent_at ? '' : 'acc-open'}"><p class="small"><b>✓ ${esc(t('acc.filedIn', { path: accPathText(d) }))}</b></p>
-      ${lt ? `<p class="small">✓ ${esc(t('acc.transferredTo', { to: progName(P, lt.to), date: fmtDate(lt.at) }))}</p>` : ''}
-      ${d.advisor_sent_at ? `<p class="small muted">✓ ${esc(t('acc.advisorSent'))} · ${esc(fmtDate(d.advisor_sent_at))}</p>` : ''}
-      ${d.pc_saved_at ? `<p class="small muted">✓ ${esc(t('acc.pcSaved'))}</p>` : ''}
+      ${accMarks(d)}
       ${actions(true)}</div>`;
   }
   if (d.filed_at) return '';
@@ -468,8 +473,13 @@ async function idbGet(k) { const db = await idb(); return new Promise((res) => {
 async function idbSet(k, v) { const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction('h', 'readwrite'); tx.objectStore('h').put(v, k); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
 async function pcPick() {
   const h = await window.showDirectoryPicker({ id: 'appbuero-buchhaltung', mode: 'readwrite' });
+  // F-57: Schreib-Erlaubnis prüfen, bevor der bisherige Ordner ersetzt wird – „Nicht zulassen“ lässt alles, wie es war
+  let p = await h.queryPermission({ mode: 'readwrite' }); if (p !== 'granted') p = await h.requestPermission({ mode: 'readwrite' });
+  if (p !== 'granted') throw new DOMException('nicht erlaubt', 'AbortError');
   await idbSet('accDir', h); S.pcName = h.name; return h;
 }
+/** Meldung nach „Nicht zulassen“/Abbrechen: welcher Ordner weiter gilt (F-57) */
+async function pcNoToast() { const old = await idbGet('accDir').catch(() => null); if (old) S.pcName = old.name || S.pcName; toast(old ? t('hf.pcNo', { name: old.name || '–' }) : t('hf.pcNo0')); }
 async function pcHandle(interactive) {
   let h = await idbGet('accDir').catch(() => null);
   if (!h) { if (!interactive) return null; h = await pcPick(); }
@@ -480,7 +490,7 @@ async function pcHandle(interactive) {
 }
 async function pcWrite(ids, interactive) {
   let h;
-  try { h = await pcHandle(interactive); } catch (e) { if (e && e.name === 'AbortError') return 0; throw e; }
+  try { h = await pcHandle(interactive); } catch (e) { if (!e || (e.name !== 'AbortError' && e.name !== 'NotAllowedError')) throw e; await pcNoToast(); return 0; }
   if (!h) { if (interactive) toast(t('acc.pcDenied')); return 0; }
   let n = 0;
   for (const id of ids) {
@@ -751,11 +761,16 @@ document.addEventListener('click', async (e) => {
   const A = a.dataset.a, v = a.dataset.v, d = getDoc(S.params.id), M = S.accM;
   switch (A) {
     case 'accTransfer': return guard(() => accOpen('transfer', [d.id]));
+    case 'accUnmark': {
+      if (!d || !(await ask(t(v === 'pc' ? 'nt.unmarkPcQ' : 'nt.unmarkQ'), t('nt.unmark')))) return;
+      const patch = v === 'transfer' ? { transfers: (d.transfers || []).slice(0, -1) } : v === 'advisor' ? { advisor_sent_at: null } : { pc_saved_at: null };
+      return guard(async () => { await persistDoc(getDoc(d.id), patch, t('nt.unmarked')); toast(t('nt.unmarked')); render(); });
+    }
     case 'accFile': return guard(async () => { await accFile(d); render(); });
     case 'accSetType': return guard(async () => { await persistDoc(d, { acc_type: v, folder: 'buchhaltung' }, t('acc.type_' + v)); render(); });
     case 'fileFolder': return guard(async () => { await fileFolder(d, v); render(); });
     case 'accPc': return guard(async () => { await pcWrite([d.id], true); render(); });
-    case 'accPcPick': return guard(async () => { try { await pcPick(); render(); } catch (err) { if (!err || err.name !== 'AbortError') throw err; toast(S.pcName ? t('hf.pcNo', { name: S.pcName }) : t('hf.pcNo0')); } }); // F-57
+    case 'accPcPick': return guard(async () => { try { await pcPick(); render(); } catch (err) { if (!err || (err.name !== 'AbortError' && err.name !== 'NotAllowedError')) throw err; await pcNoToast(); } }); // F-57
     case 'accLink': return guard(async () => { const x = getDoc(v); await persistDoc(d, { linked_ids: [...new Set((d.linked_ids || []).concat([v]))] }); await persistDoc(x, { linked_ids: [...new Set((x.linked_ids || []).concat([d.id]))] }); render(); });
     case 'accLinkNo': return guard(async () => { await persistDoc(d, { link_no: [...new Set((d.link_no || []).concat([v]))] }); render(); });
     case 'accUnlink': return guard(async () => { const x = getDoc(v); await persistDoc(d, { linked_ids: (d.linked_ids || []).filter((k) => k !== v), link_no: [...new Set((d.link_no || []).concat([v]))] }); if (x) await persistDoc(x, { linked_ids: (x.linked_ids || []).filter((k) => k !== d.id), link_no: [...new Set((x.link_no || []).concat([d.id]))] }); render(); });

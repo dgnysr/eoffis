@@ -1753,6 +1753,7 @@ function xPath(el, ...names) { let cur = el ? [el] : []; for (const n of names) 
 const xFirst = (el, ...names) => xPath(el, ...names)[0] || null;
 const xText = (el, ...names) => { const n = names.length ? xFirst(el, ...names) : el; return n ? n.textContent.trim() : ''; };
 const xNum = (el, ...names) => { const v = xText(el, ...names); return v === '' ? null : Number(v); };
+const xUnit = (el, ...names) => { const n = xFirst(el, ...names); return (n && n.getAttribute('unitCode')) || ''; };
 const ciiDate = (v) => (/^\d{8}$/.test(v) ? `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)}` : parseDate(v));
 function parseEInvoice(xmlText) {
   let dom;
@@ -1770,7 +1771,7 @@ function parseEInvoice(xmlText) {
     const taxes = xPath(set, 'ApplicableTradeTax').map((tt) => ({ rate: xNum(tt, 'RateApplicablePercent'), net: xNum(tt, 'BasisAmount'), vat: xNum(tt, 'CalculatedAmount') }));
     const taxTotal = xPath(sum, 'TaxTotalAmount').map((n) => Number(n.textContent)).find((n) => !isNaN(n));
     const lines = xPath(tx, 'IncludedSupplyChainTradeLineItem').map((li) => ({
-      name: xText(li, 'SpecifiedTradeProduct', 'Name'), qty: xNum(li, 'SpecifiedLineTradeDelivery', 'BilledQuantity'),
+      name: xText(li, 'SpecifiedTradeProduct', 'Name'), qty: xNum(li, 'SpecifiedLineTradeDelivery', 'BilledQuantity'), unit: xUnit(li, 'SpecifiedLineTradeDelivery', 'BilledQuantity'),
       price: xNum(li, 'SpecifiedLineTradeAgreement', 'NetPriceProductTradePrice', 'ChargeAmount'),
       rate: xNum(li, 'SpecifiedLineTradeSettlement', 'ApplicableTradeTax', 'RateApplicablePercent'),
       net: xNum(li, 'SpecifiedLineTradeSettlement', 'SpecifiedTradeSettlementLineMonetarySummation', 'LineTotalAmount'),
@@ -1802,7 +1803,7 @@ function parseEInvoice(xmlText) {
       reference: xText(root, 'PaymentMeans', 'PaymentID'),
       net: xNum(tot, 'TaxExclusiveAmount'), vat: xNum(taxTotal, 'TaxAmount'), gross: xNum(tot, 'TaxInclusiveAmount'), payable: xNum(tot, 'PayableAmount'),
       taxes: xPath(taxTotal, 'TaxSubtotal').map((x) => ({ rate: xNum(x, 'TaxCategory', 'Percent'), net: xNum(x, 'TaxableAmount'), vat: xNum(x, 'TaxAmount') })),
-      lines: xPath(root, lineName).map((li) => ({ name: xText(li, 'Item', 'Name'), qty: xNum(li, qtyName), price: xNum(li, 'Price', 'PriceAmount'), rate: xNum(li, 'Item', 'ClassifiedTaxCategory', 'Percent'), net: xNum(li, 'LineExtensionAmount') })),
+      lines: xPath(root, lineName).map((li) => ({ name: xText(li, 'Item', 'Name'), qty: xNum(li, qtyName), unit: xUnit(li, qtyName), price: xNum(li, 'Price', 'PriceAmount'), rate: xNum(li, 'Item', 'ClassifiedTaxCategory', 'Percent'), net: xNum(li, 'LineExtensionAmount') })),
       type: xText(root, root.localName === 'CreditNote' ? 'CreditNoteTypeCode' : 'InvoiceTypeCode') || (root.localName === 'CreditNote' ? '381' : '380'), credit: root.localName === 'CreditNote',
     };
   }
@@ -1877,8 +1878,8 @@ VIEWS.erech = {
         <dl class="kv"><dt>${esc(t('web.seller'))}</dt><dd class="prose">${esc(e.seller.address || e.seller.name)}</dd>
         <dt>${esc(t('web.buyer'))}</dt><dd class="prose">${esc(e.buyer.address || e.buyer.name)}</dd>
         <dt>${esc(t('web.issueDate'))}</dt><dd class="num">${esc(fmtDate(e.issue_date))}</dd>
-        <dt>${esc(t('web.dueDate'))}</dt><dd class="num">${esc(fmtDate(e.due_date))}</dd>
-        ${e.iban ? `<dt>${esc(t('doc.iban'))}</dt><dd class="mono">${esc(fmtIban(e.iban))}</dd>` : ''}
+        ${einvCredit(e) ? '' /* F-06: Gutschrift – nichts zu bezahlen */ : `<dt>${esc(t('web.dueDate'))}</dt><dd class="num">${esc(fmtDate(e.due_date))}</dd>`}
+        ${e.iban && !einvCredit(e) ? `<dt>${esc(t('doc.iban'))}</dt><dd class="mono">${esc(fmtIban(e.iban))}</dd>` : ''}
         ${e.reference ? `<dt>${esc(t('doc.reference'))}</dt><dd>${esc(e.reference)}</dd>` : ''}</dl>
         <h2>${esc(t('web.positions'))}</h2>${einvoiceTable(e)}
         <div class="tot"><span class="muted">${esc(t('inv.net'))}</span><span>${money(e.net, e.currency)}</span>
@@ -1984,7 +1985,7 @@ VIEWS.reply = {
       const kinds = d.is_contract ? ['reply', 'statement', 'cancellation'] : ['reply', 'statement'];
       return `<div class="card"><h2>${esc(d.title)}</h2><p>${esc(t('reply.consent'))}</p>
         <div class="chips">${kinds.map((k) => chip(t('reply.kind_' + k), R.kind === k, `data-a="replyKind" data-v="${k}"`)).join('')}</div>
-        ${S.sample ? `<button class="btn" data-a="replyStart">${esc(t('common.yes'))}</button>` : `<div class="banner">${esc(t('web.noAi'))}</div>`}
+        ${S.sample ? `<button class="btn" data-a="replyStart">${esc(t('common.yes'))}</button><p class="small muted">${esc(t('nt.reply2'))}</p>` : `<div class="banner">${esc(t('web.noAi'))}</div>`}
         <button class="btn ghost" data-a="back">${esc(t('common.no'))}</button></div>`;
     }
     if (R.step === 'questions' || R.step === 'generating') {
@@ -1992,7 +1993,7 @@ VIEWS.reply = {
       if (!R.questions || R.step === 'generating') return busyCard(R.step === 'generating' ? t('reply.generating') : t('web.thinking'));
       return `<div class="card"><h2>${esc(t('reply.questions'))}</h2>${R.questions.length ? `<p class="muted">${esc(t('reply.skip'))}</p>` : ''}
         ${R.questions.map((q, i) => area('q_' + i, q.question, R.answers[i] || '', 'style="min-height:70px"')).join('')}
-        <button class="btn" data-a="replyGenerate">${ico('pen')}${esc(t('reply.generate'))}</button></div>`;
+        <button class="btn" data-a="replyGenerate">${ico('pen')}${esc(t('reply.generate'))}</button><p class="small muted">${esc(t('nt.reply1'))}</p></div>`;
     }
     if (rep.data.reference) rep.data = Object.assign({}, rep.data, { subject: letterSubject(rep.data), reference: '' });
     const L = rep.data;
@@ -2099,7 +2100,7 @@ VIEWS.task = {
     if (!isNew) S.taskDraft = S.taskDraft && S.taskDraft.id === x.id ? S.taskDraft : clone(x);
     const T = S.taskDraft;
     return `<div class="card">${field('t_title', t('tasks.name'), T.title || '')}
-      <div class="grid2">${field('t_due', t('tasks.due'), T.due_date ? fmtDate(T.due_date) : '', `placeholder="${esc(t('common.dateHint'))}" inputmode="numeric"`)}${field('t_time', t('heu.fTime'), T._time !== undefined ? T._time : T.due_time || '', 'placeholder="10:00" inputmode="numeric"')}</div>
+      <div class="grid2">${field('t_due', t('tasks.due'), T._due !== undefined ? T._due : T.due_date ? fmtDate(T.due_date) : '', `placeholder="${esc(t('common.dateHint'))}" inputmode="numeric"`)}${field('t_time', t('heu.fTime'), T._time !== undefined ? T._time : T.due_time || '', 'placeholder="10:00" inputmode="numeric"')}</div>
       ${wkHint(T._due !== undefined ? parseDate(T._due) : T.due_date)}
       <h2>${esc(t('tasks.kind'))}</h2><div class="chips">${KINDS.map((k) => chip(t('tasks.kind_' + k), T.kind === k, `data-a="tset" data-k="kind" data-v="${k}"`)).join('')}</div>
       <h2>${esc(t('tasks.status'))}</h2><div class="chips">${['open', 'in_progress', 'done'].map((k) => chip(t('tasks.status_' + k), T.status === k, `data-a="tset" data-k="status" data-v="${k}"`)).join('')}</div>
@@ -2486,12 +2487,12 @@ async function exportZip() {
     const rows = [['Nr', 'Ordner', 'Datei', 'Titel', 'Art', 'Absender', 'Rechnungsnr', 'Netto', 'USt', 'Brutto', 'Währung', 'Fällig', 'Bezahlt', 'Markierung', 'Erfasst', 'SHA-256'].map(cell).join(';')];
     const nf = (n) => (n == null ? '' : Number(n).toFixed(2).replace('.', ','));
     for (const [i, d] of docs.entries()) {
-      const pages = (await store.where('pages', 'docId', d.id)).sort((a, b) => a.idx - b.idx);
+      const f = await docFile(d); // F-48: E-Rechnungen als empfangenes Original (XML bzw. ZUGFeRD-PDF mit eingebetteter XML), sonst die gespeicherte PDF
       // Herztest EO-CL-22: Ordner Jahr / Monat / Belegart (Buchhaltung) bzw. Ablageordner – deutsche Namen für das Steuerbüro
       const folder = (typeof accDirs === 'function' ? accDirs(d).slice(0, 2).join('/') + '/' : '') + (d.folder === 'buchhaltung' && typeof ACC_DIR !== 'undefined' ? ACC_DIR[accTypeOf(d) || 'rechnung'] : safeName((I18N.de.docs || {})['folder_' + d.folder] || d.folder || 'Sonstiges'));
-      const name = `${String(i + 1).padStart(3, '0')}_${safeName(d.title)}.${d.file_kind === 'xml' ? 'xml' : 'pdf'}`;
-      zip.file(`${folder}/${name}`, d.file_kind === 'xml' ? (pages[0] && pages[0].xml) || '' : pagesToPdf(pages));
-      rows.push([i + 1, (I18N.de.docs || {})['folder_' + d.folder] || d.folder, `${folder}/${name}`, d.title, d.doc_type, d.sender, d.invoice_number, nf(d.amount_net), nf(d.vat_amount), nf(d.amount_gross), normCur(d.currency) || 'EUR', fmtDate(d.due_date), d.paid ? 'ja' : 'nein', t('doc.flag_' + d.tax_flag), fmtDate(d.created_at), d.sha256].map(cell).join(';'));
+      const name = `${String(i + 1).padStart(3, '0')}_${safeName(d.title)}.${/\.xml$/i.test(f.name) ? 'xml' : 'pdf'}`;
+      zip.file(`${folder}/${name}`, f);
+      rows.push([i + 1, (I18N.de.docs || {})['folder_' + d.folder] || d.folder, `${folder}/${name}`, d.title, d.doc_type, d.sender, d.invoice_number, nf(d.amount_net), nf(d.vat_amount), nf(d.amount_gross), normCur(d.currency) || 'EUR', fmtDate(d.due_date), d.paid ? 'ja' : 'nein', t('doc.flag_' + d.tax_flag), fmtDate(d.created_at), await fileSha(f)].map(cell).join(';'));
     }
     zip.file('Uebersicht.csv', '﻿' + rows.join('\r\n'));
     const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
@@ -2742,7 +2743,7 @@ document.addEventListener('click', async (e) => {
     case 'docChecked': return guard(async () => { await persistDoc(d, a.checked ? { status: 'reviewed', reviewed_at: nowIso() } : { status: 'saved', reviewed_at: null }, t('web.checked')); render(); });
     case 'erTake': return erTake();
     case 'docService': return guard(async () => { await persistDoc(d, { service_received: v }, t('web.service')); render(); });
-    case 'setLang': return guard(async () => { await langSave(v); render(); });
+    case 'setLang': return guard(async () => { await langSave(v); });
     case 'setInd': S.setInd = v; document.querySelectorAll('[data-a="setInd"]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v)); return;
     case 'settingsSave': return guard(async () => {
       const p = Object.assign({}, S.profile || {}, {

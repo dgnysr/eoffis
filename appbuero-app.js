@@ -1754,6 +1754,7 @@ function xPath(el, ...names) { let cur = el ? [el] : []; for (const n of names) 
 const xFirst = (el, ...names) => xPath(el, ...names)[0] || null;
 const xText = (el, ...names) => { const n = names.length ? xFirst(el, ...names) : el; return n ? n.textContent.trim() : ''; };
 const xNum = (el, ...names) => { const v = xText(el, ...names); return v === '' ? null : Number(v); };
+const xUnit = (el, ...names) => { const n = xFirst(el, ...names); return (n && n.getAttribute('unitCode')) || ''; };
 const ciiDate = (v) => (/^\d{8}$/.test(v) ? `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)}` : parseDate(v));
 function parseEInvoice(xmlText) {
   let dom;
@@ -1771,7 +1772,7 @@ function parseEInvoice(xmlText) {
     const taxes = xPath(set, 'ApplicableTradeTax').map((tt) => ({ rate: xNum(tt, 'RateApplicablePercent'), net: xNum(tt, 'BasisAmount'), vat: xNum(tt, 'CalculatedAmount') }));
     const taxTotal = xPath(sum, 'TaxTotalAmount').map((n) => Number(n.textContent)).find((n) => !isNaN(n));
     const lines = xPath(tx, 'IncludedSupplyChainTradeLineItem').map((li) => ({
-      name: xText(li, 'SpecifiedTradeProduct', 'Name'), qty: xNum(li, 'SpecifiedLineTradeDelivery', 'BilledQuantity'),
+      name: xText(li, 'SpecifiedTradeProduct', 'Name'), qty: xNum(li, 'SpecifiedLineTradeDelivery', 'BilledQuantity'), unit: xUnit(li, 'SpecifiedLineTradeDelivery', 'BilledQuantity'),
       price: xNum(li, 'SpecifiedLineTradeAgreement', 'NetPriceProductTradePrice', 'ChargeAmount'),
       rate: xNum(li, 'SpecifiedLineTradeSettlement', 'ApplicableTradeTax', 'RateApplicablePercent'),
       net: xNum(li, 'SpecifiedLineTradeSettlement', 'SpecifiedTradeSettlementLineMonetarySummation', 'LineTotalAmount'),
@@ -1803,7 +1804,7 @@ function parseEInvoice(xmlText) {
       reference: xText(root, 'PaymentMeans', 'PaymentID'),
       net: xNum(tot, 'TaxExclusiveAmount'), vat: xNum(taxTotal, 'TaxAmount'), gross: xNum(tot, 'TaxInclusiveAmount'), payable: xNum(tot, 'PayableAmount'),
       taxes: xPath(taxTotal, 'TaxSubtotal').map((x) => ({ rate: xNum(x, 'TaxCategory', 'Percent'), net: xNum(x, 'TaxableAmount'), vat: xNum(x, 'TaxAmount') })),
-      lines: xPath(root, lineName).map((li) => ({ name: xText(li, 'Item', 'Name'), qty: xNum(li, qtyName), price: xNum(li, 'Price', 'PriceAmount'), rate: xNum(li, 'Item', 'ClassifiedTaxCategory', 'Percent'), net: xNum(li, 'LineExtensionAmount') })),
+      lines: xPath(root, lineName).map((li) => ({ name: xText(li, 'Item', 'Name'), qty: xNum(li, qtyName), unit: xUnit(li, qtyName), price: xNum(li, 'Price', 'PriceAmount'), rate: xNum(li, 'Item', 'ClassifiedTaxCategory', 'Percent'), net: xNum(li, 'LineExtensionAmount') })),
       type: xText(root, root.localName === 'CreditNote' ? 'CreditNoteTypeCode' : 'InvoiceTypeCode') || (root.localName === 'CreditNote' ? '381' : '380'), credit: root.localName === 'CreditNote',
     };
   }
@@ -1878,8 +1879,8 @@ VIEWS.erech = {
         <dl class="kv"><dt>${esc(t('web.seller'))}</dt><dd class="prose">${esc(e.seller.address || e.seller.name)}</dd>
         <dt>${esc(t('web.buyer'))}</dt><dd class="prose">${esc(e.buyer.address || e.buyer.name)}</dd>
         <dt>${esc(t('web.issueDate'))}</dt><dd class="num">${esc(fmtDate(e.issue_date))}</dd>
-        <dt>${esc(t('web.dueDate'))}</dt><dd class="num">${esc(fmtDate(e.due_date))}</dd>
-        ${e.iban ? `<dt>${esc(t('doc.iban'))}</dt><dd class="mono">${esc(fmtIban(e.iban))}</dd>` : ''}
+        ${einvCredit(e) ? '' /* F-06: Gutschrift – nichts zu bezahlen */ : `<dt>${esc(t('web.dueDate'))}</dt><dd class="num">${esc(fmtDate(e.due_date))}</dd>`}
+        ${e.iban && !einvCredit(e) ? `<dt>${esc(t('doc.iban'))}</dt><dd class="mono">${esc(fmtIban(e.iban))}</dd>` : ''}
         ${e.reference ? `<dt>${esc(t('doc.reference'))}</dt><dd>${esc(e.reference)}</dd>` : ''}</dl>
         <h2>${esc(t('web.positions'))}</h2>${einvoiceTable(e)}
         <div class="tot"><span class="muted">${esc(t('inv.net'))}</span><span>${money(e.net, e.currency)}</span>
@@ -1985,7 +1986,7 @@ VIEWS.reply = {
       const kinds = d.is_contract ? ['reply', 'statement', 'cancellation'] : ['reply', 'statement'];
       return `<div class="card"><h2>${esc(d.title)}</h2><p>${esc(t('reply.consent'))}</p>
         <div class="chips">${kinds.map((k) => chip(t('reply.kind_' + k), R.kind === k, `data-a="replyKind" data-v="${k}"`)).join('')}</div>
-        ${S.sample ? `<button class="btn" data-a="replyStart">${esc(t('common.yes'))}</button>` : `<div class="banner">${esc(t('web.noAi'))}</div>`}
+        ${S.sample ? `<button class="btn" data-a="replyStart">${esc(t('common.yes'))}</button><p class="small muted">${esc(t('nt.reply2'))}</p>` : `<div class="banner">${esc(t('web.noAi'))}</div>`}
         <button class="btn ghost" data-a="back">${esc(t('common.no'))}</button></div>`;
     }
     if (R.step === 'questions' || R.step === 'generating') {
@@ -1993,7 +1994,7 @@ VIEWS.reply = {
       if (!R.questions || R.step === 'generating') return busyCard(R.step === 'generating' ? t('reply.generating') : t('web.thinking'));
       return `<div class="card"><h2>${esc(t('reply.questions'))}</h2>${R.questions.length ? `<p class="muted">${esc(t('reply.skip'))}</p>` : ''}
         ${R.questions.map((q, i) => area('q_' + i, q.question, R.answers[i] || '', 'style="min-height:70px"')).join('')}
-        <button class="btn" data-a="replyGenerate">${ico('pen')}${esc(t('reply.generate'))}</button></div>`;
+        <button class="btn" data-a="replyGenerate">${ico('pen')}${esc(t('reply.generate'))}</button><p class="small muted">${esc(t('nt.reply1'))}</p></div>`;
     }
     if (rep.data.reference) rep.data = Object.assign({}, rep.data, { subject: letterSubject(rep.data), reference: '' });
     const L = rep.data;
@@ -2100,7 +2101,7 @@ VIEWS.task = {
     if (!isNew) S.taskDraft = S.taskDraft && S.taskDraft.id === x.id ? S.taskDraft : clone(x);
     const T = S.taskDraft;
     return `<div class="card">${field('t_title', t('tasks.name'), T.title || '')}
-      <div class="grid2">${field('t_due', t('tasks.due'), T.due_date ? fmtDate(T.due_date) : '', `placeholder="${esc(t('common.dateHint'))}" inputmode="numeric"`)}${field('t_time', t('heu.fTime'), T._time !== undefined ? T._time : T.due_time || '', 'placeholder="10:00" inputmode="numeric"')}</div>
+      <div class="grid2">${field('t_due', t('tasks.due'), T._due !== undefined ? T._due : T.due_date ? fmtDate(T.due_date) : '', `placeholder="${esc(t('common.dateHint'))}" inputmode="numeric"`)}${field('t_time', t('heu.fTime'), T._time !== undefined ? T._time : T.due_time || '', 'placeholder="10:00" inputmode="numeric"')}</div>
       ${wkHint(T._due !== undefined ? parseDate(T._due) : T.due_date)}
       <h2>${esc(t('tasks.kind'))}</h2><div class="chips">${KINDS.map((k) => chip(t('tasks.kind_' + k), T.kind === k, `data-a="tset" data-k="kind" data-v="${k}"`)).join('')}</div>
       <h2>${esc(t('tasks.status'))}</h2><div class="chips">${['open', 'in_progress', 'done'].map((k) => chip(t('tasks.status_' + k), T.status === k, `data-a="tset" data-k="status" data-v="${k}"`)).join('')}</div>
@@ -2487,12 +2488,12 @@ async function exportZip() {
     const rows = [['Nr', 'Ordner', 'Datei', 'Titel', 'Art', 'Absender', 'Rechnungsnr', 'Netto', 'USt', 'Brutto', 'Währung', 'Fällig', 'Bezahlt', 'Markierung', 'Erfasst', 'SHA-256'].map(cell).join(';')];
     const nf = (n) => (n == null ? '' : Number(n).toFixed(2).replace('.', ','));
     for (const [i, d] of docs.entries()) {
-      const pages = (await store.where('pages', 'docId', d.id)).sort((a, b) => a.idx - b.idx);
+      const f = await docFile(d); // F-48: E-Rechnungen als empfangenes Original (XML bzw. ZUGFeRD-PDF mit eingebetteter XML), sonst die gespeicherte PDF
       // Herztest EO-CL-22: Ordner Jahr / Monat / Belegart (Buchhaltung) bzw. Ablageordner – deutsche Namen für das Steuerbüro
       const folder = (typeof accDirs === 'function' ? accDirs(d).slice(0, 2).join('/') + '/' : '') + (d.folder === 'buchhaltung' && typeof ACC_DIR !== 'undefined' ? ACC_DIR[accTypeOf(d) || 'rechnung'] : safeName((I18N.de.docs || {})['folder_' + d.folder] || d.folder || 'Sonstiges'));
-      const name = `${String(i + 1).padStart(3, '0')}_${safeName(d.title)}.${d.file_kind === 'xml' ? 'xml' : 'pdf'}`;
-      zip.file(`${folder}/${name}`, d.file_kind === 'xml' ? (pages[0] && pages[0].xml) || '' : pagesToPdf(pages));
-      rows.push([i + 1, (I18N.de.docs || {})['folder_' + d.folder] || d.folder, `${folder}/${name}`, d.title, d.doc_type, d.sender, d.invoice_number, nf(d.amount_net), nf(d.vat_amount), nf(d.amount_gross), normCur(d.currency) || 'EUR', fmtDate(d.due_date), d.paid ? 'ja' : 'nein', t('doc.flag_' + d.tax_flag), fmtDate(d.created_at), d.sha256].map(cell).join(';'));
+      const name = `${String(i + 1).padStart(3, '0')}_${safeName(d.title)}.${/\.xml$/i.test(f.name) ? 'xml' : 'pdf'}`;
+      zip.file(`${folder}/${name}`, f);
+      rows.push([i + 1, (I18N.de.docs || {})['folder_' + d.folder] || d.folder, `${folder}/${name}`, d.title, d.doc_type, d.sender, d.invoice_number, nf(d.amount_net), nf(d.vat_amount), nf(d.amount_gross), normCur(d.currency) || 'EUR', fmtDate(d.due_date), d.paid ? 'ja' : 'nein', t('doc.flag_' + d.tax_flag), fmtDate(d.created_at), await fileSha(f)].map(cell).join(';'));
     }
     zip.file('Uebersicht.csv', '﻿' + rows.join('\r\n'));
     const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
@@ -2743,7 +2744,7 @@ document.addEventListener('click', async (e) => {
     case 'docChecked': return guard(async () => { await persistDoc(d, a.checked ? { status: 'reviewed', reviewed_at: nowIso() } : { status: 'saved', reviewed_at: null }, t('web.checked')); render(); });
     case 'erTake': return erTake();
     case 'docService': return guard(async () => { await persistDoc(d, { service_received: v }, t('web.service')); render(); });
-    case 'setLang': return guard(async () => { await langSave(v); render(); });
+    case 'setLang': return guard(async () => { await langSave(v); });
     case 'setInd': S.setInd = v; document.querySelectorAll('[data-a="setInd"]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v)); return;
     case 'settingsSave': return guard(async () => {
       const p = Object.assign({}, S.profile || {}, {
@@ -3107,6 +3108,13 @@ function folderChips(d, exclude) {
 function typeChips(d) {
   return `<div class="chips">${ACC_TYPES.map((k) => chip(t('acc.type_' + k), accTypeOf(d) === k, `data-a="accSetType" data-v="${k}"`)).join('')}</div>`;
 }
+/** Kennzeichen eines Belegs, je mit „Markierung entfernen“ (Nachtest O-25) */
+function accMarks(d) {
+  const lt = lastTransfer(d), ro = typeof ktoRO === 'function' && ktoRO();
+  const m = (k, txt) => `<div class="row between" style="gap:8px"><span class="small" style="min-width:0">✓ ${esc(txt)}</span>${ro ? '' : `<button class="btn sm ghost" data-a="accUnmark" data-v="${k}" style="width:auto;flex:none;margin:0">${esc(t('nt.unmark'))}</button>`}</div>`;
+  return (lt ? m('transfer', t('acc.transferredTo', { to: progName(accProfile(), lt.to), date: fmtDate(lt.at) })) : '')
+    + (d.advisor_sent_at ? m('advisor', `${t('acc.advisorSent')} · ${fmtDate(d.advisor_sent_at)}`) : '') + (d.pc_saved_at ? m('pc', t('acc.pcSaved')) : '');
+}
 function fileCard(d) {
   const type = accTypeOf(d), P = accProfile(), lt = lastTransfer(d);
   const actions = (filed) => `${lt || (d.advisor_sent_at && typeof hoTarget === 'function' && hoTarget() === 'zip') ? '' : `<button class="btn" data-a="accTransfer">${ico('box')}${esc(t('acc.fileTransfer'))}${P.program ? ` · ${esc(progName(P))}` : ''}</button>`}
@@ -3114,9 +3122,7 @@ function fileCard(d) {
       ${filed && pcSupported() && !d.pc_saved_at ? `<button class="btn ghost" data-a="accPc">${ico('folder')}${esc(t('acc.pcSave'))}</button>` : ''}`;
   if (d.filed_at && d.folder === 'buchhaltung' && type) {
     return `<div class="card acc-card ${lt || d.advisor_sent_at ? '' : 'acc-open'}"><p class="small"><b>✓ ${esc(t('acc.filedIn', { path: accPathText(d) }))}</b></p>
-      ${lt ? `<p class="small">✓ ${esc(t('acc.transferredTo', { to: progName(P, lt.to), date: fmtDate(lt.at) }))}</p>` : ''}
-      ${d.advisor_sent_at ? `<p class="small muted">✓ ${esc(t('acc.advisorSent'))} · ${esc(fmtDate(d.advisor_sent_at))}</p>` : ''}
-      ${d.pc_saved_at ? `<p class="small muted">✓ ${esc(t('acc.pcSaved'))}</p>` : ''}
+      ${accMarks(d)}
       ${actions(true)}</div>`;
   }
   if (d.filed_at) return '';
@@ -3230,8 +3236,13 @@ async function idbGet(k) { const db = await idb(); return new Promise((res) => {
 async function idbSet(k, v) { const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction('h', 'readwrite'); tx.objectStore('h').put(v, k); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
 async function pcPick() {
   const h = await window.showDirectoryPicker({ id: 'appbuero-buchhaltung', mode: 'readwrite' });
+  // F-57: Schreib-Erlaubnis prüfen, bevor der bisherige Ordner ersetzt wird – „Nicht zulassen“ lässt alles, wie es war
+  let p = await h.queryPermission({ mode: 'readwrite' }); if (p !== 'granted') p = await h.requestPermission({ mode: 'readwrite' });
+  if (p !== 'granted') throw new DOMException('nicht erlaubt', 'AbortError');
   await idbSet('accDir', h); S.pcName = h.name; return h;
 }
+/** Meldung nach „Nicht zulassen“/Abbrechen: welcher Ordner weiter gilt (F-57) */
+async function pcNoToast() { const old = await idbGet('accDir').catch(() => null); if (old) S.pcName = old.name || S.pcName; toast(old ? t('hf.pcNo', { name: old.name || '–' }) : t('hf.pcNo0')); }
 async function pcHandle(interactive) {
   let h = await idbGet('accDir').catch(() => null);
   if (!h) { if (!interactive) return null; h = await pcPick(); }
@@ -3242,7 +3253,7 @@ async function pcHandle(interactive) {
 }
 async function pcWrite(ids, interactive) {
   let h;
-  try { h = await pcHandle(interactive); } catch (e) { if (e && e.name === 'AbortError') return 0; throw e; }
+  try { h = await pcHandle(interactive); } catch (e) { if (!e || (e.name !== 'AbortError' && e.name !== 'NotAllowedError')) throw e; await pcNoToast(); return 0; }
   if (!h) { if (interactive) toast(t('acc.pcDenied')); return 0; }
   let n = 0;
   for (const id of ids) {
@@ -3513,11 +3524,16 @@ document.addEventListener('click', async (e) => {
   const A = a.dataset.a, v = a.dataset.v, d = getDoc(S.params.id), M = S.accM;
   switch (A) {
     case 'accTransfer': return guard(() => accOpen('transfer', [d.id]));
+    case 'accUnmark': {
+      if (!d || !(await ask(t(v === 'pc' ? 'nt.unmarkPcQ' : 'nt.unmarkQ'), t('nt.unmark')))) return;
+      const patch = v === 'transfer' ? { transfers: (d.transfers || []).slice(0, -1) } : v === 'advisor' ? { advisor_sent_at: null } : { pc_saved_at: null };
+      return guard(async () => { await persistDoc(getDoc(d.id), patch, t('nt.unmarked')); toast(t('nt.unmarked')); render(); });
+    }
     case 'accFile': return guard(async () => { await accFile(d); render(); });
     case 'accSetType': return guard(async () => { await persistDoc(d, { acc_type: v, folder: 'buchhaltung' }, t('acc.type_' + v)); render(); });
     case 'fileFolder': return guard(async () => { await fileFolder(d, v); render(); });
     case 'accPc': return guard(async () => { await pcWrite([d.id], true); render(); });
-    case 'accPcPick': return guard(async () => { try { await pcPick(); render(); } catch (err) { if (!err || err.name !== 'AbortError') throw err; toast(S.pcName ? t('hf.pcNo', { name: S.pcName }) : t('hf.pcNo0')); } }); // F-57
+    case 'accPcPick': return guard(async () => { try { await pcPick(); render(); } catch (err) { if (!err || (err.name !== 'AbortError' && err.name !== 'NotAllowedError')) throw err; await pcNoToast(); } }); // F-57
     case 'accLink': return guard(async () => { const x = getDoc(v); await persistDoc(d, { linked_ids: [...new Set((d.linked_ids || []).concat([v]))] }); await persistDoc(x, { linked_ids: [...new Set((x.linked_ids || []).concat([d.id]))] }); render(); });
     case 'accLinkNo': return guard(async () => { await persistDoc(d, { link_no: [...new Set((d.link_no || []).concat([v]))] }); render(); });
     case 'accUnlink': return guard(async () => { const x = getDoc(v); await persistDoc(d, { linked_ids: (d.linked_ids || []).filter((k) => k !== v), link_no: [...new Set((d.link_no || []).concat([v]))] }); if (x) await persistDoc(x, { linked_ids: (x.linked_ids || []).filter((k) => k !== d.id), link_no: [...new Set((x.link_no || []).concat([d.id]))] }); render(); });
@@ -3936,7 +3952,7 @@ document.addEventListener('click', async (e) => {
   const A = a.dataset.a, v = a.dataset.v, V = S.voice;
   switch (A) {
     case 'langOpen': return langModal();
-    case 'langPick': $('#layer').innerHTML = ''; return guard(async () => { await langSave(v); render(); const H = window.APPBUERO_HOST; if (H && H.push) H.push.updateLang(v, store.space).catch(() => {}); });
+    case 'langPick': $('#layer').innerHTML = ''; return guard(async () => { await langSave(v); const H = window.APPBUERO_HOST; if (H && H.push) H.push.updateLang(v, store.space).catch(() => {}); });
     case 'todayMore': S.todayAll = !S.todayAll; return render();
     case 'voiceOpen': S.voice = { text: '' }; voiceModal(); if (SR()) voiceListen(); return;
     case 'voiceListen': return voiceListen();
@@ -5639,9 +5655,8 @@ async function baBulk(files) {
     const html = docRender.apply(this, arguments);
     const d = getDoc(S.params.id); if (!d) return html;
     // F-09 (24.12.2026): Speichern „ohne KI“ startet keine KI mehr. Positionen einer E-Rechnung nur auf Wunsch prüfen (1 KI-Auswertung).
-    const ask = d.einvoice && !d.inv_checked && !d.archived && S.sample && accTypeOf(d) !== 'gutschrift' && invDocText(d).trim() && !(typeof ktoRO === 'function' && ktoRO());
-    const askCard = ask ? `<div class="card" id="invEin"><p class="small">${esc(t('hf.invAskH'))}</p>${S.invEinBusy === d.id ? busyCard(t('web.thinking')) : `<button class="btn sm sec" data-a="hfInvCheck" data-v="${esc(d.id)}">${ico('box')}${esc(t('hf.invAsk'))}</button>`}</div>` : '';
-    const mine = invOfDoc(d.id); if (!mine.length) return html + askCard;
+    // Vorschlag nach festen Regeln (src/inventar.js), KI nur auf Knopfdruck
+    const ir = invRuleCard(d), mine = invOfDoc(d.id); if (!mine.length) return ir.top + html + ir.end;
     return `<div class="card"><h2>${ico('box')} ${esc(t('ba.invTaken'))}</h2>
       ${mine.map((a) => `<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><button class="btn sm sec" data-go="asset" data-id="${a.id}" style="flex:1;margin:0">${esc((a.quantity > 1 ? a.quantity + ' × ' : '') + a.name)}${assetValue(a) ? ' · ' + esc(money(assetValue(a))) : ''}</button><button class="btn sm ghost" data-a="baInvUndo" data-v="${a.id}" style="width:auto;flex:none;margin:0">${esc(t('ba.invUndo'))}</button></div>`).join('')}
       <button class="btn sm sec" data-go="inv">${esc(t('ba.invOpen'))}</button></div>${invAskOpen() ? invAskCard() : ''}${html}`;
@@ -5856,6 +5871,8 @@ const DUT_RECUR = [['once', 'once'], ['monthly', 'monthly'], ['quarterly', 'quar
 const DH = () => (window.APPBUERO_HOST && window.APPBUERO_HOST.duties) || null;
 const dutSetup = () => (S.profile && S.profile.duty_setup && S.profile.duty_setup.ack_at ? S.profile.duty_setup : null);
 const dutTitle = (d) => baTx(d.title) || '–';
+// Frühere Titel aus duties.sql: Pflichten, die schon vor dem 24.12.2026 aktualisiert wurden, kennen ihren alten Titel nicht mehr (Nachtest F-43, Konto MIG)
+const DUT_FORMER = { 'alle.erechnung': ['E-Rechnungen: empfangen und ab 2027/2028 selbst ausstellen'], 'immobilienmakler.mabv_pruefung': ['MaBV-Prüfungsbericht einreichen'] };
 const dutTitles = (d) => [...new Set((d.old_titles || []).concat(d.title && typeof d.title === 'object' ? Object.values(d.title) : [String(d.title || '')]))].filter(Boolean).slice(-24);
 const recurLabel = (d) => (d.recur === 'every_n_months' ? t('dut.r_every', { n: d.every_months || 12 }) : t('dut.r_' + d.recur));
 function indName(k) {
@@ -5935,7 +5952,7 @@ async function dutSyncRun() {
     for (const k of open.slice(1)) await dutTaskDel(k);
     const keep = open[0];
     if (!keep) {
-      await dutTaskPut({ id: uid(), duty_id: d.id, template_key: 'duty:' + d.id, title: dutTitle(d), kind: dutKind(d), due_date: want, status: 'open',
+      await dutTaskPut({ id: uid(), duty_id: d.id, template_key: 'duty:' + d.id, title: dutTitle(d), auto_title: dutTitle(d), kind: dutKind(d), due_date: want, status: 'open',
         priority: d.priority === 1 ? 'high' : 'normal', notes: d.proof ? `${t('dut.dProof')}: ${d.proof}` : '', created_at: nowIso(), version: 0 });
     } else if (keep.due_date !== want) {
       // in „Fristen“ verschoben → neuen Termin übernehmen
@@ -5943,7 +5960,7 @@ async function dutSyncRun() {
     }
     // F-43: Pflicht wurde aktualisiert → Titel der offenen Frist angleichen (nur, wenn ihn niemand selbst geändert hat)
     const cur = S.tasks.find((k) => keep && k.id === keep.id);
-    if (cur && !d.custom && cur.title !== dutTitle(d) && ((d.old_titles || []).includes(cur.title) || (d.updated_flag && (cur.version || 0) <= 1))) await dutTaskPut(Object.assign({}, cur, { title: dutTitle(d) }));
+    if (cur && !d.custom && cur.title !== dutTitle(d) && (cur.auto_title === cur.title || (d.old_titles || []).includes(cur.title) || (DUT_FORMER[d.template_id] || []).includes(cur.title) || (d.updated_flag && (cur.version || 0) <= 1))) await dutTaskPut(Object.assign({}, cur, { title: dutTitle(d), auto_title: dutTitle(d) }));
   }
 }
 let dutQueue = Promise.resolve();
@@ -7111,7 +7128,8 @@ document.addEventListener('click', (e) => { if (e.target.closest('[data-a="wnOnb
 
 /* ---------- „An Steuerbüro übergeben“: ein Knopf, Ziel beim ersten Mal wählen (DATEV, Lexware, sevDesk, ZIP, anderes Programm) ---------- */
 const WN_TARGETS = ['datev', 'lexware', 'sevdesk', 'zip', 'other'];
-const hoTarget = () => { const P = accProfile(); return WN_TARGETS.includes(P.handover) ? P.handover : P.program || null; };
+// Nachtest O-25: Außer bei „ZIP“ gilt immer das eingestellte Programm – sonst nannten Ordner und Übergabe-Fenster verschiedene Ziele
+const hoTarget = () => { const P = accProfile(); return P.handover === 'zip' ? 'zip' : P.program || (WN_TARGETS.includes(P.handover) ? P.handover : null); };
 const hoName = (k) => (k === 'zip' ? t('wn.t_zip') : k === 'other' && accProfile().name ? accProfile().name : t('wn.t_' + k));
 const hoIsOpen = (d) => (hoTarget() === 'zip' ? !d.advisor_sent_at : !isTransferred(d));
 async function hoOpen(ids) {
@@ -8854,7 +8872,7 @@ const HF_TEXT = {
     linesMore: 'Gezeigt werden {{n}} von {{total}} Positionen. Alle Positionen stehen in der Original-Datei.', creditHint: 'Das ist eine Gutschrift. Sie müssen nichts bezahlen.',
     badHintRead: 'Die Rechnung ist noch nicht gespeichert. Tippen Sie auf „{{btn}}“, um sie abzulegen. Bitten Sie den Absender um eine korrigierte E-Rechnung oder klären Sie es mit Ihrem Steuerbüro.',
     okHintT: 'E-Rechnung geprüft – mit Hinweis', okHint: 'Grundprüfung nach EN 16931: {{n}} Regeln geprüft. Bitte beachten Sie:', vatCalcOf: 'Umsatzsteuer passt nicht zum Nettobetrag (bei {{n}} von {{o}} Steuersätzen).',
-    dateNeed: 'Bitte geben Sie ein Datum ein.', dueTaken: 'Die Zahlungsfrist steht unter „Fristen“.', invAsk: 'Auf Anschaffungen prüfen (1 KI-Auswertung)', invAskH: 'Sind Geräte oder Möbel dabei? AppBüro kann die Positionen für Ihr Inventar prüfen.', invNone: 'Keine Anschaffungen gefunden.',
+    dateNeed: 'Bitte geben Sie ein Datum ein.', dueTaken: 'Die Zahlungsfrist steht unter „Fristen“.', invNone: 'Keine Anschaffungen gefunden.',
     retainPre: 'Nach dem Archivieren mindestens aufbewahren bis {{date}} ({{n}} Jahre ab Jahresende).', copy: 'kopieren', stTrial0: 'Kostenloser Test · endet heute',
     ro7: 'Nur noch lesen und herunterladen: Ihre Unterlagen werden ab dem {{date}} endgültig gelöscht. Bitte laden Sie vorher alles herunter.', ro1: 'Ihre Unterlagen können ab morgen endgültig gelöscht werden. Bitte laden Sie jetzt alles herunter.', ro0: 'Ihre Unterlagen können ab heute endgültig gelöscht werden. Bitte laden Sie jetzt alles herunter.',
     hide: 'Ausblenden', dutUpd: 'Geänderte Punkte in Ihrer Pflichtenliste: {{n}}', pcNo: 'Kein neuer Ordner freigegeben. Belege werden weiter in „{{name}}“ gespeichert.', pcNo0: 'Kein Ordner freigegeben. Bitte wählen Sie den Ordner noch einmal und erlauben Sie den Zugriff.',
@@ -8867,7 +8885,7 @@ const HF_TEXT = {
     linesMore: '{{total}} kalemden {{n}} tanesi gösteriliyor. Tüm kalemler orijinal dosyadadır.', creditHint: 'Bu bir iade faturasıdır. Ödeme yapmanız gerekmez.',
     badHintRead: 'Fatura henüz kaydedilmedi. Kaydetmek için „{{btn}}“ düğmesine dokunun. Gönderenden düzeltilmiş bir e-fatura isteyin veya mali müşavirinizle görüşün.',
     okHintT: 'E-fatura kontrol edildi – bir not var', okHint: 'EN 16931’e göre temel kontrol: {{n}} kural kontrol edildi. Lütfen dikkat edin:', vatCalcOf: 'KDV net tutarla uyuşmuyor ({{o}} vergi oranından {{n}} tanesinde).',
-    dateNeed: 'Lütfen bir tarih girin.', dueTaken: 'Ödeme tarihi „Süreler“ altında.', invAsk: 'Satın alınan eşyaları kontrol et (1 yapay zekâ değerlendirmesi)', invAskH: 'Cihaz veya mobilya var mı? AppBüro kalemleri envanteriniz için kontrol edebilir.', invNone: 'Envantere uygun eşya bulunamadı.',
+    dateNeed: 'Lütfen bir tarih girin.', dueTaken: 'Ödeme tarihi „Süreler“ altında.', invNone: 'Envantere uygun eşya bulunamadı.',
     retainPre: 'Arşivledikten sonra en az {{date}} tarihine kadar saklanmalı (yıl sonundan itibaren {{n}} yıl).', copy: 'kopyala', stTrial0: 'Ücretsiz deneme · bugün bitiyor',
     ro7: 'Yalnızca okuma ve indirme: Belgeleriniz {{date}} tarihinden itibaren kalıcı olarak silinir. Lütfen önce her şeyi indirin.', ro1: 'Belgeleriniz yarından itibaren kalıcı olarak silinebilir. Lütfen şimdi her şeyi indirin.', ro0: 'Belgeleriniz bugünden itibaren kalıcı olarak silinebilir. Lütfen şimdi her şeyi indirin.',
     hide: 'Gizle', dutUpd: 'Yükümlülük listenizde değişen maddeler: {{n}}', pcNo: 'Yeni klasöre izin verilmedi. Belgeler „{{name}}“ klasörüne kaydedilmeye devam eder.', pcNo0: 'Klasöre izin verilmedi. Lütfen klasörü yeniden seçin ve erişime izin verin.',
@@ -8880,7 +8898,7 @@ const HF_TEXT = {
     linesMore: 'Widoczne pozycje: {{n}} z {{total}}. Wszystkie pozycje są w pliku oryginalnym.', creditHint: 'To jest nota korygująca (Gutschrift). Nie trzeba nic płacić.',
     badHintRead: 'Faktura nie jest jeszcze zapisana. Aby ją odłożyć, proszę dotknąć „{{btn}}”. Proszę poprosić nadawcę o poprawioną e-fakturę lub wyjaśnić to z doradcą podatkowym.',
     okHintT: 'E-faktura sprawdzona – z uwagą', okHint: 'Kontrola podstawowa wg EN 16931: sprawdzono reguł: {{n}}. Proszę zwrócić uwagę:', vatCalcOf: 'VAT nie pasuje do kwoty netto (stawki z błędem: {{n}} z {{o}}).',
-    dateNeed: 'Proszę podać datę.', dueTaken: 'Termin płatności jest w „Terminy”.', invAsk: 'Sprawdź pod kątem zakupów (1 analiza AI)', invAskH: 'Są tam urządzenia lub meble? AppBüro może sprawdzić pozycje do inwentarza.', invNone: 'Nie znaleziono zakupów do inwentarza.',
+    dateNeed: 'Proszę podać datę.', dueTaken: 'Termin płatności jest w „Terminy”.', invNone: 'Nie znaleziono zakupów do inwentarza.',
     retainPre: 'Po archiwizacji przechowywać co najmniej do {{date}} (lata od końca roku: {{n}}).', copy: 'kopiuj', stTrial0: 'Bezpłatny test · kończy się dzisiaj',
     ro7: 'Tylko odczyt i pobieranie: od {{date}} dokumenty zostaną trwale usunięte. Proszę wcześniej wszystko pobrać.', ro1: 'Od jutra dokumenty mogą zostać trwale usunięte. Proszę teraz wszystko pobrać.', ro0: 'Od dzisiaj dokumenty mogą zostać trwale usunięte. Proszę teraz wszystko pobrać.',
     hide: 'Ukryj', dutUpd: 'Zmienione punkty na liście obowiązków: {{n}}', pcNo: 'Nie udostępniono nowego folderu. Dokumenty są nadal zapisywane w „{{name}}”.', pcNo0: 'Nie udostępniono folderu. Proszę wybrać folder ponownie i zezwolić na dostęp.',
@@ -8893,7 +8911,7 @@ const HF_TEXT = {
     linesMore: 'Показано позиций: {{n}} из {{total}}. Все позиции есть в исходном файле.', creditHint: 'Это кредит-нота (возврат). Платить ничего не нужно.',
     badHintRead: 'Счёт ещё не сохранён. Чтобы сохранить его, нажмите «{{btn}}». Попросите отправителя прислать исправленный э-счёт или уточните у налогового консультанта.',
     okHintT: 'Э-счёт проверен – есть замечание', okHint: 'Базовая проверка по EN 16931: проверено правил: {{n}}. Обратите внимание:', vatCalcOf: 'НДС не соответствует сумме нетто (ставок с ошибкой: {{n}} из {{o}}).',
-    dateNeed: 'Введите дату.', dueTaken: 'Срок оплаты указан в разделе «Сроки».', invAsk: 'Проверить на покупки (1 ИИ-анализ)', invAskH: 'Есть приборы или мебель? AppBüro может проверить позиции для вашего инвентаря.', invNone: 'Покупок для инвентаря не найдено.',
+    dateNeed: 'Введите дату.', dueTaken: 'Срок оплаты указан в разделе «Сроки».', invNone: 'Покупок для инвентаря не найдено.',
     retainPre: 'После архивирования хранить как минимум до {{date}} (лет с конца года: {{n}}).', copy: 'копировать', stTrial0: 'Бесплатный тест · заканчивается сегодня',
     ro7: 'Только чтение и скачивание: с {{date}} ваши документы будут окончательно удалены. Скачайте всё заранее.', ro1: 'Начиная с завтрашнего дня ваши документы могут быть окончательно удалены. Скачайте всё сейчас.', ro0: 'Начиная с сегодняшнего дня ваши документы могут быть окончательно удалены. Скачайте всё сейчас.',
     hide: 'Скрыть', dutUpd: 'Изменённые пункты в списке обязанностей: {{n}}', pcNo: 'Доступ к новой папке не разрешён. Документы по-прежнему сохраняются в «{{name}}».', pcNo0: 'Доступ к папке не разрешён. Выберите папку ещё раз и разрешите доступ.',
@@ -8906,7 +8924,7 @@ const HF_TEXT = {
     linesMore: 'المعروض {{n}} من أصل {{total}} من البنود. جميع البنود موجودة في الملف الأصلي.', creditHint: 'هذا إشعار دائن. لا يلزمك دفع أي شيء.',
     badHintRead: 'لم تُحفظ الفاتورة بعد. لحفظها اضغط «{{btn}}». اطلب من المرسل فاتورة إلكترونية مصححة أو استوضح الأمر مع مكتب الاستشارات الضريبية.',
     okHintT: 'تم فحص الفاتورة الإلكترونية – مع ملاحظة', okHint: 'فحص أساسي وفق EN 16931: القواعد التي تم فحصها: {{n}}. يرجى الانتباه:', vatCalcOf: 'ضريبة القيمة المضافة لا تطابق المبلغ الصافي (النسب الخاطئة: {{n}} من {{o}}).',
-    dateNeed: 'يرجى إدخال تاريخ.', dueTaken: 'موعد الدفع موجود في «المواعيد».', invAsk: 'فحص المشتريات (تحليل واحد بالذكاء الاصطناعي)', invAskH: 'هل توجد أجهزة أو أثاث؟ يستطيع AppBüro فحص البنود من أجل الجرد.', invNone: 'لم يُعثر على مشتريات للجرد.',
+    dateNeed: 'يرجى إدخال تاريخ.', dueTaken: 'موعد الدفع موجود في «المواعيد».', invNone: 'لم يُعثر على مشتريات للجرد.',
     retainPre: 'بعد الأرشفة يجب الاحتفاظ به حتى {{date}} على الأقل (عدد السنوات من نهاية السنة: {{n}}).', copy: 'نسخ', stTrial0: 'تجربة مجانية · تنتهي اليوم',
     ro7: 'القراءة والتنزيل فقط: ستُحذف مستنداتك نهائيًا ابتداءً من {{date}}. يرجى تنزيل كل شيء قبل ذلك.', ro1: 'قد تُحذف مستنداتك نهائيًا ابتداءً من الغد. يرجى تنزيل كل شيء الآن.', ro0: 'قد تُحذف مستنداتك نهائيًا ابتداءً من اليوم. يرجى تنزيل كل شيء الآن.',
     hide: 'إخفاء', dutUpd: 'البنود المعدّلة في قائمة التزاماتك: {{n}}', pcNo: 'لم يُسمح بمجلد جديد. تُحفظ المستندات كما كانت في «{{name}}».', pcNo0: 'لم يُسمح بالوصول إلى المجلد. يرجى اختيار المجلد مرة أخرى والسماح بالوصول.',
@@ -8919,7 +8937,7 @@ const HF_TEXT = {
     linesMore: 'Poziții afișate: {{n}} din {{total}}. Toate pozițiile sunt în fișierul original.', creditHint: 'Aceasta este o notă de credit. Nu trebuie să plătiți nimic.',
     badHintRead: 'Factura nu este încă salvată. Atingeți „{{btn}}” pentru a o arhiva. Cereți expeditorului o e-factură corectată sau clarificați cu biroul de contabilitate.',
     okHintT: 'E-factură verificată – cu o observație', okHint: 'Verificare de bază conform EN 16931: reguli verificate: {{n}}. Vă rugăm să rețineți:', vatCalcOf: 'TVA nu corespunde sumei nete (cote cu eroare: {{n}} din {{o}}).',
-    dateNeed: 'Vă rugăm să introduceți o dată.', dueTaken: 'Termenul de plată este la „Termene”.', invAsk: 'Verificați achizițiile (1 analiză AI)', invAskH: 'Sunt aparate sau mobilier? AppBüro poate verifica pozițiile pentru inventar.', invNone: 'Nu au fost găsite achiziții pentru inventar.',
+    dateNeed: 'Vă rugăm să introduceți o dată.', dueTaken: 'Termenul de plată este la „Termene”.', invNone: 'Nu au fost găsite achiziții pentru inventar.',
     retainPre: 'După arhivare, de păstrat cel puțin până la {{date}} (ani de la sfârșitul anului: {{n}}).', copy: 'copiază', stTrial0: 'Test gratuit · se încheie astăzi',
     ro7: 'Doar citire și descărcare: începând cu {{date}} documentele vor fi șterse definitiv. Vă rugăm să descărcați totul înainte.', ro1: 'Începând de mâine documentele pot fi șterse definitiv. Vă rugăm să descărcați acum totul.', ro0: 'Începând de astăzi documentele pot fi șterse definitiv. Vă rugăm să descărcați acum totul.',
     hide: 'Ascunde', dutUpd: 'Puncte modificate în lista de obligații: {{n}}', pcNo: 'Nu a fost permis un dosar nou. Documentele se salvează în continuare în „{{name}}”.', pcNo0: 'Accesul la dosar nu a fost permis. Vă rugăm să alegeți din nou dosarul și să permiteți accesul.',
@@ -9121,5 +9139,114 @@ document.addEventListener('click', async (e) => {
     }
   }
 });
+
+
+/* ---------- Inventar-Vorschlag bei E-Rechnungen ohne KI (Dogan 24.12.2026) ----------
+   Feste Regeln über die Positionen der E-Rechnung (Name, Menge, Einheit, Einzelpreis). Die App schlägt nur vor, der Nutzer hakt an.
+   Reihenfolge: (1) Zeit-/Verbrauchseinheiten und Wörter für Leistungen, Verbrauchsmaterial und Zubehör schließen aus,
+   (2) Gerätewörter ab 20 € netto je Stück → Vorschlag mit Häkchen, (3) sonst Stückware ab 250 € netto → Vorschlag ohne Häkchen
+   (250 € = Grenze, unter der Anschaffungen nicht einzeln verzeichnet werden müssen). In Handelsbetrieben entfällt (3): dort ist teure Stückware meist Verkaufsware.
+   Die KI prüft nur auf Knopfdruck. */
+const IR_TEXT = {
+  de: { t: 'Das könnte in Ihr Inventar gehören', h: 'Bitte haken Sie an, was Ihr Betrieb selbst nutzt. Ware zum Weiterverkauf gehört nicht ins Inventar.', take: 'Ins Inventar übernehmen', no: 'Nicht übernehmen', ai: 'Nicht sicher? Mit KI prüfen (1 KI-Auswertung)', aiOnly: 'Mit KI auf Anschaffungen prüfen (1 KI-Auswertung)', none: 'Bitte haken Sie mindestens einen Gegenstand an.', done: 'Ins Inventar übernommen: {{n}}', skipped: 'Nichts ins Inventar übernommen.', each: '{{p}} netto je Stück' },
+  tr: { t: 'Bunlar envanterinize ait olabilir', h: 'Lütfen işletmenizin kendisinin kullandığı eşyaları işaretleyin. Satılacak mallar envantere girmez.', take: 'Envantere ekle', no: 'Ekleme', ai: 'Emin değil misiniz? Yapay zekâ ile kontrol et (1 değerlendirme)', aiOnly: 'Satın alınan eşyaları yapay zekâ ile kontrol et (1 değerlendirme)', none: 'Lütfen en az bir eşya işaretleyin.', done: 'Envantere eklendi: {{n}}', skipped: 'Envantere hiçbir şey eklenmedi.', each: 'adet başına net {{p}}' },
+  pl: { t: 'To może należeć do inwentarza', h: 'Proszę zaznaczyć to, czego firma sama używa. Towar na sprzedaż nie należy do inwentarza.', take: 'Dodaj do inwentarza', no: 'Nie dodawaj', ai: 'Brak pewności? Sprawdź z AI (1 analiza AI)', aiOnly: 'Sprawdź zakupy z AI (1 analiza AI)', none: 'Proszę zaznaczyć co najmniej jeden przedmiot.', done: 'Dodano do inwentarza: {{n}}', skipped: 'Nic nie dodano do inwentarza.', each: '{{p}} netto za sztukę' },
+  ru: { t: 'Это может относиться к вашему инвентарю', h: 'Отметьте то, чем предприятие пользуется само. Товар для перепродажи в инвентарь не входит.', take: 'Добавить в инвентарь', no: 'Не добавлять', ai: 'Не уверены? Проверить с ИИ (1 ИИ-анализ)', aiOnly: 'Проверить покупки с ИИ (1 ИИ-анализ)', none: 'Отметьте хотя бы один предмет.', done: 'Добавлено в инвентарь: {{n}}', skipped: 'В инвентарь ничего не добавлено.', each: '{{p}} нетто за штуку' },
+  ar: { t: 'قد يكون هذا من جرد منشأتك', h: 'يرجى تحديد ما تستخدمه منشأتك بنفسها. البضائع المعدّة للبيع لا تدخل في الجرد.', take: 'إضافة إلى الجرد', no: 'عدم الإضافة', ai: 'لست متأكدًا؟ افحص بالذكاء الاصطناعي (تحليل واحد)', aiOnly: 'فحص المشتريات بالذكاء الاصطناعي (تحليل واحد)', none: 'يرجى تحديد عنصر واحد على الأقل.', done: 'أُضيف إلى الجرد: {{n}}', skipped: 'لم يُضف شيء إلى الجرد.', each: '{{p}} صافي للقطعة' },
+  ro: { t: 'Acestea ar putea aparține inventarului', h: 'Vă rugăm să bifați ceea ce folosește firma dumneavoastră. Marfa pentru revânzare nu intră în inventar.', take: 'Adăugați în inventar', no: 'Nu adăugați', ai: 'Nu sunteți sigur? Verificați cu AI (1 analiză AI)', aiOnly: 'Verificați achizițiile cu AI (1 analiză AI)', none: 'Vă rugăm să bifați cel puțin un obiect.', done: 'Adăugate în inventar: {{n}}', skipped: 'Nu s-a adăugat nimic în inventar.', each: '{{p}} net pe bucată' },
+};
+for (const l of Object.keys(IR_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].ir = Object.assign({}, I18N[l].ir || {}, IR_TEXT[l]); }
+
+const IR_MIN = 250, IR_MIN_WORD = 20;
+// Einheiten (UN/ECE Rec. 20): Stück, Packung, Satz, Paar, Pauschale … dürfen; alles andere (Stunden, Tage, Monate, kWh, kg, m², Liter …) ist kein Gegenstand
+const IR_UNITS = new Set(['', 'C62', 'H87', 'EA', 'PCE', 'PCB', 'ST', 'STK', 'NAR', 'NPR', 'PR', 'SET', 'KT', 'XPP', 'XPK', 'XBX', 'XCT', 'XUN', 'ZZ', 'LS', 'E48']);
+// Wörter ohne Umlaute/klein (baNorm). Leistungen: irgendwo im Wort; Verbrauchsmaterial/Zubehör: am Wortende („Druckerpatrone“, nicht „Patronendrucker“)
+const IR_NO_ANY = /miete|mietung|leasing|leihgebuhr|wartung|reparatur|instandsetzung|installation|montage(?!platte)|einrichtungsservice|dienstleistung|beratung|schulung|versand|fracht|porto|lizenz|abonnement|hosting|gebuhr|pauschale|versicherung|garantieverlangerung|anzahlung|abschlag|rabatt|gutschein|entsorgung|reinigungsmittel|ersatzteil|zubehor/;
+const IR_NO_END = /(patrone|toner|tinte|trommel|papier|etikett|bonrolle|kassenrolle|farbband|tasche|hulle|cover|folie|kabel|adapter|ladegerat|netzteil|akku|batterie|leuchtmittel|gluhbirne|filter|beutel|(?<!hochdruck|luft|dampf)reiniger|spray|schmierstoff|ol|schraube|dubel|nagel|stift|kugelschreiber|ordner|heft|buch|zeitschrift|kissen|bezug|decke|tuch|handschuh|kleidung|schuh|bohrer|sageblatt|(?<!fest)platte|halterung|wandhalter|schutzglas|kapsel|strom|gas|arbeit|stunde|service|support|tarif|vertrag|lieferung|transport(?!er)|anfahrt|update|software|app)(e|en|er|n|s|es)?$/;
+const IR_WORDS = [
+  ['it', 1, /(laptop|notebook|computer|macbook|imac|thinkpad|chromebook|ipad|tablet|smartphone|iphone|handy|drucker|multifunktionsgerat|scanner|monitor|bildschirm|beamer|projektor|server|router|festplatte|kamera|webcam|headset|telefon|telefonanlage|fernseher|smartwatch|dockingstation|aktenvernichter|workstation)(e|en|er|n|s)?$|^(pc|minipc|tv|nas)s?$/],
+  ['kasse', 1, /(registrierkasse|ladenkasse|kassensystem|kassenschublade|bondrucker|kartenterminal|ecterminal|zahlungsterminal|waage|geldzahler|geldzahlmaschine|kassenterminal)(e|en|n|s)?$|^kassen?$/],
+  ['fahrzeug', 0, /(lieferwagen|transporter|pkw|lkw|gabelstapler|hubwagen|fahrrad|lastenrad|ebike|eroller|elektroroller|motorroller|autoanhanger|pkwanhanger)(e|en|er|n|s)?$/],
+  ['maschine', 1, /(maschine|kompressor|generator|stromerzeuger|hochdruckreiniger|dampfreiniger|mahroboter|rasenmaher|laubblaser)(e|en|n|s)?$/],
+  ['werkzeug', 1, /(akkuschrauber|schlagschrauber|bohrhammer|winkelschleifer|kreissage|stichsage|kettensage|lotkolben|lotstation|schweissgerat|haarschneider|tondeuse|trimmer)(e|en|n|s)?$/],
+  ['werkzeug', 0, /(werkzeugkoffer|werkzeugkasten|haarschere|friseurschere|schraubstock|leiter|stehleiter|werkzeugsatz|werkzeugset)(e|en|n|s)?$/],
+  ['moebel', 0, /(stuhl|sessel|sofa|hocker|regal|schrank|kommode|vitrine|theke|tresen|werkbank|sitzbank|hobelbank|garderobe|rollcontainer|behandlungsliege|massageliege|kosmetikliege|tresor|geldschrank|schreibtisch|esstisch|stehtisch|arbeitstisch|couchtisch|bistrotisch|besprechungstisch|konferenztisch|werktisch|verkaufstisch|beistelltisch|kuchentisch|frisiertisch|manikuretisch|gartentisch)(e|en|er|n|s)?$|^tische?$/],
+  ['geraet', 1, /(gerat|kuhlschrank|gefrierschrank|gefriertruhe|kuhltruhe|kuhlvitrine|ofen|backofen|mikrowelle|herd|fritteuse|grill|staubsauger|saugroboter|wasserkocher|mixer|toaster|fohn|haartrockner|trockenhaube|ventilator|luftreiniger|klimaanlage|heizlufter|autoklav|sterilisator|ultraschallbad|dunstabzugshaube|kaffeeautomat|kaffeevollautomat|vollautomat|alarmanlage|trockner|zapfanlage)(e|en|er|n|s)?$/],
+];
+const irTrade = () => { const l = ((S.profile && S.profile.duty_setup && S.profile.duty_setup.industries) || []).concat((S.profile && S.profile.industry) || []); return l.some((x) => x === 'einzelhandel' || x === 'juwelier'); };
+/** Positionen → Vorschläge [{ name, category, electrical, quantity, unit_price_net, on }] */
+function invRules(e, trade) {
+  const out = [];
+  for (const l of (e && e.lines) || []) {
+    const name = baStr(l.name, 120), qty = l.qty == null ? 1 : Number(l.qty);
+    if (!name || !(qty > 0) || !IR_UNITS.has(String(l.unit || '').toUpperCase())) continue;
+    // Preis je Stück aus dem Positionsbetrag (nach Rabatt, unabhängig von „Preis je 100“); sonst der Einzelpreis
+    const each = l.net != null && isFinite(l.net) ? l.net / qty : Number(l.price) || 0;
+    if (!(each > 0) || !Number.isInteger(qty) || qty > 9999) continue;
+    // „E-Bike“, „Mini-PC“ → ein Wort; bei „Schreibtisch-Stuhl“ zählen auch die Teile
+    const words = [...new Set(baNorm(name).split(' ').concat(baNorm(name.replace(/(\p{L})-(?=\p{L})/gu, '$1')).split(' ')))].filter(Boolean);
+    // „für …“/„mit …“/„inkl. …“ nennt nur Zubehör oder Zweck: „Tasche für Laptop“, „Laptop mit Netzteil“
+    const cut = baNorm(name.replace(/\s(für|fuer|for|mit|with|inkl\.?|inklusive|ohne|zu|zum|zur)\s[\s\S]*$/i, '')).split(' ');
+    const head = words.filter((w) => cut.some((c) => c === w || w.includes(c)));
+    if (cut.some((w) => IR_NO_ANY.test(w))) continue;
+    if (cut.some((w) => IR_NO_END.test(w))) continue;
+    const hit = IR_WORDS.find(([, , re]) => head.some((w) => re.test(w)));
+    if (hit ? each < IR_MIN_WORD : trade || each < IR_MIN) continue;
+    const x = { name, category: hit ? hit[0] : 'sonstiges', electrical: !!(hit && hit[1]), quantity: qty, unit_price_net: Math.round(each * 100) / 100, on: !!hit && qty <= 10 };
+    const same = out.find((o) => baNorm(o.name) === baNorm(name));
+    if (same && same.unit_price_net === x.unit_price_net) { same.quantity += qty; continue; }
+    if (same) x.name = `${name} (${out.filter((o) => baNorm(o.name).startsWith(baNorm(name))).length + 1})`;
+    out.push(x); if (out.length >= 30) break;
+  }
+  return out;
+}
+const invRulesOf = (d) => invRules(d.einvoice, irTrade()).map((x) => (d.einvoice.currency && d.einvoice.currency !== 'EUR' ? Object.assign(x, { unit_price_net: null, foreign: true }) : x)); // Inventar rechnet nur in Euro
+const irOpen = (d) => !!(d && d.einvoice && !d.inv_checked && !d.archived && accTypeOf(d) !== 'gutschrift' && !ktoRO());
+S.irSel = {};
+const irSel = (d, list) => S.irSel[d.id] || (S.irSel[d.id] = new Set(list.map((x, i) => (x.on ? i : -1)).filter((i) => i >= 0)));
+/** Karte oben am Beleg (Vorschlag) bzw. kleiner Knopf unten (nichts gefunden) */
+function invRuleCard(d) {
+  if (!irOpen(d)) return { top: '', end: '' };
+  const list = invRulesOf(d), busy = S.invEinBusy === d.id;
+  const ai = !S.sample || !invDocText(d).trim() ? '' : (txt) => `<button class="btn sm ghost" data-a="hfInvCheck" data-v="${esc(d.id)}">${ico('spark')}${esc(txt)}</button>`;
+  if (busy) return { top: `<div class="card" id="invEin">${busyCard(t('web.thinking'))}</div>`, end: '' };
+  if (!list.length) return { top: '', end: ai ? `<div class="card" id="invEin">${ai(t('ir.aiOnly'))}</div>` : '' };
+  const sel = irSel(d, list);
+  return { end: '', top: `<div class="card" id="invEin"><h2>${ico('box')} ${esc(t('ir.t'))}</h2><p class="small muted">${esc(t('ir.h'))}</p>
+    ${list.map((x, i) => `<label class="check" style="display:flex;gap:10px;align-items:flex-start;margin:8px 0"><input type="checkbox" data-a="irSel" data-id="${esc(d.id)}" data-v="${i}" ${sel.has(i) ? 'checked' : ''} style="margin-top:3px;flex:none"><span style="min-width:0;overflow-wrap:anywhere">${esc((x.quantity > 1 ? x.quantity + ' × ' : '') + x.name)}${x.unit_price_net == null ? '' : `<br><span class="small muted">${esc(t('ir.each', { p: money(x.unit_price_net) }))}</span>`}</span></label>`).join('')}
+    <button class="btn" data-a="irTake" data-v="${esc(d.id)}">${esc(t('ir.take'))}</button><button class="btn sec" data-a="irNo" data-v="${esc(d.id)}">${esc(t('ir.no'))}</button>${ai ? ai(t('ir.ai')) : ''}</div>` };
+}
+document.addEventListener('click', async (e) => {
+  const a = e.target.closest('[data-a]'); if (!a || a.disabled || !/^ir[A-Z]/.test(a.dataset.a)) return;
+  const d = getDoc(a.dataset.a === 'irSel' ? a.dataset.id : a.dataset.v); if (!d) return;
+  const list = invRulesOf(d), sel = irSel(d, list);
+  switch (a.dataset.a) {
+    case 'irSel': if (a.checked) sel.add(+a.dataset.v); else sel.delete(+a.dataset.v); return;
+    case 'irTake': {
+      const take = list.filter((_, i) => sel.has(i)); if (!take.length) return toast(t('ir.none'));
+      return guard(async () => { a.disabled = true; try { await invApply(d, take); } finally { a.disabled = false; } delete S.irSel[d.id]; toast(t('ir.done', { n: take.length })); render(); });
+    }
+    case 'irNo': return guard(async () => { await persistDoc(d, { inv_checked: nowIso() }); delete S.irSel[d.id]; toast(t('ir.skipped')); render(); });
+  }
+});
+
+
+/* ---------- Nachtest 24.12.2026: Texte in 6 Sprachen und Startkachel ohne KI-Werbung (F-58) ---------- */
+const NT_TEXT = {
+  de: { unmark: 'Markierung entfernen', unmarkQ: 'Markierung wirklich entfernen? Der Beleg gilt dann wieder als nicht übergeben. Beim Empfänger ändert sich dadurch nichts.', unmarkPcQ: 'Markierung wirklich entfernen? Die Datei auf Ihrem PC bleibt erhalten.', unmarked: 'Markierung entfernt.', reply2: 'Kostet 2 KI-Auswertungen: eine für die Rückfragen, eine für den Entwurf.', reply1: 'Kostet 1 KI-Auswertung.', scanNoAi: 'Foto aufnehmen oder Datei wählen und sicher ablegen' },
+  tr: { unmark: 'İşareti kaldır', unmarkQ: 'İşaret gerçekten kaldırılsın mı? Belge yeniden teslim edilmemiş sayılır. Alıcı tarafında hiçbir şey değişmez.', unmarkPcQ: 'İşaret gerçekten kaldırılsın mı? Bilgisayarınızdaki dosya kalır.', unmarked: 'İşaret kaldırıldı.', reply2: '2 yapay zekâ değerlendirmesi kullanır: biri sorular, biri taslak için.', reply1: '1 yapay zekâ değerlendirmesi kullanır.', scanNoAi: 'Fotoğraf çekin veya dosya seçin ve güvenle saklayın' },
+  pl: { unmark: 'Usuń oznaczenie', unmarkQ: 'Na pewno usunąć oznaczenie? Dokument będzie znów uznany za nieprzekazany. U odbiorcy nic się nie zmieni.', unmarkPcQ: 'Na pewno usunąć oznaczenie? Plik na komputerze pozostanie.', unmarked: 'Oznaczenie usunięto.', reply2: 'Zużywa 2 analizy AI: jedną na pytania, jedną na projekt pisma.', reply1: 'Zużywa 1 analizę AI.', scanNoAi: 'Zrób zdjęcie lub wybierz plik i bezpiecznie go odłóż' },
+  ru: { unmark: 'Снять отметку', unmarkQ: 'Действительно снять отметку? Документ снова будет считаться непереданным. У получателя ничего не изменится.', unmarkPcQ: 'Действительно снять отметку? Файл на вашем компьютере останется.', unmarked: 'Отметка снята.', reply2: 'Расходует 2 ИИ-анализа: один на вопросы, один на черновик.', reply1: 'Расходует 1 ИИ-анализ.', scanNoAi: 'Сделайте фото или выберите файл и надёжно сохраните' },
+  ar: { unmark: 'إزالة العلامة', unmarkQ: 'هل تريد فعلًا إزالة العلامة؟ سيُعدّ المستند غير مُسلَّم من جديد. لا يتغير شيء لدى المستلم.', unmarkPcQ: 'هل تريد فعلًا إزالة العلامة؟ يبقى الملف على حاسوبك.', unmarked: 'أُزيلت العلامة.', reply2: 'يستهلك تحليلين بالذكاء الاصطناعي: واحدًا للأسئلة وواحدًا للمسودة.', reply1: 'يستهلك تحليلًا واحدًا بالذكاء الاصطناعي.', scanNoAi: 'التقط صورة أو اختر ملفًا واحفظه بأمان' },
+  ro: { unmark: 'Eliminați marcajul', unmarkQ: 'Sigur eliminați marcajul? Documentul va fi considerat din nou nepredat. La destinatar nu se schimbă nimic.', unmarkPcQ: 'Sigur eliminați marcajul? Fișierul de pe calculatorul dumneavoastră rămâne.', unmarked: 'Marcaj eliminat.', reply2: 'Consumă 2 analize AI: una pentru întrebări, una pentru ciornă.', reply1: 'Consumă 1 analiză AI.', scanNoAi: 'Faceți o fotografie sau alegeți un fișier și păstrați-l în siguranță' },
+};
+for (const l of Object.keys(NT_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].nt = Object.assign({}, I18N[l].nt || {}, NT_TEXT[l]); }
+{
+  const orig = VIEWS.home.render;
+  VIEWS.home.render = function () {
+    const h = orig.apply(this, arguments), q = KH() ? ktoAiQuota() : null;
+    return q && q.left <= 0 ? h.split(esc(t('web.uiScanHeroSub'))).join(esc(t('nt.scanNoAi'))) : h;
+  };
+}
 
 boot();

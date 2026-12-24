@@ -364,7 +364,7 @@ document.addEventListener('click', async (e) => {
   const A = a.dataset.a, v = a.dataset.v, V = S.voice;
   switch (A) {
     case 'langOpen': return langModal();
-    case 'langPick': $('#layer').innerHTML = ''; return guard(async () => { await langSave(v); render(); const H = window.APPBUERO_HOST; if (H && H.push) H.push.updateLang(v, store.space).catch(() => {}); });
+    case 'langPick': $('#layer').innerHTML = ''; return guard(async () => { await langSave(v); const H = window.APPBUERO_HOST; if (H && H.push) H.push.updateLang(v, store.space).catch(() => {}); });
     case 'todayMore': S.todayAll = !S.todayAll; return render();
     case 'voiceOpen': S.voice = { text: '' }; voiceModal(); if (SR()) voiceListen(); return;
     case 'voiceListen': return voiceListen();

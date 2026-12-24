@@ -410,9 +410,8 @@ async function baBulk(files) {
     const html = docRender.apply(this, arguments);
     const d = getDoc(S.params.id); if (!d) return html;
     // F-09 (24.12.2026): Speichern „ohne KI“ startet keine KI mehr. Positionen einer E-Rechnung nur auf Wunsch prüfen (1 KI-Auswertung).
-    const ask = d.einvoice && !d.inv_checked && !d.archived && S.sample && accTypeOf(d) !== 'gutschrift' && invDocText(d).trim() && !(typeof ktoRO === 'function' && ktoRO());
-    const askCard = ask ? `<div class="card" id="invEin"><p class="small">${esc(t('hf.invAskH'))}</p>${S.invEinBusy === d.id ? busyCard(t('web.thinking')) : `<button class="btn sm sec" data-a="hfInvCheck" data-v="${esc(d.id)}">${ico('box')}${esc(t('hf.invAsk'))}</button>`}</div>` : '';
-    const mine = invOfDoc(d.id); if (!mine.length) return html + askCard;
+    // Vorschlag nach festen Regeln (src/inventar.js), KI nur auf Knopfdruck
+    const ir = invRuleCard(d), mine = invOfDoc(d.id); if (!mine.length) return ir.top + html + ir.end;
     return `<div class="card"><h2>${ico('box')} ${esc(t('ba.invTaken'))}</h2>
       ${mine.map((a) => `<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><button class="btn sm sec" data-go="asset" data-id="${a.id}" style="flex:1;margin:0">${esc((a.quantity > 1 ? a.quantity + ' × ' : '') + a.name)}${assetValue(a) ? ' · ' + esc(money(assetValue(a))) : ''}</button><button class="btn sm ghost" data-a="baInvUndo" data-v="${a.id}" style="width:auto;flex:none;margin:0">${esc(t('ba.invUndo'))}</button></div>`).join('')}
       <button class="btn sm sec" data-go="inv">${esc(t('ba.invOpen'))}</button></div>${invAskOpen() ? invAskCard() : ''}${html}`;
@@ -627,6 +626,8 @@ const DUT_RECUR = [['once', 'once'], ['monthly', 'monthly'], ['quarterly', 'quar
 const DH = () => (window.APPBUERO_HOST && window.APPBUERO_HOST.duties) || null;
 const dutSetup = () => (S.profile && S.profile.duty_setup && S.profile.duty_setup.ack_at ? S.profile.duty_setup : null);
 const dutTitle = (d) => baTx(d.title) || '–';
+// Frühere Titel aus duties.sql: Pflichten, die schon vor dem 24.12.2026 aktualisiert wurden, kennen ihren alten Titel nicht mehr (Nachtest F-43, Konto MIG)
+const DUT_FORMER = { 'alle.erechnung': ['E-Rechnungen: empfangen und ab 2027/2028 selbst ausstellen'], 'immobilienmakler.mabv_pruefung': ['MaBV-Prüfungsbericht einreichen'] };
 const dutTitles = (d) => [...new Set((d.old_titles || []).concat(d.title && typeof d.title === 'object' ? Object.values(d.title) : [String(d.title || '')]))].filter(Boolean).slice(-24);
 const recurLabel = (d) => (d.recur === 'every_n_months' ? t('dut.r_every', { n: d.every_months || 12 }) : t('dut.r_' + d.recur));
 function indName(k) {
@@ -706,7 +707,7 @@ async function dutSyncRun() {
     for (const k of open.slice(1)) await dutTaskDel(k);
     const keep = open[0];
     if (!keep) {
-      await dutTaskPut({ id: uid(), duty_id: d.id, template_key: 'duty:' + d.id, title: dutTitle(d), kind: dutKind(d), due_date: want, status: 'open',
+      await dutTaskPut({ id: uid(), duty_id: d.id, template_key: 'duty:' + d.id, title: dutTitle(d), auto_title: dutTitle(d), kind: dutKind(d), due_date: want, status: 'open',
         priority: d.priority === 1 ? 'high' : 'normal', notes: d.proof ? `${t('dut.dProof')}: ${d.proof}` : '', created_at: nowIso(), version: 0 });
     } else if (keep.due_date !== want) {
       // in „Fristen“ verschoben → neuen Termin übernehmen
@@ -714,7 +715,7 @@ async function dutSyncRun() {
     }
     // F-43: Pflicht wurde aktualisiert → Titel der offenen Frist angleichen (nur, wenn ihn niemand selbst geändert hat)
     const cur = S.tasks.find((k) => keep && k.id === keep.id);
-    if (cur && !d.custom && cur.title !== dutTitle(d) && ((d.old_titles || []).includes(cur.title) || (d.updated_flag && (cur.version || 0) <= 1))) await dutTaskPut(Object.assign({}, cur, { title: dutTitle(d) }));
+    if (cur && !d.custom && cur.title !== dutTitle(d) && (cur.auto_title === cur.title || (d.old_titles || []).includes(cur.title) || (DUT_FORMER[d.template_id] || []).includes(cur.title) || (d.updated_flag && (cur.version || 0) <= 1))) await dutTaskPut(Object.assign({}, cur, { title: dutTitle(d), auto_title: dutTitle(d) }));
   }
 }
 let dutQueue = Promise.resolve();

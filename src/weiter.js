@@ -359,7 +359,8 @@ document.addEventListener('click', (e) => { if (e.target.closest('[data-a="wnOnb
 
 /* ---------- „An Steuerbüro übergeben“: ein Knopf, Ziel beim ersten Mal wählen (DATEV, Lexware, sevDesk, ZIP, anderes Programm) ---------- */
 const WN_TARGETS = ['datev', 'lexware', 'sevdesk', 'zip', 'other'];
-const hoTarget = () => { const P = accProfile(); return WN_TARGETS.includes(P.handover) ? P.handover : P.program || null; };
+// Nachtest O-25: Außer bei „ZIP“ gilt immer das eingestellte Programm – sonst nannten Ordner und Übergabe-Fenster verschiedene Ziele
+const hoTarget = () => { const P = accProfile(); return P.handover === 'zip' ? 'zip' : P.program || (WN_TARGETS.includes(P.handover) ? P.handover : null); };
 const hoName = (k) => (k === 'zip' ? t('wn.t_zip') : k === 'other' && accProfile().name ? accProfile().name : t('wn.t_' + k));
 const hoIsOpen = (d) => (hoTarget() === 'zip' ? !d.advisor_sent_at : !isTransferred(d));
 async function hoOpen(ids) {
