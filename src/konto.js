@@ -560,6 +560,7 @@ async function ktoDelGo(btn) {
   } catch (x) { err.textContent = t('kto.delFail', { msg: errText(x) }); btn.disabled = false; return; }
   // Gelöscht: Abmelden kann scheitern, weil das Konto schon weg ist – dann Anmeldedaten im Browser trotzdem entfernen
   $('#layer').innerHTML = ''; toast(t('kto.delDone'));
+  try { sessionStorage.setItem('appbuero.gone', t('kto.delDone')); } catch { /* egal */ } // Löschtest C (24.12.2026): Bestätigung bleibt nach dem Neuladen auf der Startseite stehen
   try { await H.logout(); } catch (e) { console.warn(e); try { localStorage.removeItem('appbuero.auth'); } catch { /* egal */ } location.reload(); }
 }
 // Archiv-Hinweis oben: zusätzlich „Alles herunterladen“

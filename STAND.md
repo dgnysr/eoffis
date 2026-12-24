@@ -8,6 +8,10 @@
 - Ursache: `VIEWS.acc.after` lud den gespeicherten PC-Ordner nach, solange `S.pcName` leer war. Liefert der Browser einen Ordner ohne Namen, baute sich die Seite endlos neu auf und fragte dabei jedes Mal `shares` ab. Die Zeile stammt vom 08.11.2026, nicht aus der Fassung 14:49; ausgelöst durch den namenlosen Testordner in Konto A (F-57-Test). Freigabe-Links allein lösen sie nicht aus.
 - Jetzt: Ordner genau einmal nachladen, leerer Name → „Hauptordner des Laufwerks“; Freigabe-Links höchstens alle 30 s vom Server (sofort neu nach Anlegen/Sperren). Test tests/schleife.js: 9 Seiten, 3 Ordner-Fälle, aktive/gesperrte/abgelaufene Links.
 
+## 24.12.2026 – Bestätigung nach „Konto löschen“ (Löschtest Konto C) – Zweig nachtest-2026-12-24, NOCH NICHT LIVE (Dogans Ja nötig)
+- Nach dem Löschen steht auf der Startseite einmalig „Ihr Konto und alle Unterlagen wurden gelöscht.“ (6 Sprachen). Der Hinweis war schon da, verschwand aber durch das Neuladen.
+- Reste-Prüfung Konto C in der Datenbank: keine (ER-090).
+
 ## 24.12.2026 – Übrige Funde aus Nachtest 2 (Dogans Auftrag)
 - KI-Hinweis „Kostet 2 KI-Auswertungen …“ steht jetzt am Beleg in Schritt 3 vor „Antwort“/„Stellungnahme“ (dort startet die KI sofort) und bei „Kündigung schreiben“ im Vertrag.
 - Inventar (`invApply`): still zusammengeführt wird nur noch bei gleicher Seriennummer, gleicher Rechnungsnummer oder Lieferschein + Rechnung. Andere Rechnungsnummer = eigener Gegenstand. Rechnungsnummer unbekannt = eigener Gegenstand mit Rückfrage (`dup_of`, Karte „Möglicherweise doppelt“ am Beleg und im Inventar). Meldung über `invResult`.

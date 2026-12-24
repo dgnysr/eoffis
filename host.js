@@ -410,7 +410,9 @@
   const keepSet = (s) => { try { if (s && s.user && s.user.is_anonymous && s.refresh_token) localStorage.setItem(KEEP, JSON.stringify({ rt: s.refresh_token, at: Date.now() })); else if (s && s.user) localStorage.removeItem(KEEP); } catch { /* egal */ } };
   const keepDrop = () => { try { localStorage.removeItem(KEEP); } catch { /* egal */ } };
   const linkNote = linkError ? (/otp_expired|access_denied/i.test(linkError) ? T.linkExpired : T.linkError) : '';
-  const showLogin = () => overlay(linkNote ? 'login' : 'start', linkNote, !!linkNote);
+  /** Bestätigung nach „Konto löschen“ (einmalig, nur in diesem Tab) */
+  const goneNote = () => { try { const n = sessionStorage.getItem('appbuero.gone') || ''; sessionStorage.removeItem('appbuero.gone'); return n.slice(0, 200); } catch { return ''; } };
+  const showLogin = () => { const gone = goneNote(); overlay(linkNote ? 'login' : 'start', linkNote || gone, !!linkNote); };
   // Pflichtpunkt 10 (Dogan 11.12.2026): EIN Schalter showGoogle in config.js – false blendet „Mit Google …“ überall aus (Anmelden, Konto sichern)
   const OAUTH = (Array.isArray(CFG.oauth) ? CFG.oauth : []).filter((p) => (p === 'google' && CFG.showGoogle !== false) || p === 'apple');
   const here = () => location.origin + location.pathname;

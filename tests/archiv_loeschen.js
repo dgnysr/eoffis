@@ -75,6 +75,10 @@ const JPG = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(__dirname, 'be
     await p.waitForSelector('#eoA-trial', { timeout: 15000 });
     assert(deletes.length === 1 && deletes[0].confirm === 'LÖSCHEN' && deletes[0].retention_ack === true, JSON.stringify(deletes));
   });
+  await check('Nach dem Löschen: Startseite bestätigt „Ihr Konto und alle Unterlagen wurden gelöscht.“, nur einmal', async () => {
+    const n = await p.textContent('#eoAuth .eoA-note'); assert(/Ihr Konto und alle Unterlagen wurden gelöscht\./.test(n) && !(await p.$('#eoAuth .eoA-note.err:not(#eoA-capErr)')), n);
+    await p.reload(); await p.waitForSelector('#eoA-trial'); assert(!/wurden gelöscht/.test(await p.textContent('#eoAuth')), 'steht nach dem Neuladen noch da');
+  });
   await check('Keine Fehler im Browser', async () => assert(!errors.length, errors.join(' | ').slice(0, 200)));
   // Konto-Fenster: Herunterladen und Löschen auch während der Probezeit erreichbar; ?export=1 öffnet das Herunterladen
   {
