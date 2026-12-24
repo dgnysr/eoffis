@@ -121,7 +121,7 @@ function langModal() {
     <div class="group">${LANGS.map((l) => `<button class="cell" data-a="langPick" data-v="${l}" ${lang === l ? 'aria-current="true"' : ''}><span class="flag" aria-hidden="true">${LANG_FLAGS[l]}</span><span class="cx"><span class="ct" ${l === 'ar' ? 'dir="rtl"' : ''}>${esc(LANG_NATIVE[l])}</span></span>${lang === l ? '<span class="cr">✓</span>' : ''}</button>`).join('')}</div>
     <button class="btn ghost" data-a="closeModal">${esc(t('common.close'))}</button></div></div>`;
 }
-const langButton = () => `<button class="langbtn" data-a="langOpen" aria-label="${esc(t('heu.langTitle'))}: ${esc(LANG_NATIVE[lang])}"><span aria-hidden="true">${LANG_FLAGS[lang]}</span><span class="ln">${esc(LANG_NATIVE[lang])}</span></button>`;
+const langButton = () => `<button class="langbtn" data-a="langOpen" aria-label="${lang.toUpperCase()} – ${esc(t('heu.langTitle'))}: ${esc(LANG_NATIVE[lang])}"><span aria-hidden="true">${LANG_FLAGS[lang]}</span><span class="ln">${esc(LANG_NATIVE[lang])}</span></button>`;
 
 /* ---------- „Heute & demnächst“ auf der Startseite ---------- */
 function todayItems() {
@@ -150,7 +150,7 @@ function todayItems() {
 function todayHtml() {
   const items = todayItems(), all = !!S.todayAll, N = 5;
   const shown = all ? items : items.slice(0, N);
-  return `<div class="sec-h row between"><span>${esc(t('heu.todayTitle'))}</span>${items.length ? `<button class="sec-link" data-go="tasks">${esc(t('web.uiAll'))} ›</button>` : ''}</div>
+  return `<div class="sec-h row between"><span>${esc(t('heu.todayTitle'))}</span>${items.length ? `<button class="sec-link" data-go="tasks">${esc(t('web.uiAll'))} <span class="arr" aria-hidden="true">›</span></button>` : ''}</div>
     ${items.length ? `<div class="group" id="today">${shown.map((it) => cell(it)).join('')}</div>
       ${items.length > N ? `<button class="btn sm ghost" data-a="todayMore">${esc(all ? t('heu.showLess') : t('heu.showMore', { count: items.length - N }))}</button>` : ''}`
       : `<div class="group">${cell({ icon: 'check', ic: 'g', title: t('heu.todayNone'), attrs: 'data-go="tasks"' })}</div>`}`;
@@ -364,7 +364,7 @@ document.addEventListener('click', async (e) => {
   const A = a.dataset.a, v = a.dataset.v, V = S.voice;
   switch (A) {
     case 'langOpen': return langModal();
-    case 'langPick': $('#layer').innerHTML = ''; return guard(async () => { setLang(v); if (S.profile) { S.profile = Object.assign({}, S.profile, { language: v }); await store.setProfile(S.profile); } render(); const H = window.APPBUERO_HOST; if (H && H.push) H.push.updateLang(v, store.space).catch(() => {}); });
+    case 'langPick': $('#layer').innerHTML = ''; return guard(async () => { await langSave(v); render(); const H = window.APPBUERO_HOST; if (H && H.push) H.push.updateLang(v, store.space).catch(() => {}); });
     case 'todayMore': S.todayAll = !S.todayAll; return render();
     case 'voiceOpen': S.voice = { text: '' }; voiceModal(); if (SR()) voiceListen(); return;
     case 'voiceListen': return voiceListen();

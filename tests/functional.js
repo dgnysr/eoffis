@@ -126,7 +126,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     await p.click('[data-go=doc]'); await p.click('[data-a=docStep][data-v="4"]');
     await p.click('[data-a=docChecked]'); await p.waitForFunction(() => S.docs[0].status === 'reviewed');
     await p.click('[data-a=docArchive]'); await p.click('#askYes'); await p.waitForFunction(() => S.docs[0].archived);
-    const d = await ev(() => S.docs[0]); assert(/^\d{4}-01-01$/.test(d.retain_until) && Number(d.retain_until.slice(0, 4)) >= 2037, 'Aufbewahrung falsch: ' + d.retain_until);
+    const d = await ev(() => S.docs[0]); assert(/^\d{4}-12-31$/.test(d.retain_until) && Number(d.retain_until.slice(0, 4)) >= 2032, 'Aufbewahrung falsch: ' + d.retain_until);
     await p.click('[data-a=toggleFields]'); assert(await p.getAttribute('#f_title', 'readonly') !== null, 'Felder nicht gesperrt');
   });
   await check('F14', 'Ablage: Ordnerübersicht, Volltextsuche, Archiv, Verträge, Firmen-Checkliste', async () => {

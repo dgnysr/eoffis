@@ -119,7 +119,7 @@ VIEWS.offline = {
 };
 /** Laden gescheitert → Hinweis statt „neues Konto“ (der Assistent erscheint nur, wenn der Server wirklich kein Profil liefert) */
 function fxLoadFailed(e) {
-  S.fxOffline = (typeof navigator !== 'undefined' && navigator.onLine === false) || (e && e.code === 'unavailable') || /fetch|network/i.test(String(e && e.message)) ? 'net' : 'server';
+  S.fxOffline = typeof navigator !== 'undefined' && navigator.onLine === false ? 'net' : 'server'; // F-15: Internet da, Server weg → nicht „Keine Internetverbindung“
   S.view = 'offline'; S.stack = []; S.params = {};
 }
 async function fxRetry() {

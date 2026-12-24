@@ -29,9 +29,9 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   });
   await check('E02', 'Währung: „€“, „Euro“, „$“, „TL“, Unsinn → keine Absturz, richtige Anzeige', async () => {
     const r = await ev(() => ({ a: money(12.5, '€'), b: money(12.5, 'Euro'), c: money(12.5, '$'), d: money(12.5, 'TL'), e: money(12.5, '???'), f: money(-3, 'chf'), n: normCur('xx') }));
-    assert(/12,50\s€/.test(r.a) && /12,50\s€/.test(r.b) && /\$/.test(r.c) && /TRY|₺/.test(r.d) && /12,50\s€/.test(r.e) && /-3,00\sCHF/.test(r.f) && r.n === null, JSON.stringify(r));
+    assert(/12,50\s€/.test(r.a) && /12,50\s€/.test(r.b) && /12,50\sUSD/.test(r.c) && /TRY|₺/.test(r.d) && /12,50\s€/.test(r.e) && /-3,00\sCHF/.test(r.f) && r.n === null, JSON.stringify(r));
     await ev(async () => { const s = await saveVersioned('docs', { id: 'cur1', title: 'Rechnung Dollar', sender: 'US Shop', amount_gross: 99, currency: '$', status: 'saved', folder: 'buchhaltung', page_count: 1, created_at: new Date().toISOString(), version: 0 }); upsertLocal('docs', s); go('doc', { id: 'cur1' }); });
-    assert(/99,00\s\$/.test(await text()), 'Dokument mit „$“ wird nicht angezeigt');
+    assert(/99,00\sUSD/.test(await text()), 'Dokument mit „$“ wird nicht angezeigt');
     await ev(() => go('home')); assert(/Rechnung Dollar/.test(await text()), 'Startseite');
   });
   await check('E03', 'Datum: TT.MM.JJ, mit Schrägstrich, ISO mit Uhrzeit, 29.02. nur im Schaltjahr, unsinnige Jahre', async () => {
@@ -83,7 +83,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   });
   await check('E09', 'Ohne Internet: verständliche Meldung statt „Failed to fetch“', async () => {
     const m = await ev(async () => { await guard(async () => { throw new TypeError('Failed to fetch'); }); return document.querySelector('.toast, #toast') ? document.querySelector('.toast, #toast').textContent : document.body.textContent; });
-    assert(/Keine Internetverbindung/.test(m), m.slice(0, 200));
+    assert(/Server ist gerade nicht erreichbar/.test(m), m.slice(0, 200));
   });
   await check('E10', 'Neue Pflichtenpunkte: E-Rechnung, Minijob-Arbeitszeiten, Gastronomie (Arbeitszeit, Sofortmeldung)', async () => {
     const sql = require('fs').readFileSync(require('path').join(__dirname, '../supabase/duties.sql'), 'utf8');

@@ -57,6 +57,8 @@ class KvStore {
       for (const r of [].concat(a.row)) this.consents.push({ owner: uid, kind: r.kind, version: r.version, via: r.via, accepted_at: new Date().toISOString() });
       return { data: null };
     }
+    // Herztest 24.12.2026: ai_usage (Zeilen { day, calls, usd }) und subscriptions (Paket) – nur lesen, nur eigene
+    if (a.kind === 't_sel') { const rows = a.table === 'ai_usage' ? this.aiUsage : this.account.plan ? [{ plan: this.account.plan }] : []; if (!rows) return { error: { message: 'table' } }; return { data: a.single ? rows[0] || null : rows }; }
     // P3: Einladungscodes wie in schema.sql (nur wenn ein Test this.invite setzt)
     if (a.kind === 'rpc' && /^invite_/.test(a.fn) && this.invite) {
       const I = this.invite; I.red = I.red || {}; I.fails = I.fails || {};
@@ -166,7 +168,7 @@ const SBMOCK = `(() => {
       upsert(r) { kind = 'upsert'; row = r; return b; },
       insert(r) { kind = 'insert'; row = r; return b; },
       delete() { kind = 'delete'; return b; },
-      then(res, rej) { if (table === 'consents') return call({ kind: kind === 'insert' ? 'c_ins' : 'c_sel', row }).then((r) => ({ data: r.data, error: r.error || null })).then(res, rej); if (table !== 'kv') return Promise.resolve({ data: null, error: { message: 'table' } }).then(res, rej); return call(Object.assign({ kind, row, single }, st)).then((r) => ({ data: r.data === undefined ? null : r.data, error: r.error || null })).then(res, rej); },
+      then(res, rej) { if (table === 'consents') return call({ kind: kind === 'insert' ? 'c_ins' : 'c_sel', row }).then((r) => ({ data: r.data, error: r.error || null })).then(res, rej); if (table === 'ai_usage' || table === 'subscriptions') return call({ kind: 't_sel', table, single }).then((r) => ({ data: r.data === undefined ? null : r.data, error: r.error || null })).then(res, rej); if (table !== 'kv') return Promise.resolve({ data: null, error: { message: 'table' } }).then(res, rej); return call(Object.assign({ kind, row, single }, st)).then((r) => ({ data: r.data === undefined ? null : r.data, error: r.error || null })).then(res, rej); },
     };
     return b;
   }

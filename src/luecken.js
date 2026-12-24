@@ -65,12 +65,14 @@ function wkHint(iso) {
   const bad = iso && /^\d{4}-\d\d-\d\d$/.test(iso) && !isWorkday(iso);
   return `<p class="small banner" id="wkHint" role="status" ${bad ? '' : 'hidden'}>${bad ? esc(wkText(iso)) : ''}</p>`;
 }
-document.addEventListener('change', (e) => {
-  if (!e.target || e.target.id !== 't_due') return;
-  const h = $('#wkHint'); if (!h) return;
-  const iso = parseDate(e.target.value);
-  h.outerHTML = wkHint(iso);
-});
+// F-14 (24.12.2026): Der Hinweis schob beim Verlassen des Feldes alles nach unten – der Klick auf „Speichern“ oder „Monatlich“ ging daneben.
+// Jetzt erscheint er schon beim Tippen, sobald das Datum vollständig ist; während Maus/Finger gedrückt ist, ändert sich nichts.
+let WK_DOWN = false;
+const wkShow = () => { const f = $('#t_due'), h = $('#wkHint'); if (!f || !h) return; const n = wkHint(parseDate(f.value)); if (h.outerHTML !== n) h.outerHTML = n; };
+document.addEventListener('pointerdown', () => { WK_DOWN = true; }, true);
+for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, () => { if (WK_DOWN) { WK_DOWN = false; setTimeout(wkShow, 60); } }, true);
+document.addEventListener('input', (e) => { if (e.target && e.target.id === 't_due' && /^\s*(\d{1,2}[./]\d{1,2}[./]\d{4}|\d{4}-\d\d-\d\d)?\s*$/.test(e.target.value)) wkShow(); });
+document.addEventListener('change', (e) => { if (e.target && e.target.id === 't_due' && !WK_DOWN) wkShow(); });
 
 /* ---------- EO-BT-05: jeder Knopf löst genau eine Aktion aus ---------- */
 // 1) Läuft eine Aktion (guard), wird derselbe Knopf bis zum Ende gesperrt. 2) Zweiter Klick auf denselben Anlegen-/Speichern-/Senden-Knopf innerhalb 0,6 s ohne neue Eingabe zählt nicht.
@@ -102,7 +104,7 @@ document.addEventListener('click', (e) => {
 /* ---------- Lesemodus: Formulare für Neues gar nicht erst öffnen (Blindtest: Nutzer tippten umsonst) ---------- */
 document.addEventListener('click', (e) => {
   if (typeof ktoRO !== 'function' || !ktoRO()) return;
-  const g = e.target.closest && e.target.closest('[data-go="task"][data-id="new"],[data-a="baAssetNew"]');
+  const g = e.target.closest && e.target.closest('[data-go="task"][data-id="new"],[data-a="baAssetNew"],[data-go="erech"],[data-go="invbulk"],[data-go="dutadd"],[data-a="baDwStart"],[data-a="baDwReview"],[data-a="voiceOpen"],[data-a="vdOpen"],[data-a="baDuScan"],[data-a="baDuPick"],[data-a="baDuDone"],[data-a="replyGo"]');
   if (g) { e.preventDefault(); e.stopImmediatePropagation(); ktoBlocked('read_only'); }
 }, true);
 

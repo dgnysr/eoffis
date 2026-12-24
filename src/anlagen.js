@@ -66,7 +66,7 @@ function mailRead() { const M = S.mail; if (!M || !$('#m_to')) return; M.to = va
 function mailModal() {
   const M = S.mail; if (!M) { $('#layer').innerHTML = ''; return; }
   const docs = M.ids.map(getDoc).filter(Boolean);
-  const canFiles = !!(navigator.share && navigator.canShare);
+  const canFiles = !SHARE_OFF && !!(navigator.share && navigator.canShare);
   // Am PC zeigt das Teilen-Menü klassische Mail-Programme (Thunderbird u. a.) oft nicht → dort zuerst „speichern + Mail-Programm öffnen“,
   // Teilen-Menü nur als zweiter Weg (Einzeltest Dogan 30.11.2026). Handys/Tablets: Teilen-Menü wie bisher.
   const share = canFiles && mailMobile();
@@ -92,11 +92,11 @@ async function mailGo(mode) {
   try {
     const docs = M.ids.map(getDoc).filter(Boolean);
     const files = []; for (const x of docs) files.push(await docFile(x));
-    const shareOk = files.length && (mode ? mode === 'share' : mailMobile()) && navigator.share && navigator.canShare && (() => { try { return navigator.canShare({ files }); } catch { return false; } })();
+    const shareOk = files.length && (mode ? mode === 'share' : mailMobile()) && !SHARE_OFF && navigator.share && navigator.canShare && (() => { try { return navigator.canShare({ files }); } catch { return false; } })();
     if (shareOk) {
       if (M.to) { try { await navigator.clipboard.writeText(M.to); } catch { /* egal */ } }
       try { await navigator.share({ files, title: M.subject, text: M.body }); M.done = M.to ? 'mail.doneShareTo' : 'mail.doneShare'; }
-      catch (e) { if (!e || e.name !== 'AbortError') throw e; }
+      catch (e) { if (shareFailed(e)) { M.err = t('hf.shareFail'); M.busy = false; return mailModal(); } }
     } else {
       for (const f of files) await saveFile(f.name, f);
       const href = `mailto:${encodeURIComponent(M.to)}?subject=${encodeURIComponent(M.subject)}&body=${encodeURIComponent(M.body)}`;

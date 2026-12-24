@@ -145,12 +145,13 @@ for (const l of Object.keys(KTO_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].kto = 
 
 const KH = () => (window.APPBUERO_HOST && window.APPBUERO_HOST.account ? window.APPBUERO_HOST : null);
 const ktoMb = (b) => Math.max(0, Math.round((Number(b) || 0) / 1048576));
-const ktoDays = (iso) => Math.max(0, Math.ceil((new Date(iso) - Date.now()) / 86400000));
+// F-23: Kalendertage in Ortszeit – am letzten Tag 0 („endet heute“), am Tag davor 1 („endet morgen“)
+const ktoDays = (iso) => (iso && !isNaN(new Date(iso)) ? Math.max(0, daysUntil(toISO(new Date(iso)))) : 0);
 const ktoState = () => (S.acct && S.acct.state) || 'unknown';
 // Zustand in einer Zeile (Einstellungen, „Ihr Konto“) – Test mit verbleibenden Tagen, nach Anfrage: alles nutzbar
-const ktoStLine = (A) => (!A || !A.state ? '' : A.state === 'active' ? t('kto.stActive') : A.state === 'requested' ? (A.request_until ? t('lu.stReqUntil', { date: fmtDate(A.request_until) }) : t('lu.stReq'))
+const ktoStLine = (A) => (!A || !A.state ? '' : A.state === 'active' ? ktoPlanLine(A) : A.state === 'requested' ? (A.request_until ? t('lu.stReqUntil', { date: fmtDate(A.request_until) }) : t('lu.stReq'))
   : A.state === 'readonly' || A.state === 'expired' ? t('kto.stRo', { date: fmtDate(A.delete_at) })
-  : A.trial_end ? (ktoDays(A.trial_end) === 1 ? t('lu.stTrial1', { date: fmtDate(A.trial_end) }) : t('lu.stTrialN', { n: ktoDays(A.trial_end), date: fmtDate(A.trial_end) })) : '');
+  : A.trial_end ? (ktoDays(A.trial_end) <= 0 ? t('hf.stTrial0') : ktoDays(A.trial_end) === 1 ? t('lu.stTrial1', { date: fmtDate(A.trial_end) }) : t('lu.stTrialN', { n: ktoDays(A.trial_end), date: fmtDate(A.trial_end) })) : '');
 // Speicher mit einer Nachkommastelle, damit kleine Mengen nicht als „0 MB“ erscheinen
 const ktoMbStr = (b) => { const m = (Number(b) || 0) / 1048576; return m >= 10 ? String(Math.round(m)) : m.toLocaleString('de-DE', { maximumFractionDigits: 1 }); };
 const ktoRO = () => ktoState() === 'readonly' || ktoState() === 'expired';
@@ -159,7 +160,8 @@ const ktoPct = () => (S.acct && S.acct.quota_bytes ? Math.min(100, Math.round((S
 // KI-Rest vom letzten Aufruf merken (host.js meldet den Monatsverbrauch der Server-Funktion „ai“)
 window.addEventListener('appbuero-ai-quota', (ev) => {
   const q = (ev && ev.detail) || {}, lim = Number(q.limit) || 0, left = lim - (Number(q.used) || 0);
-  if (!lim || left < 0) return;
+  setTimeout(aiQuotaLoad, 0); // F-38/F-58: genauer Stand vom Server (auch Tagesgrenze ohne E-Mail)
+  if (!lim || left < 0 || (ktoAnon() && left > lim * 0.2)) return; // ohne E-Mail zählt sonst die Tagesgrenze (aiQuotaLoad)
   try { localStorage.setItem('appbuero.aiQuota', JSON.stringify({ at: new Date().toISOString().slice(0, 10), left, limit: lim, period: 'month' })); } catch { /* egal */ }
 });
 // KI-Rest (s. o.); gilt nur für denselben Tag bzw. Monat (Serverzeit UTC). Hinweis ab 80 % verbraucht, mindestens bei 2 übrigen.
@@ -178,6 +180,7 @@ async function kontoRefresh() {
     // Blindtest EO-BT-13 (Dogan 07.12.): nach „Unverbindlich anfragen“ sofort alles nutzbar. Seit 18.12. (Dogan) 30 Tage lang –
     // den Zustand bestimmt allein der Server (requested → danach Lesemodus/Löschung wie beim Test)
     if (a) S.acct = a;
+    await aiQuotaLoad();
   } catch (e) { console.warn(e); }
 }
 let KTO_TIMER = null;
@@ -204,17 +207,18 @@ window.addEventListener('appbuero-account', async () => { await kontoRefresh(); 
     // Regel 05.12.2026 (für alle gleich): Tag 1–35 Test, ab Tag 28 Hinweis; danach 30 Tage nur lesen + „Alles herunterladen“, dann Löschung.
     // Ältere Regel (Testzugang ohne E-Mail am Testende gelöscht) erkennt die App an delete_at ≤ trial_end und warnt dann vor der Löschung.
     const oldAnonRule = ktoAnon() && A.delete_at && A.trial_end && new Date(A.delete_at) <= new Date(A.trial_end);
-    const warn = st === 'trial' && Date.now() >= new Date(A.warn_at).getTime();
+    // F-24: ab dem 28. Kalendertag (Starttag = 1), nicht erst 28 × 24 Stunden später
+    const warn = st === 'trial' && todayISO() >= addDays(toISO(new Date(A.warn_at)), -1);
     if (oldAnonRule && (st === 'readonly' || st === 'expired' || warn)) {
       const n = st === 'trial' ? ktoDays(A.trial_end) : 0;
       h = `<div class="banner warn kto-b kto-anon"><span>${esc(n <= 0 ? t('kto.anonDel0') : n === 1 ? t('kto.anonDel1') : t('kto.anonDel', { n, date: fmtDate(A.trial_end) }))}</span><button class="btn sm" data-a="ktoSecure">${esc(t('kto.secure'))}</button></div>` + h;
     } else if (st === 'readonly' || st === 'expired') {
       // Pflichtpunkt 12: nach Vertragsende eigener Text (Dogan 11.12.) und Knopf „Ich möchte AppBüro weiter nutzen“
-      h = `<div class="banner warn kto-b kto-ro${A.contract ? ' kto-contract' : ''}"><span>${esc(t(A.contract ? 'vr.cBanner' : 'kto.roBanner', { date: fmtDate(A.delete_at) }))}</span><button class="btn sm" data-go="abo">${esc(t(A.contract ? 'vr.cGo' : 'kto.aboBtn'))}</button>${ktoAnon() ? `<button class="btn sm sec" data-a="ktoSecure">${esc(t('kto.secure'))}</button>` : ''}</div>` + h;
-    } else if (warn) {
+      h = `<div class="banner warn kto-b kto-ro${A.contract ? ' kto-contract' : ''}"><span>${esc(ktoRoText(A))}</span><button class="btn sm" data-go="abo">${esc(t(A.contract ? 'vr.cGo' : 'kto.aboBtn'))}</button>${ktoAnon() ? `<button class="btn sm sec" data-a="ktoSecure">${esc(t('kto.secure'))}</button>` : ''}</div>` + h;
+    } else if (warn && !hfHidden('trial')) {
       // ab Tag 28 auf jeder Seite: ohne E-Mail „Konto sichern“, mit E-Mail „AppBüro weiter nutzen“
       const n = ktoDays(A.trial_end), msg = n <= 0 ? t('wn.soon0') : n === 1 ? t('wn.soon1') : t('wn.soon', { n, date: fmtDate(A.trial_end) });
-      h = `<div class="banner warn kto-b kto-soon"><span>${esc(msg + (ktoAnon() ? ' ' + t('wn.secureAdd') : ''))}</span>${ktoAnon() ? `<button class="btn sm" data-a="ktoSecure">${esc(t('kto.secure'))}</button>` : `<button class="btn sm" data-go="abo">${esc(t('kto.aboBtn'))}</button>`}</div>` + h;
+      h = `<div class="banner warn kto-b kto-soon"><span>${esc(msg + (ktoAnon() ? ' ' + t('wn.secureAdd') : ''))}</span>${ktoAnon() ? `<button class="btn sm" data-a="ktoSecure">${esc(t('kto.secure'))}</button>` : `<button class="btn sm" data-go="abo">${esc(t('kto.aboBtn'))}</button>`}<button class="btn sm ghost" data-a="hfHide" data-v="trial">${esc(t('hf.hide'))}</button></div>` + h;
     } else if (st === 'trial' && ktoAnon() && (S.view === 'home' || S.view === 'more')) {
       const n = ktoDays(A.trial_end);
       h = `<div class="demo-line kto-line"><span data-go="abo" role="button" tabindex="0" style="cursor:pointer">${ico('spark')}${esc(n <= 1 ? t('kto.trialLeft1') : t('kto.trialLeft', { n }))}</span><button data-a="ktoSecure">${esc(t('kto.secure'))}</button></div>` + h;
@@ -349,7 +353,7 @@ document.addEventListener('click', async (e) => {
     case 'ktoQuota': return ktoBlocked('quota');
     case 'ktoSend': {
       const mail = val('kto_mail').trim(), err = $('#kto_err');
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { err.textContent = t('kto.emailBad'); $('#kto_mail').focus(); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail) || !mailLenOk(mail)) { err.textContent = t('kto.emailBad'); $('#kto_mail').focus(); return; }
       a.disabled = true;
       try {
         await H.account.linkEmail(mail); S.ktoSent = mail; S.hzOther = false;
@@ -484,7 +488,7 @@ async function ktoExportAll() {
     const docs = (data.docs || []).slice().sort((a, b) => String(a.folder || '').localeCompare(String(b.folder || '')) || String(a.created_at || '').localeCompare(String(b.created_at || '')));
     const used = new Set();
     for (const [i, d] of docs.entries()) {
-      let file = '';
+      let file = '', sum = '';
       if (d.page_count || d.file_kind === 'xml') {
         const pages = (await store.where('pages', 'docId', d.id)).sort((a, b) => a.idx - b.idx);
         if (pages.length) {
@@ -498,15 +502,15 @@ async function ktoExportAll() {
           // Ein kaputtes Seitenbild darf das Gesamtpaket nicht verhindern: Datei auslassen, in der Übersicht vermerken
           try {
             if (of) {
-              zip.file(file, of);
+              zip.file(file, of); sum = await fileSha(of); // F-48: Prüfsumme der gelieferten Datei
               // XML-Rechnung mit mitgeschickter Ansicht (Beleg-Postfach): Seitenbilder zusätzlich als PDF-Kopie
               if (origExt(om) === 'xml' && pages.some((x) => x.dataUrl)) zip.file(file.replace(/\.xml$/, '_Ansicht.pdf'), pagesToPdf(pages));
-            } else zip.file(file, d.file_kind === 'xml' ? (pages[0] && pages[0].xml) || '' : pagesToPdf(pages));
+            } else { const out = d.file_kind === 'xml' ? (pages[0] && pages[0].xml) || '' : pagesToPdf(pages); zip.file(file, out); sum = await fileSha(out); }
           }
           catch (e) { console.warn(e); file = 'FEHLER: ' + file; }
         }
       }
-      rows.push([i + 1, t('docs.folder_' + d.folder), file, d.title, d.doc_type, d.sender, d.invoice_number, nf(d.amount_net), nf(d.vat_amount), nf(d.amount_gross), normCur(d.currency) || 'EUR' /* EO-CL-23: immer gefüllt, wie im Steuerberater-ZIP */, fmtDate(d.due_date), d.paid ? 'ja' : 'nein', fmtDate(d.created_at), d.archived ? 'ja' : 'nein', d.sha256].map(cell).join(';'));
+      rows.push([i + 1, t('docs.folder_' + d.folder), file, d.title, d.doc_type, d.sender, d.invoice_number, nf(d.amount_net), nf(d.vat_amount), nf(d.amount_gross), normCur(d.currency) || 'EUR' /* EO-CL-23: immer gefüllt, wie im Steuerberater-ZIP */, fmtDate(d.due_date), d.paid ? 'ja' : 'nein', fmtDate(d.created_at), d.archived ? 'ja' : 'nein', sum].map(cell).join(';'));
     }
     zip.file('Uebersicht.csv', '﻿' + rows.join('\r\n'));
     zip.file('Daten/appbuero_daten.json', JSON.stringify(data, null, 1));
@@ -534,9 +538,9 @@ function ktoDelDialog() {
 }
 // EO-CL-31: „Endgültig löschen“ erst aktiv, wenn Häkchen gesetzt UND Wort richtig
 // Abacus 20.12.2026: Löschwort tolerant vergleichen – Groß/klein nach App-Sprache, ohne Akzente/Punkte
-// (Türkisch „sil“ → „SIL“ = „SİL“, Polnisch „USUN“ = „USUŃ“, Rumänisch Ş/Ș gleich); deutsches „LÖSCHEN“ gilt immer.
+// (Türkisch „sil“ → „SIL“ = „SİL“, Polnisch „USUN“ = „USUŃ“, Rumänisch Ş/Ș gleich). Seit 24.12.2026 (Herztest F-61) gilt nur das Wort, das im Dialog steht – kein deutsches „LÖSCHEN“ in anderen Sprachen.
 const ktoWordNorm = (s) => String(s || '').trim().toLocaleUpperCase(lang).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-const ktoWordOk = (s) => { const w = ktoWordNorm(s); return !!w && (w === ktoWordNorm(t('kto.delWord')) || w === ktoWordNorm('LÖSCHEN')); };
+const ktoWordOk = (s) => { const w = ktoWordNorm(s); return !!w && w === ktoWordNorm(t('kto.delWord')); };
 function ktoDelOk() {
   return !!($('#kto_ack') && $('#kto_ack').checked) && ktoWordOk(val('kto_word'));
 }

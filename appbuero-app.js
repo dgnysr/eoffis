@@ -157,7 +157,7 @@ function normCur(c) {
 const money = (n, cur = 'EUR') => {
   if (n === null || n === undefined || n === '' || isNaN(n)) return '–';
   const c = normCur(cur) || 'EUR';
-  try { return new Intl.NumberFormat('de-DE', { style: 'currency', currency: c }).format(n); } catch { return String(n); }
+  try { return new Intl.NumberFormat('de-DE', { style: 'currency', currency: c, currencyDisplay: c === 'EUR' ? 'symbol' : 'code' }).format(n); } catch { return String(n); } // F-12: „USD“ statt „$“ (es gibt mehrere Dollar)
 };
 function parseMoney(s) {
   if (typeof s === 'number') return isFinite(s) ? s : null;
@@ -263,7 +263,7 @@ function dataUrlToBlob(d) {
 const toISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const fromISO = (s) => { const [y, m, d] = s.slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); };
 const todayISO = () => toISO(new Date());
-function fmtDate(iso) { if (!iso) return '–'; const v = String(iso); if (!/^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0, 40); const [y, m, d] = v.slice(0, 10).split('-'); return `${d}.${m}.${y}`; }
+function fmtDate(iso) { if (!iso) return '–'; let v = String(iso); if (!/^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0, 40); if (/T.*(Z|[+-]\d\d:?\d\d)$/.test(v) && !isNaN(new Date(v))) v = toISO(new Date(v)); /* F-29: Zeitstempel in Ortszeit */ const [y, m, d] = v.slice(0, 10).split('-'); return `${d}.${m}.${y}`; }
 /** Datum mit Uhrzeit; ungültige Werte nie als „Invalid Date“ zeigen (Extremtest 30.11.2026) */
 function fmtDT(v) { const x = new Date(v); return v && !isNaN(x) ? x.toLocaleString('de-DE') : fmtDate(v); }
 function parseDate(input) {
@@ -475,7 +475,7 @@ const TABS = [['home', 'tabs.start', 'home'], ['docs', 'web.uiAblage', 'folder']
 const ROOTS = new Set(['home', 'docs', 'tasks', 'invoices', 'more']);
 
 function go(view, params = {}, opts = {}) {
-  if (!opts.replace && !ROOTS.has(view)) S.stack.push({ view: S.view, params: S.params });
+  if (!opts.replace && !ROOTS.has(view)) S.stack.push({ view: S.view, params: S.params, y: window.scrollY || 0, lim: S.lim });
   if (ROOTS.has(view)) S.stack = [];
   S.view = view; S.params = params;
   render();
@@ -484,7 +484,9 @@ function go(view, params = {}, opts = {}) {
 function back() {
   const prev = S.stack.pop();
   if (prev) { S.view = prev.view; S.params = prev.params; } else { S.view = 'home'; S.params = {}; }
+  if (prev && prev.lim) S.lim = prev.lim;
   render();
+  if (prev) window.scrollTo(0, prev.y || 0); // F-27: Liste bleibt an der Stelle
 }
 
 function toast(msg) {
@@ -510,7 +512,13 @@ function showModal(html) {
   $('#layer').innerHTML = `<div class="modal" role="dialog" aria-modal="true" id="modalBg"><div class="card">${html}
     <button class="btn ghost" data-a="closeModal">${esc(t('common.close'))}</button></div></div>`;
 }
-function errText(e) { return e && e.message ? e.message : String(e && e.code ? e.code : e); }
+/** Fehler für Menschen: keine rohen englischen Browser-Meldungen (Herztest F-18) */
+const netErr = (e) => /failed to fetch|networkerror|load failed|network request failed|keine verbindung/i.test(String((e && e.message) || e || '')) || (e && e.code === 'unavailable' && !e.message);
+function errText(e) {
+  if (netErr(e)) return t(navigator.onLine === false ? 'web.offline' : 'hf.netFail');
+  if (e && (e.name === 'NotAllowedError' || /permission denied/i.test(e.message || ''))) return t('hf.notAllowed');
+  return e && e.message ? e.message : String(e && e.code ? e.code : e);
+}
 /** Lange Listen seitenweise zeigen (je 100), damit auch 10.000+ Einträge flüssig bleiben */
 const PAGE = 100;
 const lim = (k) => (S.lim && S.lim[k]) || PAGE;
@@ -520,7 +528,7 @@ async function guard(fn) {
     if (e && e.conflict) { toast(t('doc.conflict')); await reloadAll(); render(); return; }
     console.error(e);
     const m = String((e && e.message) || '');
-    if (navigator.onLine === false || /failed to fetch|networkerror|load failed|network request failed/i.test(m)) toast(t('web.offline'));
+    if (navigator.onLine === false || netErr(e)) toast(t(navigator.onLine === false ? 'web.offline' : 'hf.netFail'));
     else if (e && e.code === 'quota_exceeded') toast(t('web.storeQuota'));
     else if (e && e.code === 'resource_exhausted') toast(t('web.busy'));
     else if (/too large|document size|256/i.test(m)) toast(t('web.tooLarge'));
@@ -528,8 +536,8 @@ async function guard(fn) {
     else toast(t('web.saveFailed', { msg: errText(e) }));
   }
 }
-async function copy(text) {
-  try { await navigator.clipboard.writeText(text); toast(t('web.copied')); }
+async function copy(text, msg) {
+  try { await navigator.clipboard.writeText(text); toast(msg || t('web.copied')); }
   catch { showModal(`<textarea class="in" style="min-height:220px" readonly id="copyBox">${esc(text)}</textarea>`); const b = $('#copyBox'); b.focus(); b.select(); }
 }
 async function saveFile(filename, data) {
@@ -654,7 +662,7 @@ async function takeShared() {
 async function reloadAll() {
   S.profile = await store.getProfile();
   if (isSeedProfile(S.profile)) S.profile = null; // Beispiel-Betrieb „Demo Bistro“ → eigene Betriebsdaten anlegen
-  if (S.profile && S.profile.language) setLang(S.profile.language);
+  if (S.profile && S.profile.language) setLang(langLocal() || S.profile.language);
   const [docs, tasks, invoices, replies] = await Promise.all(['docs', 'tasks', 'invoices', 'replies'].map((c) => store.all(c)));
   S.docs = docs.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')).map(normalizeDoc);
   S.tasks = tasks; S.invoices = invoices.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')); S.replies = replies;
@@ -664,6 +672,7 @@ async function reloadAll() {
 /** Ältere Belege an die neue Ablage anpassen (nur im Speicher; gespeichert wird beim nächsten Ändern) */
 function normalizeDoc(d) {
   if (d.folder === 'rechnungen') d.folder = 'buchhaltung';
+  if (d.einvoice && d.acc_type === 'rechnung' && einvCredit(d.einvoice)) Object.assign(d, { acc_type: 'gutschrift', doc_type: 'Gutschrift (E-Rechnung)', payment_required: false, is_incoming_invoice: false, due_date: null, dates: [], next_steps: einvText(d.einvoice, true, (k, v) => I18nIn('de', k, v)).next_steps }); // F-06: früher als Rechnung abgelegt
   if (d.folder === 'bank' && /kontoauszug/i.test(d.doc_type || '')) d.folder = 'buchhaltung';
   if (!d.filed_at && d.status && d.status !== 'saved') d.filed_at = d.reviewed_at || d.done_at || d.created_at;
   return d;
@@ -776,7 +785,7 @@ VIEWS.home = {
     if (!p && store.space !== 'demo') return VIEWS.setup.render();
     const docs = S.docs.filter((d) => !d.archived);
     const review = docs.filter((d) => d.status === 'saved').length;
-    const head = (label, to, n) => `<div class="sec-h row between"><span>${esc(label)}</span>${n ? `<button class="sec-link" data-go="${to}">${esc(t('web.uiAll'))} (${n}) ›</button>` : ''}</div>`;
+    const head = (label, to, n) => `<div class="sec-h row between"><span>${esc(label)}</span>${n ? `<button class="sec-link" data-go="${to}">${esc(t('web.uiAll'))} (${n}) <span class="arr" aria-hidden="true">›</span></button>` : ''}</div>`;
     const rc = docs.slice(0, 3).map((d) => cell({ icon: d.file_kind === 'xml' ? 'xml' : 'doc', ic: d.status === 'saved' ? 'o' : d.status === 'done' ? '' : 'g', title: d.title, sub: [fmtDate(d.created_at), d.status === 'saved' ? t('web.uiToReview') : t('docs.status_' + d.status)].join(' · '), right: d.amount_gross != null ? money(d.amount_gross, d.currency) : '', attrs: `data-go="doc" data-id="${d.id}"` }));
     return `${p ? `<p class="muted company">${esc(p.company_name)}</p>` : ''}
       <button class="scanhero" data-go="scan"><span class="si">${ico('camera')}</span><span class="st"><b>${esc(t('web.uiScanHero'))}</b><small>${esc(t('web.uiScanHeroSub'))}</small></span><span class="chev" aria-hidden="true">›</span></button>
@@ -931,7 +940,7 @@ ${idx.join('\n')}`;
 }
 function docSearchAfter() {
   const q = $('#dq'); if (!q) return;
-  let tm; q.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { if (S.view !== 'docs') return; S.filters.q = q.value; S.lim = null; const pos = q.selectionStart; render(); const n = $('#dq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 250); };
+  let tm; q.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { if (S.view !== 'docs' && S.view !== 'doclist') return; S.filters.q = q.value; S.lim = null; const pos = q.selectionStart; render(); const n = $('#dq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 250); };
 }
 VIEWS.docs = {
   title: () => t('web.uiAblage'),
@@ -1136,18 +1145,21 @@ async function importFiles(files) {
       const kind = await sniffKind(f);
       if (kind === 'empty') { toast(t('hz.fileEmpty', { name: f.name || '' })); continue; }
       if (kind === 'xml') {
-        const text = await f.text(); const id = uid();
+        const text = xmlDecode(await einBytesOf(f)); const id = uid(); // F-07: Zeichensatz aus der Datei (ISO-8859-1, UTF-16 …)
         // Nur echte E-Rechnungen (XRechnung/ZUGFeRD) – wie im Leser „E-Rechnung lesen“
         let ok = false; try { ok = !!parseEInvoice(text); } catch { ok = false; }
         if (!ok) { toast(`${f.name}: ${t('web.erechNone')}`); continue; }
-        await store.put('pages', { id, docId: 'draft', idx: 0, xml: einCopy(text) });
+        const bytes = await einBytesOf(f);
+        quotaCheck(bytes.length * (bytes.length > ORIG_MAX ? 0 : 1.37) + 260000); // F-40: vor dem Speichern prüfen – kein halber Beleg
+        await store.put('pages', Object.assign({ id, docId: 'draft', idx: 0 }, await xmlPage(text, bytes)));
         const item = { id, kind: 'xml', name: f.name, size: f.size };
         // E-Rechnung (20.12.2026): Original Byte für Byte aufbewahren – die gespeicherte XML-Seite ist nur die Anzeige
-        try { const raw = await einBytesOf(f); if (await origPut('draft', id, raw, f.name, 'application/xml')) item.orig = true; else if (raw.length > ORIG_MAX) toast(t('ein.origTooBig')); }
-        catch (e) { console.warn(e); toast(t('ein.origFail')); }
+        try { if (await origPut('draft', id, bytes, f.name, 'application/xml')) item.orig = true; else if (bytes.length > ORIG_MAX) toast(t('ein.origTooBig')); }
+        catch (e) { console.warn(e); if (e && (e.code === 'quota' || e.code === 'read_only')) { await store.del('pages', id).catch(() => {}); throw e; } toast(t('ein.origFail')); }
         S.scan.items.push(item);
       } else if (kind === 'pdf') {
         S.busy = t('web.pdfRender'); render();
+        let quotaErr = null; const pdfFrom = S.scan.items.length;
         try {
           if (!window.pdfjsLib) throw new Error('pdf.js');
           pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.mjs';
@@ -1174,10 +1186,14 @@ async function importFiles(files) {
             let einOk = false; try { einOk = !!parseEInvoice(zx); } catch { einOk = false; }
             if (pg && einOk) {
               try { const raw = new Uint8Array(await f.arrayBuffer()); if (await origPut('draft', S.scan.items[firstIdx].id, raw, f.name, 'application/pdf')) S.scan.items[firstIdx].orig = true; else if (raw.length > ORIG_MAX) toast(t('ein.origTooBig')); }
-              catch (e) { console.warn(e); toast(t('ein.origFail')); }
+              catch (e) { console.warn(e); if (e && e.code === 'quota') quotaErr = e; else toast(t('ein.origFail')); }
             }
           }
-        } catch (e) { toast(t('fx.pdfBroken', { name: f.name || '' })); } // kaputte PDF: erwartbar, verständliche Meldung, nichts in der Konsole (EO-CL-16)
+        } catch (e) { if (e && (e.code === 'quota' || e.code === 'read_only')) quotaErr = e; else toast(t('fx.pdfBroken', { name: f.name || '' })); }
+        if (quotaErr) { // F-40: Speicher voll → alles von dieser Datei zurücknehmen, verständliche Meldung
+          const half = S.scan.items.splice(pdfFrom); for (const it of half) await store.del('pages', it.id).catch(() => {}); await origDrop(half.map((it) => it.id));
+          await persistDraft().catch(() => {}); throw quotaErr;
+        } // kaputte PDF: erwartbar, verständliche Meldung, nichts in der Konsole (EO-CL-16)
       } else if (IMG_KINDS.includes(kind)) {
         // Einzeln absichern: ein kaputtes/leeres/nicht lesbares Bild (z. B. HEIC außerhalb von Safari) bricht die übrigen nicht ab.
         // Sehr große Fotos (48 MP) direkt verkleinert zeichnen – iPhones zeichnen sonst eine leere Seite.
@@ -1188,7 +1204,7 @@ async function importFiles(files) {
           const sc = Math.min(1, 3000 / Math.max(img.naturalWidth, img.naturalHeight, 1));
           c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * sc)); c.height = Math.max(1, Math.round(img.naturalHeight * sc));
           c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        } catch (e) { console.warn(e && e.message ? e.message : e); typeBad(f); c = null; }
+        } catch (e) { console.warn(e && e.message ? e.message : e); toast(`${f.name ? f.name + ': ' : ''}${t('web.imageFail')}`); c = null; /* F-13: Bildformat ist erlaubt, die Datei ist kaputt */ }
         if (c) await addPageFromCanvas(c, f.name, f.size, { photo: true });
       } else typeBad(f);
     }
@@ -1242,7 +1258,7 @@ VIEWS.scan = {
       </details>`}
       ${items.length ? `<div class="card"><div class="row between"><h2>${esc(items.length === 1 ? t('lu.page1') : t('scan.pages', { count: items.length }))}</h2><span class="muted num">${esc(t('scan.size', { mb: (bytes / 1048576).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }))}</span></div>
         <div class="meter"><i style="width:${Math.min(100, (bytes / MAX_BYTES) * 100)}%"></i></div>
-        ${prob ? `<div class="banner warn">${esc(t(prob))}</div>` : ''}
+        ${prob ? `<div class="banner warn">${esc(t(prob === 'scan.xmlAlone' ? 'ein.oneOnly' : prob))}</div>` : ''}
         <button class="btn sm ghost" data-a="togglePages" aria-expanded="${sc.open}">${sc.open ? '▾' : '▸'} ${esc(t('scan.pageList'))} (${items.length})</button>
         ${sc.open ? items.map((it, i) => `<div class="part">
             ${it.thumb ? `<img src="${it.thumb}" alt="" style="width:34px;height:46px;object-fit:cover;border-radius:3px;border:1px solid var(--line)">` : `<span class="mono" style="width:34px;text-align:center">XML</span>`}
@@ -1346,7 +1362,7 @@ async function finishScan(mode, opt) {
   if (!mode && !(await ask(t('scan.finishConfirm'), t('scan.finish')))) return;
   // Gleiche Datei schon gespeichert (z. B. zweimal hochgeladen)? → nachfragen, sonst doppelte Zahlung/Übertragung
   try {
-    let src = ''; for (const it of items) { const pg = await store.one('pages', it.id); if (pg) src += pg.dataUrl || pg.xml || ''; }
+    let src = ''; for (const it of items) { const pg = await store.one('pages', it.id); if (pg) src += pageSrc(pg); }
     const h = await sha256(src), twin = S.docs.find((x) => x.sha256 === h && !x.generated);
     if (twin && !(await ask(t('scan.dupAsk', { title: twin.title }), t('common.save')))) return;
   } catch (e) { console.error(e); }
@@ -1354,12 +1370,14 @@ async function finishScan(mode, opt) {
   await guard(async () => {
     const id = uid();
     const isXml = items.length === 1 && items[0].kind === 'xml';
-    let hashSrc = '', exml = null, exPid = null;
+    let hashSrc = '', exml = null, exPid = null, keep = null;
+    try {
     for (const [i, it] of items.entries()) {
       const pg = await store.one('pages', it.id);
       if (!pg) continue;
       if (!exml && (pg.xml || pg.zugferd)) { exml = pg.xml || pg.zugferd; exPid = it.id; }
-      pg.docId = id; pg.idx = i; hashSrc += pg.dataUrl || pg.xml || '';
+      if (exPid === it.id && pg.einv) keep = pg;
+      pg.docId = id; pg.idx = i; hashSrc += pageSrc(pg);
       await store.put('pages', pg);
     }
     const rec = {
@@ -1370,13 +1388,15 @@ async function finishScan(mode, opt) {
       next_steps: [], dates: [], created_at: nowIso(), version: 0,
     };
     if (exml && exPid && (items.find((i) => i.id === exPid) || {}).orig) exml = await einFullXml(exPid, exml); // große E-Rechnung: aus dem Original lesen
-    const parsed = exml ? parseEInvoice(exml) : null;
-    if (parsed) { Object.assign(rec, einvoicePatch(parsed), { tax_flag: 'prebook' }); await einvFinish(rec, items, exml, exPid); }
+    const parsed = (exml ? parseEInvoice(exml) : null) || (keep && keep.einv) || null;
+    if (parsed) { Object.assign(rec, einvoicePatch(parsed), { tax_flag: 'prebook' }); await einvFinish(rec, items, exml, exPid, keep); }
     const saved = await saveVersioned('docs', rec, parsed ? t('web.erech') : '');
     upsertLocal('docs', saved);
+    if (parsed) { try { const ids = await autoTakeDates(getDoc(id)); if (ids.length) toast(t('hf.dueTaken')); } catch (e2) { console.warn(e2); } } // F-08
+    } catch (e) { await scanUndo(id, items); throw e; } // F-49: nichts Halbes und kein verwaister Speicher
     S.scan.items = []; await persistDraft(); S.scan = null; await origSweep([]);
     S.busy = null; S.docUi = { step: 1 };
-    go('doc', parsed || mode === 'save' ? { id } : { id, analyze: 1 }, { replace: true });
+    go('doc', getDoc(id).einvoice || mode === 'save' ? { id } : { id, analyze: 1 }, { replace: true });
   });
   S.busy = null; if (S.view === 'scan') render();
 }
@@ -1435,7 +1455,7 @@ function docStep1(d, st) {
     ${st.analyzing ? busyCard(t('doc.analyzing')) : !d.analyzed_at && d.page_count ? (S.sample ? `<button class="btn" data-a="analyze">${ico('spark')}${esc(t('doc.analyze'))}</button>` : `<div class="banner">${esc(t('web.noAi'))}</div>`) : ''}
     ${st.aiNote ? `<div class="banner warn">${esc(st.aiNote)}</div>` : ''}
     ${calOfferCard(st)}
-    ${d.explanation ? `<div class="card"><h2>${esc(t('doc.explanation'))}</h2><p class="prose">${esc(d.explanation)}</p>
+    ${d.explanation ? `<div class="card"><h2>${esc(t('doc.explanation'))}</h2><p class="prose">${esc(einvExpl(d))}</p>
       ${d.page_count && S.sample && d.file_kind !== 'xml' ? `<button class="btn sm ghost" data-a="analyze">${esc(t('doc.reanalyze'))}</button>` : ''}</div>` : ''}
     ${(d.invoice_checks || []).length ? `<div class="sec-h">${esc(t('web.checksTitle'))}</div><div class="group">${d.invoice_checks.map((c) => `<div class="cell noicon" style="cursor:default"><span class="pill c-${c.status === 'present' ? 'green' : c.status === 'missing' ? 'red' : 'orange'}">${esc(t('web.st_' + c.status))}</span><span class="cx"><span class="ct">${esc(c.label)}</span>${c.detail ? `<span class="cs" style="display:block">${esc(c.detail)}</span>` : ''}</span></div>`).join('')}</div><p class="muted small">${esc(t('web.checksNote'))}</p>` : ''}
     ${(d.legal_hints || []).length ? `<div class="sec-h">${esc(t('unt.legalTitle'))}</div><div class="group">${d.legal_hints.map((x) => `<div class="cell noicon" style="cursor:default"><span class="pill c-orange">§</span><span class="cx"><span class="ct">${esc(x.hint)}</span>${x.law ? `<span class="cs" style="display:block">${esc(x.law)}</span>` : ''}</span></div>`).join('')}</div><p class="muted small">${esc(t('unt.legalNote'))}</p>` : ''}
@@ -1461,8 +1481,8 @@ function docStep2(d) {
   const takenTitles = new Set(docTasks.map((x) => x.title));
   const hasPayDate = !!d.due_date || (d.dates || []).some((x) => x.kind === 'payment' && x.date);
   const needRem = d.analyzed_at && !d.archived && d.status !== 'done' && ((d.payment_required && !hasPayDate) || (d.dates || []).some((x) => !x.date));
-  const steps = (d.suggested_task && !(d.next_steps || []).includes(d.suggested_task) ? [d.suggested_task] : []).concat(d.next_steps || []);
-  const isInv = d.is_incoming_invoice || /rechnung|mahnung/i.test(d.doc_type || '');
+  const steps = (d.suggested_task && !(d.next_steps || []).includes(d.suggested_task) ? [d.suggested_task] : []).concat(d.next_steps || []).map((s) => einvStep(d, s));
+  const isInv = accTypeOf(d) !== 'gutschrift' && (d.is_incoming_invoice || /rechnung|mahnung/i.test(d.doc_type || ''));
   const svc = d.service_received || 'unknown';
   return `${isInv ? `<div class="sec-h">${esc(t('web.service'))}</div>${seg([['yes', t('web.svc_yes')], ['no', t('web.svc_no')], ['unknown', t('web.svc_unknown')]], svc, 'docService')}` : ''}
     ${steps.length ? group(steps.map((s, i) => { const done = takenTitles.has(s); return `<div class="cell noicon" style="cursor:default"><span class="cx"><span class="ct" style="font-weight:${s === d.suggested_task ? 700 : 400}">${esc(s)}</span>${s === d.suggested_task ? `<span class="cs" style="display:block">${esc(t('web.suggestedTask'))}</span>` : ''}</span><button class="btn sm ${done ? 'ghost' : 'sec'}" data-a="todoTask" data-i="${i}" ${done ? 'disabled' : ''}>${esc(done ? '✓ ' + t('web.taskMade') : '+ ' + t('web.makeTask'))}</button></div>`; }), t('doc.nextSteps'))
@@ -1472,7 +1492,7 @@ function docStep2(d) {
         ${x.date ? `<button class="btn sm ${taken ? 'ghost' : 'sec'}" data-a="takeDate" data-i="${i}" ${taken ? 'disabled' : ''}>${esc(taken ? '✓ ' + t('doc.taken') : t('doc.takeDeadline'))}</button>` : ''}</div>`; }).join('')}
       ${(d.dates || []).length && !d.einvoice ? `<p class="small muted">${ico('info')} ${esc(t('vr.aiHint'))}</p>` : ''}
       ${needRem ? `<p class="muted">${esc(t('doc.askReminder'))}</p>${field('remDate', t('doc.reminderDate'), '', `placeholder="${esc(t('common.dateHint'))}" inputmode="numeric"`)}<button class="btn sm" data-a="setReminder">${esc(t('doc.setReminder'))}</button>` : ''}</div>` : ''}
-    ${d.payment_required || d.iban ? `<div class="sec-h">${esc(t('doc.paymentData'))}</div><div class="card"><dl class="kv">
+    ${accTypeOf(d) === 'gutschrift' ? `<div class="banner">${esc(t('hf.creditHint'))}</div>` : d.payment_required || d.iban ? `<div class="sec-h">${esc(t('doc.paymentData'))}</div><div class="card"><dl class="kv">
       <dt>${esc(t('doc.recipient'))}</dt><dd>${esc(d.sender || '–')}</dd>
       <dt>${esc(t('doc.iban'))}</dt><dd class="mono">${esc(fmtIban(d.iban) || '–')}</dd>
       ${d.bic ? `<dt>${esc(t('doc.bic'))}</dt><dd class="mono">${esc(d.bic)}</dd>` : ''}
@@ -1504,8 +1524,8 @@ function docStep4(d, st) {
       <h2>${esc(t('doc.taxFlag'))}</h2>
       <div class="chips">${['none', 'prebook', 'deadline'].map((f) => chip(t('doc.flag_' + f), d.tax_flag === f, `data-a="docTax" data-v="${f}"`)).join('')}</div>
       <label class="check"><input type="checkbox" data-a="docChecked" ${d.status !== 'saved' ? 'checked' : ''} ${d.status === 'done' ? 'disabled' : ''}><b>${esc(t('web.checked'))}</b></label></div>
-    ${d.status !== 'done' ? `<button class="btn" data-a="docStatus" data-v="done">${ico('check')}${esc(t('web.fileDone'))}</button>` : `<button class="btn ghost" data-a="docStatus" data-v="saved">${esc(t('doc.reopen'))}</button>`}
-    ${d.archived ? `<div class="banner stamp">🔒 ${esc(t('doc.archivedLocked'))}<br>${esc(t('web.archiveNotice'))}${d.retain_until ? `<br>${esc(t('web.retainUntil'))}: <b class="num">${esc(fmtDate(d.retain_until))}</b>` : ''}</div>` : `<button class="btn sec" data-a="docArchive">${ico('archive')}${esc(t('doc.archive'))}</button>`}
+    ${d.status !== 'done' ? `<button class="btn" data-a="docStatus" data-v="done">${ico('check')}${esc(t('web.fileDone'))}</button>` : d.archived ? '' : `<button class="btn ghost" data-a="docStatus" data-v="saved">${esc(t('doc.reopen'))}</button>`}
+    ${d.archived ? `<div class="banner stamp">🔒 ${esc(t('doc.archivedLocked'))}<br>${esc(t('web.archiveNotice'))}<br>${esc(t('web.retainUntil'))}: <b class="num">${esc(fmtDate(retainUntil(d)))}</b></div>` : `<p class="small muted">${esc(t('hf.retainPre', { date: fmtDate(retainUntil(d)), n: retainYears(d) }))}</p><button class="btn sec" data-a="docArchive">${ico('archive')}${esc(t('doc.archive'))}</button>`}
     <button class="btn ghost" data-a="toggleFields" aria-expanded="${!!st.fieldsOpen}">${st.fieldsOpen ? '▾' : '▸'} ${esc(t('web.editFields'))}</button>
     ${st.fieldsOpen ? `<div class="card">
       ${field('f_title', t('doc.title'), d.title, L)}
@@ -1525,7 +1545,7 @@ function docStep4(d, st) {
       ${d.archived ? '' : `<button class="btn" data-a="docSave">${esc(t('common.save'))}</button>`}</div>` : ''}
     <div class="card"><h2>${esc(t('web.history'))}</h2>
       ${(d.history || []).slice().reverse().slice(0, 12).map((h) => `<p class="small"><span class="num">${esc(fmtDT(h.at))}</span> · ${esc(t('web.' + h.action))}${h.note ? ' · ' + esc(h.note) : ''}</p>`).join('')}
-      ${d.sha256 ? `<p class="muted small">${esc(t('doc.checksum'))}</p><p class="mono small" style="overflow-wrap:anywhere">${esc(d.sha256)}</p>` : ''}</div>`;
+      ${d.sha256 ? `<p class="muted small">${esc(t('doc.checksum'))}</p><button class="mono small sha-copy" data-a="hfSha" data-v="${esc(d.sha256)}" aria-label="${esc(t('doc.checksum'))}: ${esc(t('common.copy') === 'common.copy' ? t('hf.copy') : t('common.copy'))}">${esc(d.sha256)}</button>` : ''}</div>`;
 }
 async function persistDoc(d, patch, note) {
   const next = Object.assign({}, d, patch);
@@ -1784,23 +1804,50 @@ function parseEInvoice(xmlText) {
       net: xNum(tot, 'TaxExclusiveAmount'), vat: xNum(taxTotal, 'TaxAmount'), gross: xNum(tot, 'TaxInclusiveAmount'), payable: xNum(tot, 'PayableAmount'),
       taxes: xPath(taxTotal, 'TaxSubtotal').map((x) => ({ rate: xNum(x, 'TaxCategory', 'Percent'), net: xNum(x, 'TaxableAmount'), vat: xNum(x, 'TaxAmount') })),
       lines: xPath(root, lineName).map((li) => ({ name: xText(li, 'Item', 'Name'), qty: xNum(li, qtyName), price: xNum(li, 'Price', 'PriceAmount'), rate: xNum(li, 'Item', 'ClassifiedTaxCategory', 'Percent'), net: xNum(li, 'LineExtensionAmount') })),
-      type: root.localName,
+      type: xText(root, root.localName === 'CreditNote' ? 'CreditNoteTypeCode' : 'InvoiceTypeCode') || (root.localName === 'CreditNote' ? '381' : '380'), credit: root.localName === 'CreditNote',
     };
   }
   return null;
 }
+/** Zeichensatz einer XML-Datei erkennen (BOM, sonst encoding="…" in der ersten Zeile, sonst UTF-8) – Herztest F-07 */
+function xmlDecode(u8) {
+  const dec = (enc) => { try { return new TextDecoder(enc).decode(u8); } catch { return new TextDecoder().decode(u8); } };
+  if (u8[0] === 0xEF && u8[1] === 0xBB && u8[2] === 0xBF) return dec('utf-8');
+  if (u8[0] === 0xFF && u8[1] === 0xFE) return dec('utf-16le');
+  if (u8[0] === 0xFE && u8[1] === 0xFF) return dec('utf-16be');
+  if (u8[0] === 0x3C && u8[1] === 0) return dec('utf-16le');
+  if (u8[0] === 0 && u8[1] === 0x3C) return dec('utf-16be');
+  const m = /^\s*<\?xml[^>]*\bencoding\s*=\s*["']([A-Za-z0-9._-]+)["']/.exec(String.fromCharCode.apply(null, u8.subarray(0, 200)));
+  return dec(m && !/^utf-?16/i.test(m[1]) ? m[1] : 'utf-8');
+}
+/** Gutschrift? Rechnungsarten nach UNTDID 1001: 381 Gutschrift, 81/83/308/396 weitere Gutschriften, 261 Selbstabrechnung-Gutschrift.
+ *  Auch negativer Rechnungsbetrag = Geld zurück, nichts zu bezahlen (Herztest F-06). */
+const EINV_CREDIT = ['381', '81', '83', '261', '308', '396'];
+const einvCredit = (e) => !!e && (e.credit === true || e.type === 'CreditNote' || EINV_CREDIT.includes(String(e.type || '').trim()) || Number(e.gross ?? e.payable ?? 0) < 0);
+/** Datensatz-Grenze 256 KB (Herztest F-49): bei sehr vielen Positionen nur die ersten im Beleg merken; alle stehen in der Original-Datei */
+function einvSlim(e) {
+  const clip = (s, n) => { const v = String(s ?? ''); return v.length > n ? v.slice(0, n - 1) + '…' : v; };
+  const lines = (e.lines || []).map((l) => Object.assign({}, l, { name: clip(l.name, 300) }));
+  const party = (p) => Object.assign({}, p, { name: clip(p && p.name, 300), address: clip(p && p.address, 600) });
+  const out = Object.assign({}, e, { lines, taxes: (e.taxes || []).slice(0, 40), seller: party(e.seller), buyer: party(e.buyer), number: clip(e.number, 200), reference: clip(e.reference, 500) });
+  let used = 0, n = 0;
+  while (n < lines.length && n < 500) { used += new TextEncoder().encode(JSON.stringify(lines[n])).length + 1; if (used > 90000) break; n++; }
+  if (n < lines.length) { out.lines = lines.slice(0, n); out.lines_total = lines.length; }
+  return out;
+}
 /** Belegfelder aus einer gelesenen E-Rechnung (ohne KI) */
-function einvoicePatch(e) {
-  const title = `${e.seller.name || 'Rechnung'} ${e.number || ''}`.trim();
+function einvoicePatch(e0) {
+  const e = einvSlim(e0), credit = einvCredit(e), T = einvText(e, credit, (k, v) => I18nIn('de', k, v));
+  const pay = !credit && (e.payable ?? e.gross ?? 0) > 0;
+  const title = `${e.seller.name || (credit ? 'Gutschrift' : 'Rechnung')} ${e.number || ''}`.trim();
   return {
-    title, doc_type: e.type === 'CreditNote' || e.type === '381' ? 'Gutschrift (E-Rechnung)' : 'Eingangsrechnung (E-Rechnung)',
+    title, doc_type: credit ? 'Gutschrift (E-Rechnung)' : 'Eingangsrechnung (E-Rechnung)',
     sender: e.seller.name || null, sender_address: e.seller.address || null, recipient: e.buyer.name || null, recipient_address: e.buyer.address || null,
     invoice_number: e.number || null, amount_net: e.net, vat_amount: e.vat, amount_gross: e.gross ?? e.payable, currency: e.currency,
-    payment_required: (e.payable ?? e.gross ?? 0) > 0, due_date: e.due_date || null, iban: e.iban ? e.iban.replace(/\s+/g, '') : null, bic: e.bic || null,
-    payment_reference: e.reference || e.number || null, is_incoming_invoice: true, folder: 'buchhaltung', acc_type: 'rechnung', document_number: e.number || null, document_date: e.issue_date || null,
-    explanation: `${e.format}: Rechnung ${e.number || ''} von ${e.seller.name || '–'} vom ${fmtDate(e.issue_date)} über ${money(e.gross ?? e.payable, e.currency)}${e.due_date ? `, fällig am ${fmtDate(e.due_date)}` : ''}.`,
-    next_steps: ['Rechnung sachlich prüfen (Leistung erhalten, Preise korrekt)', e.due_date ? `Bis ${fmtDate(e.due_date)} bezahlen` : 'Zahlung veranlassen', 'Für den Steuerberater als Vorbuchhaltung markieren'],
-    dates: e.due_date ? [{ kind: 'payment', date: e.due_date, description: 'Zahlungsziel' }] : [],
+    payment_required: pay, due_date: (pay && e.due_date) || null, iban: e.iban ? e.iban.replace(/\s+/g, '') : null, bic: e.bic || null,
+    payment_reference: e.reference || e.number || null, is_incoming_invoice: !credit, folder: 'buchhaltung', acc_type: credit ? 'gutschrift' : 'rechnung', document_number: e.number || null, document_date: e.issue_date || null,
+    explanation: T.explanation, next_steps: T.next_steps,
+    dates: e.due_date && pay ? [{ kind: 'payment', date: e.due_date, description: 'Zahlungsziel' }] : [],
     suggested_action: { type: 'none', question: '' }, einvoice: e, analyzed_at: nowIso(),
   };
 }
@@ -1813,7 +1860,7 @@ async function zugferdXml(pdf) {
     for (const [k, a] of (att instanceof Map ? [...att.entries()] : Object.entries(att))) {
       if (!a || !/\.xml$/i.test(a.filename || k)) continue;
       const c = a.content || (typeof pdf.getAttachmentContent === 'function' ? await pdf.getAttachmentContent(k) : null);
-      if (c) return new TextDecoder().decode(c);
+      if (c) return xmlDecode(c instanceof Uint8Array ? c : new Uint8Array(c));
     }
   } catch {}
   return null;
@@ -1827,6 +1874,7 @@ VIEWS.erech = {
       <label class="btn pick">${ico('xml')}${esc(t('web.erechPick'))}<input id="erIn" class="vh" type="file" accept=".xml,.pdf,application/xml,text/xml,application/pdf"></label>
       ${E.busy ? busyCard(t('scan.processing')) : ''}${E.error ? `<div class="banner warn">${esc(E.error)}</div>` : ''}
       ${e ? `<div class="card"><div class="row between"><h2>${esc(e.number || '–')}</h2><span class="pill c-grey">${esc(e.format)}</span></div>
+        ${einvCredit(e) ? `<div class="banner"><b>${esc(t('acc.type_gutschrift'))}</b> – ${esc(t('hf.creditHint'))}</div>` : ''}
         <dl class="kv"><dt>${esc(t('web.seller'))}</dt><dd class="prose">${esc(e.seller.address || e.seller.name)}</dd>
         <dt>${esc(t('web.buyer'))}</dt><dd class="prose">${esc(e.buyer.address || e.buyer.name)}</dd>
         <dt>${esc(t('web.issueDate'))}</dt><dd class="num">${esc(fmtDate(e.issue_date))}</dd>
@@ -1837,7 +1885,7 @@ VIEWS.erech = {
         <div class="tot"><span class="muted">${esc(t('inv.net'))}</span><span>${money(e.net, e.currency)}</span>
           ${(e.taxes || []).map((x) => `<span class="muted">${esc(t('inv.vat'))} ${esc(numStr(x.rate))} %</span><span>${money(x.vat, e.currency)}</span>`).join('')}
           <span class="g">${esc(t('inv.gross'))}</span><span class="g">${money(e.gross ?? e.payable, e.currency)}</span></div>
-        <button class="btn" data-a="erTake">${esc(t('web.erechTake'))}</button></div>${einvCheckCard(E.check)}` : ''}`;
+        <button class="btn" data-a="erTake">${esc(t('web.erechTake'))}</button></div>${einvCheckCard(E.check, true)}` : ''}`;
   },
   after() {
     const inp = $('#erIn'); if (!inp) return;
@@ -1857,15 +1905,18 @@ async function readEInvoiceFile(f) {
         E.pdfPages = [];
         for (let i = 1; i <= Math.min(pdf.numPages, 20); i++) { const pg = await pdf.getPage(i); const vp = pg.getViewport({ scale: 1.6 }); const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; E.pdfPages.push(canvasToPage(c)); }
       }
-    } else xml = await f.text();
+    } else xml = xmlDecode(await einBytesOf(f));
     const parsed = xml ? parseEInvoice(xml) : null;
     if (!parsed) E.error = t('web.erechNone'); else { E.parsed = parsed; E.xml = xml; E.check = einvCheck(xml); E.raw = new Uint8Array(await f.arrayBuffer()); E.mime = E.pdfPages ? 'application/pdf' : 'application/xml'; }
   } catch (e) { console.error(e); E.error = t('web.erechNone'); }
   E.busy = false; if (S.view === 'erech') render();
 }
 async function erTake() {
-  const E = S.erech; const id = uid();
+  const E = S.erech; const id = uid(); if (!E || E.saving) return; // Doppelklick
+  E.saving = true;
   await guard(async () => {
+    try {
+    quotaCheck((E.raw && E.raw.length <= ORIG_MAX ? E.raw.length * 1.37 : 0) + 260000);
     let idx = 0;
     if (E.pdfPages) for (const p of E.pdfPages) await store.put('pages', { id: uid(), docId: id, idx: idx++, dataUrl: p.dataUrl, w: p.w, h: p.h });
     else await store.put('pages', { id: uid(), docId: id, idx: idx++, xml: einCopy(E.xml) });
@@ -1876,11 +1927,13 @@ async function erTake() {
     rec.einvoice_check = E.check || einvCheck(E.xml);
     // Original unverändert aufbewahren (20.12.2026); scheitert es, bleibt die Rechnung trotzdem abgelegt
     try { const m = E.raw ? await origPut(id, uid(), E.raw, E.file, E.mime) : null; if (m) rec.origs = [Object.assign(m, { main: true })]; else if (E.raw && E.raw.length > ORIG_MAX) toast(t('ein.origTooBig')); }
-    catch (e) { console.warn(e); toast(t('ein.origFail')); }
+    catch (e) { console.warn(e); if (e && (e.code === 'quota' || e.code === 'read_only')) throw e; toast(t('ein.origFail')); }
     const saved = await saveVersioned('docs', rec, t('web.erech'));
     upsertLocal('docs', saved);
-    S.erech = null; S.docUi = { step: 2 }; toast(t('web.erechTaken'));
+    let taken = []; try { taken = await autoTakeDates(getDoc(id)); } catch (e2) { console.warn(e2); } // F-08
+    S.erech = null; S.docUi = { step: 2 }; toast(t('web.erechTaken') + (taken.length ? ' ' + t('hf.dueTaken') : ''));
     go('doc', { id }, { replace: true });
+    } catch (e) { await scanUndo(id, []); throw e; } finally { E.saving = false; }
   });
 }
 
@@ -2211,6 +2264,7 @@ function ibanValid(iban) {
 /** Überweisungs-QR-Code (EPC/GiroCode) – nur Daten, AppBüro überweist nichts. null, wenn Angaben fehlen oder nicht SEPA/Euro. */
 const SEPA_CC = new Set('AD AT BE BG CH CY CZ DE DK EE ES FI FR GB GI GR HR HU IE IS IT LI LT LU LV MC MT NL NO PL PT RO SE SI SK SM VA'.split(' '));
 function girocode(d) {
+  if (accTypeOf(d) === 'gutschrift' || (d.einvoice && !d.payment_required)) return null; // F-06: Gutschrift oder schon bezahlt – nichts zu überweisen
   const iban = String(d.iban || '').replace(/\s+/g, '').toUpperCase();
   if (!ibanValid(iban) || !SEPA_CC.has(iban.slice(0, 2))) return null;
   if (d.currency && String(d.currency).toUpperCase() !== 'EUR') return null;
@@ -2641,7 +2695,7 @@ document.addEventListener('click', async (e) => {
     case 'docTax': return guard(async () => { await persistDoc(d, { tax_flag: v }); render(); });
     case 'docSave': return docSave();
     case 'docStatus': return guard(async () => { await persistDoc(d, Object.assign({ status: v }, v === 'reviewed' ? { reviewed_at: nowIso() } : v === 'done' ? { done_at: nowIso(), reviewed_at: d.reviewed_at || nowIso() } : { done_at: null }), t('docs.status_' + v)); if (v === 'done') { toast(t('web.filed')); back(); } else render(); });
-    case 'docArchive': if (!(await ask(t('doc.archiveConfirm'), t('doc.archive'), true))) return; return guard(async () => { const y = Math.max(Number((d.document_date || d.created_at || todayISO()).slice(0, 4)), new Date().getFullYear()); await persistDoc(d, { archived: true, archived_at: nowIso(), retain_until: `${y + 11}-01-01` }, t('doc.archive')); render(); });
+    case 'docArchive': if (!(await ask(t('doc.archiveConfirm'), t('doc.archive'), true))) return; return guard(async () => { await persistDoc(d, { archived: true, archived_at: nowIso(), retain_until: retainUntil(d) }, t('doc.archive')); render(); });
     case 'docDownload': return docDownload();
     case 'docOrig': return guard(async () => { const f = await origFile(d); if (!f) return toast(t('ein.origMissing')); await saveFile(f.name, f); });
     case 'showQr': S.docUi = Object.assign({}, S.docUi, { qr: true }); return render();
@@ -2684,12 +2738,12 @@ document.addEventListener('click', async (e) => {
     case 'remSet': return guard(async () => { const rc = remCfg(); const n = +v; const k = a.dataset.k; const list = rc[k].includes(n) ? rc[k].filter((x) => x !== n) : rc[k].concat([n]); if (!list.length) return; rc[k] = list.sort((x, y) => y - x); S.profile = Object.assign({}, S.profile, { reminders: rc }); await store.setProfile(S.profile); render(); });
     case 'docStep': S.docUi = Object.assign({}, S.docUi, { step: +v }); render(); window.scrollTo(0, 0); return;
     case 'toggleFields': S.docUi.fieldsOpen = !S.docUi.fieldsOpen; return render();
-    case 'todoTask': return guard(async () => { const text = (d.suggested_task && !(d.next_steps || []).includes(d.suggested_task) ? [d.suggested_task] : []).concat(d.next_steps || [])[i]; const rec = { id: uid(), document_id: d.id, title: text, kind: /zahl|überweis|bezahl/i.test(text) ? 'payment' : /antwort|schreib/i.test(text) ? 'reply' : 'other', due_date: d.due_date || null, status: 'open', priority: 'normal', notes: d.title, created_at: nowIso(), version: 0 }; const saved = await saveVersioned('tasks', rec); S.tasks.push(saved); toast(t('web.taskMade')); render(); });
+    case 'todoTask': return guard(async () => { const text = (d.suggested_task && !(d.next_steps || []).includes(d.suggested_task) ? [d.suggested_task] : []).concat(d.next_steps || [])[i]; const rec = { id: uid(), document_id: d.id, title: einvStep(d, text), kind: /zahl|überweis|bezahl/i.test(text) ? 'payment' : /antwort|schreib/i.test(text) ? 'reply' : 'other', due_date: d.due_date || null, status: 'open', priority: 'normal', notes: d.title, created_at: nowIso(), version: 0 }; const saved = await saveVersioned('tasks', rec); S.tasks.push(saved); toast(t('web.taskMade')); render(); });
     case 'replyGo': S.replyUi = { docId: d.id, step: 'questions', kind: v, questions: null, answers: {} }; go('reply', { id: d.id }); return replyStart();
     case 'docChecked': return guard(async () => { await persistDoc(d, a.checked ? { status: 'reviewed', reviewed_at: nowIso() } : { status: 'saved', reviewed_at: null }, t('web.checked')); render(); });
     case 'erTake': return erTake();
     case 'docService': return guard(async () => { await persistDoc(d, { service_received: v }, t('web.service')); render(); });
-    case 'setLang': return guard(async () => { setLang(v); if (S.profile) { S.profile = Object.assign({}, S.profile, { language: v }); await store.setProfile(S.profile); } render(); });
+    case 'setLang': return guard(async () => { await langSave(v); render(); });
     case 'setInd': S.setInd = v; document.querySelectorAll('[data-a="setInd"]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v)); return;
     case 'settingsSave': return guard(async () => {
       const p = Object.assign({}, S.profile || {}, {
@@ -3276,9 +3330,9 @@ async function advisorZip(docs) {
   const sorted = docs.slice().sort((a, b) => accDateOf(a).localeCompare(accDateOf(b)));
   for (const [i, d] of sorted.entries()) {
     const f = await docFile(d); const p = accDirs(d).join('/') + '/' + f.name;
-    zip.file(p, f);
+    zip.file(p, f); // Prüfsumme in der Übersicht = genau diese Datei (F-48)
     const lt = lastTransfer(d);
-    rows.push([i + 1, ACC_DIR[accTypeOf(d) || 'rechnung'], fmtDate(accDateOf(d)), d.sender, d.invoice_number || d.document_number, nf(d.amount_net), nf(d.vat_amount), nf(d.amount_gross), normCur(d.currency) || 'EUR', p, lt ? progName(accProfile(), lt.to) : '', d.sha256].map(cellv).join(';'));
+    rows.push([i + 1, ACC_DIR[accTypeOf(d) || 'rechnung'], fmtDate(accDateOf(d)), d.sender, d.invoice_number || d.document_number, nf(d.amount_net), nf(d.vat_amount), nf(d.amount_gross), normCur(d.currency) || 'EUR', p, lt ? progName(accProfile(), lt.to) : '', await fileSha(f)].map(cellv).join(';'));
   }
   zip.file('Uebersicht.csv', '﻿' + rows.join('\r\n'));
   // Inventarliste der Betriebs-Akte (Anlagegüter, Garantie, Seriennummern) für den Steuerberater mitgeben
@@ -3287,7 +3341,12 @@ async function advisorZip(docs) {
   const name = (S.profile && S.profile.company_name ? safeName(S.profile.company_name) + '_' : '') + `Belege_${todayISO()}.zip`;
   return new File([blob], name, { type: 'application/zip' });
 }
-const canShareFiles = (files) => { try { return !!(navigator.share && navigator.canShare && files && files.length && navigator.canShare({ files })); } catch { return false; } };
+// F-56 (23.12.2026): Windows/Chrome melden „teilbar“, brechen das Teilen aber ab („Permission denied“). Dann für diese Sitzung nur noch Herunterladen anbieten.
+let SHARE_OFF = false;
+const shareFailed = (err) => { if (err && err.name === 'AbortError') return false; console.warn('Teilen', err && err.message); SHARE_OFF = true; return true; };
+const canShareFiles = (files) => { try { return !SHARE_OFF && !!(navigator.share && navigator.canShare && files && files.length && navigator.canShare({ files })); } catch { return false; } };
+/** Neben „Teilen“ immer auch der Weg über die heruntergeladene Datei (F-56) */
+const accDlAlt = () => `<details class="small"><summary style="cursor:pointer">${esc(t('hf.shareAlt'))}</summary><div class="grid2"><button class="btn sm sec" data-a="accDl">${esc(t('acc.download'))}</button><button class="btn sm ghost" data-a="accMark">${esc(t('acc.markSent'))}</button></div></details>`;
 function accAddress(M) {
   if (M.mode === 'advisor') return (S.profile && S.profile.tax_advisor_email) || '';
   return accProfile().email || '';
@@ -3330,12 +3389,12 @@ function accModal() {
         <button class="btn sm ghost" data-a="accForceShare">${esc(t('acc.useShare'))}</button>`;
     } else if (method === 'app') {
       body = `${list}<p class="small">${esc(t('acc.lexApp'))}</p>
-        ${share ? `<p class="small"><b>${esc(t('acc.stepApp'))}</b></p><button class="btn" data-a="accShare">${ico('box')}${esc(t('acc.share'))}</button>`
+        ${share ? `<p class="small"><b>${esc(t('acc.stepApp'))}</b></p><button class="btn" data-a="accShare">${ico('box')}${esc(t('acc.share'))}</button>${accDlAlt()}`
           : ready ? `<p class="small muted">${esc(t('acc.noShareApp'))}</p><button class="btn sec" data-a="accDl">${esc(t('acc.download'))}</button><button class="btn ghost" data-a="accMark">${esc(t('acc.markSent'))}</button>` : ''}`;
     } else {
       body = `${list}<p class="small"><b>${esc(t('acc.step1Copy'))}</b></p>
         <div class="row" style="flex-wrap:nowrap"><span class="mono grow" style="overflow-wrap:anywhere;background:var(--paper);padding:8px;border-radius:8px">${esc(addr)}</span><button class="btn sm sec" data-a="accCopyAddr">${esc(t('acc.copyAddr'))}</button></div>
-        ${share ? `<p class="small"><b>${esc(t('acc.step2Share'))}</b></p><button class="btn" data-a="accShare">${ico('box')}${esc(t('acc.share'))}</button>`
+        ${share ? `<p class="small"><b>${esc(t('acc.step2Share'))}</b></p><button class="btn" data-a="accShare">${ico('box')}${esc(t('acc.share'))}</button>${accDlAlt()}`
           : ready ? `<p class="small muted">${esc(t('acc.noShare'))}</p><div class="grid2"><button class="btn sec" data-a="accDl">${esc(t('acc.download'))}</button><a class="btn ghost" href="${esc(mailto)}">${esc(t('acc.openMail'))}</a></div>
             <button class="btn ghost" data-a="accMark">${esc(t('acc.markSent'))}</button>` : ''}`;
     }
@@ -3415,7 +3474,7 @@ VIEWS.acc = {
     const years = Object.keys(tree).sort().reverse();
     // Herztest EO-CL-21: ein eindeutiger Stand je Beleg – übertragen (Programm) bzw. übergeben (ZIP) mit Datum, sonst „nicht übertragen“
     const hoDone = (d) => (typeof hoIsOpen === 'function' ? !hoIsOpen(d) : isTransferred(d));
-    const stTxt = (d, lt) => (lt ? '✓ ' + t('acc.transferredTo', { to: progName(P, lt.to), date: fmtDate(lt.at) }) : d.advisor_sent_at ? '✓ ' + t('hz.handedOver', { date: fmtDate(d.advisor_sent_at) }) : '● ' + t('acc.notTransferred'));
+    const stTxt = (d, lt) => (lt ? '✓ ' + t('acc.transferredTo', { to: progName(P, lt.to), date: fmtDate(lt.at) }) : d.advisor_sent_at ? '✓ ' + t('hf.handedOver', { date: fmtDate(d.advisor_sent_at) }) : '● ' + t('acc.notTransferred'));
     const row = (d) => { const lt = lastTransfer(d);
       return `<div class="cell acc-row ${hoDone(d) ? '' : 'acc-open'}" style="padding-inline-start:8px"><input type="checkbox" data-a="accSel" data-v="${d.id}" ${sel.has(d.id) ? 'checked' : ''} aria-label="${esc(d.title)}" style="width:22px;height:22px;accent-color:var(--accent);flex:none">
         <button class="cx" data-go="doc" data-id="${d.id}" style="border:0;background:none;text-align:start;cursor:pointer;padding:0"><span class="ct">${esc(d.title)}</span>
@@ -3458,7 +3517,7 @@ document.addEventListener('click', async (e) => {
     case 'accSetType': return guard(async () => { await persistDoc(d, { acc_type: v, folder: 'buchhaltung' }, t('acc.type_' + v)); render(); });
     case 'fileFolder': return guard(async () => { await fileFolder(d, v); render(); });
     case 'accPc': return guard(async () => { await pcWrite([d.id], true); render(); });
-    case 'accPcPick': return guard(async () => { try { await pcPick(); render(); } catch (err) { if (!err || err.name !== 'AbortError') throw err; } });
+    case 'accPcPick': return guard(async () => { try { await pcPick(); render(); } catch (err) { if (!err || err.name !== 'AbortError') throw err; toast(S.pcName ? t('hf.pcNo', { name: S.pcName }) : t('hf.pcNo0')); } }); // F-57
     case 'accLink': return guard(async () => { const x = getDoc(v); await persistDoc(d, { linked_ids: [...new Set((d.linked_ids || []).concat([v]))] }); await persistDoc(x, { linked_ids: [...new Set((x.linked_ids || []).concat([d.id]))] }); render(); });
     case 'accLinkNo': return guard(async () => { await persistDoc(d, { link_no: [...new Set((d.link_no || []).concat([v]))] }); render(); });
     case 'accUnlink': return guard(async () => { const x = getDoc(v); await persistDoc(d, { linked_ids: (d.linked_ids || []).filter((k) => k !== v), link_no: [...new Set((d.link_no || []).concat([v]))] }); if (x) await persistDoc(x, { linked_ids: (x.linked_ids || []).filter((k) => k !== d.id), link_no: [...new Set((x.link_no || []).concat([d.id]))] }); render(); });
@@ -3491,7 +3550,7 @@ document.addEventListener('click', async (e) => {
       try {
         await navigator.share({ files: M.files, title: M.files.length === 1 ? M.files[0].name : `${M.files.length} Belege`, text: M.mode === 'advisor' ? `Belege ${(S.profile && S.profile.company_name) || ''}` : '' });
         return guard(() => accMarkSent(M.mode === 'advisor' ? 'mail' : accMethod(P, M)));
-      } catch (err) { if (err && err.name === 'AbortError') return; M.err = errText(err); return accModal(); }
+      } catch (err) { if (!shareFailed(err)) return; M.err = t('hf.shareFail'); return accModal(); }
     }
     case 'accDl': if (!M || !M.files) return; for (const f of M.files) await saveFile(f.name, f); return;
     case 'accMark': return guard(() => accMarkSent(M.mode === 'advisor' ? 'mail' : accMethod(accProfile(), M)));
@@ -3634,7 +3693,7 @@ function langModal() {
     <div class="group">${LANGS.map((l) => `<button class="cell" data-a="langPick" data-v="${l}" ${lang === l ? 'aria-current="true"' : ''}><span class="flag" aria-hidden="true">${LANG_FLAGS[l]}</span><span class="cx"><span class="ct" ${l === 'ar' ? 'dir="rtl"' : ''}>${esc(LANG_NATIVE[l])}</span></span>${lang === l ? '<span class="cr">✓</span>' : ''}</button>`).join('')}</div>
     <button class="btn ghost" data-a="closeModal">${esc(t('common.close'))}</button></div></div>`;
 }
-const langButton = () => `<button class="langbtn" data-a="langOpen" aria-label="${esc(t('heu.langTitle'))}: ${esc(LANG_NATIVE[lang])}"><span aria-hidden="true">${LANG_FLAGS[lang]}</span><span class="ln">${esc(LANG_NATIVE[lang])}</span></button>`;
+const langButton = () => `<button class="langbtn" data-a="langOpen" aria-label="${lang.toUpperCase()} – ${esc(t('heu.langTitle'))}: ${esc(LANG_NATIVE[lang])}"><span aria-hidden="true">${LANG_FLAGS[lang]}</span><span class="ln">${esc(LANG_NATIVE[lang])}</span></button>`;
 
 /* ---------- „Heute & demnächst“ auf der Startseite ---------- */
 function todayItems() {
@@ -3663,7 +3722,7 @@ function todayItems() {
 function todayHtml() {
   const items = todayItems(), all = !!S.todayAll, N = 5;
   const shown = all ? items : items.slice(0, N);
-  return `<div class="sec-h row between"><span>${esc(t('heu.todayTitle'))}</span>${items.length ? `<button class="sec-link" data-go="tasks">${esc(t('web.uiAll'))} ›</button>` : ''}</div>
+  return `<div class="sec-h row between"><span>${esc(t('heu.todayTitle'))}</span>${items.length ? `<button class="sec-link" data-go="tasks">${esc(t('web.uiAll'))} <span class="arr" aria-hidden="true">›</span></button>` : ''}</div>
     ${items.length ? `<div class="group" id="today">${shown.map((it) => cell(it)).join('')}</div>
       ${items.length > N ? `<button class="btn sm ghost" data-a="todayMore">${esc(all ? t('heu.showLess') : t('heu.showMore', { count: items.length - N }))}</button>` : ''}`
       : `<div class="group">${cell({ icon: 'check', ic: 'g', title: t('heu.todayNone'), attrs: 'data-go="tasks"' })}</div>`}`;
@@ -3877,7 +3936,7 @@ document.addEventListener('click', async (e) => {
   const A = a.dataset.a, v = a.dataset.v, V = S.voice;
   switch (A) {
     case 'langOpen': return langModal();
-    case 'langPick': $('#layer').innerHTML = ''; return guard(async () => { setLang(v); if (S.profile) { S.profile = Object.assign({}, S.profile, { language: v }); await store.setProfile(S.profile); } render(); const H = window.APPBUERO_HOST; if (H && H.push) H.push.updateLang(v, store.space).catch(() => {}); });
+    case 'langPick': $('#layer').innerHTML = ''; return guard(async () => { await langSave(v); render(); const H = window.APPBUERO_HOST; if (H && H.push) H.push.updateLang(v, store.space).catch(() => {}); });
     case 'todayMore': S.todayAll = !S.todayAll; return render();
     case 'voiceOpen': S.voice = { text: '' }; voiceModal(); if (SR()) voiceListen(); return;
     case 'voiceListen': return voiceListen();
@@ -4345,7 +4404,7 @@ function shModal() {
     ${M.err ? `<div class="banner warn">${esc(M.err)}</div>` : ''}
     ${R ? `<p class="small"><b>${esc(t('unt.shLink'))}</b> · ${esc(t('unt.shUntil', { date: fmtDate(R.expires) }))} · ${esc(t('unt.shFiles', { count: R.count }))}</p>
       <p class="mono small" style="overflow-wrap:anywhere;background:var(--paper);padding:8px;border-radius:8px;user-select:all">${esc(R.link)}</p>
-      <div class="grid2"><button class="btn sm sec" data-a="shCopyLink">${esc(t('unt.shCopyLink'))}</button>${navigator.share ? `<button class="btn sm" data-a="shShare">${esc(t('unt.shShare'))}</button>` : `<a class="btn sm" href="mailto:${nf ? '' : esc((S.profile && S.profile.tax_advisor_email) || '')}?subject=${encodeURIComponent((nf ? t('nf.title') : 'Belege') + ' ' + ((S.profile && S.profile.company_name) || ''))}&body=${encodeURIComponent(msg)}">${esc(t('acc.openMail'))}</a>`}</div>
+      <div class="grid2"><button class="btn sm sec" data-a="shCopyLink">${esc(t('unt.shCopyLink'))}</button>${navigator.share && !SHARE_OFF ? `<button class="btn sm" data-a="shShare">${esc(t('unt.shShare'))}</button>` : `<a class="btn sm" href="mailto:${nf ? '' : esc((S.profile && S.profile.tax_advisor_email) || '')}?subject=${encodeURIComponent((nf ? t('nf.title') : 'Belege') + ' ' + ((S.profile && S.profile.company_name) || ''))}&body=${encodeURIComponent(msg)}">${esc(t('acc.openMail'))}</a>`}</div>
       <p class="small"><b>${esc(t('unt.shCode'))}</b></p><p class="mono" style="font-size:1.6rem;letter-spacing:.2em;text-align:center">${esc(shareCodeShow(R.code))}</p>
       <button class="btn sm ghost" data-a="shCopyCode">${esc(t('unt.shCopyCode'))}</button>`
     : M.busy ? busyCard(t('unt.shBusy')) : `<p class="small" style="font-weight:700">${esc(t('unt.shDays'))}</p>${seg([['7', t('unt.shDays7')], ['30', t('unt.shDays30')]], String(M.days), 'shDays')}
@@ -4385,7 +4444,7 @@ document.addEventListener('click', async (e) => {
     case 'pkOpen': S.pk = { sel: new Set(CHECK_FIRMA.map(([k, re]) => firmaDocs().find((d) => ckHit(k, re, d))).filter(Boolean).map((d) => d.id)), who: '' }; if (!S.pk.sel.size) firmaDocs().forEach((d) => S.pk.sel.add(d.id)); return pkModal();
     case 'pkSel': a.checked ? S.pk.sel.add(v) : S.pk.sel.delete(v); return;
     case 'pkMake': return pkMake();
-    case 'pkShare': try { await navigator.share({ files: [S.pk.file], title: S.pk.file.name }); } catch (err) { if (!err || err.name !== 'AbortError') toast(errText(err)); } return;
+    case 'pkShare': try { await navigator.share({ files: [S.pk.file], title: S.pk.file.name }); } catch (err) { if (shareFailed(err)) { toast(t('hf.shareFail')); pkModal(); } } return;
     case 'pkClose': S.pk = null; return pkModal();
     case 'shOpen': S.sh = { ids: [...(S.accSel || [])], days: 30 }; return shModal();
     case 'shDays': S.sh.days = +v; return shModal();
@@ -4398,7 +4457,7 @@ document.addEventListener('click', async (e) => {
     }
     case 'shCopyLink': return copy(S.sh.result.link);
     case 'shCopyCode': return copy(shareCodeShow(S.sh.result.code));
-    case 'shShare': { const R = S.sh.result; try { await navigator.share({ title: 'Belege', text: t(S.sh.mode === 'nf' ? 'nf.shMsg' : 'unt.shMsg', { company: (S.profile && S.profile.company_name) || '', date: fmtDate(R.expires), link: R.link }) }); } catch (err) { if (!err || err.name !== 'AbortError') toast(errText(err)); } return; }
+    case 'shShare': { const R = S.sh.result; try { await navigator.share({ title: 'Belege', text: t(S.sh.mode === 'nf' ? 'nf.shMsg' : 'unt.shMsg', { company: (S.profile && S.profile.company_name) || '', date: fmtDate(R.expires), link: R.link }) }); } catch (err) { if (shareFailed(err)) { toast(t('hf.shareFailLink')); shModal(); } } return; }
     case 'shClose': S.sh = null; return shModal();
     case 'shRevoke': return guard(async () => { await window.APPBUERO_HOST.share.revoke(v); toast(t('unt.shRevoked')); render(); });
   }
@@ -4704,12 +4763,13 @@ for (const l of Object.keys(KTO_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].kto = 
 
 const KH = () => (window.APPBUERO_HOST && window.APPBUERO_HOST.account ? window.APPBUERO_HOST : null);
 const ktoMb = (b) => Math.max(0, Math.round((Number(b) || 0) / 1048576));
-const ktoDays = (iso) => Math.max(0, Math.ceil((new Date(iso) - Date.now()) / 86400000));
+// F-23: Kalendertage in Ortszeit – am letzten Tag 0 („endet heute“), am Tag davor 1 („endet morgen“)
+const ktoDays = (iso) => (iso && !isNaN(new Date(iso)) ? Math.max(0, daysUntil(toISO(new Date(iso)))) : 0);
 const ktoState = () => (S.acct && S.acct.state) || 'unknown';
 // Zustand in einer Zeile (Einstellungen, „Ihr Konto“) – Test mit verbleibenden Tagen, nach Anfrage: alles nutzbar
-const ktoStLine = (A) => (!A || !A.state ? '' : A.state === 'active' ? t('kto.stActive') : A.state === 'requested' ? (A.request_until ? t('lu.stReqUntil', { date: fmtDate(A.request_until) }) : t('lu.stReq'))
+const ktoStLine = (A) => (!A || !A.state ? '' : A.state === 'active' ? ktoPlanLine(A) : A.state === 'requested' ? (A.request_until ? t('lu.stReqUntil', { date: fmtDate(A.request_until) }) : t('lu.stReq'))
   : A.state === 'readonly' || A.state === 'expired' ? t('kto.stRo', { date: fmtDate(A.delete_at) })
-  : A.trial_end ? (ktoDays(A.trial_end) === 1 ? t('lu.stTrial1', { date: fmtDate(A.trial_end) }) : t('lu.stTrialN', { n: ktoDays(A.trial_end), date: fmtDate(A.trial_end) })) : '');
+  : A.trial_end ? (ktoDays(A.trial_end) <= 0 ? t('hf.stTrial0') : ktoDays(A.trial_end) === 1 ? t('lu.stTrial1', { date: fmtDate(A.trial_end) }) : t('lu.stTrialN', { n: ktoDays(A.trial_end), date: fmtDate(A.trial_end) })) : '');
 // Speicher mit einer Nachkommastelle, damit kleine Mengen nicht als „0 MB“ erscheinen
 const ktoMbStr = (b) => { const m = (Number(b) || 0) / 1048576; return m >= 10 ? String(Math.round(m)) : m.toLocaleString('de-DE', { maximumFractionDigits: 1 }); };
 const ktoRO = () => ktoState() === 'readonly' || ktoState() === 'expired';
@@ -4718,7 +4778,8 @@ const ktoPct = () => (S.acct && S.acct.quota_bytes ? Math.min(100, Math.round((S
 // KI-Rest vom letzten Aufruf merken (host.js meldet den Monatsverbrauch der Server-Funktion „ai“)
 window.addEventListener('appbuero-ai-quota', (ev) => {
   const q = (ev && ev.detail) || {}, lim = Number(q.limit) || 0, left = lim - (Number(q.used) || 0);
-  if (!lim || left < 0) return;
+  setTimeout(aiQuotaLoad, 0); // F-38/F-58: genauer Stand vom Server (auch Tagesgrenze ohne E-Mail)
+  if (!lim || left < 0 || (ktoAnon() && left > lim * 0.2)) return; // ohne E-Mail zählt sonst die Tagesgrenze (aiQuotaLoad)
   try { localStorage.setItem('appbuero.aiQuota', JSON.stringify({ at: new Date().toISOString().slice(0, 10), left, limit: lim, period: 'month' })); } catch { /* egal */ }
 });
 // KI-Rest (s. o.); gilt nur für denselben Tag bzw. Monat (Serverzeit UTC). Hinweis ab 80 % verbraucht, mindestens bei 2 übrigen.
@@ -4737,6 +4798,7 @@ async function kontoRefresh() {
     // Blindtest EO-BT-13 (Dogan 07.12.): nach „Unverbindlich anfragen“ sofort alles nutzbar. Seit 18.12. (Dogan) 30 Tage lang –
     // den Zustand bestimmt allein der Server (requested → danach Lesemodus/Löschung wie beim Test)
     if (a) S.acct = a;
+    await aiQuotaLoad();
   } catch (e) { console.warn(e); }
 }
 let KTO_TIMER = null;
@@ -4763,17 +4825,18 @@ window.addEventListener('appbuero-account', async () => { await kontoRefresh(); 
     // Regel 05.12.2026 (für alle gleich): Tag 1–35 Test, ab Tag 28 Hinweis; danach 30 Tage nur lesen + „Alles herunterladen“, dann Löschung.
     // Ältere Regel (Testzugang ohne E-Mail am Testende gelöscht) erkennt die App an delete_at ≤ trial_end und warnt dann vor der Löschung.
     const oldAnonRule = ktoAnon() && A.delete_at && A.trial_end && new Date(A.delete_at) <= new Date(A.trial_end);
-    const warn = st === 'trial' && Date.now() >= new Date(A.warn_at).getTime();
+    // F-24: ab dem 28. Kalendertag (Starttag = 1), nicht erst 28 × 24 Stunden später
+    const warn = st === 'trial' && todayISO() >= addDays(toISO(new Date(A.warn_at)), -1);
     if (oldAnonRule && (st === 'readonly' || st === 'expired' || warn)) {
       const n = st === 'trial' ? ktoDays(A.trial_end) : 0;
       h = `<div class="banner warn kto-b kto-anon"><span>${esc(n <= 0 ? t('kto.anonDel0') : n === 1 ? t('kto.anonDel1') : t('kto.anonDel', { n, date: fmtDate(A.trial_end) }))}</span><button class="btn sm" data-a="ktoSecure">${esc(t('kto.secure'))}</button></div>` + h;
     } else if (st === 'readonly' || st === 'expired') {
       // Pflichtpunkt 12: nach Vertragsende eigener Text (Dogan 11.12.) und Knopf „Ich möchte AppBüro weiter nutzen“
-      h = `<div class="banner warn kto-b kto-ro${A.contract ? ' kto-contract' : ''}"><span>${esc(t(A.contract ? 'vr.cBanner' : 'kto.roBanner', { date: fmtDate(A.delete_at) }))}</span><button class="btn sm" data-go="abo">${esc(t(A.contract ? 'vr.cGo' : 'kto.aboBtn'))}</button>${ktoAnon() ? `<button class="btn sm sec" data-a="ktoSecure">${esc(t('kto.secure'))}</button>` : ''}</div>` + h;
-    } else if (warn) {
+      h = `<div class="banner warn kto-b kto-ro${A.contract ? ' kto-contract' : ''}"><span>${esc(ktoRoText(A))}</span><button class="btn sm" data-go="abo">${esc(t(A.contract ? 'vr.cGo' : 'kto.aboBtn'))}</button>${ktoAnon() ? `<button class="btn sm sec" data-a="ktoSecure">${esc(t('kto.secure'))}</button>` : ''}</div>` + h;
+    } else if (warn && !hfHidden('trial')) {
       // ab Tag 28 auf jeder Seite: ohne E-Mail „Konto sichern“, mit E-Mail „AppBüro weiter nutzen“
       const n = ktoDays(A.trial_end), msg = n <= 0 ? t('wn.soon0') : n === 1 ? t('wn.soon1') : t('wn.soon', { n, date: fmtDate(A.trial_end) });
-      h = `<div class="banner warn kto-b kto-soon"><span>${esc(msg + (ktoAnon() ? ' ' + t('wn.secureAdd') : ''))}</span>${ktoAnon() ? `<button class="btn sm" data-a="ktoSecure">${esc(t('kto.secure'))}</button>` : `<button class="btn sm" data-go="abo">${esc(t('kto.aboBtn'))}</button>`}</div>` + h;
+      h = `<div class="banner warn kto-b kto-soon"><span>${esc(msg + (ktoAnon() ? ' ' + t('wn.secureAdd') : ''))}</span>${ktoAnon() ? `<button class="btn sm" data-a="ktoSecure">${esc(t('kto.secure'))}</button>` : `<button class="btn sm" data-go="abo">${esc(t('kto.aboBtn'))}</button>`}<button class="btn sm ghost" data-a="hfHide" data-v="trial">${esc(t('hf.hide'))}</button></div>` + h;
     } else if (st === 'trial' && ktoAnon() && (S.view === 'home' || S.view === 'more')) {
       const n = ktoDays(A.trial_end);
       h = `<div class="demo-line kto-line"><span data-go="abo" role="button" tabindex="0" style="cursor:pointer">${ico('spark')}${esc(n <= 1 ? t('kto.trialLeft1') : t('kto.trialLeft', { n }))}</span><button data-a="ktoSecure">${esc(t('kto.secure'))}</button></div>` + h;
@@ -4908,7 +4971,7 @@ document.addEventListener('click', async (e) => {
     case 'ktoQuota': return ktoBlocked('quota');
     case 'ktoSend': {
       const mail = val('kto_mail').trim(), err = $('#kto_err');
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { err.textContent = t('kto.emailBad'); $('#kto_mail').focus(); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail) || !mailLenOk(mail)) { err.textContent = t('kto.emailBad'); $('#kto_mail').focus(); return; }
       a.disabled = true;
       try {
         await H.account.linkEmail(mail); S.ktoSent = mail; S.hzOther = false;
@@ -5043,7 +5106,7 @@ async function ktoExportAll() {
     const docs = (data.docs || []).slice().sort((a, b) => String(a.folder || '').localeCompare(String(b.folder || '')) || String(a.created_at || '').localeCompare(String(b.created_at || '')));
     const used = new Set();
     for (const [i, d] of docs.entries()) {
-      let file = '';
+      let file = '', sum = '';
       if (d.page_count || d.file_kind === 'xml') {
         const pages = (await store.where('pages', 'docId', d.id)).sort((a, b) => a.idx - b.idx);
         if (pages.length) {
@@ -5057,15 +5120,15 @@ async function ktoExportAll() {
           // Ein kaputtes Seitenbild darf das Gesamtpaket nicht verhindern: Datei auslassen, in der Übersicht vermerken
           try {
             if (of) {
-              zip.file(file, of);
+              zip.file(file, of); sum = await fileSha(of); // F-48: Prüfsumme der gelieferten Datei
               // XML-Rechnung mit mitgeschickter Ansicht (Beleg-Postfach): Seitenbilder zusätzlich als PDF-Kopie
               if (origExt(om) === 'xml' && pages.some((x) => x.dataUrl)) zip.file(file.replace(/\.xml$/, '_Ansicht.pdf'), pagesToPdf(pages));
-            } else zip.file(file, d.file_kind === 'xml' ? (pages[0] && pages[0].xml) || '' : pagesToPdf(pages));
+            } else { const out = d.file_kind === 'xml' ? (pages[0] && pages[0].xml) || '' : pagesToPdf(pages); zip.file(file, out); sum = await fileSha(out); }
           }
           catch (e) { console.warn(e); file = 'FEHLER: ' + file; }
         }
       }
-      rows.push([i + 1, t('docs.folder_' + d.folder), file, d.title, d.doc_type, d.sender, d.invoice_number, nf(d.amount_net), nf(d.vat_amount), nf(d.amount_gross), normCur(d.currency) || 'EUR' /* EO-CL-23: immer gefüllt, wie im Steuerberater-ZIP */, fmtDate(d.due_date), d.paid ? 'ja' : 'nein', fmtDate(d.created_at), d.archived ? 'ja' : 'nein', d.sha256].map(cell).join(';'));
+      rows.push([i + 1, t('docs.folder_' + d.folder), file, d.title, d.doc_type, d.sender, d.invoice_number, nf(d.amount_net), nf(d.vat_amount), nf(d.amount_gross), normCur(d.currency) || 'EUR' /* EO-CL-23: immer gefüllt, wie im Steuerberater-ZIP */, fmtDate(d.due_date), d.paid ? 'ja' : 'nein', fmtDate(d.created_at), d.archived ? 'ja' : 'nein', sum].map(cell).join(';'));
     }
     zip.file('Uebersicht.csv', '﻿' + rows.join('\r\n'));
     zip.file('Daten/appbuero_daten.json', JSON.stringify(data, null, 1));
@@ -5093,9 +5156,9 @@ function ktoDelDialog() {
 }
 // EO-CL-31: „Endgültig löschen“ erst aktiv, wenn Häkchen gesetzt UND Wort richtig
 // Abacus 20.12.2026: Löschwort tolerant vergleichen – Groß/klein nach App-Sprache, ohne Akzente/Punkte
-// (Türkisch „sil“ → „SIL“ = „SİL“, Polnisch „USUN“ = „USUŃ“, Rumänisch Ş/Ș gleich); deutsches „LÖSCHEN“ gilt immer.
+// (Türkisch „sil“ → „SIL“ = „SİL“, Polnisch „USUN“ = „USUŃ“, Rumänisch Ş/Ș gleich). Seit 24.12.2026 (Herztest F-61) gilt nur das Wort, das im Dialog steht – kein deutsches „LÖSCHEN“ in anderen Sprachen.
 const ktoWordNorm = (s) => String(s || '').trim().toLocaleUpperCase(lang).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-const ktoWordOk = (s) => { const w = ktoWordNorm(s); return !!w && (w === ktoWordNorm(t('kto.delWord')) || w === ktoWordNorm('LÖSCHEN')); };
+const ktoWordOk = (s) => { const w = ktoWordNorm(s); return !!w && w === ktoWordNorm(t('kto.delWord')); };
 function ktoDelOk() {
   return !!($('#kto_ack') && $('#kto_ack').checked) && ktoWordOk(val('kto_word'));
 }
@@ -5493,7 +5556,7 @@ VIEWS.invbulk = {
     const left = S.docs.filter((d) => d.bulk && !d.analyzed_at && d.file_kind !== 'xml').length;
     return `<div class="card"><h2>${esc(t('ba.bulkT'))}</h2><p class="small">${esc(t('ba.bulkH'))}</p>
       <label class="btn">${ico('plus')}${esc(t('ba.bulkPick'))}<input type="file" id="baFiles" multiple accept="application/pdf,image/*,.xml,text/xml,.pdf" style="display:none"></label></div>
-      ${B.done ? `<div class="card"><p><b>✓ ${esc(t('ba.bulkDone', { count: B.ok, assets: B.assets }))}</b></p>${B.dup ? `<p class="small">${esc(t('ba.bulkDup', { count: B.dup }))}</p>` : ''}${B.fail && B.fail.length ? `<p class="small">${esc(t('ba.bulkFail', { names: B.fail.join(', ') }))}</p>` : ''}
+      ${B.done ? `<div class="card"><p><b>✓ ${esc(bulkDoneText(B.ok, B.assets))}</b></p>${B.dup ? `<p class="small">${esc(t('ba.bulkDup', { count: B.dup }))}</p>` : ''}${B.fail && B.fail.length ? `<p class="small">${esc(t('ba.bulkFail', { names: B.fail.join(', ') }))}</p>` : ''}
         <button class="btn sec" data-go="inv">${ico('box')}${esc(t('ba.invOpen'))}</button></div>` : ''}
       ${left ? `<div class="banner warn">${esc(t('ba.bulkLeft', { count: left }))}</div><button class="btn sec" data-a="baBulkMore" ${S.sample ? '' : 'disabled'}>${ico('spark')}${esc(t('ba.bulkMore'))}</button>` : ''}`;
   },
@@ -5502,25 +5565,28 @@ VIEWS.invbulk = {
 /** Seiten aus dem Scan-Zwischenspeicher als eigenen Beleg anlegen (wie finishScan, ohne Seitenwechsel). Doppelte (gleiche Prüfsumme) werden verworfen. */
 async function baDocFromItems(items) {
   const id = uid(), isXml = items.length === 1 && items[0].kind === 'xml';
-  let hashSrc = '', exml = null, exPid = null; const pgs = [];
+  let hashSrc = '', exml = null, exPid = null, keep = null; const pgs = [];
   for (const [i, it] of items.entries()) {
     const pg = await store.one('pages', it.id); if (!pg) continue;
     if (!exml && (pg.xml || pg.zugferd)) { exml = pg.xml || pg.zugferd; exPid = it.id; }
-    pg.docId = id; pg.idx = i; hashSrc += pg.dataUrl || pg.xml || ''; pgs.push(pg);
+    pg.docId = id; pg.idx = i; hashSrc += pageSrc(pg); pgs.push(pg); if (exPid === it.id && pg.einv) keep = pg;
   }
   const sha = await sha256(hashSrc);
   if (!pgs.length || S.docs.some((x) => x.sha256 === sha)) { for (const it of items) await store.del('pages', it.id); await origDrop(items.map((i) => i.id)); return { dup: !!pgs.length }; }
+  try {
   for (const pg of pgs) await store.put('pages', pg);
   const rec = { id, title: isXml ? items[0].name.replace(/\.xml$/i, '') : (items[0].name || '').replace(/ · \d+$/, '').replace(/\.[a-z0-9]{2,5}$/i, '') || `Scan ${fmtDate(todayISO())}`, file_kind: isXml ? 'xml' : 'pdf',
     page_count: isXml ? 1 : items.length, size_bytes: Math.round(items.reduce((s, i) => s + (i.size || 0), 0)), sources: items.map((i) => i.name).slice(0, 60), sha256: sha,
     status: 'saved', folder: 'sonstiges', tax_flag: 'none', archived: false, paid: false, payment_required: false, is_contract: false, is_incoming_invoice: false,
     next_steps: [], dates: [], bulk: true, created_at: nowIso(), version: 0 };
   if (exml && exPid && (items.find((i) => i.id === exPid) || {}).orig) exml = await einFullXml(exPid, exml); // große E-Rechnung: aus dem Original lesen
-  const parsed = exml ? parseEInvoice(exml) : null;
-  if (parsed) { Object.assign(rec, einvoicePatch(parsed), { tax_flag: 'prebook' }); await einvFinish(rec, items, exml, exPid); }
+  const parsed = (exml ? parseEInvoice(exml) : null) || (keep && keep.einv) || null;
+  if (parsed) { Object.assign(rec, einvoicePatch(parsed), { tax_flag: 'prebook' }); await einvFinish(rec, items, exml, exPid, keep); }
   upsertLocal('docs', await saveVersioned('docs', rec, parsed ? t('web.erech') : ''));
   await origDrop(items.map((i) => i.id)); // nicht übernommene Zwischen-Originale (z. B. ohne lesbare E-Rechnung)
+  if (parsed) { try { await autoTakeDates(getDoc(id)); } catch (e2) { console.warn(e2); } } // F-08
   return { id, parsed: !!parsed };
+  } catch (e) { await scanUndo(id, items, true); throw e; } // F-49
 }
 /** Auswerten, bis die KI ausfällt (Tageslimit) – danach nur noch ablegen. Rückgabe: neue Inventar-Einträge */
 async function baAnalyzeAll(ids, B) {
@@ -5533,6 +5599,11 @@ async function baAnalyzeAll(ids, B) {
     assets += Math.max(0, S.assets.length - n0);
   }
   return assets;
+}
+async function baXmlAssets(ids) {
+  const list = ids.map(getDoc).filter((d) => d && !d.inv_checked);
+  if (!list.length || !S.sample) return 0;
+  try { return await invFromText(list); } catch (e) { console.warn(e); return 0; }
 }
 async function baBulk(files) {
   const B = S.bulk = { running: true, n: 0, total: files.length, ok: 0, dup: 0, assets: 0, fail: [] }; render();
@@ -5554,8 +5625,8 @@ async function baBulk(files) {
   } finally {
     S.scan = { items: keepItems, open: true, restored: !!keepItems.length }; await persistDraft().catch(() => {}); S.scan = keepItems.length ? S.scan : null;
   }
+  B.assets += await baXmlAssets(xml); // F-55: E-Rechnungen zuerst (1 KI-Auswertung für bis zu 10) – ging sonst verloren, wenn die Seite früh geschlossen wurde
   B.assets += await baAnalyzeAll(ai, B);
-  if (xml.length && S.sample) { try { B.assets += await invFromText(xml.map(getDoc).filter(Boolean)); } catch (e) { console.warn(e); } }
   B.running = false; B.done = true; S.docUi = null;
   if (S.profile && !S.profile.inv_ask_done) { S.profile = Object.assign({}, S.profile, { inv_ask_done: nowIso() }); await store.setProfile(S.profile); }
   render();
@@ -5567,12 +5638,10 @@ async function baBulk(files) {
   VIEWS.doc.render = function () {
     const html = docRender.apply(this, arguments);
     const d = getDoc(S.params.id); if (!d) return html;
-    // E-Rechnungen werden nicht mit Bildern ausgewertet → Positionen einmal per Text prüfen
-    if (d.einvoice && !d.inv_checked && S.sample && !(S.invXml || (S.invXml = new Set())).has(d.id)) {
-      S.invXml.add(d.id);
-      setTimeout(() => invFromText([d]).then(() => { if (S.view === 'doc' && S.params.id === d.id) render(); }).catch((e) => console.warn(e)), 0);
-    }
-    const mine = invOfDoc(d.id); if (!mine.length) return html;
+    // F-09 (24.12.2026): Speichern „ohne KI“ startet keine KI mehr. Positionen einer E-Rechnung nur auf Wunsch prüfen (1 KI-Auswertung).
+    const ask = d.einvoice && !d.inv_checked && !d.archived && S.sample && accTypeOf(d) !== 'gutschrift' && invDocText(d).trim() && !(typeof ktoRO === 'function' && ktoRO());
+    const askCard = ask ? `<div class="card" id="invEin"><p class="small">${esc(t('hf.invAskH'))}</p>${S.invEinBusy === d.id ? busyCard(t('web.thinking')) : `<button class="btn sm sec" data-a="hfInvCheck" data-v="${esc(d.id)}">${ico('box')}${esc(t('hf.invAsk'))}</button>`}</div>` : '';
+    const mine = invOfDoc(d.id); if (!mine.length) return html + askCard;
     return `<div class="card"><h2>${ico('box')} ${esc(t('ba.invTaken'))}</h2>
       ${mine.map((a) => `<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><button class="btn sm sec" data-go="asset" data-id="${a.id}" style="flex:1;margin:0">${esc((a.quantity > 1 ? a.quantity + ' × ' : '') + a.name)}${assetValue(a) ? ' · ' + esc(money(assetValue(a))) : ''}</button><button class="btn sm ghost" data-a="baInvUndo" data-v="${a.id}" style="width:auto;flex:none;margin:0">${esc(t('ba.invUndo'))}</button></div>`).join('')}
       <button class="btn sm sec" data-go="inv">${esc(t('ba.invOpen'))}</button></div>${invAskOpen() ? invAskCard() : ''}${html}`;
@@ -5605,7 +5674,7 @@ document.addEventListener('click', async (e) => {
     case 'baBulkMore': return guard(async () => {
       const B = S.bulk = Object.assign(S.bulk || {}, { running: true, n: 0, total: 0, done: false, ok: 0, dup: 0, fail: [], assets: 0, aiStop: false });
       const ids = S.docs.filter((d) => d.bulk && !d.analyzed_at && d.file_kind !== 'xml').map((d) => d.id); B.total = ids.length; render();
-      try { B.assets = await baAnalyzeAll(ids, B); B.ok = ids.filter((id) => (getDoc(id) || {}).analyzed_at).length; } finally { B.running = false; B.done = true; S.docUi = null; render(); }
+      try { B.assets = await baXmlAssets(S.docs.filter((d) => d.bulk && d.einvoice && !d.inv_checked).map((d) => d.id)); B.assets += await baAnalyzeAll(ids, B); B.ok = ids.filter((id) => (getDoc(id) || {}).analyzed_at).length; } finally { B.running = false; B.done = true; S.docUi = null; render(); }
     });
     case 'baExisting': return guard(async () => {
       S.invBusy = t('web.thinking'); S.invNote = ''; render();
@@ -5787,6 +5856,7 @@ const DUT_RECUR = [['once', 'once'], ['monthly', 'monthly'], ['quarterly', 'quar
 const DH = () => (window.APPBUERO_HOST && window.APPBUERO_HOST.duties) || null;
 const dutSetup = () => (S.profile && S.profile.duty_setup && S.profile.duty_setup.ack_at ? S.profile.duty_setup : null);
 const dutTitle = (d) => baTx(d.title) || '–';
+const dutTitles = (d) => [...new Set((d.old_titles || []).concat(d.title && typeof d.title === 'object' ? Object.values(d.title) : [String(d.title || '')]))].filter(Boolean).slice(-24);
 const recurLabel = (d) => (d.recur === 'every_n_months' ? t('dut.r_every', { n: d.every_months || 12 }) : t('dut.r_' + d.recur));
 function indName(k) {
   if (k === 'alle') return t('dut.allBiz');
@@ -5830,10 +5900,12 @@ function dutFirstDue(d) {
   const days = Number((d.due_rule || {}).days);
   return addDays(todayISO(), Number.isFinite(days) ? Math.max(0, Math.min(365, days)) : 30);
 }
+const dutMonths = (d) => (d.recur === 'every_n_months' ? d.every_months || 12 : { monthly: 1, quarterly: 3, halfyearly: 6, yearly: 12 }[d.recur] || 12);
 function dutNextAfterDone(d, done) {
   if (d.recur === 'event' || d.recur === 'once') return null;
+  if (d.custom) return baAddMonths(done, dutMonths(d)); // F-52: eigener Punkt = Erledigt-Datum + Intervall (Monatsende gekappt)
   const fx = dutFixed(d); if (fx) return dutOccAfter(fx, d.next_due && d.next_due > done ? d.next_due : done);
-  return baAddMonths(done, d.recur === 'every_n_months' ? d.every_months || 12 : { monthly: 1, quarterly: 3, halfyearly: 6, yearly: 12 }[d.recur] || 12);
+  return baAddMonths(done, dutMonths(d));
 }
 
 /* ---------- Speichern, Fristen abgleichen ---------- */
@@ -5869,6 +5941,9 @@ async function dutSyncRun() {
       // in „Fristen“ verschoben → neuen Termin übernehmen
       if (keep.due_date) await dutySave(d, { next_due: keep.due_date }); else await dutTaskPut(Object.assign({}, keep, { due_date: want }));
     }
+    // F-43: Pflicht wurde aktualisiert → Titel der offenen Frist angleichen (nur, wenn ihn niemand selbst geändert hat)
+    const cur = S.tasks.find((k) => keep && k.id === keep.id);
+    if (cur && !d.custom && cur.title !== dutTitle(d) && ((d.old_titles || []).includes(cur.title) || (d.updated_flag && (cur.version || 0) <= 1))) await dutTaskPut(Object.assign({}, cur, { title: dutTitle(d) }));
   }
 }
 let dutQueue = Promise.resolve();
@@ -6012,7 +6087,8 @@ async function dutCommit() {
     if (have) {
       const patch = {};
       if ((have.active !== false) !== on) Object.assign(patch, { active: on }, on && !have.next_due && !(have.recur === 'once' && have.last_done) ? { next_due: dutFirstDue(Object.assign({}, have, fromTpl)) } : {});
-      if ((have.template_version || 1) < (x.version || 1)) Object.assign(patch, fromTpl, { updated_flag: true });
+      if ((have.template_version || 1) < (x.version || 1)) Object.assign(patch, fromTpl, { old_titles: dutTitles(have) });
+      if (have.updated_flag) patch.updated_flag = false; // hier geprüft → Hinweis weg
       if (Object.keys(patch).length) await dutySave(have, patch);
     } else if (on) {
       const d = Object.assign({ id: uid(), template_id: x.id, active: true, proofs: [], created_at: nowIso(), version: 0 }, fromTpl);
@@ -6049,15 +6125,23 @@ VIEWS.duties = {
     const up = act.filter((d) => d.next_due).sort((a, b) => a.next_due.localeCompare(b.next_due) || (a.priority || 2) - (b.priority || 2));
     const ev = act.filter((d) => !d.next_due && d.recur === 'event'), fin = act.filter((d) => !d.next_due && d.recur !== 'event');
     const off = S.duties.filter((d) => d.active === false);
-    return `${S.dutNew ? `<div class="banner">${esc(t('dut.upd', { count: S.dutNew }))} <button class="btn sm sec" data-a="baDwReview" style="width:auto;margin:6px 0 0">${esc(t('dut.review'))}</button></div>` : ''}
+    return `${dutNews()}
       <div class="card"><p class="small">${esc(t('dut.based', { names: (P.names || ['alle']).map(indName).join(', ') }))}</p>
       <div class="grid2"><button class="btn sm sec" data-a="baDwStart">${esc(t('dut.change'))}</button><button class="btn sm sec" data-go="dutadd">${ico('plus')}${esc(t('dut.addOwn'))}</button></div></div>
       ${up.length ? group(up.map(dutCell), t('dut.upcoming')) : ''}${ev.length ? group(ev.map(dutCell), t('dut.event')) : ''}
       ${fin.length ? group(fin.map(dutCell), t('dut.doneOnce')) : ''}${off.length ? group(off.map(dutCell), t('dut.off')) : ''}
       ${dutFoot()}`;
   },
-  after() {
-    const P = dutSetup(); if (!P || S.dutChecked || !DH()) return;
+  after() { dutCheck(); },
+};
+/** F-43: Hinweis auf neue und geänderte Punkte (Startseite und Pflichten-Kalender) */
+function dutNews() {
+  const up = S.duties.filter((d) => d.active !== false && d.updated_flag).length;
+  if (!S.dutNew && !up) return '';
+  return `<div class="banner" id="dutNews">${esc([S.dutNew ? t('dut.upd', { count: S.dutNew }) : '', up ? t('hf.dutUpd', { n: up }) : ''].filter(Boolean).join(' · '))} <button class="btn sm sec" data-a="baDwReview" style="width:auto;margin:6px 0 0">${esc(t('dut.review'))}</button></div>`;
+}
+function dutCheck() {
+    const P = dutSetup(); if (!P || S.dutChecked || !DH() || (typeof ktoRO === 'function' && ktoRO())) return;
     S.dutChecked = true;
     // Neue oder geänderte Vorlagen in der Datenbank → Texte still aktualisieren, neue Punkte zur Prüfung anbieten
     DH().list(P.industries || [], P.facts || {}).then(async (list) => {
@@ -6066,12 +6150,12 @@ VIEWS.duties = {
         const have = S.duties.find((d) => d.template_id === x.id);
         if (!have) { if (x.applies) n++; continue; }
         if ((have.template_version || 1) < (x.version || 1)) await dutySave(have, { title: x.title, description: x.description || {}, proof: x.proof, legal_ref: x.legal_ref, source_url: x.source_url,
-          recur: x.recur, every_months: x.every_months, due_rule: x.due_rule || {}, category: x.category, priority: x.priority, template_version: x.version, updated_flag: true });
+          recur: x.recur, every_months: x.every_months, due_rule: x.due_rule || {}, category: x.category, priority: x.priority, template_version: x.version, updated_flag: true, old_titles: dutTitles(have) });
       }
-      S.dutNew = n; if (S.view === 'duties') render();
+      S.dutNew = n; await dutySync();
+      if ((S.view === 'duties' || S.view === 'home') && !$('#layer').innerHTML) render();
     }).catch((e) => console.warn(e));
-  },
-};
+}
 VIEWS.duty = {
   title: () => { const d = S.duties.find((x) => x.id === S.params.id); return d ? dutTitle(d) : t('dut.dutT'); },
   render() {
@@ -6085,6 +6169,7 @@ VIEWS.duty = {
       ${d.legal_ref ? `<p class="small muted">${esc(t('dut.dLegal'))}: ${esc(d.legal_ref)}${d.source_url && /^https:\/\//.test(d.source_url) ? ` · <a href="${esc(d.source_url)}" target="_blank" rel="noopener">${esc(t('dut.dSource'))}</a>` : ''}</p>` : ''}
       ${elec ? `<button class="btn sm ghost" data-go="inv">${ico('box')}${esc(t('dut.dElec', { count: elec }))}</button>` : ''}</div>
       ${on && d.recur !== 'event' && (d.next_due || d.recur !== 'once') ? `<div class="card"><div class="grid2">${field('du_date', t('dut.dNext'), d.next_due ? fmtDate(d.next_due) : '', `placeholder="${esc(t('common.dateHint'))}"`)}<button class="btn sec" data-a="baDuDate" style="align-self:end">${esc(t('dut.dDate'))}</button></div></div>` : ''}
+      ${on && d.next_due && !isWorkday(d.next_due) ? `<p class="small banner" id="duWk">${esc(wkText(d.next_due))}</p>` : ''}
       ${on && d.recur === 'event' ? `<p class="small muted">${esc(t('dut.dEventHint'))}</p>` : ''}
       ${on ? `<div class="card"><h2>${esc(t('dut.dDoneQ'))}</h2><button class="btn" data-a="baDuScan">${ico('camera')}${esc(t('dut.dDoneScan'))}</button>
         <button class="btn sec" data-a="baDuPick">${ico('folder')}${esc(t('dut.dPick'))}</button><button class="btn ghost" data-a="baDuDone">${esc(t('dut.dDoneNo'))}</button></div>` : ''}
@@ -6151,7 +6236,7 @@ document.addEventListener('click', async (e) => {
     case 'baDwNo': { if (W.adding && val('dwc_title').trim()) { const x = dutCustomRead('dwc_'); if (!x) return; W.extra.push(x); } W.step = 'ack'; render(); window.scrollTo(0, 0); return; }
     case 'baDwMake': if (!$('#dw_ack') || !$('#dw_ack').checked) return; return guard(dutCommit);
     case 'baDuAdd': { const x = dutCustomRead('dc_'); if (!x) return; return guard(async () => { await dutySave(x, {}); await dutySync(); toast(t('dut.cAdded', { title: x.title })); back(); }); }
-    case 'baDuDate': { if (!d) return; const v2 = val('du_date').trim(); const iso = v2 ? parseDate(v2) : null; if (v2 && !iso) return fieldErr('du_date', t('common.invalidDate'));
+    case 'baDuDate': { if (!d) return; const v2 = val('du_date').trim(); const iso = v2 ? parseDate(v2) : null; if (!iso) return fieldErr('du_date', t(v2 ? 'common.invalidDate' : 'hf.dateNeed')); /* F-47: leeres Feld hätte die Frist gelöscht */
       return guard(async () => { const s = await dutySave(d, { next_due: iso }); for (const k of S.tasks.filter((x) => x.duty_id === d.id && x.status !== 'done')) { if (iso) await dutTaskPut(Object.assign({}, k, { due_date: iso })); else await dutTaskDel(k); } await dutySync(); void s; toast(t('dut.dDateOk')); render(); }); }
     case 'baDuDone': if (!d) return; return guard(async () => { await dutMarkDone(d, null); await dutySync(); await dutDoneToast(d); render(); });
     case 'baDuScan': if (!d) return; S.scan = null; S.crop = null; S.baProof = { duty: d.id, at: Date.now() }; return go('scan');
@@ -6299,7 +6384,7 @@ function mailRead() { const M = S.mail; if (!M || !$('#m_to')) return; M.to = va
 function mailModal() {
   const M = S.mail; if (!M) { $('#layer').innerHTML = ''; return; }
   const docs = M.ids.map(getDoc).filter(Boolean);
-  const canFiles = !!(navigator.share && navigator.canShare);
+  const canFiles = !SHARE_OFF && !!(navigator.share && navigator.canShare);
   // Am PC zeigt das Teilen-Menü klassische Mail-Programme (Thunderbird u. a.) oft nicht → dort zuerst „speichern + Mail-Programm öffnen“,
   // Teilen-Menü nur als zweiter Weg (Einzeltest Dogan 30.11.2026). Handys/Tablets: Teilen-Menü wie bisher.
   const share = canFiles && mailMobile();
@@ -6325,11 +6410,11 @@ async function mailGo(mode) {
   try {
     const docs = M.ids.map(getDoc).filter(Boolean);
     const files = []; for (const x of docs) files.push(await docFile(x));
-    const shareOk = files.length && (mode ? mode === 'share' : mailMobile()) && navigator.share && navigator.canShare && (() => { try { return navigator.canShare({ files }); } catch { return false; } })();
+    const shareOk = files.length && (mode ? mode === 'share' : mailMobile()) && !SHARE_OFF && navigator.share && navigator.canShare && (() => { try { return navigator.canShare({ files }); } catch { return false; } })();
     if (shareOk) {
       if (M.to) { try { await navigator.clipboard.writeText(M.to); } catch { /* egal */ } }
       try { await navigator.share({ files, title: M.subject, text: M.body }); M.done = M.to ? 'mail.doneShareTo' : 'mail.doneShare'; }
-      catch (e) { if (!e || e.name !== 'AbortError') throw e; }
+      catch (e) { if (shareFailed(e)) { M.err = t('hf.shareFail'); M.busy = false; return mailModal(); } }
     } else {
       for (const f of files) await saveFile(f.name, f);
       const href = `mailto:${encodeURIComponent(M.to)}?subject=${encodeURIComponent(M.subject)}&body=${encodeURIComponent(M.body)}`;
@@ -6473,7 +6558,7 @@ function d3DateBlock(iso) {
       const sub = it.d == null ? '' : sv ? `<span class="d3due ${sv}">${esc(d3Left(it.d))}</span>` : `<span class="d3due">${esc(d3Left(it.d))}</span>${rest ? ', ' + rest : ''}`;
       return `<button class="cell d3row" ${it.attrs || ''}>${d3DateBlock(iso)}<span class="cx"><span class="ct">${esc(it.title)}</span>${sub ? `<span class="cs" style="display:block">${sub}</span>` : ''}</span><span class="chev" aria-hidden="true">›</span></button>`;
     };
-    return `<div class="sec-h row between"><span>${esc(t('heu.todayTitle'))}</span>${items.length ? `<button class="sec-link" data-go="tasks">${esc(t('web.uiAll'))} ›</button>` : ''}</div>
+    return `<div class="sec-h row between"><span>${esc(t('heu.todayTitle'))}</span>${items.length ? `<button class="sec-link" data-go="tasks">${esc(t('web.uiAll'))} <span class="arr" aria-hidden="true">›</span></button>` : ''}</div>
     ${items.length ? `<div class="group" id="today">${shown.map(row).join('')}</div>
       ${items.length > N ? `<button class="btn sm ghost" data-a="todayMore">${esc(all ? t('heu.showLess') : t('heu.showMore', { count: items.length - N }))}</button>` : ''}`
       : `<div class="group">${cell({ icon: 'check', ic: 'g', title: t('heu.todayNone'), attrs: 'data-go="tasks"' })}</div>`}`;
@@ -6594,7 +6679,7 @@ VIEWS.postfach = {
         <span class="row" style="gap:6px;flex-shrink:0"><button class="btn sm" data-a="pfTake" data-v="${esc(m.id)}" ${PF.busy ? 'disabled' : ''}>${esc(t('pf.take'))}</button>
         <button class="btn sm ghost" data-a="pfDel" data-v="${esc(m.id)}" ${PF.busy ? 'disabled' : ''}>${esc(t('pf.del'))}</button></span></div>`).join('')}</div>` : ''}
       <details class="card"><summary style="cursor:pointer;font-weight:700">${esc(t('pf.autoH'))}</summary>
-        <p class="small">${esc(t('pf.portal'))}</p><p class="small">${esc(t('pf.autoIntro'))}</p>${prov.map((k) => `<p class="small">${esc(t('pf.' + k))}</p>`).join('')}</details>
+        <p class="small">${esc(t('pf.portal'))}</p><p class="small">${esc(t('pf.autoIntro'))}</p>${PF.addr ? `<p class="small">${esc(t('pf.addrH'))}: <b class="mono" style="overflow-wrap:anywhere;user-select:all">${esc(PF.addr)}</b></p>` : ''}${prov.map((k) => `<p class="small">${esc(t('pf.' + k))}</p>`).join('')}</details>
       <p class="muted small">${esc(t('pf.limits'))}</p>`;
   },
   after() {
@@ -6655,7 +6740,7 @@ document.addEventListener('click', async (e) => {
   if (!a || a.disabled || !/^pf/.test(a.dataset.a)) return;
   const v = a.dataset.v;
   switch (a.dataset.a) {
-    case 'pfCopy': if (PF.addr) { await copy(PF.addr); } return;
+    case 'pfCopy': if (PF.addr) { await copy(PF.addr, t('pf.copied')); } return;
     case 'pfTake': return pfTake(v);
     case 'pfDel': {
       const m = (PF.list || []).find((x) => x.id === v); if (!m || PF.busy) return;
@@ -7164,12 +7249,14 @@ function wkHint(iso) {
   const bad = iso && /^\d{4}-\d\d-\d\d$/.test(iso) && !isWorkday(iso);
   return `<p class="small banner" id="wkHint" role="status" ${bad ? '' : 'hidden'}>${bad ? esc(wkText(iso)) : ''}</p>`;
 }
-document.addEventListener('change', (e) => {
-  if (!e.target || e.target.id !== 't_due') return;
-  const h = $('#wkHint'); if (!h) return;
-  const iso = parseDate(e.target.value);
-  h.outerHTML = wkHint(iso);
-});
+// F-14 (24.12.2026): Der Hinweis schob beim Verlassen des Feldes alles nach unten – der Klick auf „Speichern“ oder „Monatlich“ ging daneben.
+// Jetzt erscheint er schon beim Tippen, sobald das Datum vollständig ist; während Maus/Finger gedrückt ist, ändert sich nichts.
+let WK_DOWN = false;
+const wkShow = () => { const f = $('#t_due'), h = $('#wkHint'); if (!f || !h) return; const n = wkHint(parseDate(f.value)); if (h.outerHTML !== n) h.outerHTML = n; };
+document.addEventListener('pointerdown', () => { WK_DOWN = true; }, true);
+for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, () => { if (WK_DOWN) { WK_DOWN = false; setTimeout(wkShow, 60); } }, true);
+document.addEventListener('input', (e) => { if (e.target && e.target.id === 't_due' && /^\s*(\d{1,2}[./]\d{1,2}[./]\d{4}|\d{4}-\d\d-\d\d)?\s*$/.test(e.target.value)) wkShow(); });
+document.addEventListener('change', (e) => { if (e.target && e.target.id === 't_due' && !WK_DOWN) wkShow(); });
 
 /* ---------- EO-BT-05: jeder Knopf löst genau eine Aktion aus ---------- */
 // 1) Läuft eine Aktion (guard), wird derselbe Knopf bis zum Ende gesperrt. 2) Zweiter Klick auf denselben Anlegen-/Speichern-/Senden-Knopf innerhalb 0,6 s ohne neue Eingabe zählt nicht.
@@ -7201,7 +7288,7 @@ document.addEventListener('click', (e) => {
 /* ---------- Lesemodus: Formulare für Neues gar nicht erst öffnen (Blindtest: Nutzer tippten umsonst) ---------- */
 document.addEventListener('click', (e) => {
   if (typeof ktoRO !== 'function' || !ktoRO()) return;
-  const g = e.target.closest && e.target.closest('[data-go="task"][data-id="new"],[data-a="baAssetNew"]');
+  const g = e.target.closest && e.target.closest('[data-go="task"][data-id="new"],[data-a="baAssetNew"],[data-go="erech"],[data-go="invbulk"],[data-go="dutadd"],[data-a="baDwStart"],[data-a="baDwReview"],[data-a="voiceOpen"],[data-a="vdOpen"],[data-a="baDuScan"],[data-a="baDuPick"],[data-a="baDuDone"],[data-a="replyGo"]');
   if (g) { e.preventDefault(); e.stopImmediatePropagation(); ktoBlocked('read_only'); }
 }, true);
 
@@ -7923,7 +8010,7 @@ document.addEventListener('click', async (e) => {
   const a = e.target.closest('[data-a=vrDelDoc]');
   if (!a || a.disabled) return;
   const d = getDoc(S.params.id); if (!d) return;
-  const msg = (d.archived && d.retain_until ? t('vr.delRetain', { date: fmtDate(d.retain_until) }) + ' ' : '') + t('vr.delConfirm');
+  const msg = (d.archived ? t('vr.delRetain', { date: fmtDate(retainUntil(d)) }) + ' ' : '') + t('vr.delConfirm');
   if (!(await ask(msg, t('vr.delForever'), true))) return;
   await guard(async () => { await vrDeleteDoc(d); S.docUi = null; S.replyUi = null; toast(t('vr.delDone')); back(); });
 });
@@ -8233,7 +8320,16 @@ async function origPut(docId, pid, bytes, name, mime) {
   } catch (e) { for (const id of written) await store.del('origs', id).catch(() => {}); throw e; }
   return meta;
 }
-async function origChunks(docId) { return (await store.where('origs', 'docId', docId)).sort((a, b) => a.idx - b.idx); }
+/** Alle Teile eines Belegs. store.where liefert höchstens 200 – mehrere große Dateien (75 Teile je 10 MB) würden sonst abgeschnitten → je Datei nachladen */
+async function origChunks(docId) {
+  const list = await store.where('origs', 'docId', docId);
+  if (list.length >= 200) {
+    const have = new Set(list.map((c) => c.id)), d = docId === 'draft' ? null : getDoc(docId);
+    const pids = new Set(list.map((c) => c.pid).concat(docId === 'draft' ? ((S.scan && S.scan.items) || []).map((i) => i.id) : ((d && d.origs) || []).map((o) => o.pid)));
+    for (const pid of pids) for (const c of await store.where('origs', 'pid', pid)) if (c.docId === docId && !have.has(c.id)) { have.add(c.id); list.push(c); }
+  }
+  return list.sort((a, b) => a.idx - b.idx);
+}
 /** Original zurückholen und gegen die Prüfsumme prüfen (fehlender Teil oder Abweichung → Fehler, nie stillschweigend falsch) */
 async function origBytes(docId, meta) {
   const ch = (await origChunks(docId)).filter((c) => c.pid === meta.pid);
@@ -8271,7 +8367,7 @@ async function origSweep(items) {
   const keep = new Set((items || []).map((i) => i.id));
   try { for (const c of await origChunks('draft')) if (!keep.has(c.pid)) await store.del('origs', c.id).catch(() => {}); } catch (e) { console.warn(e); }
 }
-async function origDelDoc(docId) { for (const c of await origChunks(docId)) await store.del('origs', c.id); }
+async function origDelDoc(docId) { for (let n = 0; n < 50; n++) { const l = await store.where('origs', 'docId', docId); for (const c of l) await store.del('origs', c.id); if (l.length < 200) return; } }
 
 /** Vollständige XML zum Auslesen: die Anzeige-Kopie ist bei sehr großen Rechnungen gekürzt (einCopy) – dann aus dem Original lesen */
 async function einFullXml(pid, copy) {
@@ -8281,7 +8377,7 @@ async function einFullXml(pid, copy) {
     if (!ch.length || ch.length !== ch[0].parts) return copy;
     const meta = ch[0], u8 = einUnB64(ch.map((c) => c.b64).join(''));
     if ((await einSha(u8)) !== meta.sha256) return copy;
-    if (origExt(meta) === 'xml') return new TextDecoder().decode(u8);
+    if (origExt(meta) === 'xml') return xmlDecode(u8);
     await libsReady(); if (!window.pdfjsLib) return copy;
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.mjs';
     const pdf = await pdfjsLib.getDocument({ data: u8, isEvalSupported: false }).promise;
@@ -8289,11 +8385,12 @@ async function einFullXml(pid, copy) {
   } catch (e) { console.warn(e); return copy; }
 }
 /** Beim Speichern: Originale übernehmen, Hauptoriginal = Datei, aus der die E-Rechnung gelesen wurde; Grundprüfung eintragen */
-async function einvFinish(rec, items, xml, mainPid) {
+async function einvFinish(rec, items, xml, mainPid, keep) {
   let origs = [];
-  try { origs = await origAdopt(items, rec.id); } catch (e) { console.warn(e); toast(t('ein.origFail')); }
+  try { origs = await origAdopt(items, rec.id); } catch (e) { console.warn(e); if (e && (e.code === 'quota' || e.code === 'read_only')) throw e; toast(t('ein.origFail')); }
   if (origs.length) { const m = origs.find((o) => o.pid === mainPid) || origs[0]; m.main = true; rec.origs = origs; }
-  if (xml) rec.einvoice_check = einvCheck(xml);
+  if (keep) rec.einvoice_check = keep.einv_check; // F-35: Datei über 10 MB – Prüfung stammt aus der vollständigen Datei beim Hochladen
+  else if (xml) rec.einvoice_check = einvCheck(xml);
   return rec;
 }
 
@@ -8320,7 +8417,7 @@ function einProfile(spec) {
 function einvCheck(xmlText) {
   const errors = [], warnings = [];
   let rules = 0;
-  const rule = (r, bad, m, n) => { rules++; if (bad) errors.push(n != null ? { r, m, n } : { r, m }); };
+  const rule = (r, bad, m, n, o) => { rules++; if (bad) errors.push(n != null ? (o != null ? { r, m, n, o } : { r, m, n }) : { r, m }); };
   const hint = (r, bad, m) => { rules++; if (bad) warnings.push({ r, m }); };
   const out = (syntax, profile) => ({ v: EIN_CHECK_V, ok: !errors.length, profile, syntax, errors: errors.slice(0, 30), warnings, rules, at: nowIso() });
   let dom;
@@ -8427,23 +8524,24 @@ function einSums(rule, near, T, lineSum, taxes, sellerVat) {
   rule('BR-CO-18', !taxes.length, 'vatMissing');
   if (taxes.length) {
     const badCalc = taxes.filter((x) => x.rate != null && x.base != null && x.vat != null && !near(x.base * x.rate / 100, x.vat)).length;
-    rule('BR-CO-17', badCalc > 0, 'vatCalc', badCalc);
+    rule('BR-CO-17', badCalc > 0, 'vatCalc', badCalc, taxes.length); // F-10: „x von y Steuersätzen“
     if (T.vat != null) rule('BR-CO-14', !near(taxes.reduce((s, x) => s + (x.vat || 0), 0), T.vat), 'vatSum');
     if (taxes.some((x) => x.cat === 'S')) rule('BR-S-02', !sellerVat, 'sellerVat');
   }
 }
 
 /** Anzeige des Prüfergebnisses (im Beleg und in „E-Rechnung lesen“) */
-function einvCheckCard(c) {
+function einvCheckCard(c, unsaved) {
   if (!c) return '';
   const prof = c.profile ? `<p class="small muted">${esc(t('ein.profile'))}: ${esc(c.profile === 'unbekannt' ? t('ein.profUnknown') : c.profile)}${c.syntax ? ` · ${esc(c.syntax)}` : ''}</p>` : '';
-  const li = (x) => `<li><span class="mono small">${esc(x.r)}</span> ${esc(t('ein.m_' + x.m, { n: x.n || 0 }))}</li>`;
+  const li = (x) => `<li><span class="mono small">${esc(x.r)}</span> ${esc(x.o ? t('hf.vatCalcOf', { n: x.n, o: x.o }) : t('ein.m_' + x.m, { n: x.n || 0 }))}</li>`;
   if (c.ok) {
-    return `<div class="card"><h2>${ico('check')} ${esc(t('ein.okT'))}</h2><p class="small">${esc(t('ein.ok', { n: c.rules }))}</p>${prof}
+    const hints = (c.warnings || []).length; // F-11: mit Hinweisen nicht „keine Mängel“ behaupten
+    return `<div class="card"><h2>${ico(hints ? 'info' : 'check')} ${esc(t(hints ? 'hf.okHintT' : 'ein.okT'))}</h2><p class="small">${esc(hints ? t('hf.okHint', { n: c.rules }) : t('ein.ok', { n: c.rules }))}</p>${prof}
       ${c.warnings && c.warnings.length ? `<ul class="small">${c.warnings.map(li).join('')}</ul>` : ''}<p class="small muted">${esc(t('ein.note'))}</p></div>`;
   }
   return `<div class="card"><h2>${ico('info')} ${esc(t(einBadKey(c.errors.length), { n: c.errors.length }))}</h2>${prof}<ul class="small">${c.errors.concat(c.warnings || []).map(li).join('')}</ul>
-    <p class="small">${esc(t('ein.badHint'))}</p><p class="small muted">${esc(t('ein.note'))}</p></div>`;
+    <p class="small">${esc(unsaved ? t('hf.badHintRead', { btn: t('web.erechTake') }) : t('ein.badHint'))}</p><p class="small muted">${esc(t('ein.note'))}</p></div>`;
 }
 
 /** Titel „n Mängel“ mit richtiger Einzahl/Mehrzahl (PL/RU: drei Formen) */
@@ -8658,7 +8756,7 @@ VIEWS.offline = {
 };
 /** Laden gescheitert → Hinweis statt „neues Konto“ (der Assistent erscheint nur, wenn der Server wirklich kein Profil liefert) */
 function fxLoadFailed(e) {
-  S.fxOffline = (typeof navigator !== 'undefined' && navigator.onLine === false) || (e && e.code === 'unavailable') || /fetch|network/i.test(String(e && e.message)) ? 'net' : 'server';
+  S.fxOffline = typeof navigator !== 'undefined' && navigator.onLine === false ? 'net' : 'server'; // F-15: Internet da, Server weg → nicht „Keine Internetverbindung“
   S.view = 'offline'; S.stack = []; S.params = {};
 }
 async function fxRetry() {
@@ -8745,5 +8843,283 @@ for (const l of Object.keys(FX_REPLY)) {
   I18N[l].wn = Object.assign({}, I18N[l].wn || {}, { done: R.thanks + ' ' + R.reply, reqSoon: R.soon + ' ' + R.reply });
   I18N[l].lu = Object.assign({}, I18N[l].lu || {}, { stReq: R.st + ' ' + R.reply, stReqUntil: R.stUntil + ' ' + R.reply });
 }
+
+
+/* ---------- Herz-und-Nieren-Test 23.12.2026: Funde F-01 … F-61 (24.12.2026) ----------
+   Texte (6 Sprachen) und gemeinsame Bausteine; die Korrekturen selbst stehen an Ort und Stelle (Suche nach „F-..“). */
+const HF_TEXT = {
+  de: { shareFail: 'Direktes Teilen klappt auf diesem Gerät nicht. Bitte laden Sie die Datei herunter und hängen Sie sie in Ihrem Mail-Programm an.', shareFailLink: 'Direktes Teilen klappt auf diesem Gerät nicht. Bitte kopieren Sie den Link oder öffnen Sie Ihr Mail-Programm.',
+    shareAlt: 'Teilen klappt nicht? Datei herunterladen', handedOver: 'Übergeben am {{date}}', notAllowed: 'Der Browser hat das nicht erlaubt. Bitte versuchen Sie es erneut oder nutzen Sie einen anderen Weg.',
+    netFail: 'Der Server ist gerade nicht erreichbar. Bitte prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
+    linesMore: 'Gezeigt werden {{n}} von {{total}} Positionen. Alle Positionen stehen in der Original-Datei.', creditHint: 'Das ist eine Gutschrift. Sie müssen nichts bezahlen.',
+    badHintRead: 'Die Rechnung ist noch nicht gespeichert. Tippen Sie auf „{{btn}}“, um sie abzulegen. Bitten Sie den Absender um eine korrigierte E-Rechnung oder klären Sie es mit Ihrem Steuerbüro.',
+    okHintT: 'E-Rechnung geprüft – mit Hinweis', okHint: 'Grundprüfung nach EN 16931: {{n}} Regeln geprüft. Bitte beachten Sie:', vatCalcOf: 'Umsatzsteuer passt nicht zum Nettobetrag (bei {{n}} von {{o}} Steuersätzen).',
+    dateNeed: 'Bitte geben Sie ein Datum ein.', dueTaken: 'Die Zahlungsfrist steht unter „Fristen“.', invAsk: 'Auf Anschaffungen prüfen (1 KI-Auswertung)', invAskH: 'Sind Geräte oder Möbel dabei? AppBüro kann die Positionen für Ihr Inventar prüfen.', invNone: 'Keine Anschaffungen gefunden.',
+    retainPre: 'Nach dem Archivieren mindestens aufbewahren bis {{date}} ({{n}} Jahre ab Jahresende).', copy: 'kopieren', stTrial0: 'Kostenloser Test · endet heute',
+    ro7: 'Nur noch lesen und herunterladen: Ihre Unterlagen werden ab dem {{date}} endgültig gelöscht. Bitte laden Sie vorher alles herunter.', ro1: 'Ihre Unterlagen können ab morgen endgültig gelöscht werden. Bitte laden Sie jetzt alles herunter.', ro0: 'Ihre Unterlagen können ab heute endgültig gelöscht werden. Bitte laden Sie jetzt alles herunter.',
+    hide: 'Ausblenden', dutUpd: 'Geänderte Punkte in Ihrer Pflichtenliste: {{n}}', pcNo: 'Kein neuer Ordner freigegeben. Belege werden weiter in „{{name}}“ gespeichert.', pcNo0: 'Kein Ordner freigegeben. Bitte wählen Sie den Ordner noch einmal und erlauben Sie den Zugriff.',
+    planStart: 'Paket Start', planFull: 'Paket Komplett', planUntil: 'Laufzeit bis {{date}}', planOpen: 'ohne festes Enddatum', mailNeed: 'Bitte tragen Sie zuerst eine gültige E-Mail-Adresse ein.',
+    exInv: '{{format}}: Rechnung {{no}} von {{from}} vom {{date}} über {{sum}}.', exDue: 'Zu zahlen bis {{date}}.', exCredit: '{{format}}: Gutschrift {{no}} von {{from}} vom {{date}} über {{sum}}. Sie müssen nichts bezahlen.',
+    s1: 'Rechnung sachlich prüfen (Leistung erhalten, Preise korrekt)', s2: 'Bis {{date}} bezahlen', s2o: 'Zahlung veranlassen', s3: 'Für den Steuerberater als Vorbuchhaltung markieren', c1: 'Gutschrift prüfen: Stimmen Betrag und Bezug zur ursprünglichen Rechnung?', c2: 'Prüfen, ob das Geld eingeht oder verrechnet wird' },
+  tr: { shareFail: 'Bu cihazda doğrudan paylaşım çalışmıyor. Lütfen dosyayı indirin ve e-posta programınızda ekleyin.', shareFailLink: 'Bu cihazda doğrudan paylaşım çalışmıyor. Lütfen bağlantıyı kopyalayın veya e-posta programınızı açın.',
+    shareAlt: 'Paylaşım çalışmıyor mu? Dosyayı indirin', handedOver: '{{date}} tarihinde teslim edildi', notAllowed: 'Tarayıcı buna izin vermedi. Lütfen tekrar deneyin veya başka bir yol kullanın.',
+    netFail: 'Sunucuya şu anda ulaşılamıyor. Lütfen bağlantınızı kontrol edip tekrar deneyin.',
+    linesMore: '{{total}} kalemden {{n}} tanesi gösteriliyor. Tüm kalemler orijinal dosyadadır.', creditHint: 'Bu bir iade faturasıdır. Ödeme yapmanız gerekmez.',
+    badHintRead: 'Fatura henüz kaydedilmedi. Kaydetmek için „{{btn}}“ düğmesine dokunun. Gönderenden düzeltilmiş bir e-fatura isteyin veya mali müşavirinizle görüşün.',
+    okHintT: 'E-fatura kontrol edildi – bir not var', okHint: 'EN 16931’e göre temel kontrol: {{n}} kural kontrol edildi. Lütfen dikkat edin:', vatCalcOf: 'KDV net tutarla uyuşmuyor ({{o}} vergi oranından {{n}} tanesinde).',
+    dateNeed: 'Lütfen bir tarih girin.', dueTaken: 'Ödeme tarihi „Süreler“ altında.', invAsk: 'Satın alınan eşyaları kontrol et (1 yapay zekâ değerlendirmesi)', invAskH: 'Cihaz veya mobilya var mı? AppBüro kalemleri envanteriniz için kontrol edebilir.', invNone: 'Envantere uygun eşya bulunamadı.',
+    retainPre: 'Arşivledikten sonra en az {{date}} tarihine kadar saklanmalı (yıl sonundan itibaren {{n}} yıl).', copy: 'kopyala', stTrial0: 'Ücretsiz deneme · bugün bitiyor',
+    ro7: 'Yalnızca okuma ve indirme: Belgeleriniz {{date}} tarihinden itibaren kalıcı olarak silinir. Lütfen önce her şeyi indirin.', ro1: 'Belgeleriniz yarından itibaren kalıcı olarak silinebilir. Lütfen şimdi her şeyi indirin.', ro0: 'Belgeleriniz bugünden itibaren kalıcı olarak silinebilir. Lütfen şimdi her şeyi indirin.',
+    hide: 'Gizle', dutUpd: 'Yükümlülük listenizde değişen maddeler: {{n}}', pcNo: 'Yeni klasöre izin verilmedi. Belgeler „{{name}}“ klasörüne kaydedilmeye devam eder.', pcNo0: 'Klasöre izin verilmedi. Lütfen klasörü yeniden seçin ve erişime izin verin.',
+    planStart: 'Start paketi', planFull: 'Komplett paketi', planUntil: '{{date}} tarihine kadar', planOpen: 'sabit bitiş tarihi yok', mailNeed: 'Lütfen önce geçerli bir e-posta adresi girin.',
+    exInv: '{{format}}: {{from}} tarafından {{date}} tarihli, {{sum}} tutarında {{no}} numaralı fatura.', exDue: 'Son ödeme tarihi: {{date}}.', exCredit: '{{format}}: {{from}} tarafından {{date}} tarihli, {{sum}} tutarında {{no}} numaralı iade faturası. Ödeme yapmanız gerekmez.',
+    s1: 'Faturayı kontrol edin (hizmet alındı mı, fiyatlar doğru mu)', s2: '{{date}} tarihine kadar ödeyin', s2o: 'Ödemeyi yapın', s3: 'Mali müşavir için ön muhasebe olarak işaretleyin', c1: 'İade faturasını kontrol edin: Tutar ve ilgili fatura doğru mu?', c2: 'Paranın gelip gelmediğini veya mahsup edilip edilmediğini kontrol edin' },
+  pl: { shareFail: 'Bezpośrednie udostępnianie nie działa na tym urządzeniu. Proszę pobrać plik i dołączyć go w programie pocztowym.', shareFailLink: 'Bezpośrednie udostępnianie nie działa na tym urządzeniu. Proszę skopiować link lub otworzyć program pocztowy.',
+    shareAlt: 'Udostępnianie nie działa? Pobierz plik', handedOver: 'Przekazano {{date}}', notAllowed: 'Przeglądarka na to nie pozwoliła. Proszę spróbować ponownie lub innym sposobem.',
+    netFail: 'Serwer jest teraz nieosiągalny. Proszę sprawdzić połączenie i spróbować ponownie.',
+    linesMore: 'Widoczne pozycje: {{n}} z {{total}}. Wszystkie pozycje są w pliku oryginalnym.', creditHint: 'To jest nota korygująca (Gutschrift). Nie trzeba nic płacić.',
+    badHintRead: 'Faktura nie jest jeszcze zapisana. Aby ją odłożyć, proszę dotknąć „{{btn}}”. Proszę poprosić nadawcę o poprawioną e-fakturę lub wyjaśnić to z doradcą podatkowym.',
+    okHintT: 'E-faktura sprawdzona – z uwagą', okHint: 'Kontrola podstawowa wg EN 16931: sprawdzono reguł: {{n}}. Proszę zwrócić uwagę:', vatCalcOf: 'VAT nie pasuje do kwoty netto (stawki z błędem: {{n}} z {{o}}).',
+    dateNeed: 'Proszę podać datę.', dueTaken: 'Termin płatności jest w „Terminy”.', invAsk: 'Sprawdź pod kątem zakupów (1 analiza AI)', invAskH: 'Są tam urządzenia lub meble? AppBüro może sprawdzić pozycje do inwentarza.', invNone: 'Nie znaleziono zakupów do inwentarza.',
+    retainPre: 'Po archiwizacji przechowywać co najmniej do {{date}} (lata od końca roku: {{n}}).', copy: 'kopiuj', stTrial0: 'Bezpłatny test · kończy się dzisiaj',
+    ro7: 'Tylko odczyt i pobieranie: od {{date}} dokumenty zostaną trwale usunięte. Proszę wcześniej wszystko pobrać.', ro1: 'Od jutra dokumenty mogą zostać trwale usunięte. Proszę teraz wszystko pobrać.', ro0: 'Od dzisiaj dokumenty mogą zostać trwale usunięte. Proszę teraz wszystko pobrać.',
+    hide: 'Ukryj', dutUpd: 'Zmienione punkty na liście obowiązków: {{n}}', pcNo: 'Nie udostępniono nowego folderu. Dokumenty są nadal zapisywane w „{{name}}”.', pcNo0: 'Nie udostępniono folderu. Proszę wybrać folder ponownie i zezwolić na dostęp.',
+    planStart: 'Pakiet Start', planFull: 'Pakiet Komplett', planUntil: 'ważny do {{date}}', planOpen: 'bez stałej daty końcowej', mailNeed: 'Proszę najpierw podać prawidłowy adres e-mail.',
+    exInv: '{{format}}: faktura {{no}} od {{from}} z {{date}} na kwotę {{sum}}.', exDue: 'Do zapłaty do {{date}}.', exCredit: '{{format}}: nota korygująca {{no}} od {{from}} z {{date}} na kwotę {{sum}}. Nie trzeba nic płacić.',
+    s1: 'Sprawdzić fakturę (usługa wykonana, ceny poprawne)', s2: 'Zapłacić do {{date}}', s2o: 'Zlecić płatność', s3: 'Oznaczyć dla doradcy podatkowego jako dokument księgowy', c1: 'Sprawdzić notę korygującą: czy kwota i faktura pierwotna się zgadzają?', c2: 'Sprawdzić, czy pieniądze wpłyną lub zostaną rozliczone' },
+  ru: { shareFail: 'На этом устройстве поделиться напрямую не получается. Скачайте файл и прикрепите его в почтовой программе.', shareFailLink: 'На этом устройстве поделиться напрямую не получается. Скопируйте ссылку или откройте почтовую программу.',
+    shareAlt: 'Не получается поделиться? Скачать файл', handedOver: 'Передано {{date}}', notAllowed: 'Браузер это не разрешил. Попробуйте ещё раз или выберите другой способ.',
+    netFail: 'Сервер сейчас недоступен. Проверьте соединение и попробуйте ещё раз.',
+    linesMore: 'Показано позиций: {{n}} из {{total}}. Все позиции есть в исходном файле.', creditHint: 'Это кредит-нота (возврат). Платить ничего не нужно.',
+    badHintRead: 'Счёт ещё не сохранён. Чтобы сохранить его, нажмите «{{btn}}». Попросите отправителя прислать исправленный э-счёт или уточните у налогового консультанта.',
+    okHintT: 'Э-счёт проверен – есть замечание', okHint: 'Базовая проверка по EN 16931: проверено правил: {{n}}. Обратите внимание:', vatCalcOf: 'НДС не соответствует сумме нетто (ставок с ошибкой: {{n}} из {{o}}).',
+    dateNeed: 'Введите дату.', dueTaken: 'Срок оплаты указан в разделе «Сроки».', invAsk: 'Проверить на покупки (1 ИИ-анализ)', invAskH: 'Есть приборы или мебель? AppBüro может проверить позиции для вашего инвентаря.', invNone: 'Покупок для инвентаря не найдено.',
+    retainPre: 'После архивирования хранить как минимум до {{date}} (лет с конца года: {{n}}).', copy: 'копировать', stTrial0: 'Бесплатный тест · заканчивается сегодня',
+    ro7: 'Только чтение и скачивание: с {{date}} ваши документы будут окончательно удалены. Скачайте всё заранее.', ro1: 'Начиная с завтрашнего дня ваши документы могут быть окончательно удалены. Скачайте всё сейчас.', ro0: 'Начиная с сегодняшнего дня ваши документы могут быть окончательно удалены. Скачайте всё сейчас.',
+    hide: 'Скрыть', dutUpd: 'Изменённые пункты в списке обязанностей: {{n}}', pcNo: 'Доступ к новой папке не разрешён. Документы по-прежнему сохраняются в «{{name}}».', pcNo0: 'Доступ к папке не разрешён. Выберите папку ещё раз и разрешите доступ.',
+    planStart: 'Пакет Start', planFull: 'Пакет Komplett', planUntil: 'действует до {{date}}', planOpen: 'без фиксированной даты окончания', mailNeed: 'Сначала введите действительный адрес эл. почты.',
+    exInv: '{{format}}: счёт {{no}} от {{from}} от {{date}} на сумму {{sum}}.', exDue: 'Оплатить до {{date}}.', exCredit: '{{format}}: кредит-нота {{no}} от {{from}} от {{date}} на сумму {{sum}}. Платить ничего не нужно.',
+    s1: 'Проверить счёт (услуга получена, цены верны)', s2: 'Оплатить до {{date}}', s2o: 'Произвести оплату', s3: 'Отметить для налогового консультанта как бухгалтерский документ', c1: 'Проверить кредит-ноту: верны ли сумма и исходный счёт?', c2: 'Проверить, поступят ли деньги или будут зачтены' },
+  ar: { shareFail: 'المشاركة المباشرة لا تعمل على هذا الجهاز. يرجى تنزيل الملف وإرفاقه في برنامج البريد.', shareFailLink: 'المشاركة المباشرة لا تعمل على هذا الجهاز. يرجى نسخ الرابط أو فتح برنامج البريد.',
+    shareAlt: 'المشاركة لا تعمل؟ نزّل الملف', handedOver: 'سُلِّم في {{date}}', notAllowed: 'لم يسمح المتصفح بذلك. يرجى المحاولة مرة أخرى أو استخدام طريقة أخرى.',
+    netFail: 'لا يمكن الوصول إلى الخادم الآن. يرجى التحقق من الاتصال والمحاولة مرة أخرى.',
+    linesMore: 'المعروض {{n}} من أصل {{total}} من البنود. جميع البنود موجودة في الملف الأصلي.', creditHint: 'هذا إشعار دائن. لا يلزمك دفع أي شيء.',
+    badHintRead: 'لم تُحفظ الفاتورة بعد. لحفظها اضغط «{{btn}}». اطلب من المرسل فاتورة إلكترونية مصححة أو استوضح الأمر مع مكتب الاستشارات الضريبية.',
+    okHintT: 'تم فحص الفاتورة الإلكترونية – مع ملاحظة', okHint: 'فحص أساسي وفق EN 16931: القواعد التي تم فحصها: {{n}}. يرجى الانتباه:', vatCalcOf: 'ضريبة القيمة المضافة لا تطابق المبلغ الصافي (النسب الخاطئة: {{n}} من {{o}}).',
+    dateNeed: 'يرجى إدخال تاريخ.', dueTaken: 'موعد الدفع موجود في «المواعيد».', invAsk: 'فحص المشتريات (تحليل واحد بالذكاء الاصطناعي)', invAskH: 'هل توجد أجهزة أو أثاث؟ يستطيع AppBüro فحص البنود من أجل الجرد.', invNone: 'لم يُعثر على مشتريات للجرد.',
+    retainPre: 'بعد الأرشفة يجب الاحتفاظ به حتى {{date}} على الأقل (عدد السنوات من نهاية السنة: {{n}}).', copy: 'نسخ', stTrial0: 'تجربة مجانية · تنتهي اليوم',
+    ro7: 'القراءة والتنزيل فقط: ستُحذف مستنداتك نهائيًا ابتداءً من {{date}}. يرجى تنزيل كل شيء قبل ذلك.', ro1: 'قد تُحذف مستنداتك نهائيًا ابتداءً من الغد. يرجى تنزيل كل شيء الآن.', ro0: 'قد تُحذف مستنداتك نهائيًا ابتداءً من اليوم. يرجى تنزيل كل شيء الآن.',
+    hide: 'إخفاء', dutUpd: 'البنود المعدّلة في قائمة التزاماتك: {{n}}', pcNo: 'لم يُسمح بمجلد جديد. تُحفظ المستندات كما كانت في «{{name}}».', pcNo0: 'لم يُسمح بالوصول إلى المجلد. يرجى اختيار المجلد مرة أخرى والسماح بالوصول.',
+    planStart: 'باقة Start', planFull: 'باقة Komplett', planUntil: 'سارية حتى {{date}}', planOpen: 'دون تاريخ انتهاء ثابت', mailNeed: 'يرجى إدخال عنوان بريد إلكتروني صالح أولًا.',
+    exInv: '{{format}}: فاتورة {{no}} من {{from}} بتاريخ {{date}} بمبلغ {{sum}}.', exDue: 'يجب الدفع حتى {{date}}.', exCredit: '{{format}}: إشعار دائن {{no}} من {{from}} بتاريخ {{date}} بمبلغ {{sum}}. لا يلزمك دفع أي شيء.',
+    s1: 'مراجعة الفاتورة (هل استُلمت الخدمة وهل الأسعار صحيحة)', s2: 'الدفع حتى {{date}}', s2o: 'إجراء الدفع', s3: 'وضع علامة محاسبة أولية للمستشار الضريبي', c1: 'مراجعة الإشعار الدائن: هل المبلغ والفاتورة الأصلية صحيحان؟', c2: 'التحقق من وصول المبلغ أو احتسابه' },
+  ro: { shareFail: 'Partajarea directă nu funcționează pe acest dispozitiv. Vă rugăm să descărcați fișierul și să îl atașați în programul de e-mail.', shareFailLink: 'Partajarea directă nu funcționează pe acest dispozitiv. Vă rugăm să copiați linkul sau să deschideți programul de e-mail.',
+    shareAlt: 'Partajarea nu merge? Descărcați fișierul', handedOver: 'Predat la {{date}}', notAllowed: 'Browserul nu a permis acest lucru. Vă rugăm să încercați din nou sau să folosiți altă cale.',
+    netFail: 'Serverul nu poate fi contactat acum. Vă rugăm să verificați conexiunea și să încercați din nou.',
+    linesMore: 'Poziții afișate: {{n}} din {{total}}. Toate pozițiile sunt în fișierul original.', creditHint: 'Aceasta este o notă de credit. Nu trebuie să plătiți nimic.',
+    badHintRead: 'Factura nu este încă salvată. Atingeți „{{btn}}” pentru a o arhiva. Cereți expeditorului o e-factură corectată sau clarificați cu biroul de contabilitate.',
+    okHintT: 'E-factură verificată – cu o observație', okHint: 'Verificare de bază conform EN 16931: reguli verificate: {{n}}. Vă rugăm să rețineți:', vatCalcOf: 'TVA nu corespunde sumei nete (cote cu eroare: {{n}} din {{o}}).',
+    dateNeed: 'Vă rugăm să introduceți o dată.', dueTaken: 'Termenul de plată este la „Termene”.', invAsk: 'Verificați achizițiile (1 analiză AI)', invAskH: 'Sunt aparate sau mobilier? AppBüro poate verifica pozițiile pentru inventar.', invNone: 'Nu au fost găsite achiziții pentru inventar.',
+    retainPre: 'După arhivare, de păstrat cel puțin până la {{date}} (ani de la sfârșitul anului: {{n}}).', copy: 'copiază', stTrial0: 'Test gratuit · se încheie astăzi',
+    ro7: 'Doar citire și descărcare: începând cu {{date}} documentele vor fi șterse definitiv. Vă rugăm să descărcați totul înainte.', ro1: 'Începând de mâine documentele pot fi șterse definitiv. Vă rugăm să descărcați acum totul.', ro0: 'Începând de astăzi documentele pot fi șterse definitiv. Vă rugăm să descărcați acum totul.',
+    hide: 'Ascunde', dutUpd: 'Puncte modificate în lista de obligații: {{n}}', pcNo: 'Nu a fost permis un dosar nou. Documentele se salvează în continuare în „{{name}}”.', pcNo0: 'Accesul la dosar nu a fost permis. Vă rugăm să alegeți din nou dosarul și să permiteți accesul.',
+    planStart: 'Pachetul Start', planFull: 'Pachetul Komplett', planUntil: 'valabil până la {{date}}', planOpen: 'fără dată fixă de încheiere', mailNeed: 'Vă rugăm să introduceți mai întâi o adresă de e-mail validă.',
+    exInv: '{{format}}: factura {{no}} de la {{from}} din {{date}}, în valoare de {{sum}}.', exDue: 'De plătit până la {{date}}.', exCredit: '{{format}}: nota de credit {{no}} de la {{from}} din {{date}}, în valoare de {{sum}}. Nu trebuie să plătiți nimic.',
+    s1: 'Verificați factura (serviciu primit, prețuri corecte)', s2: 'Plătiți până la {{date}}', s2o: 'Efectuați plata', s3: 'Marcați pentru contabil ca document contabil', c1: 'Verificați nota de credit: suma și factura inițială sunt corecte?', c2: 'Verificați dacă banii sosesc sau se compensează' },
+};
+for (const l of Object.keys(HF_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].hf = Object.assign({}, I18N[l].hf || {}, HF_TEXT[l]); }
+
+/* Fertig-Meldung „1 Beleg abgelegt, 1 Gegenstand neu“ (F-54); andere Sprachen zählen schon neutral oder brauchen keine Mehrzahl */
+function bulkDoneText(n, m) {
+  if (lang === 'de') return `Fertig: ${n} ${n === 1 ? 'Beleg' : 'Belege'} abgelegt, ${m} ${m === 1 ? 'Gegenstand' : 'Gegenstände'} neu im Inventar.`;
+  return t('ba.bulkDone', { count: n, assets: m });
+}
+
+/* Datei über 10 MB: Original wird nicht aufbewahrt – das ehrlich sagen (F-35) */
+{
+  const TOO_BIG = {
+    de: 'Die Datei ist größer als 10 MB. AppBüro speichert die Rechnungsangaben und eine gekürzte Kopie. Bitte bewahren Sie die Original-Datei selbst auf.',
+    tr: 'Dosya 10 MB’tan büyük. AppBüro fatura bilgilerini ve kısaltılmış bir kopyayı saklar. Lütfen orijinal dosyayı kendiniz saklayın.',
+    pl: 'Plik ma ponad 10 MB. AppBüro zapisuje dane faktury i skróconą kopię. Proszę zachować plik oryginalny u siebie.',
+    ru: 'Файл больше 10 МБ. AppBüro сохраняет данные счёта и сокращённую копию. Сохраните исходный файл у себя.',
+    ar: 'الملف أكبر من 10 ميغابايت. يحفظ AppBüro بيانات الفاتورة ونسخة مختصرة. يرجى الاحتفاظ بالملف الأصلي لديك.',
+    ro: 'Fișierul are peste 10 MB. AppBüro salvează datele facturii și o copie scurtată. Vă rugăm să păstrați dumneavoastră fișierul original.',
+  };
+  for (const l of Object.keys(TOO_BIG)) I18N[l].ein = Object.assign({}, I18N[l].ein, { origTooBig: TOO_BIG[l] });
+}
+
+/** Text in einer bestimmten Sprache (gespeicherte Belegtexte bleiben deutsch, Anzeige folgt der App-Sprache) */
+function I18nIn(l, key, vars) {
+  const get = (x) => key.split('.').reduce((o, k) => (o && o[k] !== undefined ? o[k] : undefined), x);
+  const s = get(I18N[l]) || get(I18N.de) || '';
+  return String(s).replace(/\{\{(\w+)\}\}/g, (_, v) => (vars && vars[v] !== undefined ? vars[v] : ''));
+}
+
+/* ---------- E-Rechnung: Erklärung und Schritte in der App-Sprache (F-34), Gutschrift (F-06) ---------- */
+function einvText(e, credit, tr) {
+  const pay = !credit && (e.payable ?? e.gross ?? 0) > 0;
+  const v = { format: e.format, no: e.number || '', from: (e.seller && e.seller.name) || '–', date: fmtDate(e.issue_date), sum: money(credit ? Math.abs(e.gross ?? e.payable ?? 0) : e.gross ?? e.payable, e.currency) };
+  return {
+    explanation: credit ? tr('hf.exCredit', v) : tr('hf.exInv', v) + (pay && e.due_date ? ' ' + tr('hf.exDue', { date: fmtDate(e.due_date) }) : ''),
+    next_steps: credit ? [tr('hf.c1'), tr('hf.c2'), tr('hf.s3')] : [tr('hf.s1')].concat(pay ? [e.due_date ? tr('hf.s2', { date: fmtDate(e.due_date) }) : tr('hf.s2o')] : [], [tr('hf.s3')]),
+  };
+}
+const einvDe = (d) => einvText(d.einvoice, einvCredit(d.einvoice), (k, v) => I18nIn('de', k, v));
+function einvExpl(d) {
+  const e = d.einvoice, x = String(d.explanation || '');
+  if (!e || !(x === einvDe(d).explanation || x.startsWith(`${e.format}: Rechnung `))) return x; // von der KI oder von Hand: unverändert
+  return einvText(e, einvCredit(e), t).explanation;
+}
+function einvStep(d, s) {
+  if (!d.einvoice) return s;
+  const i = einvDe(d).next_steps.indexOf(s);
+  return i < 0 ? s : einvText(d.einvoice, einvCredit(d.einvoice), t).next_steps[i];
+}
+/* Hinweis unter der Positionsliste, wenn nicht alle Positionen im Beleg stehen (F-49) */
+{
+  const orig = einvoiceTable;
+  einvoiceTable = function (e) {
+    const h = orig.apply(this, arguments);
+    return e && e.lines_total > (e.lines || []).length ? `${h}<p class="small muted">${esc(t('hf.linesMore', { n: e.lines.length, total: e.lines_total }))}</p>` : h;
+  };
+}
+
+/* ---------- Speichern ohne halbe Belege (F-35, F-36, F-40, F-49) ---------- */
+/** Seite einer XML-Rechnung für den Zwischenspeicher. Ist die Kopie gekürzt, zählt für „schon gespeichert?“ die Prüfsumme der ganzen Datei;
+ *  über 10 MB (Original wird nicht aufbewahrt) stehen Angaben und Prüfergebnis aus der vollständigen Datei gleich dabei. */
+async function xmlPage(text, bytes) {
+  const xml = einCopy(text); if (xml === text) return { xml };
+  const p = { xml, xml_sha: await einSha(bytes) };
+  if (bytes.length > ORIG_MAX) { const e = parseEInvoice(text); if (e) Object.assign(p, { xml: xml.slice(0, 90000), einv: einvSlim(e), einv_check: einvCheck(text) }); }
+  return p;
+}
+const pageSrc = (pg) => pg.dataUrl || (pg.xml_sha ? 'xml:' + pg.xml_sha : pg.xml) || '';
+/** Reicht der Speicher? Sonst gleich „Speicher voll“ zeigen, statt mittendrin abzubrechen */
+function quotaCheck(bytes) {
+  const A = S.acct; if (!A || !A.quota_bytes) return;
+  if ((Number(A.used_bytes) || 0) + bytes > A.quota_bytes) throw Object.assign(new Error('appbuero_quota'), { code: 'quota' });
+}
+/** Speichern gescheitert: Seiten und Originale zurück in den Entwurf (zum erneuten Versuch) bzw. ganz entfernen – nichts bleibt verwaist */
+async function scanUndo(id, items, drop) {
+  if (getDoc(id)) return; // Beleg ist gespeichert – nichts zurücknehmen
+  const back = !drop && items.length > 0;
+  for (const col of ['pages', 'origs']) {
+    for (let n = 0; n < 50; n++) {
+      let list = []; try { list = await store.where(col, 'docId', id); } catch (e) { console.warn(e); break; }
+      for (const x of list) { try { if (back) await store.put(col, Object.assign(x, { docId: 'draft' })); else await store.del(col, x.id); } catch (e) { console.warn(e); n = 50; } }
+      if (list.length < 200) break;
+    }
+  }
+  if (drop) { for (const it of items) await store.del('pages', it.id).catch(() => {}); await origDrop(items.map((i) => i.id)).catch(() => {}); }
+  if (typeof kontoRefreshSoon === 'function' && KH()) kontoRefreshSoon();
+}
+/** SHA-256 genau der gelieferten Datei (F-48) */
+async function fileSha(x) {
+  try { const u8 = typeof x === 'string' ? new TextEncoder().encode(x) : new Uint8Array(await (x.arrayBuffer ? x : new Blob([x])).arrayBuffer()); return await einSha(u8); } catch (e) { console.warn(e); return ''; }
+}
+
+/* ---------- Aufbewahrung (F-28, F-50): Ende des Kalenderjahres + 8 Jahre (Buchungsbelege), 6 (Geschäftsbriefe, Verträge), 10 (Bücher, Abschlüsse) ---------- */
+function retainYears(d) {
+  if (/jahresabschluss|bilanz|kassenbuch|inventurliste|verfahrensdokumentation/i.test(`${d.doc_type || ''} ${d.title || ''}`) || d.generated === 'vdoc') return 10;
+  return accTypeOf(d) || d.einvoice ? 8 : 6;
+}
+function retainUntil(d) {
+  const y = (v) => Number(String(v || '').slice(0, 4)) || 0, now = Number(todayISO().slice(0, 4));
+  let from = y(d.document_date) || y(d.created_at) || now;
+  if (d.is_contract) from = Math.max(from, y(d.contract_end) || now); // Verträge: erst nach Vertragsende
+  return `${from + retainYears(d)}-12-31`;
+}
+
+/* ---------- Konto: Lesemodus, Laufzeit, Ausblenden, KI-Rest ---------- */
+function ktoRoText(A) {
+  const n = ktoDays(A.delete_at), date = fmtDate(A.delete_at);
+  if (A.delete_at && n <= 7) return n <= 0 ? t('hf.ro0') : n === 1 ? t('hf.ro1') : t('hf.ro7', { date }); // F-03/F-04: kurz vor der Löschung keine Beruhigung mehr
+  return t(A.contract ? 'vr.cBanner' : 'kto.roBanner', { date });
+}
+const ktoPlanLine = (A) => [t('kto.stActive'), t(A.plan === 'start' ? 'hf.planStart' : 'hf.planFull'), A.paid_until ? t('hf.planUntil', { date: fmtDate(A.paid_until) }) : t('hf.planOpen')].join(' · '); // F-37
+const hfHidden = (k) => ktoLS('appbuero.hide.' + k) === todayISO(); // F-25: für heute ausgeblendet
+/** KI-Rest vom Server (Tabelle ai_usage, nur eigene Zeilen) – so stimmt der Hinweis auch auf einem neuen Gerät (F-38, F-58) */
+async function aiQuotaLoad() {
+  const H = KH(); if (!H || !H.account.aiUsage) return;
+  try {
+    const u = await H.account.aiUsage(); if (!u) return;
+    const A = S.acct || {}, anon = ktoAnon();
+    const start = A.plan === 'start' && A.state === 'active', mLimit = start ? 120 : 300;
+    const mLeft = u.usd >= (start ? 3 : 5) ? 0 : Math.max(0, mLimit - u.month), day = anon && mLeft > 0; // ohne E-Mail zusätzlich 5 je Tag
+    const before = JSON.stringify(ktoAiQuota());
+    ktoLS('appbuero.aiQuota', JSON.stringify({ at: new Date().toISOString().slice(0, 10), left: day ? Math.max(0, Math.min(5 - u.day, mLeft)) : mLeft, limit: day ? 5 : mLimit, period: day ? 'day' : 'month' }));
+    if (JSON.stringify(ktoAiQuota()) !== before) ktoSafeRender();
+  } catch (e) { console.warn(e); }
+}
+// Scan-Seite: keine KI-Werbung, wenn heute/diesen Monat keine Auswertung mehr übrig ist (F-58)
+{
+  const orig = VIEWS.scan.render;
+  VIEWS.scan.render = function () {
+    const h = orig.apply(this, arguments), q = KH() ? ktoAiQuota() : null;
+    if (!q || q.left > 0) return h;
+    return h.split(esc(t('web.moreHint'))).join(esc(t(q.period === 'month' ? 'kto.aiLeftM0' : 'kto.aiLeft0')));
+  };
+}
+
+/* ---------- Sprache (F-31, F-53) ---------- */
+const langKey = () => 'appbuero.langLocal.' + (store.uid || '');
+const langLocal = () => { const l = ktoLS(langKey()); return LANGS.includes(l) ? l : null; };
+/** Sprache wechseln: Eingaben im offenen Formular behalten; im Lesemodus nur auf diesem Gerät merken (Speichern ist dort gesperrt) */
+async function langSave(v) {
+  const keep = [...document.querySelectorAll('#main input[id],#main textarea[id],#main select[id]')].filter((el) => !/^(file|password|checkbox|radio)$/.test(el.type) && el.value !== (el.tagName === 'SELECT' ? '' : el.defaultValue)).map((el) => [el.id, el.value]);
+  if (S.view === 'task') keepTaskInputs();
+  setLang(v);
+  if (keep.length) setTimeout(() => { for (const [id, x] of keep) { const el = document.getElementById(id); if (el && el.value !== x) { el.value = x; el.dispatchEvent(new Event('input', { bubbles: true })); } } }, 0);
+  if (!S.profile) return;
+  if (typeof ktoRO === 'function' && ktoRO()) { ktoLS(langKey(), v); return; }
+  S.profile = Object.assign({}, S.profile, { language: v });
+  render(); // sofort zeigen, auch wenn das Speichern dauert oder scheitert
+  await store.setProfile(S.profile); ktoLS(langKey(), null);
+}
+
+/* ---------- Pflichten: Hinweis auf der Startseite (F-43) ---------- */
+{
+  const r = VIEWS.home.render, a = VIEWS.home.after;
+  VIEWS.home.render = function () { const h = r.apply(this, arguments); return S.profile && dutSetup() && !ktoRO() ? dutNews() + h : h; };
+  VIEWS.home.after = function () { if (a) a.apply(this, arguments); dutCheck(); };
+}
+
+/* ---------- E-Mail-Adressen (F-51): höchstens 254 Zeichen, vor dem @ höchstens 64 ---------- */
+function mailLenOk(m) { const s = String(m || ''); return s.length <= 254 && s.lastIndexOf('@') <= 64; }
+
+/* ---------- Zusatzsicherheit beim Anmelden (Wunsch Dogan 23.12.2026) – verständlicher Name statt „Zwei-Faktor-Anmeldung“ ---------- */
+{
+  const Z = {
+    de: { mfaTitle: 'Zusatzsicherheit beim Anmelden', mfaOff: 'Aus. Mit der Zusatzsicherheit brauchen Sie beim Anmelden außer dem Passwort einen Code aus einer App auf Ihrem Handy. So kommt niemand an Ihre Unterlagen, auch wenn er Ihr Passwort kennt.', mfaDone: 'Die Zusatzsicherheit ist eingeschaltet.', mfaDisableQ: 'Zusatzsicherheit wirklich ausschalten? Dann reicht zum Anmelden wieder das Passwort.', mfaDisabled: 'Die Zusatzsicherheit ist ausgeschaltet.' },
+    tr: { mfaTitle: 'Girişte ek güvenlik', mfaOff: 'Kapalı. Ek güvenlik açıkken girişte şifrenin yanında telefonunuzdaki bir uygulamadan kod gerekir. Böylece şifrenizi bilen biri bile belgelerinize ulaşamaz.', mfaDone: 'Ek güvenlik açıldı.', mfaDisableQ: 'Ek güvenlik gerçekten kapatılsın mı? O zaman giriş için yine yalnızca şifre yeterli olur.', mfaDisabled: 'Ek güvenlik kapatıldı.' },
+    pl: { mfaTitle: 'Dodatkowe zabezpieczenie logowania', mfaOff: 'Wyłączone. Z dodatkowym zabezpieczeniem przy logowaniu oprócz hasła potrzebny jest kod z aplikacji na telefonie. Dzięki temu nikt nie dostanie się do Państwa dokumentów, nawet znając hasło.', mfaDone: 'Dodatkowe zabezpieczenie jest włączone.', mfaDisableQ: 'Na pewno wyłączyć dodatkowe zabezpieczenie? Wtedy do logowania znów wystarczy hasło.', mfaDisabled: 'Dodatkowe zabezpieczenie jest wyłączone.' },
+    ru: { mfaTitle: 'Дополнительная защита входа', mfaOff: 'Выключена. С дополнительной защитой при входе кроме пароля нужен код из приложения на вашем телефоне. Так никто не получит доступ к вашим документам, даже зная пароль.', mfaDone: 'Дополнительная защита включена.', mfaDisableQ: 'Действительно выключить дополнительную защиту? Тогда для входа снова будет достаточно пароля.', mfaDisabled: 'Дополнительная защита выключена.' },
+    ar: { mfaTitle: 'حماية إضافية عند تسجيل الدخول', mfaOff: 'متوقفة. مع الحماية الإضافية تحتاج عند الدخول إلى رمز من تطبيق على هاتفك إلى جانب كلمة المرور. هكذا لا يصل أحد إلى مستنداتك حتى لو عرف كلمة مرورك.', mfaDone: 'تم تفعيل الحماية الإضافية.', mfaDisableQ: 'هل تريد فعلًا إيقاف الحماية الإضافية؟ عندها تكفي كلمة المرور للدخول من جديد.', mfaDisabled: 'تم إيقاف الحماية الإضافية.' },
+    ro: { mfaTitle: 'Siguranță suplimentară la conectare', mfaOff: 'Oprită. Cu siguranța suplimentară aveți nevoie la conectare, pe lângă parolă, de un cod dintr-o aplicație de pe telefon. Astfel nimeni nu ajunge la documentele dumneavoastră, chiar dacă vă știe parola.', mfaDone: 'Siguranța suplimentară este pornită.', mfaDisableQ: 'Sigur doriți să opriți siguranța suplimentară? Atunci pentru conectare va fi suficientă din nou parola.', mfaDisabled: 'Siguranța suplimentară este oprită.' },
+  };
+  for (const l of Object.keys(Z)) I18N[l].vr = Object.assign({}, I18N[l].vr, Z[l]);
+}
+
+/* ---------- Knöpfe ---------- */
+document.addEventListener('click', async (e) => {
+  const m = e.target.closest('#mailLink');
+  if (m) { // F-32: ohne gültige Adresse nicht einfach ein leeres Mail-Fenster öffnen
+    const to = val('l_email').trim();
+    if (!to || !mailOk(to) || !mailLenOk(to)) { e.preventDefault(); fieldErr('l_email', t('hf.mailNeed')); }
+    return;
+  }
+  const a = e.target.closest('[data-a]'); if (!a || a.disabled) return;
+  const v = a.dataset.v;
+  switch (a.dataset.a) {
+    case 'hfSha': return copy(v); // F-19
+    case 'hfHide': ktoLS('appbuero.hide.' + v, todayISO()); return render(); // F-25
+    case 'hfInvCheck': { // F-09
+      const d = getDoc(v); if (!d || S.invEinBusy) return;
+      S.invEinBusy = v; render();
+      try { const n = await invFromText([d]); if (!n) toast(t('hf.invNone')); } catch (x) { console.warn(x); toast(aiError(x)); }
+      S.invEinBusy = null; return render();
+    }
+  }
+});
 
 boot();

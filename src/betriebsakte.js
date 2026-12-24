@@ -327,7 +327,7 @@ VIEWS.invbulk = {
     const left = S.docs.filter((d) => d.bulk && !d.analyzed_at && d.file_kind !== 'xml').length;
     return `<div class="card"><h2>${esc(t('ba.bulkT'))}</h2><p class="small">${esc(t('ba.bulkH'))}</p>
       <label class="btn">${ico('plus')}${esc(t('ba.bulkPick'))}<input type="file" id="baFiles" multiple accept="application/pdf,image/*,.xml,text/xml,.pdf" style="display:none"></label></div>
-      ${B.done ? `<div class="card"><p><b>✓ ${esc(t('ba.bulkDone', { count: B.ok, assets: B.assets }))}</b></p>${B.dup ? `<p class="small">${esc(t('ba.bulkDup', { count: B.dup }))}</p>` : ''}${B.fail && B.fail.length ? `<p class="small">${esc(t('ba.bulkFail', { names: B.fail.join(', ') }))}</p>` : ''}
+      ${B.done ? `<div class="card"><p><b>✓ ${esc(bulkDoneText(B.ok, B.assets))}</b></p>${B.dup ? `<p class="small">${esc(t('ba.bulkDup', { count: B.dup }))}</p>` : ''}${B.fail && B.fail.length ? `<p class="small">${esc(t('ba.bulkFail', { names: B.fail.join(', ') }))}</p>` : ''}
         <button class="btn sec" data-go="inv">${ico('box')}${esc(t('ba.invOpen'))}</button></div>` : ''}
       ${left ? `<div class="banner warn">${esc(t('ba.bulkLeft', { count: left }))}</div><button class="btn sec" data-a="baBulkMore" ${S.sample ? '' : 'disabled'}>${ico('spark')}${esc(t('ba.bulkMore'))}</button>` : ''}`;
   },
@@ -336,25 +336,28 @@ VIEWS.invbulk = {
 /** Seiten aus dem Scan-Zwischenspeicher als eigenen Beleg anlegen (wie finishScan, ohne Seitenwechsel). Doppelte (gleiche Prüfsumme) werden verworfen. */
 async function baDocFromItems(items) {
   const id = uid(), isXml = items.length === 1 && items[0].kind === 'xml';
-  let hashSrc = '', exml = null, exPid = null; const pgs = [];
+  let hashSrc = '', exml = null, exPid = null, keep = null; const pgs = [];
   for (const [i, it] of items.entries()) {
     const pg = await store.one('pages', it.id); if (!pg) continue;
     if (!exml && (pg.xml || pg.zugferd)) { exml = pg.xml || pg.zugferd; exPid = it.id; }
-    pg.docId = id; pg.idx = i; hashSrc += pg.dataUrl || pg.xml || ''; pgs.push(pg);
+    pg.docId = id; pg.idx = i; hashSrc += pageSrc(pg); pgs.push(pg); if (exPid === it.id && pg.einv) keep = pg;
   }
   const sha = await sha256(hashSrc);
   if (!pgs.length || S.docs.some((x) => x.sha256 === sha)) { for (const it of items) await store.del('pages', it.id); await origDrop(items.map((i) => i.id)); return { dup: !!pgs.length }; }
+  try {
   for (const pg of pgs) await store.put('pages', pg);
   const rec = { id, title: isXml ? items[0].name.replace(/\.xml$/i, '') : (items[0].name || '').replace(/ · \d+$/, '').replace(/\.[a-z0-9]{2,5}$/i, '') || `Scan ${fmtDate(todayISO())}`, file_kind: isXml ? 'xml' : 'pdf',
     page_count: isXml ? 1 : items.length, size_bytes: Math.round(items.reduce((s, i) => s + (i.size || 0), 0)), sources: items.map((i) => i.name).slice(0, 60), sha256: sha,
     status: 'saved', folder: 'sonstiges', tax_flag: 'none', archived: false, paid: false, payment_required: false, is_contract: false, is_incoming_invoice: false,
     next_steps: [], dates: [], bulk: true, created_at: nowIso(), version: 0 };
   if (exml && exPid && (items.find((i) => i.id === exPid) || {}).orig) exml = await einFullXml(exPid, exml); // große E-Rechnung: aus dem Original lesen
-  const parsed = exml ? parseEInvoice(exml) : null;
-  if (parsed) { Object.assign(rec, einvoicePatch(parsed), { tax_flag: 'prebook' }); await einvFinish(rec, items, exml, exPid); }
+  const parsed = (exml ? parseEInvoice(exml) : null) || (keep && keep.einv) || null;
+  if (parsed) { Object.assign(rec, einvoicePatch(parsed), { tax_flag: 'prebook' }); await einvFinish(rec, items, exml, exPid, keep); }
   upsertLocal('docs', await saveVersioned('docs', rec, parsed ? t('web.erech') : ''));
   await origDrop(items.map((i) => i.id)); // nicht übernommene Zwischen-Originale (z. B. ohne lesbare E-Rechnung)
+  if (parsed) { try { await autoTakeDates(getDoc(id)); } catch (e2) { console.warn(e2); } } // F-08
   return { id, parsed: !!parsed };
+  } catch (e) { await scanUndo(id, items, true); throw e; } // F-49
 }
 /** Auswerten, bis die KI ausfällt (Tageslimit) – danach nur noch ablegen. Rückgabe: neue Inventar-Einträge */
 async function baAnalyzeAll(ids, B) {
@@ -367,6 +370,11 @@ async function baAnalyzeAll(ids, B) {
     assets += Math.max(0, S.assets.length - n0);
   }
   return assets;
+}
+async function baXmlAssets(ids) {
+  const list = ids.map(getDoc).filter((d) => d && !d.inv_checked);
+  if (!list.length || !S.sample) return 0;
+  try { return await invFromText(list); } catch (e) { console.warn(e); return 0; }
 }
 async function baBulk(files) {
   const B = S.bulk = { running: true, n: 0, total: files.length, ok: 0, dup: 0, assets: 0, fail: [] }; render();
@@ -388,8 +396,8 @@ async function baBulk(files) {
   } finally {
     S.scan = { items: keepItems, open: true, restored: !!keepItems.length }; await persistDraft().catch(() => {}); S.scan = keepItems.length ? S.scan : null;
   }
+  B.assets += await baXmlAssets(xml); // F-55: E-Rechnungen zuerst (1 KI-Auswertung für bis zu 10) – ging sonst verloren, wenn die Seite früh geschlossen wurde
   B.assets += await baAnalyzeAll(ai, B);
-  if (xml.length && S.sample) { try { B.assets += await invFromText(xml.map(getDoc).filter(Boolean)); } catch (e) { console.warn(e); } }
   B.running = false; B.done = true; S.docUi = null;
   if (S.profile && !S.profile.inv_ask_done) { S.profile = Object.assign({}, S.profile, { inv_ask_done: nowIso() }); await store.setProfile(S.profile); }
   render();
@@ -401,12 +409,10 @@ async function baBulk(files) {
   VIEWS.doc.render = function () {
     const html = docRender.apply(this, arguments);
     const d = getDoc(S.params.id); if (!d) return html;
-    // E-Rechnungen werden nicht mit Bildern ausgewertet → Positionen einmal per Text prüfen
-    if (d.einvoice && !d.inv_checked && S.sample && !(S.invXml || (S.invXml = new Set())).has(d.id)) {
-      S.invXml.add(d.id);
-      setTimeout(() => invFromText([d]).then(() => { if (S.view === 'doc' && S.params.id === d.id) render(); }).catch((e) => console.warn(e)), 0);
-    }
-    const mine = invOfDoc(d.id); if (!mine.length) return html;
+    // F-09 (24.12.2026): Speichern „ohne KI“ startet keine KI mehr. Positionen einer E-Rechnung nur auf Wunsch prüfen (1 KI-Auswertung).
+    const ask = d.einvoice && !d.inv_checked && !d.archived && S.sample && accTypeOf(d) !== 'gutschrift' && invDocText(d).trim() && !(typeof ktoRO === 'function' && ktoRO());
+    const askCard = ask ? `<div class="card" id="invEin"><p class="small">${esc(t('hf.invAskH'))}</p>${S.invEinBusy === d.id ? busyCard(t('web.thinking')) : `<button class="btn sm sec" data-a="hfInvCheck" data-v="${esc(d.id)}">${ico('box')}${esc(t('hf.invAsk'))}</button>`}</div>` : '';
+    const mine = invOfDoc(d.id); if (!mine.length) return html + askCard;
     return `<div class="card"><h2>${ico('box')} ${esc(t('ba.invTaken'))}</h2>
       ${mine.map((a) => `<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><button class="btn sm sec" data-go="asset" data-id="${a.id}" style="flex:1;margin:0">${esc((a.quantity > 1 ? a.quantity + ' × ' : '') + a.name)}${assetValue(a) ? ' · ' + esc(money(assetValue(a))) : ''}</button><button class="btn sm ghost" data-a="baInvUndo" data-v="${a.id}" style="width:auto;flex:none;margin:0">${esc(t('ba.invUndo'))}</button></div>`).join('')}
       <button class="btn sm sec" data-go="inv">${esc(t('ba.invOpen'))}</button></div>${invAskOpen() ? invAskCard() : ''}${html}`;
@@ -439,7 +445,7 @@ document.addEventListener('click', async (e) => {
     case 'baBulkMore': return guard(async () => {
       const B = S.bulk = Object.assign(S.bulk || {}, { running: true, n: 0, total: 0, done: false, ok: 0, dup: 0, fail: [], assets: 0, aiStop: false });
       const ids = S.docs.filter((d) => d.bulk && !d.analyzed_at && d.file_kind !== 'xml').map((d) => d.id); B.total = ids.length; render();
-      try { B.assets = await baAnalyzeAll(ids, B); B.ok = ids.filter((id) => (getDoc(id) || {}).analyzed_at).length; } finally { B.running = false; B.done = true; S.docUi = null; render(); }
+      try { B.assets = await baXmlAssets(S.docs.filter((d) => d.bulk && d.einvoice && !d.inv_checked).map((d) => d.id)); B.assets += await baAnalyzeAll(ids, B); B.ok = ids.filter((id) => (getDoc(id) || {}).analyzed_at).length; } finally { B.running = false; B.done = true; S.docUi = null; render(); }
     });
     case 'baExisting': return guard(async () => {
       S.invBusy = t('web.thinking'); S.invNote = ''; render();
@@ -621,6 +627,7 @@ const DUT_RECUR = [['once', 'once'], ['monthly', 'monthly'], ['quarterly', 'quar
 const DH = () => (window.APPBUERO_HOST && window.APPBUERO_HOST.duties) || null;
 const dutSetup = () => (S.profile && S.profile.duty_setup && S.profile.duty_setup.ack_at ? S.profile.duty_setup : null);
 const dutTitle = (d) => baTx(d.title) || '–';
+const dutTitles = (d) => [...new Set((d.old_titles || []).concat(d.title && typeof d.title === 'object' ? Object.values(d.title) : [String(d.title || '')]))].filter(Boolean).slice(-24);
 const recurLabel = (d) => (d.recur === 'every_n_months' ? t('dut.r_every', { n: d.every_months || 12 }) : t('dut.r_' + d.recur));
 function indName(k) {
   if (k === 'alle') return t('dut.allBiz');
@@ -664,10 +671,12 @@ function dutFirstDue(d) {
   const days = Number((d.due_rule || {}).days);
   return addDays(todayISO(), Number.isFinite(days) ? Math.max(0, Math.min(365, days)) : 30);
 }
+const dutMonths = (d) => (d.recur === 'every_n_months' ? d.every_months || 12 : { monthly: 1, quarterly: 3, halfyearly: 6, yearly: 12 }[d.recur] || 12);
 function dutNextAfterDone(d, done) {
   if (d.recur === 'event' || d.recur === 'once') return null;
+  if (d.custom) return baAddMonths(done, dutMonths(d)); // F-52: eigener Punkt = Erledigt-Datum + Intervall (Monatsende gekappt)
   const fx = dutFixed(d); if (fx) return dutOccAfter(fx, d.next_due && d.next_due > done ? d.next_due : done);
-  return baAddMonths(done, d.recur === 'every_n_months' ? d.every_months || 12 : { monthly: 1, quarterly: 3, halfyearly: 6, yearly: 12 }[d.recur] || 12);
+  return baAddMonths(done, dutMonths(d));
 }
 
 /* ---------- Speichern, Fristen abgleichen ---------- */
@@ -703,6 +712,9 @@ async function dutSyncRun() {
       // in „Fristen“ verschoben → neuen Termin übernehmen
       if (keep.due_date) await dutySave(d, { next_due: keep.due_date }); else await dutTaskPut(Object.assign({}, keep, { due_date: want }));
     }
+    // F-43: Pflicht wurde aktualisiert → Titel der offenen Frist angleichen (nur, wenn ihn niemand selbst geändert hat)
+    const cur = S.tasks.find((k) => keep && k.id === keep.id);
+    if (cur && !d.custom && cur.title !== dutTitle(d) && ((d.old_titles || []).includes(cur.title) || (d.updated_flag && (cur.version || 0) <= 1))) await dutTaskPut(Object.assign({}, cur, { title: dutTitle(d) }));
   }
 }
 let dutQueue = Promise.resolve();
@@ -846,7 +858,8 @@ async function dutCommit() {
     if (have) {
       const patch = {};
       if ((have.active !== false) !== on) Object.assign(patch, { active: on }, on && !have.next_due && !(have.recur === 'once' && have.last_done) ? { next_due: dutFirstDue(Object.assign({}, have, fromTpl)) } : {});
-      if ((have.template_version || 1) < (x.version || 1)) Object.assign(patch, fromTpl, { updated_flag: true });
+      if ((have.template_version || 1) < (x.version || 1)) Object.assign(patch, fromTpl, { old_titles: dutTitles(have) });
+      if (have.updated_flag) patch.updated_flag = false; // hier geprüft → Hinweis weg
       if (Object.keys(patch).length) await dutySave(have, patch);
     } else if (on) {
       const d = Object.assign({ id: uid(), template_id: x.id, active: true, proofs: [], created_at: nowIso(), version: 0 }, fromTpl);
@@ -883,15 +896,23 @@ VIEWS.duties = {
     const up = act.filter((d) => d.next_due).sort((a, b) => a.next_due.localeCompare(b.next_due) || (a.priority || 2) - (b.priority || 2));
     const ev = act.filter((d) => !d.next_due && d.recur === 'event'), fin = act.filter((d) => !d.next_due && d.recur !== 'event');
     const off = S.duties.filter((d) => d.active === false);
-    return `${S.dutNew ? `<div class="banner">${esc(t('dut.upd', { count: S.dutNew }))} <button class="btn sm sec" data-a="baDwReview" style="width:auto;margin:6px 0 0">${esc(t('dut.review'))}</button></div>` : ''}
+    return `${dutNews()}
       <div class="card"><p class="small">${esc(t('dut.based', { names: (P.names || ['alle']).map(indName).join(', ') }))}</p>
       <div class="grid2"><button class="btn sm sec" data-a="baDwStart">${esc(t('dut.change'))}</button><button class="btn sm sec" data-go="dutadd">${ico('plus')}${esc(t('dut.addOwn'))}</button></div></div>
       ${up.length ? group(up.map(dutCell), t('dut.upcoming')) : ''}${ev.length ? group(ev.map(dutCell), t('dut.event')) : ''}
       ${fin.length ? group(fin.map(dutCell), t('dut.doneOnce')) : ''}${off.length ? group(off.map(dutCell), t('dut.off')) : ''}
       ${dutFoot()}`;
   },
-  after() {
-    const P = dutSetup(); if (!P || S.dutChecked || !DH()) return;
+  after() { dutCheck(); },
+};
+/** F-43: Hinweis auf neue und geänderte Punkte (Startseite und Pflichten-Kalender) */
+function dutNews() {
+  const up = S.duties.filter((d) => d.active !== false && d.updated_flag).length;
+  if (!S.dutNew && !up) return '';
+  return `<div class="banner" id="dutNews">${esc([S.dutNew ? t('dut.upd', { count: S.dutNew }) : '', up ? t('hf.dutUpd', { n: up }) : ''].filter(Boolean).join(' · '))} <button class="btn sm sec" data-a="baDwReview" style="width:auto;margin:6px 0 0">${esc(t('dut.review'))}</button></div>`;
+}
+function dutCheck() {
+    const P = dutSetup(); if (!P || S.dutChecked || !DH() || (typeof ktoRO === 'function' && ktoRO())) return;
     S.dutChecked = true;
     // Neue oder geänderte Vorlagen in der Datenbank → Texte still aktualisieren, neue Punkte zur Prüfung anbieten
     DH().list(P.industries || [], P.facts || {}).then(async (list) => {
@@ -900,12 +921,12 @@ VIEWS.duties = {
         const have = S.duties.find((d) => d.template_id === x.id);
         if (!have) { if (x.applies) n++; continue; }
         if ((have.template_version || 1) < (x.version || 1)) await dutySave(have, { title: x.title, description: x.description || {}, proof: x.proof, legal_ref: x.legal_ref, source_url: x.source_url,
-          recur: x.recur, every_months: x.every_months, due_rule: x.due_rule || {}, category: x.category, priority: x.priority, template_version: x.version, updated_flag: true });
+          recur: x.recur, every_months: x.every_months, due_rule: x.due_rule || {}, category: x.category, priority: x.priority, template_version: x.version, updated_flag: true, old_titles: dutTitles(have) });
       }
-      S.dutNew = n; if (S.view === 'duties') render();
+      S.dutNew = n; await dutySync();
+      if ((S.view === 'duties' || S.view === 'home') && !$('#layer').innerHTML) render();
     }).catch((e) => console.warn(e));
-  },
-};
+}
 VIEWS.duty = {
   title: () => { const d = S.duties.find((x) => x.id === S.params.id); return d ? dutTitle(d) : t('dut.dutT'); },
   render() {
@@ -919,6 +940,7 @@ VIEWS.duty = {
       ${d.legal_ref ? `<p class="small muted">${esc(t('dut.dLegal'))}: ${esc(d.legal_ref)}${d.source_url && /^https:\/\//.test(d.source_url) ? ` · <a href="${esc(d.source_url)}" target="_blank" rel="noopener">${esc(t('dut.dSource'))}</a>` : ''}</p>` : ''}
       ${elec ? `<button class="btn sm ghost" data-go="inv">${ico('box')}${esc(t('dut.dElec', { count: elec }))}</button>` : ''}</div>
       ${on && d.recur !== 'event' && (d.next_due || d.recur !== 'once') ? `<div class="card"><div class="grid2">${field('du_date', t('dut.dNext'), d.next_due ? fmtDate(d.next_due) : '', `placeholder="${esc(t('common.dateHint'))}"`)}<button class="btn sec" data-a="baDuDate" style="align-self:end">${esc(t('dut.dDate'))}</button></div></div>` : ''}
+      ${on && d.next_due && !isWorkday(d.next_due) ? `<p class="small banner" id="duWk">${esc(wkText(d.next_due))}</p>` : ''}
       ${on && d.recur === 'event' ? `<p class="small muted">${esc(t('dut.dEventHint'))}</p>` : ''}
       ${on ? `<div class="card"><h2>${esc(t('dut.dDoneQ'))}</h2><button class="btn" data-a="baDuScan">${ico('camera')}${esc(t('dut.dDoneScan'))}</button>
         <button class="btn sec" data-a="baDuPick">${ico('folder')}${esc(t('dut.dPick'))}</button><button class="btn ghost" data-a="baDuDone">${esc(t('dut.dDoneNo'))}</button></div>` : ''}
@@ -985,7 +1007,7 @@ document.addEventListener('click', async (e) => {
     case 'baDwNo': { if (W.adding && val('dwc_title').trim()) { const x = dutCustomRead('dwc_'); if (!x) return; W.extra.push(x); } W.step = 'ack'; render(); window.scrollTo(0, 0); return; }
     case 'baDwMake': if (!$('#dw_ack') || !$('#dw_ack').checked) return; return guard(dutCommit);
     case 'baDuAdd': { const x = dutCustomRead('dc_'); if (!x) return; return guard(async () => { await dutySave(x, {}); await dutySync(); toast(t('dut.cAdded', { title: x.title })); back(); }); }
-    case 'baDuDate': { if (!d) return; const v2 = val('du_date').trim(); const iso = v2 ? parseDate(v2) : null; if (v2 && !iso) return fieldErr('du_date', t('common.invalidDate'));
+    case 'baDuDate': { if (!d) return; const v2 = val('du_date').trim(); const iso = v2 ? parseDate(v2) : null; if (!iso) return fieldErr('du_date', t(v2 ? 'common.invalidDate' : 'hf.dateNeed')); /* F-47: leeres Feld hätte die Frist gelöscht */
       return guard(async () => { const s = await dutySave(d, { next_due: iso }); for (const k of S.tasks.filter((x) => x.duty_id === d.id && x.status !== 'done')) { if (iso) await dutTaskPut(Object.assign({}, k, { due_date: iso })); else await dutTaskDel(k); } await dutySync(); void s; toast(t('dut.dDateOk')); render(); }); }
     case 'baDuDone': if (!d) return; return guard(async () => { await dutMarkDone(d, null); await dutySync(); await dutDoneToast(d); render(); });
     case 'baDuScan': if (!d) return; S.scan = null; S.crop = null; S.baProof = { duty: d.id, at: Date.now() }; return go('scan');

@@ -70,7 +70,7 @@ const JPG = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(__dirname, 'be
       await p.evaluate(async () => { const d = getDoc('d2'); await persistDoc(d, { archived: true, retain_until: '2037-01-01' }); go('doc', { id: 'd2' }); S.docUi = Object.assign({}, S.docUi, { step: 4 }); render(); });
       await p.click('[data-a=vrDelDoc]'); await p.waitForSelector('#layer button');
       const tx = await p.textContent('#layer');
-      assert(/2037/.test(tx), tx.slice(0, 200));
+      assert(/2034/.test(tx) /* Rechnung 2026: 8 Jahre ab Jahresende (F-28/F-50) */, tx.slice(0, 200));
       const cancel = await p.$$('#layer button'); await cancel[0].click();
     });
     await check(`[${lang}] keine Fehler im Browser`, async () => assert(!errors.length, errors.join(' | ')));

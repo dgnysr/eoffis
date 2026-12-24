@@ -568,9 +568,9 @@ async function advisorZip(docs) {
   const sorted = docs.slice().sort((a, b) => accDateOf(a).localeCompare(accDateOf(b)));
   for (const [i, d] of sorted.entries()) {
     const f = await docFile(d); const p = accDirs(d).join('/') + '/' + f.name;
-    zip.file(p, f);
+    zip.file(p, f); // Prüfsumme in der Übersicht = genau diese Datei (F-48)
     const lt = lastTransfer(d);
-    rows.push([i + 1, ACC_DIR[accTypeOf(d) || 'rechnung'], fmtDate(accDateOf(d)), d.sender, d.invoice_number || d.document_number, nf(d.amount_net), nf(d.vat_amount), nf(d.amount_gross), normCur(d.currency) || 'EUR', p, lt ? progName(accProfile(), lt.to) : '', d.sha256].map(cellv).join(';'));
+    rows.push([i + 1, ACC_DIR[accTypeOf(d) || 'rechnung'], fmtDate(accDateOf(d)), d.sender, d.invoice_number || d.document_number, nf(d.amount_net), nf(d.vat_amount), nf(d.amount_gross), normCur(d.currency) || 'EUR', p, lt ? progName(accProfile(), lt.to) : '', await fileSha(f)].map(cellv).join(';'));
   }
   zip.file('Uebersicht.csv', '﻿' + rows.join('\r\n'));
   // Inventarliste der Betriebs-Akte (Anlagegüter, Garantie, Seriennummern) für den Steuerberater mitgeben
@@ -579,7 +579,12 @@ async function advisorZip(docs) {
   const name = (S.profile && S.profile.company_name ? safeName(S.profile.company_name) + '_' : '') + `Belege_${todayISO()}.zip`;
   return new File([blob], name, { type: 'application/zip' });
 }
-const canShareFiles = (files) => { try { return !!(navigator.share && navigator.canShare && files && files.length && navigator.canShare({ files })); } catch { return false; } };
+// F-56 (23.12.2026): Windows/Chrome melden „teilbar“, brechen das Teilen aber ab („Permission denied“). Dann für diese Sitzung nur noch Herunterladen anbieten.
+let SHARE_OFF = false;
+const shareFailed = (err) => { if (err && err.name === 'AbortError') return false; console.warn('Teilen', err && err.message); SHARE_OFF = true; return true; };
+const canShareFiles = (files) => { try { return !SHARE_OFF && !!(navigator.share && navigator.canShare && files && files.length && navigator.canShare({ files })); } catch { return false; } };
+/** Neben „Teilen“ immer auch der Weg über die heruntergeladene Datei (F-56) */
+const accDlAlt = () => `<details class="small"><summary style="cursor:pointer">${esc(t('hf.shareAlt'))}</summary><div class="grid2"><button class="btn sm sec" data-a="accDl">${esc(t('acc.download'))}</button><button class="btn sm ghost" data-a="accMark">${esc(t('acc.markSent'))}</button></div></details>`;
 function accAddress(M) {
   if (M.mode === 'advisor') return (S.profile && S.profile.tax_advisor_email) || '';
   return accProfile().email || '';
@@ -622,12 +627,12 @@ function accModal() {
         <button class="btn sm ghost" data-a="accForceShare">${esc(t('acc.useShare'))}</button>`;
     } else if (method === 'app') {
       body = `${list}<p class="small">${esc(t('acc.lexApp'))}</p>
-        ${share ? `<p class="small"><b>${esc(t('acc.stepApp'))}</b></p><button class="btn" data-a="accShare">${ico('box')}${esc(t('acc.share'))}</button>`
+        ${share ? `<p class="small"><b>${esc(t('acc.stepApp'))}</b></p><button class="btn" data-a="accShare">${ico('box')}${esc(t('acc.share'))}</button>${accDlAlt()}`
           : ready ? `<p class="small muted">${esc(t('acc.noShareApp'))}</p><button class="btn sec" data-a="accDl">${esc(t('acc.download'))}</button><button class="btn ghost" data-a="accMark">${esc(t('acc.markSent'))}</button>` : ''}`;
     } else {
       body = `${list}<p class="small"><b>${esc(t('acc.step1Copy'))}</b></p>
         <div class="row" style="flex-wrap:nowrap"><span class="mono grow" style="overflow-wrap:anywhere;background:var(--paper);padding:8px;border-radius:8px">${esc(addr)}</span><button class="btn sm sec" data-a="accCopyAddr">${esc(t('acc.copyAddr'))}</button></div>
-        ${share ? `<p class="small"><b>${esc(t('acc.step2Share'))}</b></p><button class="btn" data-a="accShare">${ico('box')}${esc(t('acc.share'))}</button>`
+        ${share ? `<p class="small"><b>${esc(t('acc.step2Share'))}</b></p><button class="btn" data-a="accShare">${ico('box')}${esc(t('acc.share'))}</button>${accDlAlt()}`
           : ready ? `<p class="small muted">${esc(t('acc.noShare'))}</p><div class="grid2"><button class="btn sec" data-a="accDl">${esc(t('acc.download'))}</button><a class="btn ghost" href="${esc(mailto)}">${esc(t('acc.openMail'))}</a></div>
             <button class="btn ghost" data-a="accMark">${esc(t('acc.markSent'))}</button>` : ''}`;
     }
@@ -707,7 +712,7 @@ VIEWS.acc = {
     const years = Object.keys(tree).sort().reverse();
     // Herztest EO-CL-21: ein eindeutiger Stand je Beleg – übertragen (Programm) bzw. übergeben (ZIP) mit Datum, sonst „nicht übertragen“
     const hoDone = (d) => (typeof hoIsOpen === 'function' ? !hoIsOpen(d) : isTransferred(d));
-    const stTxt = (d, lt) => (lt ? '✓ ' + t('acc.transferredTo', { to: progName(P, lt.to), date: fmtDate(lt.at) }) : d.advisor_sent_at ? '✓ ' + t('hz.handedOver', { date: fmtDate(d.advisor_sent_at) }) : '● ' + t('acc.notTransferred'));
+    const stTxt = (d, lt) => (lt ? '✓ ' + t('acc.transferredTo', { to: progName(P, lt.to), date: fmtDate(lt.at) }) : d.advisor_sent_at ? '✓ ' + t('hf.handedOver', { date: fmtDate(d.advisor_sent_at) }) : '● ' + t('acc.notTransferred'));
     const row = (d) => { const lt = lastTransfer(d);
       return `<div class="cell acc-row ${hoDone(d) ? '' : 'acc-open'}" style="padding-inline-start:8px"><input type="checkbox" data-a="accSel" data-v="${d.id}" ${sel.has(d.id) ? 'checked' : ''} aria-label="${esc(d.title)}" style="width:22px;height:22px;accent-color:var(--accent);flex:none">
         <button class="cx" data-go="doc" data-id="${d.id}" style="border:0;background:none;text-align:start;cursor:pointer;padding:0"><span class="ct">${esc(d.title)}</span>
@@ -750,7 +755,7 @@ document.addEventListener('click', async (e) => {
     case 'accSetType': return guard(async () => { await persistDoc(d, { acc_type: v, folder: 'buchhaltung' }, t('acc.type_' + v)); render(); });
     case 'fileFolder': return guard(async () => { await fileFolder(d, v); render(); });
     case 'accPc': return guard(async () => { await pcWrite([d.id], true); render(); });
-    case 'accPcPick': return guard(async () => { try { await pcPick(); render(); } catch (err) { if (!err || err.name !== 'AbortError') throw err; } });
+    case 'accPcPick': return guard(async () => { try { await pcPick(); render(); } catch (err) { if (!err || err.name !== 'AbortError') throw err; toast(S.pcName ? t('hf.pcNo', { name: S.pcName }) : t('hf.pcNo0')); } }); // F-57
     case 'accLink': return guard(async () => { const x = getDoc(v); await persistDoc(d, { linked_ids: [...new Set((d.linked_ids || []).concat([v]))] }); await persistDoc(x, { linked_ids: [...new Set((x.linked_ids || []).concat([d.id]))] }); render(); });
     case 'accLinkNo': return guard(async () => { await persistDoc(d, { link_no: [...new Set((d.link_no || []).concat([v]))] }); render(); });
     case 'accUnlink': return guard(async () => { const x = getDoc(v); await persistDoc(d, { linked_ids: (d.linked_ids || []).filter((k) => k !== v), link_no: [...new Set((d.link_no || []).concat([v]))] }); if (x) await persistDoc(x, { linked_ids: (x.linked_ids || []).filter((k) => k !== d.id), link_no: [...new Set((x.link_no || []).concat([d.id]))] }); render(); });
@@ -783,7 +788,7 @@ document.addEventListener('click', async (e) => {
       try {
         await navigator.share({ files: M.files, title: M.files.length === 1 ? M.files[0].name : `${M.files.length} Belege`, text: M.mode === 'advisor' ? `Belege ${(S.profile && S.profile.company_name) || ''}` : '' });
         return guard(() => accMarkSent(M.mode === 'advisor' ? 'mail' : accMethod(P, M)));
-      } catch (err) { if (err && err.name === 'AbortError') return; M.err = errText(err); return accModal(); }
+      } catch (err) { if (!shareFailed(err)) return; M.err = t('hf.shareFail'); return accModal(); }
     }
     case 'accDl': if (!M || !M.files) return; for (const f of M.files) await saveFile(f.name, f); return;
     case 'accMark': return guard(() => accMarkSent(M.mode === 'advisor' ? 'mail' : accMethod(accProfile(), M)));

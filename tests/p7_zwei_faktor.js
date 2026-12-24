@@ -25,10 +25,10 @@ const ROOT = path.join(__dirname, '..');
   await loadApp(p);
   if (await ev(() => S.view === 'setup')) { await p.fill('#s_name', 'Zwei Faktor GmbH'); await p.click('[data-a=setupSave]'); }
   await p.waitForFunction(() => S.loaded);
-  await check('Einstellungen: Karte „Zwei-Faktor-Anmeldung“ – aus, mit Erklärung und „Einrichten“', async () => {
+  await check('Einstellungen: Karte „Zusatzsicherheit beim Anmelden“ – aus, mit Erklärung und „Einrichten“', async () => {
     await ev(() => go('settings')); await p.waitForSelector('.vr-mfa');
     const tx = await p.textContent('.vr-mfa');
-    assert(/^Aus\. Mit der Zwei-Faktor-Anmeldung/.test(tx.trim()) && await p.$('.vr-mfa [data-go=mfa]'), tx);
+    assert(/^Aus\. Mit der Zusatzsicherheit/.test(tx.trim()) && await p.$('.vr-mfa [data-go=mfa]'), tx);
   });
   await check('Einrichten: QR-Code, Schlüssel zum Kopieren, falscher Code → Hinweis, richtiger Code → eingeschaltet', async () => {
     await p.click('.vr-mfa [data-go=mfa]'); await p.waitForSelector('[data-a=vrMfaOn]');

@@ -42,7 +42,7 @@ function d3DateBlock(iso) {
       const sub = it.d == null ? '' : sv ? `<span class="d3due ${sv}">${esc(d3Left(it.d))}</span>` : `<span class="d3due">${esc(d3Left(it.d))}</span>${rest ? ', ' + rest : ''}`;
       return `<button class="cell d3row" ${it.attrs || ''}>${d3DateBlock(iso)}<span class="cx"><span class="ct">${esc(it.title)}</span>${sub ? `<span class="cs" style="display:block">${sub}</span>` : ''}</span><span class="chev" aria-hidden="true">›</span></button>`;
     };
-    return `<div class="sec-h row between"><span>${esc(t('heu.todayTitle'))}</span>${items.length ? `<button class="sec-link" data-go="tasks">${esc(t('web.uiAll'))} ›</button>` : ''}</div>
+    return `<div class="sec-h row between"><span>${esc(t('heu.todayTitle'))}</span>${items.length ? `<button class="sec-link" data-go="tasks">${esc(t('web.uiAll'))} <span class="arr" aria-hidden="true">›</span></button>` : ''}</div>
     ${items.length ? `<div class="group" id="today">${shown.map(row).join('')}</div>
       ${items.length > N ? `<button class="btn sm ghost" data-a="todayMore">${esc(all ? t('heu.showLess') : t('heu.showMore', { count: items.length - N }))}</button>` : ''}`
       : `<div class="group">${cell({ icon: 'check', ic: 'g', title: t('heu.todayNone'), attrs: 'data-go="tasks"' })}</div>`}`;

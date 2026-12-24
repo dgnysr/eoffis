@@ -173,7 +173,10 @@ const BRIEF = Object.assign({}, base, { title: 'Info', doc_type: 'Schreiben', ac
     await p.setInputFiles('#fileIn', [{ name: 'rechnung.xml', mimeType: 'text/xml', buffer: fs.readFileSync(path.join(__dirname, 'cii.xml')) }]);
     await p.waitForFunction(() => S.scan && S.scan.items.length === 1 && !S.busy);
     await ev(() => { document.getElementById('layer').innerHTML = ''; document.querySelector('[data-a=finishScan][data-v=save]').click(); });
-    await p.waitForFunction(() => S.view === 'doc' && S.docs[0].einvoice && S.docs[0].inv_checked, null, { timeout: 15000 }); await settle();
+    await p.waitForFunction(() => S.view === 'doc' && S.docs[0].einvoice, null, { timeout: 15000 }); await settle();
+    // F-09 (Herztest 23.12.2026): nicht mehr ungefragt, sondern über den Knopf
+    assert(!(await ev(() => S.docs[0].inv_checked)), 'KI lief ungefragt'); await p.click('[data-a=hfInvCheck]');
+    await p.waitForFunction(() => S.docs[0].inv_checked && !S.invEinBusy, null, { timeout: 15000 }); await settle();
     assert((await assets()).some((a) => a.name === 'Spülmaschine') && /Spülmaschine/.test(await text()), 'fehlt');
   });
   await check('I15', '„Nicht mehr fragen“ bleibt gespeichert', async () => {

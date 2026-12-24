@@ -156,7 +156,7 @@ function normCur(c) {
 const money = (n, cur = 'EUR') => {
   if (n === null || n === undefined || n === '' || isNaN(n)) return '–';
   const c = normCur(cur) || 'EUR';
-  try { return new Intl.NumberFormat('de-DE', { style: 'currency', currency: c }).format(n); } catch { return String(n); }
+  try { return new Intl.NumberFormat('de-DE', { style: 'currency', currency: c, currencyDisplay: c === 'EUR' ? 'symbol' : 'code' }).format(n); } catch { return String(n); } // F-12: „USD“ statt „$“ (es gibt mehrere Dollar)
 };
 function parseMoney(s) {
   if (typeof s === 'number') return isFinite(s) ? s : null;
@@ -262,7 +262,7 @@ function dataUrlToBlob(d) {
 const toISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const fromISO = (s) => { const [y, m, d] = s.slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); };
 const todayISO = () => toISO(new Date());
-function fmtDate(iso) { if (!iso) return '–'; const v = String(iso); if (!/^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0, 40); const [y, m, d] = v.slice(0, 10).split('-'); return `${d}.${m}.${y}`; }
+function fmtDate(iso) { if (!iso) return '–'; let v = String(iso); if (!/^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0, 40); if (/T.*(Z|[+-]\d\d:?\d\d)$/.test(v) && !isNaN(new Date(v))) v = toISO(new Date(v)); /* F-29: Zeitstempel in Ortszeit */ const [y, m, d] = v.slice(0, 10).split('-'); return `${d}.${m}.${y}`; }
 /** Datum mit Uhrzeit; ungültige Werte nie als „Invalid Date“ zeigen (Extremtest 30.11.2026) */
 function fmtDT(v) { const x = new Date(v); return v && !isNaN(x) ? x.toLocaleString('de-DE') : fmtDate(v); }
 function parseDate(input) {
@@ -474,7 +474,7 @@ const TABS = [['home', 'tabs.start', 'home'], ['docs', 'web.uiAblage', 'folder']
 const ROOTS = new Set(['home', 'docs', 'tasks', 'invoices', 'more']);
 
 function go(view, params = {}, opts = {}) {
-  if (!opts.replace && !ROOTS.has(view)) S.stack.push({ view: S.view, params: S.params });
+  if (!opts.replace && !ROOTS.has(view)) S.stack.push({ view: S.view, params: S.params, y: window.scrollY || 0, lim: S.lim });
   if (ROOTS.has(view)) S.stack = [];
   S.view = view; S.params = params;
   render();
@@ -483,7 +483,9 @@ function go(view, params = {}, opts = {}) {
 function back() {
   const prev = S.stack.pop();
   if (prev) { S.view = prev.view; S.params = prev.params; } else { S.view = 'home'; S.params = {}; }
+  if (prev && prev.lim) S.lim = prev.lim;
   render();
+  if (prev) window.scrollTo(0, prev.y || 0); // F-27: Liste bleibt an der Stelle
 }
 
 function toast(msg) {
@@ -509,7 +511,13 @@ function showModal(html) {
   $('#layer').innerHTML = `<div class="modal" role="dialog" aria-modal="true" id="modalBg"><div class="card">${html}
     <button class="btn ghost" data-a="closeModal">${esc(t('common.close'))}</button></div></div>`;
 }
-function errText(e) { return e && e.message ? e.message : String(e && e.code ? e.code : e); }
+/** Fehler für Menschen: keine rohen englischen Browser-Meldungen (Herztest F-18) */
+const netErr = (e) => /failed to fetch|networkerror|load failed|network request failed|keine verbindung/i.test(String((e && e.message) || e || '')) || (e && e.code === 'unavailable' && !e.message);
+function errText(e) {
+  if (netErr(e)) return t(navigator.onLine === false ? 'web.offline' : 'hf.netFail');
+  if (e && (e.name === 'NotAllowedError' || /permission denied/i.test(e.message || ''))) return t('hf.notAllowed');
+  return e && e.message ? e.message : String(e && e.code ? e.code : e);
+}
 /** Lange Listen seitenweise zeigen (je 100), damit auch 10.000+ Einträge flüssig bleiben */
 const PAGE = 100;
 const lim = (k) => (S.lim && S.lim[k]) || PAGE;
@@ -519,7 +527,7 @@ async function guard(fn) {
     if (e && e.conflict) { toast(t('doc.conflict')); await reloadAll(); render(); return; }
     console.error(e);
     const m = String((e && e.message) || '');
-    if (navigator.onLine === false || /failed to fetch|networkerror|load failed|network request failed/i.test(m)) toast(t('web.offline'));
+    if (navigator.onLine === false || netErr(e)) toast(t(navigator.onLine === false ? 'web.offline' : 'hf.netFail'));
     else if (e && e.code === 'quota_exceeded') toast(t('web.storeQuota'));
     else if (e && e.code === 'resource_exhausted') toast(t('web.busy'));
     else if (/too large|document size|256/i.test(m)) toast(t('web.tooLarge'));
@@ -527,8 +535,8 @@ async function guard(fn) {
     else toast(t('web.saveFailed', { msg: errText(e) }));
   }
 }
-async function copy(text) {
-  try { await navigator.clipboard.writeText(text); toast(t('web.copied')); }
+async function copy(text, msg) {
+  try { await navigator.clipboard.writeText(text); toast(msg || t('web.copied')); }
   catch { showModal(`<textarea class="in" style="min-height:220px" readonly id="copyBox">${esc(text)}</textarea>`); const b = $('#copyBox'); b.focus(); b.select(); }
 }
 async function saveFile(filename, data) {
@@ -653,7 +661,7 @@ async function takeShared() {
 async function reloadAll() {
   S.profile = await store.getProfile();
   if (isSeedProfile(S.profile)) S.profile = null; // Beispiel-Betrieb „Demo Bistro“ → eigene Betriebsdaten anlegen
-  if (S.profile && S.profile.language) setLang(S.profile.language);
+  if (S.profile && S.profile.language) setLang(langLocal() || S.profile.language);
   const [docs, tasks, invoices, replies] = await Promise.all(['docs', 'tasks', 'invoices', 'replies'].map((c) => store.all(c)));
   S.docs = docs.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')).map(normalizeDoc);
   S.tasks = tasks; S.invoices = invoices.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')); S.replies = replies;
@@ -663,6 +671,7 @@ async function reloadAll() {
 /** Ältere Belege an die neue Ablage anpassen (nur im Speicher; gespeichert wird beim nächsten Ändern) */
 function normalizeDoc(d) {
   if (d.folder === 'rechnungen') d.folder = 'buchhaltung';
+  if (d.einvoice && d.acc_type === 'rechnung' && einvCredit(d.einvoice)) Object.assign(d, { acc_type: 'gutschrift', doc_type: 'Gutschrift (E-Rechnung)', payment_required: false, is_incoming_invoice: false, due_date: null, dates: [], next_steps: einvText(d.einvoice, true, (k, v) => I18nIn('de', k, v)).next_steps }); // F-06: früher als Rechnung abgelegt
   if (d.folder === 'bank' && /kontoauszug/i.test(d.doc_type || '')) d.folder = 'buchhaltung';
   if (!d.filed_at && d.status && d.status !== 'saved') d.filed_at = d.reviewed_at || d.done_at || d.created_at;
   return d;
@@ -775,7 +784,7 @@ VIEWS.home = {
     if (!p && store.space !== 'demo') return VIEWS.setup.render();
     const docs = S.docs.filter((d) => !d.archived);
     const review = docs.filter((d) => d.status === 'saved').length;
-    const head = (label, to, n) => `<div class="sec-h row between"><span>${esc(label)}</span>${n ? `<button class="sec-link" data-go="${to}">${esc(t('web.uiAll'))} (${n}) ›</button>` : ''}</div>`;
+    const head = (label, to, n) => `<div class="sec-h row between"><span>${esc(label)}</span>${n ? `<button class="sec-link" data-go="${to}">${esc(t('web.uiAll'))} (${n}) <span class="arr" aria-hidden="true">›</span></button>` : ''}</div>`;
     const rc = docs.slice(0, 3).map((d) => cell({ icon: d.file_kind === 'xml' ? 'xml' : 'doc', ic: d.status === 'saved' ? 'o' : d.status === 'done' ? '' : 'g', title: d.title, sub: [fmtDate(d.created_at), d.status === 'saved' ? t('web.uiToReview') : t('docs.status_' + d.status)].join(' · '), right: d.amount_gross != null ? money(d.amount_gross, d.currency) : '', attrs: `data-go="doc" data-id="${d.id}"` }));
     return `${p ? `<p class="muted company">${esc(p.company_name)}</p>` : ''}
       <button class="scanhero" data-go="scan"><span class="si">${ico('camera')}</span><span class="st"><b>${esc(t('web.uiScanHero'))}</b><small>${esc(t('web.uiScanHeroSub'))}</small></span><span class="chev" aria-hidden="true">›</span></button>
@@ -930,7 +939,7 @@ ${idx.join('\n')}`;
 }
 function docSearchAfter() {
   const q = $('#dq'); if (!q) return;
-  let tm; q.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { if (S.view !== 'docs') return; S.filters.q = q.value; S.lim = null; const pos = q.selectionStart; render(); const n = $('#dq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 250); };
+  let tm; q.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { if (S.view !== 'docs' && S.view !== 'doclist') return; S.filters.q = q.value; S.lim = null; const pos = q.selectionStart; render(); const n = $('#dq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 250); };
 }
 VIEWS.docs = {
   title: () => t('web.uiAblage'),
@@ -1135,18 +1144,21 @@ async function importFiles(files) {
       const kind = await sniffKind(f);
       if (kind === 'empty') { toast(t('hz.fileEmpty', { name: f.name || '' })); continue; }
       if (kind === 'xml') {
-        const text = await f.text(); const id = uid();
+        const text = xmlDecode(await einBytesOf(f)); const id = uid(); // F-07: Zeichensatz aus der Datei (ISO-8859-1, UTF-16 …)
         // Nur echte E-Rechnungen (XRechnung/ZUGFeRD) – wie im Leser „E-Rechnung lesen“
         let ok = false; try { ok = !!parseEInvoice(text); } catch { ok = false; }
         if (!ok) { toast(`${f.name}: ${t('web.erechNone')}`); continue; }
-        await store.put('pages', { id, docId: 'draft', idx: 0, xml: einCopy(text) });
+        const bytes = await einBytesOf(f);
+        quotaCheck(bytes.length * (bytes.length > ORIG_MAX ? 0 : 1.37) + 260000); // F-40: vor dem Speichern prüfen – kein halber Beleg
+        await store.put('pages', Object.assign({ id, docId: 'draft', idx: 0 }, await xmlPage(text, bytes)));
         const item = { id, kind: 'xml', name: f.name, size: f.size };
         // E-Rechnung (20.12.2026): Original Byte für Byte aufbewahren – die gespeicherte XML-Seite ist nur die Anzeige
-        try { const raw = await einBytesOf(f); if (await origPut('draft', id, raw, f.name, 'application/xml')) item.orig = true; else if (raw.length > ORIG_MAX) toast(t('ein.origTooBig')); }
-        catch (e) { console.warn(e); toast(t('ein.origFail')); }
+        try { if (await origPut('draft', id, bytes, f.name, 'application/xml')) item.orig = true; else if (bytes.length > ORIG_MAX) toast(t('ein.origTooBig')); }
+        catch (e) { console.warn(e); if (e && (e.code === 'quota' || e.code === 'read_only')) { await store.del('pages', id).catch(() => {}); throw e; } toast(t('ein.origFail')); }
         S.scan.items.push(item);
       } else if (kind === 'pdf') {
         S.busy = t('web.pdfRender'); render();
+        let quotaErr = null; const pdfFrom = S.scan.items.length;
         try {
           if (!window.pdfjsLib) throw new Error('pdf.js');
           pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -1173,10 +1185,14 @@ async function importFiles(files) {
             let einOk = false; try { einOk = !!parseEInvoice(zx); } catch { einOk = false; }
             if (pg && einOk) {
               try { const raw = new Uint8Array(await f.arrayBuffer()); if (await origPut('draft', S.scan.items[firstIdx].id, raw, f.name, 'application/pdf')) S.scan.items[firstIdx].orig = true; else if (raw.length > ORIG_MAX) toast(t('ein.origTooBig')); }
-              catch (e) { console.warn(e); toast(t('ein.origFail')); }
+              catch (e) { console.warn(e); if (e && e.code === 'quota') quotaErr = e; else toast(t('ein.origFail')); }
             }
           }
-        } catch (e) { toast(t('fx.pdfBroken', { name: f.name || '' })); } // kaputte PDF: erwartbar, verständliche Meldung, nichts in der Konsole (EO-CL-16)
+        } catch (e) { if (e && (e.code === 'quota' || e.code === 'read_only')) quotaErr = e; else toast(t('fx.pdfBroken', { name: f.name || '' })); }
+        if (quotaErr) { // F-40: Speicher voll → alles von dieser Datei zurücknehmen, verständliche Meldung
+          const half = S.scan.items.splice(pdfFrom); for (const it of half) await store.del('pages', it.id).catch(() => {}); await origDrop(half.map((it) => it.id));
+          await persistDraft().catch(() => {}); throw quotaErr;
+        } // kaputte PDF: erwartbar, verständliche Meldung, nichts in der Konsole (EO-CL-16)
       } else if (IMG_KINDS.includes(kind)) {
         // Einzeln absichern: ein kaputtes/leeres/nicht lesbares Bild (z. B. HEIC außerhalb von Safari) bricht die übrigen nicht ab.
         // Sehr große Fotos (48 MP) direkt verkleinert zeichnen – iPhones zeichnen sonst eine leere Seite.
@@ -1187,7 +1203,7 @@ async function importFiles(files) {
           const sc = Math.min(1, 3000 / Math.max(img.naturalWidth, img.naturalHeight, 1));
           c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * sc)); c.height = Math.max(1, Math.round(img.naturalHeight * sc));
           c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        } catch (e) { console.warn(e && e.message ? e.message : e); typeBad(f); c = null; }
+        } catch (e) { console.warn(e && e.message ? e.message : e); toast(`${f.name ? f.name + ': ' : ''}${t('web.imageFail')}`); c = null; /* F-13: Bildformat ist erlaubt, die Datei ist kaputt */ }
         if (c) await addPageFromCanvas(c, f.name, f.size, { photo: true });
       } else typeBad(f);
     }
@@ -1241,7 +1257,7 @@ VIEWS.scan = {
       </details>`}
       ${items.length ? `<div class="card"><div class="row between"><h2>${esc(items.length === 1 ? t('lu.page1') : t('scan.pages', { count: items.length }))}</h2><span class="muted num">${esc(t('scan.size', { mb: (bytes / 1048576).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }))}</span></div>
         <div class="meter"><i style="width:${Math.min(100, (bytes / MAX_BYTES) * 100)}%"></i></div>
-        ${prob ? `<div class="banner warn">${esc(t(prob))}</div>` : ''}
+        ${prob ? `<div class="banner warn">${esc(t(prob === 'scan.xmlAlone' ? 'ein.oneOnly' : prob))}</div>` : ''}
         <button class="btn sm ghost" data-a="togglePages" aria-expanded="${sc.open}">${sc.open ? '▾' : '▸'} ${esc(t('scan.pageList'))} (${items.length})</button>
         ${sc.open ? items.map((it, i) => `<div class="part">
             ${it.thumb ? `<img src="${it.thumb}" alt="" style="width:34px;height:46px;object-fit:cover;border-radius:3px;border:1px solid var(--line)">` : `<span class="mono" style="width:34px;text-align:center">XML</span>`}
@@ -1345,7 +1361,7 @@ async function finishScan(mode, opt) {
   if (!mode && !(await ask(t('scan.finishConfirm'), t('scan.finish')))) return;
   // Gleiche Datei schon gespeichert (z. B. zweimal hochgeladen)? → nachfragen, sonst doppelte Zahlung/Übertragung
   try {
-    let src = ''; for (const it of items) { const pg = await store.one('pages', it.id); if (pg) src += pg.dataUrl || pg.xml || ''; }
+    let src = ''; for (const it of items) { const pg = await store.one('pages', it.id); if (pg) src += pageSrc(pg); }
     const h = await sha256(src), twin = S.docs.find((x) => x.sha256 === h && !x.generated);
     if (twin && !(await ask(t('scan.dupAsk', { title: twin.title }), t('common.save')))) return;
   } catch (e) { console.error(e); }
@@ -1353,12 +1369,14 @@ async function finishScan(mode, opt) {
   await guard(async () => {
     const id = uid();
     const isXml = items.length === 1 && items[0].kind === 'xml';
-    let hashSrc = '', exml = null, exPid = null;
+    let hashSrc = '', exml = null, exPid = null, keep = null;
+    try {
     for (const [i, it] of items.entries()) {
       const pg = await store.one('pages', it.id);
       if (!pg) continue;
       if (!exml && (pg.xml || pg.zugferd)) { exml = pg.xml || pg.zugferd; exPid = it.id; }
-      pg.docId = id; pg.idx = i; hashSrc += pg.dataUrl || pg.xml || '';
+      if (exPid === it.id && pg.einv) keep = pg;
+      pg.docId = id; pg.idx = i; hashSrc += pageSrc(pg);
       await store.put('pages', pg);
     }
     const rec = {
@@ -1369,13 +1387,15 @@ async function finishScan(mode, opt) {
       next_steps: [], dates: [], created_at: nowIso(), version: 0,
     };
     if (exml && exPid && (items.find((i) => i.id === exPid) || {}).orig) exml = await einFullXml(exPid, exml); // große E-Rechnung: aus dem Original lesen
-    const parsed = exml ? parseEInvoice(exml) : null;
-    if (parsed) { Object.assign(rec, einvoicePatch(parsed), { tax_flag: 'prebook' }); await einvFinish(rec, items, exml, exPid); }
+    const parsed = (exml ? parseEInvoice(exml) : null) || (keep && keep.einv) || null;
+    if (parsed) { Object.assign(rec, einvoicePatch(parsed), { tax_flag: 'prebook' }); await einvFinish(rec, items, exml, exPid, keep); }
     const saved = await saveVersioned('docs', rec, parsed ? t('web.erech') : '');
     upsertLocal('docs', saved);
+    if (parsed) { try { const ids = await autoTakeDates(getDoc(id)); if (ids.length) toast(t('hf.dueTaken')); } catch (e2) { console.warn(e2); } } // F-08
+    } catch (e) { await scanUndo(id, items); throw e; } // F-49: nichts Halbes und kein verwaister Speicher
     S.scan.items = []; await persistDraft(); S.scan = null; await origSweep([]);
     S.busy = null; S.docUi = { step: 1 };
-    go('doc', parsed || mode === 'save' ? { id } : { id, analyze: 1 }, { replace: true });
+    go('doc', getDoc(id).einvoice || mode === 'save' ? { id } : { id, analyze: 1 }, { replace: true });
   });
   S.busy = null; if (S.view === 'scan') render();
 }
@@ -1434,7 +1454,7 @@ function docStep1(d, st) {
     ${st.analyzing ? busyCard(t('doc.analyzing')) : !d.analyzed_at && d.page_count ? (S.sample ? `<button class="btn" data-a="analyze">${ico('spark')}${esc(t('doc.analyze'))}</button>` : `<div class="banner">${esc(t('web.noAi'))}</div>`) : ''}
     ${st.aiNote ? `<div class="banner warn">${esc(st.aiNote)}</div>` : ''}
     ${calOfferCard(st)}
-    ${d.explanation ? `<div class="card"><h2>${esc(t('doc.explanation'))}</h2><p class="prose">${esc(d.explanation)}</p>
+    ${d.explanation ? `<div class="card"><h2>${esc(t('doc.explanation'))}</h2><p class="prose">${esc(einvExpl(d))}</p>
       ${d.page_count && S.sample && d.file_kind !== 'xml' ? `<button class="btn sm ghost" data-a="analyze">${esc(t('doc.reanalyze'))}</button>` : ''}</div>` : ''}
     ${(d.invoice_checks || []).length ? `<div class="sec-h">${esc(t('web.checksTitle'))}</div><div class="group">${d.invoice_checks.map((c) => `<div class="cell noicon" style="cursor:default"><span class="pill c-${c.status === 'present' ? 'green' : c.status === 'missing' ? 'red' : 'orange'}">${esc(t('web.st_' + c.status))}</span><span class="cx"><span class="ct">${esc(c.label)}</span>${c.detail ? `<span class="cs" style="display:block">${esc(c.detail)}</span>` : ''}</span></div>`).join('')}</div><p class="muted small">${esc(t('web.checksNote'))}</p>` : ''}
     ${(d.legal_hints || []).length ? `<div class="sec-h">${esc(t('unt.legalTitle'))}</div><div class="group">${d.legal_hints.map((x) => `<div class="cell noicon" style="cursor:default"><span class="pill c-orange">§</span><span class="cx"><span class="ct">${esc(x.hint)}</span>${x.law ? `<span class="cs" style="display:block">${esc(x.law)}</span>` : ''}</span></div>`).join('')}</div><p class="muted small">${esc(t('unt.legalNote'))}</p>` : ''}
@@ -1460,8 +1480,8 @@ function docStep2(d) {
   const takenTitles = new Set(docTasks.map((x) => x.title));
   const hasPayDate = !!d.due_date || (d.dates || []).some((x) => x.kind === 'payment' && x.date);
   const needRem = d.analyzed_at && !d.archived && d.status !== 'done' && ((d.payment_required && !hasPayDate) || (d.dates || []).some((x) => !x.date));
-  const steps = (d.suggested_task && !(d.next_steps || []).includes(d.suggested_task) ? [d.suggested_task] : []).concat(d.next_steps || []);
-  const isInv = d.is_incoming_invoice || /rechnung|mahnung/i.test(d.doc_type || '');
+  const steps = (d.suggested_task && !(d.next_steps || []).includes(d.suggested_task) ? [d.suggested_task] : []).concat(d.next_steps || []).map((s) => einvStep(d, s));
+  const isInv = accTypeOf(d) !== 'gutschrift' && (d.is_incoming_invoice || /rechnung|mahnung/i.test(d.doc_type || ''));
   const svc = d.service_received || 'unknown';
   return `${isInv ? `<div class="sec-h">${esc(t('web.service'))}</div>${seg([['yes', t('web.svc_yes')], ['no', t('web.svc_no')], ['unknown', t('web.svc_unknown')]], svc, 'docService')}` : ''}
     ${steps.length ? group(steps.map((s, i) => { const done = takenTitles.has(s); return `<div class="cell noicon" style="cursor:default"><span class="cx"><span class="ct" style="font-weight:${s === d.suggested_task ? 700 : 400}">${esc(s)}</span>${s === d.suggested_task ? `<span class="cs" style="display:block">${esc(t('web.suggestedTask'))}</span>` : ''}</span><button class="btn sm ${done ? 'ghost' : 'sec'}" data-a="todoTask" data-i="${i}" ${done ? 'disabled' : ''}>${esc(done ? '✓ ' + t('web.taskMade') : '+ ' + t('web.makeTask'))}</button></div>`; }), t('doc.nextSteps'))
@@ -1471,7 +1491,7 @@ function docStep2(d) {
         ${x.date ? `<button class="btn sm ${taken ? 'ghost' : 'sec'}" data-a="takeDate" data-i="${i}" ${taken ? 'disabled' : ''}>${esc(taken ? '✓ ' + t('doc.taken') : t('doc.takeDeadline'))}</button>` : ''}</div>`; }).join('')}
       ${(d.dates || []).length && !d.einvoice ? `<p class="small muted">${ico('info')} ${esc(t('vr.aiHint'))}</p>` : ''}
       ${needRem ? `<p class="muted">${esc(t('doc.askReminder'))}</p>${field('remDate', t('doc.reminderDate'), '', `placeholder="${esc(t('common.dateHint'))}" inputmode="numeric"`)}<button class="btn sm" data-a="setReminder">${esc(t('doc.setReminder'))}</button>` : ''}</div>` : ''}
-    ${d.payment_required || d.iban ? `<div class="sec-h">${esc(t('doc.paymentData'))}</div><div class="card"><dl class="kv">
+    ${accTypeOf(d) === 'gutschrift' ? `<div class="banner">${esc(t('hf.creditHint'))}</div>` : d.payment_required || d.iban ? `<div class="sec-h">${esc(t('doc.paymentData'))}</div><div class="card"><dl class="kv">
       <dt>${esc(t('doc.recipient'))}</dt><dd>${esc(d.sender || '–')}</dd>
       <dt>${esc(t('doc.iban'))}</dt><dd class="mono">${esc(fmtIban(d.iban) || '–')}</dd>
       ${d.bic ? `<dt>${esc(t('doc.bic'))}</dt><dd class="mono">${esc(d.bic)}</dd>` : ''}
@@ -1503,8 +1523,8 @@ function docStep4(d, st) {
       <h2>${esc(t('doc.taxFlag'))}</h2>
       <div class="chips">${['none', 'prebook', 'deadline'].map((f) => chip(t('doc.flag_' + f), d.tax_flag === f, `data-a="docTax" data-v="${f}"`)).join('')}</div>
       <label class="check"><input type="checkbox" data-a="docChecked" ${d.status !== 'saved' ? 'checked' : ''} ${d.status === 'done' ? 'disabled' : ''}><b>${esc(t('web.checked'))}</b></label></div>
-    ${d.status !== 'done' ? `<button class="btn" data-a="docStatus" data-v="done">${ico('check')}${esc(t('web.fileDone'))}</button>` : `<button class="btn ghost" data-a="docStatus" data-v="saved">${esc(t('doc.reopen'))}</button>`}
-    ${d.archived ? `<div class="banner stamp">🔒 ${esc(t('doc.archivedLocked'))}<br>${esc(t('web.archiveNotice'))}${d.retain_until ? `<br>${esc(t('web.retainUntil'))}: <b class="num">${esc(fmtDate(d.retain_until))}</b>` : ''}</div>` : `<button class="btn sec" data-a="docArchive">${ico('archive')}${esc(t('doc.archive'))}</button>`}
+    ${d.status !== 'done' ? `<button class="btn" data-a="docStatus" data-v="done">${ico('check')}${esc(t('web.fileDone'))}</button>` : d.archived ? '' : `<button class="btn ghost" data-a="docStatus" data-v="saved">${esc(t('doc.reopen'))}</button>`}
+    ${d.archived ? `<div class="banner stamp">🔒 ${esc(t('doc.archivedLocked'))}<br>${esc(t('web.archiveNotice'))}<br>${esc(t('web.retainUntil'))}: <b class="num">${esc(fmtDate(retainUntil(d)))}</b></div>` : `<p class="small muted">${esc(t('hf.retainPre', { date: fmtDate(retainUntil(d)), n: retainYears(d) }))}</p><button class="btn sec" data-a="docArchive">${ico('archive')}${esc(t('doc.archive'))}</button>`}
     <button class="btn ghost" data-a="toggleFields" aria-expanded="${!!st.fieldsOpen}">${st.fieldsOpen ? '▾' : '▸'} ${esc(t('web.editFields'))}</button>
     ${st.fieldsOpen ? `<div class="card">
       ${field('f_title', t('doc.title'), d.title, L)}
@@ -1524,7 +1544,7 @@ function docStep4(d, st) {
       ${d.archived ? '' : `<button class="btn" data-a="docSave">${esc(t('common.save'))}</button>`}</div>` : ''}
     <div class="card"><h2>${esc(t('web.history'))}</h2>
       ${(d.history || []).slice().reverse().slice(0, 12).map((h) => `<p class="small"><span class="num">${esc(fmtDT(h.at))}</span> · ${esc(t('web.' + h.action))}${h.note ? ' · ' + esc(h.note) : ''}</p>`).join('')}
-      ${d.sha256 ? `<p class="muted small">${esc(t('doc.checksum'))}</p><p class="mono small" style="overflow-wrap:anywhere">${esc(d.sha256)}</p>` : ''}</div>`;
+      ${d.sha256 ? `<p class="muted small">${esc(t('doc.checksum'))}</p><button class="mono small sha-copy" data-a="hfSha" data-v="${esc(d.sha256)}" aria-label="${esc(t('doc.checksum'))}: ${esc(t('common.copy') === 'common.copy' ? t('hf.copy') : t('common.copy'))}">${esc(d.sha256)}</button>` : ''}</div>`;
 }
 async function persistDoc(d, patch, note) {
   const next = Object.assign({}, d, patch);
@@ -1783,23 +1803,50 @@ function parseEInvoice(xmlText) {
       net: xNum(tot, 'TaxExclusiveAmount'), vat: xNum(taxTotal, 'TaxAmount'), gross: xNum(tot, 'TaxInclusiveAmount'), payable: xNum(tot, 'PayableAmount'),
       taxes: xPath(taxTotal, 'TaxSubtotal').map((x) => ({ rate: xNum(x, 'TaxCategory', 'Percent'), net: xNum(x, 'TaxableAmount'), vat: xNum(x, 'TaxAmount') })),
       lines: xPath(root, lineName).map((li) => ({ name: xText(li, 'Item', 'Name'), qty: xNum(li, qtyName), price: xNum(li, 'Price', 'PriceAmount'), rate: xNum(li, 'Item', 'ClassifiedTaxCategory', 'Percent'), net: xNum(li, 'LineExtensionAmount') })),
-      type: root.localName,
+      type: xText(root, root.localName === 'CreditNote' ? 'CreditNoteTypeCode' : 'InvoiceTypeCode') || (root.localName === 'CreditNote' ? '381' : '380'), credit: root.localName === 'CreditNote',
     };
   }
   return null;
 }
+/** Zeichensatz einer XML-Datei erkennen (BOM, sonst encoding="…" in der ersten Zeile, sonst UTF-8) – Herztest F-07 */
+function xmlDecode(u8) {
+  const dec = (enc) => { try { return new TextDecoder(enc).decode(u8); } catch { return new TextDecoder().decode(u8); } };
+  if (u8[0] === 0xEF && u8[1] === 0xBB && u8[2] === 0xBF) return dec('utf-8');
+  if (u8[0] === 0xFF && u8[1] === 0xFE) return dec('utf-16le');
+  if (u8[0] === 0xFE && u8[1] === 0xFF) return dec('utf-16be');
+  if (u8[0] === 0x3C && u8[1] === 0) return dec('utf-16le');
+  if (u8[0] === 0 && u8[1] === 0x3C) return dec('utf-16be');
+  const m = /^\s*<\?xml[^>]*\bencoding\s*=\s*["']([A-Za-z0-9._-]+)["']/.exec(String.fromCharCode.apply(null, u8.subarray(0, 200)));
+  return dec(m && !/^utf-?16/i.test(m[1]) ? m[1] : 'utf-8');
+}
+/** Gutschrift? Rechnungsarten nach UNTDID 1001: 381 Gutschrift, 81/83/308/396 weitere Gutschriften, 261 Selbstabrechnung-Gutschrift.
+ *  Auch negativer Rechnungsbetrag = Geld zurück, nichts zu bezahlen (Herztest F-06). */
+const EINV_CREDIT = ['381', '81', '83', '261', '308', '396'];
+const einvCredit = (e) => !!e && (e.credit === true || e.type === 'CreditNote' || EINV_CREDIT.includes(String(e.type || '').trim()) || Number(e.gross ?? e.payable ?? 0) < 0);
+/** Datensatz-Grenze 256 KB (Herztest F-49): bei sehr vielen Positionen nur die ersten im Beleg merken; alle stehen in der Original-Datei */
+function einvSlim(e) {
+  const clip = (s, n) => { const v = String(s ?? ''); return v.length > n ? v.slice(0, n - 1) + '…' : v; };
+  const lines = (e.lines || []).map((l) => Object.assign({}, l, { name: clip(l.name, 300) }));
+  const party = (p) => Object.assign({}, p, { name: clip(p && p.name, 300), address: clip(p && p.address, 600) });
+  const out = Object.assign({}, e, { lines, taxes: (e.taxes || []).slice(0, 40), seller: party(e.seller), buyer: party(e.buyer), number: clip(e.number, 200), reference: clip(e.reference, 500) });
+  let used = 0, n = 0;
+  while (n < lines.length && n < 500) { used += new TextEncoder().encode(JSON.stringify(lines[n])).length + 1; if (used > 90000) break; n++; }
+  if (n < lines.length) { out.lines = lines.slice(0, n); out.lines_total = lines.length; }
+  return out;
+}
 /** Belegfelder aus einer gelesenen E-Rechnung (ohne KI) */
-function einvoicePatch(e) {
-  const title = `${e.seller.name || 'Rechnung'} ${e.number || ''}`.trim();
+function einvoicePatch(e0) {
+  const e = einvSlim(e0), credit = einvCredit(e), T = einvText(e, credit, (k, v) => I18nIn('de', k, v));
+  const pay = !credit && (e.payable ?? e.gross ?? 0) > 0;
+  const title = `${e.seller.name || (credit ? 'Gutschrift' : 'Rechnung')} ${e.number || ''}`.trim();
   return {
-    title, doc_type: e.type === 'CreditNote' || e.type === '381' ? 'Gutschrift (E-Rechnung)' : 'Eingangsrechnung (E-Rechnung)',
+    title, doc_type: credit ? 'Gutschrift (E-Rechnung)' : 'Eingangsrechnung (E-Rechnung)',
     sender: e.seller.name || null, sender_address: e.seller.address || null, recipient: e.buyer.name || null, recipient_address: e.buyer.address || null,
     invoice_number: e.number || null, amount_net: e.net, vat_amount: e.vat, amount_gross: e.gross ?? e.payable, currency: e.currency,
-    payment_required: (e.payable ?? e.gross ?? 0) > 0, due_date: e.due_date || null, iban: e.iban ? e.iban.replace(/\s+/g, '') : null, bic: e.bic || null,
-    payment_reference: e.reference || e.number || null, is_incoming_invoice: true, folder: 'buchhaltung', acc_type: 'rechnung', document_number: e.number || null, document_date: e.issue_date || null,
-    explanation: `${e.format}: Rechnung ${e.number || ''} von ${e.seller.name || '–'} vom ${fmtDate(e.issue_date)} über ${money(e.gross ?? e.payable, e.currency)}${e.due_date ? `, fällig am ${fmtDate(e.due_date)}` : ''}.`,
-    next_steps: ['Rechnung sachlich prüfen (Leistung erhalten, Preise korrekt)', e.due_date ? `Bis ${fmtDate(e.due_date)} bezahlen` : 'Zahlung veranlassen', 'Für den Steuerberater als Vorbuchhaltung markieren'],
-    dates: e.due_date ? [{ kind: 'payment', date: e.due_date, description: 'Zahlungsziel' }] : [],
+    payment_required: pay, due_date: (pay && e.due_date) || null, iban: e.iban ? e.iban.replace(/\s+/g, '') : null, bic: e.bic || null,
+    payment_reference: e.reference || e.number || null, is_incoming_invoice: !credit, folder: 'buchhaltung', acc_type: credit ? 'gutschrift' : 'rechnung', document_number: e.number || null, document_date: e.issue_date || null,
+    explanation: T.explanation, next_steps: T.next_steps,
+    dates: e.due_date && pay ? [{ kind: 'payment', date: e.due_date, description: 'Zahlungsziel' }] : [],
     suggested_action: { type: 'none', question: '' }, einvoice: e, analyzed_at: nowIso(),
   };
 }
@@ -1812,7 +1859,7 @@ async function zugferdXml(pdf) {
     for (const [k, a] of (att instanceof Map ? [...att.entries()] : Object.entries(att))) {
       if (!a || !/\.xml$/i.test(a.filename || k)) continue;
       const c = a.content || (typeof pdf.getAttachmentContent === 'function' ? await pdf.getAttachmentContent(k) : null);
-      if (c) return new TextDecoder().decode(c);
+      if (c) return xmlDecode(c instanceof Uint8Array ? c : new Uint8Array(c));
     }
   } catch {}
   return null;
@@ -1826,6 +1873,7 @@ VIEWS.erech = {
       <label class="btn pick">${ico('xml')}${esc(t('web.erechPick'))}<input id="erIn" class="vh" type="file" accept=".xml,.pdf,application/xml,text/xml,application/pdf"></label>
       ${E.busy ? busyCard(t('scan.processing')) : ''}${E.error ? `<div class="banner warn">${esc(E.error)}</div>` : ''}
       ${e ? `<div class="card"><div class="row between"><h2>${esc(e.number || '–')}</h2><span class="pill c-grey">${esc(e.format)}</span></div>
+        ${einvCredit(e) ? `<div class="banner"><b>${esc(t('acc.type_gutschrift'))}</b> – ${esc(t('hf.creditHint'))}</div>` : ''}
         <dl class="kv"><dt>${esc(t('web.seller'))}</dt><dd class="prose">${esc(e.seller.address || e.seller.name)}</dd>
         <dt>${esc(t('web.buyer'))}</dt><dd class="prose">${esc(e.buyer.address || e.buyer.name)}</dd>
         <dt>${esc(t('web.issueDate'))}</dt><dd class="num">${esc(fmtDate(e.issue_date))}</dd>
@@ -1836,7 +1884,7 @@ VIEWS.erech = {
         <div class="tot"><span class="muted">${esc(t('inv.net'))}</span><span>${money(e.net, e.currency)}</span>
           ${(e.taxes || []).map((x) => `<span class="muted">${esc(t('inv.vat'))} ${esc(numStr(x.rate))} %</span><span>${money(x.vat, e.currency)}</span>`).join('')}
           <span class="g">${esc(t('inv.gross'))}</span><span class="g">${money(e.gross ?? e.payable, e.currency)}</span></div>
-        <button class="btn" data-a="erTake">${esc(t('web.erechTake'))}</button></div>${einvCheckCard(E.check)}` : ''}`;
+        <button class="btn" data-a="erTake">${esc(t('web.erechTake'))}</button></div>${einvCheckCard(E.check, true)}` : ''}`;
   },
   after() {
     const inp = $('#erIn'); if (!inp) return;
@@ -1856,15 +1904,18 @@ async function readEInvoiceFile(f) {
         E.pdfPages = [];
         for (let i = 1; i <= Math.min(pdf.numPages, 20); i++) { const pg = await pdf.getPage(i); const vp = pg.getViewport({ scale: 1.6 }); const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; E.pdfPages.push(canvasToPage(c)); }
       }
-    } else xml = await f.text();
+    } else xml = xmlDecode(await einBytesOf(f));
     const parsed = xml ? parseEInvoice(xml) : null;
     if (!parsed) E.error = t('web.erechNone'); else { E.parsed = parsed; E.xml = xml; E.check = einvCheck(xml); E.raw = new Uint8Array(await f.arrayBuffer()); E.mime = E.pdfPages ? 'application/pdf' : 'application/xml'; }
   } catch (e) { console.error(e); E.error = t('web.erechNone'); }
   E.busy = false; if (S.view === 'erech') render();
 }
 async function erTake() {
-  const E = S.erech; const id = uid();
+  const E = S.erech; const id = uid(); if (!E || E.saving) return; // Doppelklick
+  E.saving = true;
   await guard(async () => {
+    try {
+    quotaCheck((E.raw && E.raw.length <= ORIG_MAX ? E.raw.length * 1.37 : 0) + 260000);
     let idx = 0;
     if (E.pdfPages) for (const p of E.pdfPages) await store.put('pages', { id: uid(), docId: id, idx: idx++, dataUrl: p.dataUrl, w: p.w, h: p.h });
     else await store.put('pages', { id: uid(), docId: id, idx: idx++, xml: einCopy(E.xml) });
@@ -1875,11 +1926,13 @@ async function erTake() {
     rec.einvoice_check = E.check || einvCheck(E.xml);
     // Original unverändert aufbewahren (20.12.2026); scheitert es, bleibt die Rechnung trotzdem abgelegt
     try { const m = E.raw ? await origPut(id, uid(), E.raw, E.file, E.mime) : null; if (m) rec.origs = [Object.assign(m, { main: true })]; else if (E.raw && E.raw.length > ORIG_MAX) toast(t('ein.origTooBig')); }
-    catch (e) { console.warn(e); toast(t('ein.origFail')); }
+    catch (e) { console.warn(e); if (e && (e.code === 'quota' || e.code === 'read_only')) throw e; toast(t('ein.origFail')); }
     const saved = await saveVersioned('docs', rec, t('web.erech'));
     upsertLocal('docs', saved);
-    S.erech = null; S.docUi = { step: 2 }; toast(t('web.erechTaken'));
+    let taken = []; try { taken = await autoTakeDates(getDoc(id)); } catch (e2) { console.warn(e2); } // F-08
+    S.erech = null; S.docUi = { step: 2 }; toast(t('web.erechTaken') + (taken.length ? ' ' + t('hf.dueTaken') : ''));
     go('doc', { id }, { replace: true });
+    } catch (e) { await scanUndo(id, []); throw e; } finally { E.saving = false; }
   });
 }
 
@@ -2210,6 +2263,7 @@ function ibanValid(iban) {
 /** Überweisungs-QR-Code (EPC/GiroCode) – nur Daten, AppBüro überweist nichts. null, wenn Angaben fehlen oder nicht SEPA/Euro. */
 const SEPA_CC = new Set('AD AT BE BG CH CY CZ DE DK EE ES FI FR GB GI GR HR HU IE IS IT LI LT LU LV MC MT NL NO PL PT RO SE SI SK SM VA'.split(' '));
 function girocode(d) {
+  if (accTypeOf(d) === 'gutschrift' || (d.einvoice && !d.payment_required)) return null; // F-06: Gutschrift oder schon bezahlt – nichts zu überweisen
   const iban = String(d.iban || '').replace(/\s+/g, '').toUpperCase();
   if (!ibanValid(iban) || !SEPA_CC.has(iban.slice(0, 2))) return null;
   if (d.currency && String(d.currency).toUpperCase() !== 'EUR') return null;
@@ -2640,7 +2694,7 @@ document.addEventListener('click', async (e) => {
     case 'docTax': return guard(async () => { await persistDoc(d, { tax_flag: v }); render(); });
     case 'docSave': return docSave();
     case 'docStatus': return guard(async () => { await persistDoc(d, Object.assign({ status: v }, v === 'reviewed' ? { reviewed_at: nowIso() } : v === 'done' ? { done_at: nowIso(), reviewed_at: d.reviewed_at || nowIso() } : { done_at: null }), t('docs.status_' + v)); if (v === 'done') { toast(t('web.filed')); back(); } else render(); });
-    case 'docArchive': if (!(await ask(t('doc.archiveConfirm'), t('doc.archive'), true))) return; return guard(async () => { const y = Math.max(Number((d.document_date || d.created_at || todayISO()).slice(0, 4)), new Date().getFullYear()); await persistDoc(d, { archived: true, archived_at: nowIso(), retain_until: `${y + 11}-01-01` }, t('doc.archive')); render(); });
+    case 'docArchive': if (!(await ask(t('doc.archiveConfirm'), t('doc.archive'), true))) return; return guard(async () => { await persistDoc(d, { archived: true, archived_at: nowIso(), retain_until: retainUntil(d) }, t('doc.archive')); render(); });
     case 'docDownload': return docDownload();
     case 'docOrig': return guard(async () => { const f = await origFile(d); if (!f) return toast(t('ein.origMissing')); await saveFile(f.name, f); });
     case 'showQr': S.docUi = Object.assign({}, S.docUi, { qr: true }); return render();
@@ -2683,12 +2737,12 @@ document.addEventListener('click', async (e) => {
     case 'remSet': return guard(async () => { const rc = remCfg(); const n = +v; const k = a.dataset.k; const list = rc[k].includes(n) ? rc[k].filter((x) => x !== n) : rc[k].concat([n]); if (!list.length) return; rc[k] = list.sort((x, y) => y - x); S.profile = Object.assign({}, S.profile, { reminders: rc }); await store.setProfile(S.profile); render(); });
     case 'docStep': S.docUi = Object.assign({}, S.docUi, { step: +v }); render(); window.scrollTo(0, 0); return;
     case 'toggleFields': S.docUi.fieldsOpen = !S.docUi.fieldsOpen; return render();
-    case 'todoTask': return guard(async () => { const text = (d.suggested_task && !(d.next_steps || []).includes(d.suggested_task) ? [d.suggested_task] : []).concat(d.next_steps || [])[i]; const rec = { id: uid(), document_id: d.id, title: text, kind: /zahl|überweis|bezahl/i.test(text) ? 'payment' : /antwort|schreib/i.test(text) ? 'reply' : 'other', due_date: d.due_date || null, status: 'open', priority: 'normal', notes: d.title, created_at: nowIso(), version: 0 }; const saved = await saveVersioned('tasks', rec); S.tasks.push(saved); toast(t('web.taskMade')); render(); });
+    case 'todoTask': return guard(async () => { const text = (d.suggested_task && !(d.next_steps || []).includes(d.suggested_task) ? [d.suggested_task] : []).concat(d.next_steps || [])[i]; const rec = { id: uid(), document_id: d.id, title: einvStep(d, text), kind: /zahl|überweis|bezahl/i.test(text) ? 'payment' : /antwort|schreib/i.test(text) ? 'reply' : 'other', due_date: d.due_date || null, status: 'open', priority: 'normal', notes: d.title, created_at: nowIso(), version: 0 }; const saved = await saveVersioned('tasks', rec); S.tasks.push(saved); toast(t('web.taskMade')); render(); });
     case 'replyGo': S.replyUi = { docId: d.id, step: 'questions', kind: v, questions: null, answers: {} }; go('reply', { id: d.id }); return replyStart();
     case 'docChecked': return guard(async () => { await persistDoc(d, a.checked ? { status: 'reviewed', reviewed_at: nowIso() } : { status: 'saved', reviewed_at: null }, t('web.checked')); render(); });
     case 'erTake': return erTake();
     case 'docService': return guard(async () => { await persistDoc(d, { service_received: v }, t('web.service')); render(); });
-    case 'setLang': return guard(async () => { setLang(v); if (S.profile) { S.profile = Object.assign({}, S.profile, { language: v }); await store.setProfile(S.profile); } render(); });
+    case 'setLang': return guard(async () => { await langSave(v); render(); });
     case 'setInd': S.setInd = v; document.querySelectorAll('[data-a="setInd"]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v)); return;
     case 'settingsSave': return guard(async () => {
       const p = Object.assign({}, S.profile || {}, {

@@ -415,6 +415,15 @@
   const oauthBtns = (prefix) => OAUTH.map((p) => `<button class="eoA-btn oa ${p}" id="${prefix}-${p}">${p === 'apple' ? '' : '<b>G</b> '}${p === 'apple' ? T.apple : T.google}</button>`).join('');
 
   let lastMail = ''; // E-Mail bleibt beim Wechsel Anmelden ↔ Passwort zurücksetzen erhalten
+  /* Bremse gegen Durchprobieren (Herztest F-44/F-45, 24.12.2026): nach 5 Fehlversuchen wachsende Wartezeit (30 s, 1 min, 2 min … höchstens 15 min) je Gerät
+     und Konto. Das bremst das Ausprobieren in der App; wer den Server direkt anspricht, wird von dessen eigenen Grenzen gebremst. */
+  const brakeKey = (k) => 'appbuero.try.' + k;
+  const brakeGet = (k) => { try { const x = JSON.parse(localStorage.getItem(brakeKey(k)) || 'null'); return x && Date.now() - x.at < 3600000 ? x : { n: 0, at: 0, until: 0 }; } catch { return { n: 0, at: 0, until: 0 }; } };
+  const brakeOn = (k) => { const w = brakeGet(k).until - Date.now(); return w > 0 && w <= 900000; };
+  const brakeFail = (k) => { const n = brakeGet(k).n + 1, wait = n < 5 ? 0 : Math.min(900, 30 * 2 ** Math.min(n - 5, 6)) * 1000; try { localStorage.setItem(brakeKey(k), JSON.stringify({ n, at: Date.now(), until: Date.now() + wait })); } catch { /* ohne Speicher keine Bremse */ } return wait > 0; };
+  const brakeOk = (k) => { try { localStorage.removeItem(brakeKey(k)); } catch { /* egal */ } };
+  const isRate = (e) => /rate|429|too many/i.test(String((e && e.message) || '') + ' ' + String((e && e.status) || ''));
+  const mailValid = (m) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m) && m.length <= 254 && m.lastIndexOf('@') <= 64; // F-51
   function overlay(mode, note, isError, done) {
     let el = document.getElementById('eoAuth');
     if (!el) { el = document.createElement('div'); el.id = 'eoAuth'; document.body.appendChild(el); }
@@ -461,18 +470,27 @@
     const $ = (id) => document.getElementById(id);
     langDir(el); langWire(el, note, (n) => { const m = $('eoA-mail'); if (m) lastMail = m.value.trim(); overlay(mode, n, isError, done); });
     captchaMount($('eoA-cap'));
+    // F-46: Eingabetaste löst den Hauptknopf der jeweiligen Seite aus
+    const main = { login: 'eoA-login', start: 'eoA-trial', forgot: 'eoA-send', reset: 'eoA-save', setpw: 'eoA-save' }[mode];
+    for (const id of ['eoA-mail', 'eoA-pw']) if ($(id) && main) $(id).onkeydown = (ev) => { const b = $(main); if (ev.key === 'Enter' && !ev.isComposing && b && !b.disabled) { ev.preventDefault(); if (mode === 'login' && id === 'eoA-mail' && !$('eoA-pw').value) return $('eoA-pw').focus(); b.click(); } };
     const val = () => { const m = ($('eoA-mail') || {}).value?.trim() || ''; if ($('eoA-mail')) lastMail = m; return [m, ($('eoA-pw') || {}).value || '']; };
     if ($('eoA-mail') && !$('eoA-mail').value && lastMail) $('eoA-mail').value = lastMail;
     const busy = async (fn) => { el.querySelectorAll('button').forEach((b) => (b.disabled = true)); try { await fn(); } finally { el.querySelectorAll('button').forEach((b) => (b.disabled = false)); } };
     const needCap = (m) => { if (!capMissing()) return false; overlay(m || 'login', capFailed ? '' : T.captcha, !capFailed); return true; };
     if ($('eoA-login')) $('eoA-login').onclick = () => busy(async () => {
       const [email, password] = val(); if (!email || password.length < 8) return overlay('login', T.errShort, true);
+      const bk = 'pw.' + email.toLowerCase();
+      if (brakeOn(bk)) return overlay('login', TM.rate, true);
       if (needCap()) return;
       const { error } = await sb.auth.signInWithPassword({ email, password, options: capOpts() }); capReset();
-      if (error) overlay('login', /confirm/i.test(error.message) ? T.checkMail : T.errLogin, true);
+      if (!error) return brakeOk(bk);
+      if (/confirm/i.test(error.message)) return overlay('login', T.checkMail, true);
+      const wrong = /invalid|credentials|400/i.test(String(error.message) + ' ' + String(error.status || ''));
+      overlay('login', isRate(error) || (wrong && brakeFail(bk)) ? TM.rate : T.errLogin, true);
     });
     if ($('eoA-signup')) $('eoA-signup').onclick = () => busy(async () => {
       const [email, password] = val(); if (!email || password.length < 8) return overlay('login', T.errShort, true);
+      if (!mailValid(email)) return overlay('login', T.errMail, true);
       if (needCap()) return;
       const { data, error } = await sb.auth.signUp({ email, password, options: Object.assign({ emailRedirectTo: here() }, capOpts()) }); capReset();
       if (error) return overlay('login', error.message, true);
@@ -482,7 +500,7 @@
     if ($('eoA-forgot')) $('eoA-forgot').onclick = () => { val(); overlay('forgot'); setTimeout(() => { const m = $('eoA-mail'); if (m) m.focus(); }, 0); };
     if ($('eoA-back')) $('eoA-back').onclick = () => overlay('login');
     if ($('eoA-send')) $('eoA-send').onclick = () => busy(async () => {
-      const [email] = val(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return overlay('forgot', T.errMail, true);
+      const [email] = val(); if (!mailValid(email)) return overlay('forgot', T.errMail, true);
       if (needCap('forgot')) return;
       const { error } = await sb.auth.resetPasswordForEmail(email, Object.assign({ redirectTo: here() }, capOpts())); capReset();
       if (error) return overlay('forgot', /rate|after \d+ seconds|429/i.test(error.message + ' ' + (error.status || '')) ? T.errRate : /captcha/i.test(error.message) ? T.capFail : T.errSend, true);
@@ -502,7 +520,7 @@
     });
     if ($('eoA-demo')) $('eoA-demo').onclick = () => startTrial('nomail', '');
     if ($('eoA-trial')) $('eoA-trial').onclick = () => {
-      const [mail] = val(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { overlay('start', T.errMail, true); setTimeout(() => { const i = $('eoA-mail'); if (i) i.focus(); }, 0); return; }
+      const [mail] = val(); if (!mailValid(mail)) { overlay('start', T.errMail, true); setTimeout(() => { const i = $('eoA-mail'); if (i) i.focus(); }, 0); return; }
       startTrial('start', mail);
     };
     if ($('eoA-noMail')) $('eoA-noMail').onclick = () => { val(); overlay('nomail'); };
@@ -680,9 +698,13 @@
     go.onclick = async () => {
       const code = (inp.value || '').replace(/\D/g, '');
       if (code.length !== 6) return mfaOverlay(factorId, done, TM.bad);
+      const bk = 'mfa.' + factorId;
+      if (brakeOn(bk)) return mfaOverlay(factorId, done, TM.rate);
       go.disabled = true;
       const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code });
-      if (error) return mfaOverlay(factorId, done, /rate|429|too many/i.test(String(error.message) + ' ' + String(error.status || '')) ? TM.rate : /invalid|code|expired|422|400/i.test(String(error.message) + ' ' + String(error.status || '')) ? TM.bad : TM.fail);
+      const wrong = error && /invalid|code|expired|422|400/i.test(String(error.message) + ' ' + String(error.status || ''));
+      if (!error) brakeOk(bk);
+      if (error) return mfaOverlay(factorId, done, isRate(error) || (wrong && brakeFail(bk)) ? TM.rate : /invalid|code|expired|422|400/i.test(String(error.message) + ' ' + String(error.status || '')) ? TM.bad : TM.fail);
       const { data: s2 } = await sb.auth.getSession(); if (s2 && s2.session) session = s2.session;
       el.remove(); done();
     };
@@ -920,7 +942,19 @@
   /* ---------- Konto: Probezeit, Speicher, Konto sichern, Abo ---------- */
   const account = {
     providers: OAUTH,
-    async info() { if (!sb) return null; const { data, error } = await sb.rpc('account_info'); if (error) return null; return data || null; },
+    async info() {
+      if (!sb) return null; const { data, error } = await sb.rpc('account_info'); if (error || !data) return null;
+      // F-37: Paket (nur eigene Zeile lesbar); fehlt es, gilt Komplett
+      if (data.state === 'active') { try { const { data: p } = await sb.from('subscriptions').select('plan').maybeSingle(); if (p) data.plan = p.plan || 'komplett'; } catch { /* dann ohne Paket */ } }
+      return data;
+    },
+    /** Verbrauchte KI-Auswertungen heute und in diesem Monat (Serverzeit UTC, nur eigene Zeilen lesbar) */
+    async aiUsage() {
+      if (!sb) return null; const day = new Date().toISOString().slice(0, 10);
+      const { data, error } = await sb.from('ai_usage').select('day,calls,usd').gte('day', day.slice(0, 8) + '01'); if (error || !Array.isArray(data)) return null;
+      const n = (f, k) => data.filter(f).reduce((s, r) => s + (Number(r[k]) || 0), 0);
+      return { day: n((r) => r.day === day, 'calls'), month: n(() => true, 'calls'), usd: n(() => true, 'usd') };
+    },
     // P3: Einladungscodes – nur für den Betreiber (Server prüft; Codes im Klartext nur direkt nach dem Erzeugen)
     invites: {
       async isOperator() { const { data, error } = await sb.rpc('invite_is_operator'); return !error && data === true; },
@@ -941,8 +975,10 @@
         return { id: data.id, qr: data.totp.qr_code, secret: data.totp.secret, uri: data.totp.uri };
       },
       async verify(factorId, code) {
+        const bk = 'mfa.' + factorId; if (brakeOn(bk)) throw Object.assign(new Error('rate'), { code: 'rate' });
         const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code: String(code || '').replace(/\D/g, '') });
-        if (error) throw Object.assign(new Error(error.message), { code: /rate|429|too many/i.test(String(error.message)) ? 'rate' : 'bad_code' });
+        if (error) throw Object.assign(new Error(error.message), { code: isRate(error) || brakeFail(bk) ? 'rate' : 'bad_code' });
+        brakeOk(bk);
         const { data: s2 } = await sb.auth.getSession(); if (s2 && s2.session) session = s2.session;
       },
       async disable() {

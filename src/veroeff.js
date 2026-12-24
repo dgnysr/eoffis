@@ -50,7 +50,7 @@ document.addEventListener('click', async (e) => {
   const a = e.target.closest('[data-a=vrDelDoc]');
   if (!a || a.disabled) return;
   const d = getDoc(S.params.id); if (!d) return;
-  const msg = (d.archived && d.retain_until ? t('vr.delRetain', { date: fmtDate(d.retain_until) }) + ' ' : '') + t('vr.delConfirm');
+  const msg = (d.archived ? t('vr.delRetain', { date: fmtDate(retainUntil(d)) }) + ' ' : '') + t('vr.delConfirm');
   if (!(await ask(msg, t('vr.delForever'), true))) return;
   await guard(async () => { await vrDeleteDoc(d); S.docUi = null; S.replyUi = null; toast(t('vr.delDone')); back(); });
 });

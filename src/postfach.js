@@ -65,7 +65,7 @@ VIEWS.postfach = {
         <span class="row" style="gap:6px;flex-shrink:0"><button class="btn sm" data-a="pfTake" data-v="${esc(m.id)}" ${PF.busy ? 'disabled' : ''}>${esc(t('pf.take'))}</button>
         <button class="btn sm ghost" data-a="pfDel" data-v="${esc(m.id)}" ${PF.busy ? 'disabled' : ''}>${esc(t('pf.del'))}</button></span></div>`).join('')}</div>` : ''}
       <details class="card"><summary style="cursor:pointer;font-weight:700">${esc(t('pf.autoH'))}</summary>
-        <p class="small">${esc(t('pf.portal'))}</p><p class="small">${esc(t('pf.autoIntro'))}</p>${prov.map((k) => `<p class="small">${esc(t('pf.' + k))}</p>`).join('')}</details>
+        <p class="small">${esc(t('pf.portal'))}</p><p class="small">${esc(t('pf.autoIntro'))}</p>${PF.addr ? `<p class="small">${esc(t('pf.addrH'))}: <b class="mono" style="overflow-wrap:anywhere;user-select:all">${esc(PF.addr)}</b></p>` : ''}${prov.map((k) => `<p class="small">${esc(t('pf.' + k))}</p>`).join('')}</details>
       <p class="muted small">${esc(t('pf.limits'))}</p>`;
   },
   after() {
@@ -126,7 +126,7 @@ document.addEventListener('click', async (e) => {
   if (!a || a.disabled || !/^pf/.test(a.dataset.a)) return;
   const v = a.dataset.v;
   switch (a.dataset.a) {
-    case 'pfCopy': if (PF.addr) { await copy(PF.addr); } return;
+    case 'pfCopy': if (PF.addr) { await copy(PF.addr, t('pf.copied')); } return;
     case 'pfTake': return pfTake(v);
     case 'pfDel': {
       const m = (PF.list || []).find((x) => x.id === v); if (!m || PF.busy) return;

@@ -126,7 +126,7 @@ async function check(name, fn) {
       setLang('pl'); res.pl = [ktoWordOk('usun'), ktoWordOk('USUŃ'), ktoWordOk('usu')];
       setLang('ro'); res.ro = [ktoWordOk('sterge'), ktoWordOk('ŞTERGE'), ktoWordOk('ȘTERGE')];
       setLang(old); return res; });
-    ok(r.tr.join() === 'true,true,true,true,false', 'Türkisch: sil/SIL/SİL/LÖSCHEN ja, „si“ nein ' + r.tr);
+    ok(r.tr.join() === 'true,true,true,false,false', 'Türkisch: sil/SIL/SİL ja, „LÖSCHEN“ (F-61) und „si“ nein ' + r.tr);
     ok(r.pl.join() === 'true,true,false', 'Polnisch: usun/USUŃ ja, „usu“ nein ' + r.pl);
     ok(r.ro.join() === 'true,true,true', 'Rumänisch: sterge/ŞTERGE/ȘTERGE ja ' + r.ro);
   });

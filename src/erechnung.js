@@ -38,7 +38,16 @@ async function origPut(docId, pid, bytes, name, mime) {
   } catch (e) { for (const id of written) await store.del('origs', id).catch(() => {}); throw e; }
   return meta;
 }
-async function origChunks(docId) { return (await store.where('origs', 'docId', docId)).sort((a, b) => a.idx - b.idx); }
+/** Alle Teile eines Belegs. store.where liefert höchstens 200 – mehrere große Dateien (75 Teile je 10 MB) würden sonst abgeschnitten → je Datei nachladen */
+async function origChunks(docId) {
+  const list = await store.where('origs', 'docId', docId);
+  if (list.length >= 200) {
+    const have = new Set(list.map((c) => c.id)), d = docId === 'draft' ? null : getDoc(docId);
+    const pids = new Set(list.map((c) => c.pid).concat(docId === 'draft' ? ((S.scan && S.scan.items) || []).map((i) => i.id) : ((d && d.origs) || []).map((o) => o.pid)));
+    for (const pid of pids) for (const c of await store.where('origs', 'pid', pid)) if (c.docId === docId && !have.has(c.id)) { have.add(c.id); list.push(c); }
+  }
+  return list.sort((a, b) => a.idx - b.idx);
+}
 /** Original zurückholen und gegen die Prüfsumme prüfen (fehlender Teil oder Abweichung → Fehler, nie stillschweigend falsch) */
 async function origBytes(docId, meta) {
   const ch = (await origChunks(docId)).filter((c) => c.pid === meta.pid);
@@ -76,7 +85,7 @@ async function origSweep(items) {
   const keep = new Set((items || []).map((i) => i.id));
   try { for (const c of await origChunks('draft')) if (!keep.has(c.pid)) await store.del('origs', c.id).catch(() => {}); } catch (e) { console.warn(e); }
 }
-async function origDelDoc(docId) { for (const c of await origChunks(docId)) await store.del('origs', c.id); }
+async function origDelDoc(docId) { for (let n = 0; n < 50; n++) { const l = await store.where('origs', 'docId', docId); for (const c of l) await store.del('origs', c.id); if (l.length < 200) return; } }
 
 /** Vollständige XML zum Auslesen: die Anzeige-Kopie ist bei sehr großen Rechnungen gekürzt (einCopy) – dann aus dem Original lesen */
 async function einFullXml(pid, copy) {
@@ -86,7 +95,7 @@ async function einFullXml(pid, copy) {
     if (!ch.length || ch.length !== ch[0].parts) return copy;
     const meta = ch[0], u8 = einUnB64(ch.map((c) => c.b64).join(''));
     if ((await einSha(u8)) !== meta.sha256) return copy;
-    if (origExt(meta) === 'xml') return new TextDecoder().decode(u8);
+    if (origExt(meta) === 'xml') return xmlDecode(u8);
     await libsReady(); if (!window.pdfjsLib) return copy;
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     const pdf = await pdfjsLib.getDocument({ data: u8, isEvalSupported: false }).promise;
@@ -94,11 +103,12 @@ async function einFullXml(pid, copy) {
   } catch (e) { console.warn(e); return copy; }
 }
 /** Beim Speichern: Originale übernehmen, Hauptoriginal = Datei, aus der die E-Rechnung gelesen wurde; Grundprüfung eintragen */
-async function einvFinish(rec, items, xml, mainPid) {
+async function einvFinish(rec, items, xml, mainPid, keep) {
   let origs = [];
-  try { origs = await origAdopt(items, rec.id); } catch (e) { console.warn(e); toast(t('ein.origFail')); }
+  try { origs = await origAdopt(items, rec.id); } catch (e) { console.warn(e); if (e && (e.code === 'quota' || e.code === 'read_only')) throw e; toast(t('ein.origFail')); }
   if (origs.length) { const m = origs.find((o) => o.pid === mainPid) || origs[0]; m.main = true; rec.origs = origs; }
-  if (xml) rec.einvoice_check = einvCheck(xml);
+  if (keep) rec.einvoice_check = keep.einv_check; // F-35: Datei über 10 MB – Prüfung stammt aus der vollständigen Datei beim Hochladen
+  else if (xml) rec.einvoice_check = einvCheck(xml);
   return rec;
 }
 
@@ -125,7 +135,7 @@ function einProfile(spec) {
 function einvCheck(xmlText) {
   const errors = [], warnings = [];
   let rules = 0;
-  const rule = (r, bad, m, n) => { rules++; if (bad) errors.push(n != null ? { r, m, n } : { r, m }); };
+  const rule = (r, bad, m, n, o) => { rules++; if (bad) errors.push(n != null ? (o != null ? { r, m, n, o } : { r, m, n }) : { r, m }); };
   const hint = (r, bad, m) => { rules++; if (bad) warnings.push({ r, m }); };
   const out = (syntax, profile) => ({ v: EIN_CHECK_V, ok: !errors.length, profile, syntax, errors: errors.slice(0, 30), warnings, rules, at: nowIso() });
   let dom;
@@ -232,23 +242,24 @@ function einSums(rule, near, T, lineSum, taxes, sellerVat) {
   rule('BR-CO-18', !taxes.length, 'vatMissing');
   if (taxes.length) {
     const badCalc = taxes.filter((x) => x.rate != null && x.base != null && x.vat != null && !near(x.base * x.rate / 100, x.vat)).length;
-    rule('BR-CO-17', badCalc > 0, 'vatCalc', badCalc);
+    rule('BR-CO-17', badCalc > 0, 'vatCalc', badCalc, taxes.length); // F-10: „x von y Steuersätzen“
     if (T.vat != null) rule('BR-CO-14', !near(taxes.reduce((s, x) => s + (x.vat || 0), 0), T.vat), 'vatSum');
     if (taxes.some((x) => x.cat === 'S')) rule('BR-S-02', !sellerVat, 'sellerVat');
   }
 }
 
 /** Anzeige des Prüfergebnisses (im Beleg und in „E-Rechnung lesen“) */
-function einvCheckCard(c) {
+function einvCheckCard(c, unsaved) {
   if (!c) return '';
   const prof = c.profile ? `<p class="small muted">${esc(t('ein.profile'))}: ${esc(c.profile === 'unbekannt' ? t('ein.profUnknown') : c.profile)}${c.syntax ? ` · ${esc(c.syntax)}` : ''}</p>` : '';
-  const li = (x) => `<li><span class="mono small">${esc(x.r)}</span> ${esc(t('ein.m_' + x.m, { n: x.n || 0 }))}</li>`;
+  const li = (x) => `<li><span class="mono small">${esc(x.r)}</span> ${esc(x.o ? t('hf.vatCalcOf', { n: x.n, o: x.o }) : t('ein.m_' + x.m, { n: x.n || 0 }))}</li>`;
   if (c.ok) {
-    return `<div class="card"><h2>${ico('check')} ${esc(t('ein.okT'))}</h2><p class="small">${esc(t('ein.ok', { n: c.rules }))}</p>${prof}
+    const hints = (c.warnings || []).length; // F-11: mit Hinweisen nicht „keine Mängel“ behaupten
+    return `<div class="card"><h2>${ico(hints ? 'info' : 'check')} ${esc(t(hints ? 'hf.okHintT' : 'ein.okT'))}</h2><p class="small">${esc(hints ? t('hf.okHint', { n: c.rules }) : t('ein.ok', { n: c.rules }))}</p>${prof}
       ${c.warnings && c.warnings.length ? `<ul class="small">${c.warnings.map(li).join('')}</ul>` : ''}<p class="small muted">${esc(t('ein.note'))}</p></div>`;
   }
   return `<div class="card"><h2>${ico('info')} ${esc(t(einBadKey(c.errors.length), { n: c.errors.length }))}</h2>${prof}<ul class="small">${c.errors.concat(c.warnings || []).map(li).join('')}</ul>
-    <p class="small">${esc(t('ein.badHint'))}</p><p class="small muted">${esc(t('ein.note'))}</p></div>`;
+    <p class="small">${esc(unsaved ? t('hf.badHintRead', { btn: t('web.erechTake') }) : t('ein.badHint'))}</p><p class="small muted">${esc(t('ein.note'))}</p></div>`;
 }
 
 /** Titel „n Mängel“ mit richtiger Einzahl/Mehrzahl (PL/RU: drei Formen) */

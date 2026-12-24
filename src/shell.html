@@ -292,8 +292,15 @@ h2 > svg { width: 22px; height: 22px; vertical-align: -4px; margin-inline-end: 4
 .sec-link { border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; text-transform: none; letter-spacing: 0; font-size: .86rem; cursor: pointer; padding: 6px 4px; }
 .demo-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .84rem; color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, var(--sheet)); border-radius: 10px; padding: 6px 6px 6px 12px; }
 .demo-line span { display: flex; align-items: center; gap: 6px; }
-.kto-b { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.kto-b .btn.sm { flex: none; white-space: nowrap; }
+.kto-b { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 8px 10px; } /* F-22: Text oben über die ganze Breite, Knöpfe darunter */
+.kto-b > span { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
+.kto-b .btn.sm { flex: 0 1 auto; width: auto; margin: 0; white-space: normal; }
+@media (min-width: 700px) { .kto-b { flex-wrap: nowrap; justify-content: space-between; } .kto-b > span { flex: 1 1 auto; } .kto-b .btn.sm { flex: none; white-space: nowrap; } }
+@media (max-width: 340px) { .brand { font-size: 1rem; gap: 6px; white-space: nowrap; } .top { gap: 6px; } }
+@media (max-width: 420px) { .kto-ro { padding: 10px 12px; gap: 6px; font-size: .92rem; line-height: 1.35; } .kto-ro .btn.sm { flex: 1 1 auto; padding: 6px 8px; font-size: .85rem; min-height: 40px; } }
+[dir="rtl"] .arr { display: inline-block; transform: scaleX(-1); } /* F-17 */
+.pill.c-grey { color: color-mix(in srgb, var(--muted) 70%, var(--ink)); } /* F-59: Kontrast über 4,5:1 */
+.sha-copy { display: block; width: 100%; border: 0; background: none; color: inherit; text-align: start; overflow-wrap: anywhere; cursor: pointer; padding: 8px 0; min-height: 40px; }
 .demo-line.kto-line { color: var(--accent); background: var(--accent-soft); }
 .demo-line.kto-line button { color: var(--accent); }
 .kto-sheet h2 { margin: 0 0 8px; } .kto-err:empty { display: none; } .kto-err { color: var(--warn); margin: 0; }
