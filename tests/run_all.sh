@@ -56,5 +56,6 @@ run ERechnung node erechnung.js
 run Fehlerliste node fehlerliste_1221.js
 run StartHaengt node start_haengt.js
 run Herztest1224 node herztest_1224.js
+run InventarRegeln node inventar_regeln.js
 echo "Gesamt: $total Prüfungen, $failed Fehler"
 [ $failed -eq 0 ]

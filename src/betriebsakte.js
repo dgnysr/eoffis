@@ -410,9 +410,8 @@ async function baBulk(files) {
     const html = docRender.apply(this, arguments);
     const d = getDoc(S.params.id); if (!d) return html;
     // F-09 (24.12.2026): Speichern „ohne KI“ startet keine KI mehr. Positionen einer E-Rechnung nur auf Wunsch prüfen (1 KI-Auswertung).
-    const ask = d.einvoice && !d.inv_checked && !d.archived && S.sample && accTypeOf(d) !== 'gutschrift' && invDocText(d).trim() && !(typeof ktoRO === 'function' && ktoRO());
-    const askCard = ask ? `<div class="card" id="invEin"><p class="small">${esc(t('hf.invAskH'))}</p>${S.invEinBusy === d.id ? busyCard(t('web.thinking')) : `<button class="btn sm sec" data-a="hfInvCheck" data-v="${esc(d.id)}">${ico('box')}${esc(t('hf.invAsk'))}</button>`}</div>` : '';
-    const mine = invOfDoc(d.id); if (!mine.length) return html + askCard;
+    // Vorschlag nach festen Regeln (src/inventar.js), KI nur auf Knopfdruck
+    const ir = invRuleCard(d), mine = invOfDoc(d.id); if (!mine.length) return ir.top + html + ir.end;
     return `<div class="card"><h2>${ico('box')} ${esc(t('ba.invTaken'))}</h2>
       ${mine.map((a) => `<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><button class="btn sm sec" data-go="asset" data-id="${a.id}" style="flex:1;margin:0">${esc((a.quantity > 1 ? a.quantity + ' × ' : '') + a.name)}${assetValue(a) ? ' · ' + esc(money(assetValue(a))) : ''}</button><button class="btn sm ghost" data-a="baInvUndo" data-v="${a.id}" style="width:auto;flex:none;margin:0">${esc(t('ba.invUndo'))}</button></div>`).join('')}
       <button class="btn sm sec" data-go="inv">${esc(t('ba.invOpen'))}</button></div>${invAskOpen() ? invAskCard() : ''}${html}`;

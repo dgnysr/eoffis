@@ -1753,6 +1753,7 @@ function xPath(el, ...names) { let cur = el ? [el] : []; for (const n of names) 
 const xFirst = (el, ...names) => xPath(el, ...names)[0] || null;
 const xText = (el, ...names) => { const n = names.length ? xFirst(el, ...names) : el; return n ? n.textContent.trim() : ''; };
 const xNum = (el, ...names) => { const v = xText(el, ...names); return v === '' ? null : Number(v); };
+const xUnit = (el, ...names) => { const n = xFirst(el, ...names); return (n && n.getAttribute('unitCode')) || ''; };
 const ciiDate = (v) => (/^\d{8}$/.test(v) ? `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)}` : parseDate(v));
 function parseEInvoice(xmlText) {
   let dom;
@@ -1770,7 +1771,7 @@ function parseEInvoice(xmlText) {
     const taxes = xPath(set, 'ApplicableTradeTax').map((tt) => ({ rate: xNum(tt, 'RateApplicablePercent'), net: xNum(tt, 'BasisAmount'), vat: xNum(tt, 'CalculatedAmount') }));
     const taxTotal = xPath(sum, 'TaxTotalAmount').map((n) => Number(n.textContent)).find((n) => !isNaN(n));
     const lines = xPath(tx, 'IncludedSupplyChainTradeLineItem').map((li) => ({
-      name: xText(li, 'SpecifiedTradeProduct', 'Name'), qty: xNum(li, 'SpecifiedLineTradeDelivery', 'BilledQuantity'),
+      name: xText(li, 'SpecifiedTradeProduct', 'Name'), qty: xNum(li, 'SpecifiedLineTradeDelivery', 'BilledQuantity'), unit: xUnit(li, 'SpecifiedLineTradeDelivery', 'BilledQuantity'),
       price: xNum(li, 'SpecifiedLineTradeAgreement', 'NetPriceProductTradePrice', 'ChargeAmount'),
       rate: xNum(li, 'SpecifiedLineTradeSettlement', 'ApplicableTradeTax', 'RateApplicablePercent'),
       net: xNum(li, 'SpecifiedLineTradeSettlement', 'SpecifiedTradeSettlementLineMonetarySummation', 'LineTotalAmount'),
@@ -1802,7 +1803,7 @@ function parseEInvoice(xmlText) {
       reference: xText(root, 'PaymentMeans', 'PaymentID'),
       net: xNum(tot, 'TaxExclusiveAmount'), vat: xNum(taxTotal, 'TaxAmount'), gross: xNum(tot, 'TaxInclusiveAmount'), payable: xNum(tot, 'PayableAmount'),
       taxes: xPath(taxTotal, 'TaxSubtotal').map((x) => ({ rate: xNum(x, 'TaxCategory', 'Percent'), net: xNum(x, 'TaxableAmount'), vat: xNum(x, 'TaxAmount') })),
-      lines: xPath(root, lineName).map((li) => ({ name: xText(li, 'Item', 'Name'), qty: xNum(li, qtyName), price: xNum(li, 'Price', 'PriceAmount'), rate: xNum(li, 'Item', 'ClassifiedTaxCategory', 'Percent'), net: xNum(li, 'LineExtensionAmount') })),
+      lines: xPath(root, lineName).map((li) => ({ name: xText(li, 'Item', 'Name'), qty: xNum(li, qtyName), unit: xUnit(li, qtyName), price: xNum(li, 'Price', 'PriceAmount'), rate: xNum(li, 'Item', 'ClassifiedTaxCategory', 'Percent'), net: xNum(li, 'LineExtensionAmount') })),
       type: xText(root, root.localName === 'CreditNote' ? 'CreditNoteTypeCode' : 'InvoiceTypeCode') || (root.localName === 'CreditNote' ? '381' : '380'), credit: root.localName === 'CreditNote',
     };
   }
