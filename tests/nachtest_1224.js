@@ -74,6 +74,17 @@ const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
     for (const v of ['advisor', 'transfer', 'pc']) { await p.click(`[data-a=accUnmark][data-v=${v}]`); await p.click('#askYes'); await p.waitForFunction((k) => !document.querySelector(`[data-a=accUnmark][data-v=${k}]`), v); }
     const d = await ev(() => getDoc('o25')); ok(!d.advisor_sent_at && !d.transfers.length && !d.pc_saved_at && !!(await p.$('[data-a=accTransfer]')), 'O-25 nach Rückfrage entfernt, Beleg wieder übertragbar');
   });
+  await check('O-25 mehrfach', async () => {
+    await ev(async () => { const d = await saveVersioned('docs', { id: 'o25m', title: 'QA mehrfach', sender: 'QA', status: 'reviewed', folder: 'buchhaltung', acc_type: 'rechnung', filed_at: nowIso(), page_count: 1, created_at: nowIso(), advisor_sent_at: nowIso(), version: 0, transfers: [{ to: 'datev', via: 'mail', at: '2026-12-01T10:00:00Z' }, { to: 'lexware', via: 'mail', at: '2026-12-10T10:00:00Z' }, { to: 'sevdesk', via: 'mail', at: '2026-12-20T10:00:00Z' }] }); upsertLocal('docs', d); go('doc', { id: 'o25m' }); }); await settle();
+    if (!(await p.$('[data-a=accUnmark]'))) await ev(() => { S.docUi.step = 4; render(); });
+    for (const [name, left] of [['sevdesk', 2], ['lexware', 1], ['datev', 0]]) {
+      ok(new RegExp('Übertragen an[^✓]*' + name, 'i').test(await main()), `O-25 mehrere Übertragungen: angezeigt wird die letzte (${name})`);
+      await p.click('[data-a=accUnmark][data-v=transfer]'); await p.click('#askYes'); await p.waitForFunction((n) => getDoc('o25m').transfers.length === n, left); await settle();
+      const s = await ev(async () => { const x = (await store.all('docs')).find((k) => k.id === 'o25m'); return { to: x.transfers.map((k) => k.to).join(), adv: !!x.advisor_sent_at }; });
+      ok(s.to === ['datev', 'lexware', 'sevdesk'].slice(0, left).join() && s.adv, `O-25 nur die letzte entfernt, gespeichert: übrig „${s.to}“, Steuerberater-Kennzeichen bleibt`);
+    }
+    ok(!(await p.$('[data-a=accUnmark][data-v=transfer]')) && !!(await p.$('[data-a=accTransfer]')), 'O-25 nach der letzten: wieder „nicht übertragen“');
+  });
   await check('Ziel', async () => {
     const r = await ev(() => { const o = [], a = S.profile.acc; for (const x of [{ handover: 'lexware', program: 'other', name: 'QA Testprogramm' }, { handover: 'zip', program: 'other' }, { program: 'datev' }, {}]) { S.profile.acc = x; o.push(hoTarget() && hoName(hoTarget())); } S.profile.acc = a; return o; });
     ok(r[0] === 'QA Testprogramm' && /ZIP/.test(r[1]) && /DATEV/.test(r[2]) && !r[3], 'Ziel im Ordner = Ziel im Fenster: ' + r.join(' / '));
