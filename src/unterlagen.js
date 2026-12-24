@@ -433,7 +433,7 @@ async function shareCreate(ids, days, mode) {
   const enc = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain));
   const blob = new Blob([new Uint8Array([1]), salt, iv, enc], { type: 'application/octet-stream' }); // Format: Version | Salz | IV | Inhalt
   const expires = addDays(todayISO(), days);
-  const rec = await H.share.create({ blob, filename: file.name, size: file.size, count: docs.length, expires, days, code });
+  const rec = await H.share.create({ blob, filename: file.name, size: file.size, count: docs.length, expires, days, code }); shRows = null;
   const link = `${SHARE_PAGE}#${rec.id}.${secret}`;
   if (mode !== 'nf') for (const d of docs) await persistDoc(getDoc(d.id), { advisor_sent_at: d.advisor_sent_at || nowIso() }, t('unt.shTitle'));
   return { id: rec.id, link, code, expires, count: docs.length, filename: file.name };
@@ -454,11 +454,17 @@ function shModal() {
       <p class="small">${esc(t('unt.shFiles', { count: M.ids.length }))}</p><button class="btn" data-a="shMake">${esc(t('unt.shMake'))}</button>`}
     <button class="btn ghost" data-a="shClose">${esc(t('common.close'))}</button></div></div>`;
 }
+/** Freigabe-Links höchstens alle 30 s vom Server holen, auch wenn sich die Seite oft neu aufbaut; nach Anlegen/Sperren sofort neu */
+let shRows = null;
+function shareRows() {
+  if (!shRows || Date.now() - shRows.at > 30000) { const p = window.APPBUERO_HOST.share.list(); shRows = { at: Date.now(), p }; p.catch(() => { shRows = null; }); }
+  return shRows.p;
+}
 async function shareListHtml() {
   const H = window.APPBUERO_HOST;
   if (!H || !H.share) return '';
   let rows = [];
-  try { rows = await H.share.list(); } catch { return ''; }
+  try { rows = await shareRows(); } catch { return ''; }
   const live = rows.filter((r) => !r.revoked_at);
   return `<div class="sec-h">${esc(t('unt.shList'))}</div>${live.length ? `<div class="group">${live.map((r) => { const exp = r.expires_at && r.expires_at.slice(0, 10) < todayISO();
     return `<div class="cell noicon" style="cursor:default"><span class="cx"><span class="ct">${esc(r.filename || '')}</span><span class="cs" style="display:block">${esc(r.locked_at ? t('hz.shLocked') : exp ? t('unt.shExpired') : t('unt.shUntil', { date: fmtDate(r.expires_at) }))} · ${esc(t('unt.shFiles', { count: r.count || 1 }))}</span></span><button class="btn sm ghost" data-a="shRevoke" data-v="${esc(r.id)}">${esc(t('unt.shRevoke'))}</button></div>`; }).join('')}</div>` : `<p class="small muted">${esc(t('unt.shNone'))}</p>`}`;
@@ -502,7 +508,7 @@ document.addEventListener('click', async (e) => {
     case 'shCopyCode': return copy(shareCodeShow(S.sh.result.code));
     case 'shShare': { const R = S.sh.result; try { await navigator.share({ title: 'Belege', text: t(S.sh.mode === 'nf' ? 'nf.shMsg' : 'unt.shMsg', { company: (S.profile && S.profile.company_name) || '', date: fmtDate(R.expires), link: R.link }) }); } catch (err) { if (shareFailed(err)) { toast(t('hf.shareFailLink')); shModal(); } } return; }
     case 'shClose': S.sh = null; return shModal();
-    case 'shRevoke': return guard(async () => { await window.APPBUERO_HOST.share.revoke(v); toast(t('unt.shRevoked')); render(); });
+    case 'shRevoke': return guard(async () => { await window.APPBUERO_HOST.share.revoke(v); shRows = null; toast(t('unt.shRevoked')); render(); });
   }
 });
 

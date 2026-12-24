@@ -3234,19 +3234,21 @@ function idbMoveOld(db) {
 }
 async function idbGet(k) { const db = await idb(); return new Promise((res) => { const q = db.transaction('h').objectStore('h').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); }
 async function idbSet(k, v) { const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction('h', 'readwrite'); tx.objectStore('h').put(v, k); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
+/** Anzeigename des PC-Ordners. Der Browser kann einen leeren Namen liefern (z. B. oberste Ebene eines Speichers) – nie leer lassen, sonst gilt der Ordner als „nicht geladen“ */
+const pcLabel = (h) => String((h && h.name) || '').replace(/^[\\/]+$/, '') || t('nt.pcRoot');
 async function pcPick() {
   const h = await window.showDirectoryPicker({ id: 'appbuero-buchhaltung', mode: 'readwrite' });
   // F-57: Schreib-Erlaubnis prüfen, bevor der bisherige Ordner ersetzt wird – „Nicht zulassen“ lässt alles, wie es war
   let p = await h.queryPermission({ mode: 'readwrite' }); if (p !== 'granted') p = await h.requestPermission({ mode: 'readwrite' });
   if (p !== 'granted') throw new DOMException('nicht erlaubt', 'AbortError');
-  await idbSet('accDir', h); S.pcName = h.name; return h;
+  await idbSet('accDir', h); S.pcName = pcLabel(h); return h;
 }
 /** Meldung nach „Nicht zulassen“/Abbrechen: welcher Ordner weiter gilt (F-57) */
-async function pcNoToast() { const old = await idbGet('accDir').catch(() => null); if (old) S.pcName = old.name || S.pcName; toast(old ? t('hf.pcNo', { name: old.name || '–' }) : t('hf.pcNo0')); }
+async function pcNoToast() { const old = await idbGet('accDir').catch(() => null); if (old) S.pcName = pcLabel(old); toast(old ? t('hf.pcNo', { name: S.pcName }) : t('hf.pcNo0')); }
 async function pcHandle(interactive) {
   let h = await idbGet('accDir').catch(() => null);
   if (!h) { if (!interactive) return null; h = await pcPick(); }
-  S.pcName = h.name;
+  S.pcName = pcLabel(h);
   let p = await h.queryPermission({ mode: 'readwrite' });
   if (p !== 'granted' && interactive) p = await h.requestPermission({ mode: 'readwrite' });
   return p === 'granted' ? h : null;
@@ -3499,7 +3501,8 @@ VIEWS.acc = {
             return l2.length ? `<div class="sec-h">${esc(t('acc.type_' + ty))} · ${l2.length}</div><div class="group">${l2.map(row).join('')}</div>` : ''; }).join('')}</details>`; }).join('')}</details>`).join('');
     return head + bar + body;
   },
-  after() { if (pcSupported() && !S.pcName) idbGet('accDir').then((h) => { if (h && S.view === 'acc') { S.pcName = h.name; render(); } }).catch(() => {}); },
+  // Nachtest 2 (24.12.2026): gespeicherten Ordner genau einmal nachladen. Vorher löste ein Ordner mit leerem Namen eine Endlosschleife aus Neuaufbau und shares-Abfragen aus
+  after() { if (pcSupported() && !S.pcName && !S.pcAsked) { S.pcAsked = true; idbGet('accDir').then((h) => { if (h) { S.pcName = pcLabel(h); if (S.view === 'acc') render(); } }).catch(() => {}); } },
 };
 
 /* ---------- Einstellungen: Buchhaltungsprogramm ---------- */
@@ -4406,7 +4409,7 @@ async function shareCreate(ids, days, mode) {
   const enc = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain));
   const blob = new Blob([new Uint8Array([1]), salt, iv, enc], { type: 'application/octet-stream' }); // Format: Version | Salz | IV | Inhalt
   const expires = addDays(todayISO(), days);
-  const rec = await H.share.create({ blob, filename: file.name, size: file.size, count: docs.length, expires, days, code });
+  const rec = await H.share.create({ blob, filename: file.name, size: file.size, count: docs.length, expires, days, code }); shRows = null;
   const link = `${SHARE_PAGE}#${rec.id}.${secret}`;
   if (mode !== 'nf') for (const d of docs) await persistDoc(getDoc(d.id), { advisor_sent_at: d.advisor_sent_at || nowIso() }, t('unt.shTitle'));
   return { id: rec.id, link, code, expires, count: docs.length, filename: file.name };
@@ -4427,11 +4430,17 @@ function shModal() {
       <p class="small">${esc(t('unt.shFiles', { count: M.ids.length }))}</p><button class="btn" data-a="shMake">${esc(t('unt.shMake'))}</button>`}
     <button class="btn ghost" data-a="shClose">${esc(t('common.close'))}</button></div></div>`;
 }
+/** Freigabe-Links höchstens alle 30 s vom Server holen, auch wenn sich die Seite oft neu aufbaut; nach Anlegen/Sperren sofort neu */
+let shRows = null;
+function shareRows() {
+  if (!shRows || Date.now() - shRows.at > 30000) { const p = window.APPBUERO_HOST.share.list(); shRows = { at: Date.now(), p }; p.catch(() => { shRows = null; }); }
+  return shRows.p;
+}
 async function shareListHtml() {
   const H = window.APPBUERO_HOST;
   if (!H || !H.share) return '';
   let rows = [];
-  try { rows = await H.share.list(); } catch { return ''; }
+  try { rows = await shareRows(); } catch { return ''; }
   const live = rows.filter((r) => !r.revoked_at);
   return `<div class="sec-h">${esc(t('unt.shList'))}</div>${live.length ? `<div class="group">${live.map((r) => { const exp = r.expires_at && r.expires_at.slice(0, 10) < todayISO();
     return `<div class="cell noicon" style="cursor:default"><span class="cx"><span class="ct">${esc(r.filename || '')}</span><span class="cs" style="display:block">${esc(r.locked_at ? t('hz.shLocked') : exp ? t('unt.shExpired') : t('unt.shUntil', { date: fmtDate(r.expires_at) }))} · ${esc(t('unt.shFiles', { count: r.count || 1 }))}</span></span><button class="btn sm ghost" data-a="shRevoke" data-v="${esc(r.id)}">${esc(t('unt.shRevoke'))}</button></div>`; }).join('')}</div>` : `<p class="small muted">${esc(t('unt.shNone'))}</p>`}`;
@@ -4475,7 +4484,7 @@ document.addEventListener('click', async (e) => {
     case 'shCopyCode': return copy(shareCodeShow(S.sh.result.code));
     case 'shShare': { const R = S.sh.result; try { await navigator.share({ title: 'Belege', text: t(S.sh.mode === 'nf' ? 'nf.shMsg' : 'unt.shMsg', { company: (S.profile && S.profile.company_name) || '', date: fmtDate(R.expires), link: R.link }) }); } catch (err) { if (shareFailed(err)) { toast(t('hf.shareFailLink')); shModal(); } } return; }
     case 'shClose': S.sh = null; return shModal();
-    case 'shRevoke': return guard(async () => { await window.APPBUERO_HOST.share.revoke(v); toast(t('unt.shRevoked')); render(); });
+    case 'shRevoke': return guard(async () => { await window.APPBUERO_HOST.share.revoke(v); shRows = null; toast(t('unt.shRevoked')); render(); });
   }
 });
 
@@ -9233,12 +9242,12 @@ document.addEventListener('click', async (e) => {
 
 /* ---------- Nachtest 24.12.2026: Texte in 6 Sprachen und Startkachel ohne KI-Werbung (F-58) ---------- */
 const NT_TEXT = {
-  de: { unmark: 'Markierung entfernen', unmarkQ: 'Markierung wirklich entfernen? Der Beleg gilt dann wieder als nicht übergeben. Beim Empfänger ändert sich dadurch nichts.', unmarkPcQ: 'Markierung wirklich entfernen? Die Datei auf Ihrem PC bleibt erhalten.', unmarked: 'Markierung entfernt.', reply2: 'Kostet 2 KI-Auswertungen: eine für die Rückfragen, eine für den Entwurf.', reply1: 'Kostet 1 KI-Auswertung.', scanNoAi: 'Foto aufnehmen oder Datei wählen und sicher ablegen' },
-  tr: { unmark: 'İşareti kaldır', unmarkQ: 'İşaret gerçekten kaldırılsın mı? Belge yeniden teslim edilmemiş sayılır. Alıcı tarafında hiçbir şey değişmez.', unmarkPcQ: 'İşaret gerçekten kaldırılsın mı? Bilgisayarınızdaki dosya kalır.', unmarked: 'İşaret kaldırıldı.', reply2: '2 yapay zekâ değerlendirmesi kullanır: biri sorular, biri taslak için.', reply1: '1 yapay zekâ değerlendirmesi kullanır.', scanNoAi: 'Fotoğraf çekin veya dosya seçin ve güvenle saklayın' },
-  pl: { unmark: 'Usuń oznaczenie', unmarkQ: 'Na pewno usunąć oznaczenie? Dokument będzie znów uznany za nieprzekazany. U odbiorcy nic się nie zmieni.', unmarkPcQ: 'Na pewno usunąć oznaczenie? Plik na komputerze pozostanie.', unmarked: 'Oznaczenie usunięto.', reply2: 'Zużywa 2 analizy AI: jedną na pytania, jedną na projekt pisma.', reply1: 'Zużywa 1 analizę AI.', scanNoAi: 'Zrób zdjęcie lub wybierz plik i bezpiecznie go odłóż' },
-  ru: { unmark: 'Снять отметку', unmarkQ: 'Действительно снять отметку? Документ снова будет считаться непереданным. У получателя ничего не изменится.', unmarkPcQ: 'Действительно снять отметку? Файл на вашем компьютере останется.', unmarked: 'Отметка снята.', reply2: 'Расходует 2 ИИ-анализа: один на вопросы, один на черновик.', reply1: 'Расходует 1 ИИ-анализ.', scanNoAi: 'Сделайте фото или выберите файл и надёжно сохраните' },
-  ar: { unmark: 'إزالة العلامة', unmarkQ: 'هل تريد فعلًا إزالة العلامة؟ سيُعدّ المستند غير مُسلَّم من جديد. لا يتغير شيء لدى المستلم.', unmarkPcQ: 'هل تريد فعلًا إزالة العلامة؟ يبقى الملف على حاسوبك.', unmarked: 'أُزيلت العلامة.', reply2: 'يستهلك تحليلين بالذكاء الاصطناعي: واحدًا للأسئلة وواحدًا للمسودة.', reply1: 'يستهلك تحليلًا واحدًا بالذكاء الاصطناعي.', scanNoAi: 'التقط صورة أو اختر ملفًا واحفظه بأمان' },
-  ro: { unmark: 'Eliminați marcajul', unmarkQ: 'Sigur eliminați marcajul? Documentul va fi considerat din nou nepredat. La destinatar nu se schimbă nimic.', unmarkPcQ: 'Sigur eliminați marcajul? Fișierul de pe calculatorul dumneavoastră rămâne.', unmarked: 'Marcaj eliminat.', reply2: 'Consumă 2 analize AI: una pentru întrebări, una pentru ciornă.', reply1: 'Consumă 1 analiză AI.', scanNoAi: 'Faceți o fotografie sau alegeți un fișier și păstrați-l în siguranță' },
+  de: { pcRoot: 'Hauptordner des Laufwerks', unmark: 'Markierung entfernen', unmarkQ: 'Markierung wirklich entfernen? Der Beleg gilt dann wieder als nicht übergeben. Beim Empfänger ändert sich dadurch nichts.', unmarkPcQ: 'Markierung wirklich entfernen? Die Datei auf Ihrem PC bleibt erhalten.', unmarked: 'Markierung entfernt.', reply2: 'Kostet 2 KI-Auswertungen: eine für die Rückfragen, eine für den Entwurf.', reply1: 'Kostet 1 KI-Auswertung.', scanNoAi: 'Foto aufnehmen oder Datei wählen und sicher ablegen' },
+  tr: { pcRoot: 'Sürücünün ana klasörü', unmark: 'İşareti kaldır', unmarkQ: 'İşaret gerçekten kaldırılsın mı? Belge yeniden teslim edilmemiş sayılır. Alıcı tarafında hiçbir şey değişmez.', unmarkPcQ: 'İşaret gerçekten kaldırılsın mı? Bilgisayarınızdaki dosya kalır.', unmarked: 'İşaret kaldırıldı.', reply2: '2 yapay zekâ değerlendirmesi kullanır: biri sorular, biri taslak için.', reply1: '1 yapay zekâ değerlendirmesi kullanır.', scanNoAi: 'Fotoğraf çekin veya dosya seçin ve güvenle saklayın' },
+  pl: { pcRoot: 'Główny folder dysku', unmark: 'Usuń oznaczenie', unmarkQ: 'Na pewno usunąć oznaczenie? Dokument będzie znów uznany za nieprzekazany. U odbiorcy nic się nie zmieni.', unmarkPcQ: 'Na pewno usunąć oznaczenie? Plik na komputerze pozostanie.', unmarked: 'Oznaczenie usunięto.', reply2: 'Zużywa 2 analizy AI: jedną na pytania, jedną na projekt pisma.', reply1: 'Zużywa 1 analizę AI.', scanNoAi: 'Zrób zdjęcie lub wybierz plik i bezpiecznie go odłóż' },
+  ru: { pcRoot: 'Корневая папка диска', unmark: 'Снять отметку', unmarkQ: 'Действительно снять отметку? Документ снова будет считаться непереданным. У получателя ничего не изменится.', unmarkPcQ: 'Действительно снять отметку? Файл на вашем компьютере останется.', unmarked: 'Отметка снята.', reply2: 'Расходует 2 ИИ-анализа: один на вопросы, один на черновик.', reply1: 'Расходует 1 ИИ-анализ.', scanNoAi: 'Сделайте фото или выберите файл и надёжно сохраните' },
+  ar: { pcRoot: 'المجلد الرئيسي للقرص', unmark: 'إزالة العلامة', unmarkQ: 'هل تريد فعلًا إزالة العلامة؟ سيُعدّ المستند غير مُسلَّم من جديد. لا يتغير شيء لدى المستلم.', unmarkPcQ: 'هل تريد فعلًا إزالة العلامة؟ يبقى الملف على حاسوبك.', unmarked: 'أُزيلت العلامة.', reply2: 'يستهلك تحليلين بالذكاء الاصطناعي: واحدًا للأسئلة وواحدًا للمسودة.', reply1: 'يستهلك تحليلًا واحدًا بالذكاء الاصطناعي.', scanNoAi: 'التقط صورة أو اختر ملفًا واحفظه بأمان' },
+  ro: { pcRoot: 'Folderul principal al unității', unmark: 'Eliminați marcajul', unmarkQ: 'Sigur eliminați marcajul? Documentul va fi considerat din nou nepredat. La destinatar nu se schimbă nimic.', unmarkPcQ: 'Sigur eliminați marcajul? Fișierul de pe calculatorul dumneavoastră rămâne.', unmarked: 'Marcaj eliminat.', reply2: 'Consumă 2 analize AI: una pentru întrebări, una pentru ciornă.', reply1: 'Consumă 1 analiză AI.', scanNoAi: 'Faceți o fotografie sau alegeți un fișier și păstrați-l în siguranță' },
 };
 for (const l of Object.keys(NT_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].nt = Object.assign({}, I18N[l].nt || {}, NT_TEXT[l]); }
 {

@@ -471,19 +471,21 @@ function idbMoveOld(db) {
 }
 async function idbGet(k) { const db = await idb(); return new Promise((res) => { const q = db.transaction('h').objectStore('h').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); }
 async function idbSet(k, v) { const db = await idb(); return new Promise((res, rej) => { const tx = db.transaction('h', 'readwrite'); tx.objectStore('h').put(v, k); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
+/** Anzeigename des PC-Ordners. Der Browser kann einen leeren Namen liefern (z. B. oberste Ebene eines Speichers) – nie leer lassen, sonst gilt der Ordner als „nicht geladen“ */
+const pcLabel = (h) => String((h && h.name) || '').replace(/^[\\/]+$/, '') || t('nt.pcRoot');
 async function pcPick() {
   const h = await window.showDirectoryPicker({ id: 'appbuero-buchhaltung', mode: 'readwrite' });
   // F-57: Schreib-Erlaubnis prüfen, bevor der bisherige Ordner ersetzt wird – „Nicht zulassen“ lässt alles, wie es war
   let p = await h.queryPermission({ mode: 'readwrite' }); if (p !== 'granted') p = await h.requestPermission({ mode: 'readwrite' });
   if (p !== 'granted') throw new DOMException('nicht erlaubt', 'AbortError');
-  await idbSet('accDir', h); S.pcName = h.name; return h;
+  await idbSet('accDir', h); S.pcName = pcLabel(h); return h;
 }
 /** Meldung nach „Nicht zulassen“/Abbrechen: welcher Ordner weiter gilt (F-57) */
-async function pcNoToast() { const old = await idbGet('accDir').catch(() => null); if (old) S.pcName = old.name || S.pcName; toast(old ? t('hf.pcNo', { name: old.name || '–' }) : t('hf.pcNo0')); }
+async function pcNoToast() { const old = await idbGet('accDir').catch(() => null); if (old) S.pcName = pcLabel(old); toast(old ? t('hf.pcNo', { name: S.pcName }) : t('hf.pcNo0')); }
 async function pcHandle(interactive) {
   let h = await idbGet('accDir').catch(() => null);
   if (!h) { if (!interactive) return null; h = await pcPick(); }
-  S.pcName = h.name;
+  S.pcName = pcLabel(h);
   let p = await h.queryPermission({ mode: 'readwrite' });
   if (p !== 'granted' && interactive) p = await h.requestPermission({ mode: 'readwrite' });
   return p === 'granted' ? h : null;
@@ -736,7 +738,8 @@ VIEWS.acc = {
             return l2.length ? `<div class="sec-h">${esc(t('acc.type_' + ty))} · ${l2.length}</div><div class="group">${l2.map(row).join('')}</div>` : ''; }).join('')}</details>`; }).join('')}</details>`).join('');
     return head + bar + body;
   },
-  after() { if (pcSupported() && !S.pcName) idbGet('accDir').then((h) => { if (h && S.view === 'acc') { S.pcName = h.name; render(); } }).catch(() => {}); },
+  // Nachtest 2 (24.12.2026): gespeicherten Ordner genau einmal nachladen. Vorher löste ein Ordner mit leerem Namen eine Endlosschleife aus Neuaufbau und shares-Abfragen aus
+  after() { if (pcSupported() && !S.pcName && !S.pcAsked) { S.pcAsked = true; idbGet('accDir').then((h) => { if (h) { S.pcName = pcLabel(h); if (S.view === 'acc') render(); } }).catch(() => {}); } },
 };
 
 /* ---------- Einstellungen: Buchhaltungsprogramm ---------- */
