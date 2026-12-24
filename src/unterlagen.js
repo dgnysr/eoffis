@@ -330,7 +330,7 @@ VIEWS.contract = {
       <div class="grid2">${field('ct_cost', t('unt.ctrCost') + ' (€)', amtStr(d.cost_amount), 'inputmode="decimal"')}<label class="f" for="ct_iv">${esc(t('unt.ctrInterval'))}<select class="in" id="ct_iv">${IV.map((k) => `<option value="${k}" ${(d.cost_interval || 'monthly') === k ? 'selected' : ''}>${esc(t('unt.iv_' + k))}</option>`).join('')}</select></label></div>
       ${area('ct_cov', t('unt.ctrCoverage'), d.coverage || '', 'style="min-height:60px"')}
       <button class="btn" data-a="ctrSave">${esc(t('common.save'))}</button></div>
-      <button class="btn sec" data-a="ctrCancel">${ico('pen')}${esc(t('unt.ctrCancel'))}</button>
+      <button class="btn sec" data-a="ctrCancel">${ico('pen')}${esc(t('unt.ctrCancel'))}</button><p class="small muted">${esc(t('nt.reply2'))}</p>
       <button class="btn ghost" data-go="doc" data-id="${d.id}">${esc(t('unt.ctrOpenDoc'))}</button>`;
   },
 };

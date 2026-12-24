@@ -8,6 +8,11 @@
 - Ursache: `VIEWS.acc.after` lud den gespeicherten PC-Ordner nach, solange `S.pcName` leer war. Liefert der Browser einen Ordner ohne Namen, baute sich die Seite endlos neu auf und fragte dabei jedes Mal `shares` ab. Die Zeile stammt vom 08.11.2026, nicht aus der Fassung 14:49; ausgelöst durch den namenlosen Testordner in Konto A (F-57-Test). Freigabe-Links allein lösen sie nicht aus.
 - Jetzt: Ordner genau einmal nachladen, leerer Name → „Hauptordner des Laufwerks“; Freigabe-Links höchstens alle 30 s vom Server (sofort neu nach Anlegen/Sperren). Test tests/schleife.js: 9 Seiten, 3 Ordner-Fälle, aktive/gesperrte/abgelaufene Links.
 
+## 24.12.2026 – Übrige Funde aus Nachtest 2 (Dogans Auftrag)
+- KI-Hinweis „Kostet 2 KI-Auswertungen …“ steht jetzt am Beleg in Schritt 3 vor „Antwort“/„Stellungnahme“ (dort startet die KI sofort) und bei „Kündigung schreiben“ im Vertrag.
+- Inventar (`invApply`): still zusammengeführt wird nur noch bei gleicher Seriennummer, gleicher Rechnungsnummer oder Lieferschein + Rechnung. Andere Rechnungsnummer = eigener Gegenstand. Rechnungsnummer unbekannt = eigener Gegenstand mit Rückfrage (`dup_of`, Karte „Möglicherweise doppelt“ am Beleg und im Inventar). Meldung über `invResult`.
+- Möbel: gewollt wie Geräte ab 20 € netto angehakt (Wortliste), nur unbekannte Stückware ab 250 € ohne Häkchen.
+
 ## 24.12.2026 – Funde aus dem Nachtest – LIVE 24.12. nachmittags (Dogans Auftrag 24.12.)
 Nur Oberfläche (src/, host.js), keine Änderung an Datenbank oder Server. Neues Modul src/nachtest1224.js (Texte „nt“, 6 Sprachen), Test tests/nachtest_1224.js.
 - F-48: Steuerberater-ZIP (`exportZip`) nimmt jetzt `docFile` (E-Rechnung/ZUGFeRD = empfangenes Original), SHA-256 in Uebersicht.csv wird von genau der Datei im ZIP gebildet. Bei Fotos/normalen PDFs gibt es weiterhin kein aufbewahrtes Original (nur die Seiten) → erzeugte PDF mit passender Prüfsumme.

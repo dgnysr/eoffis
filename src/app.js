@@ -1509,11 +1509,12 @@ function docStep3(d) {
   const sa = d.suggested_action || {};
   const kinds = d.is_contract ? ['reply', 'statement', 'cancellation'] : ['reply', 'statement'];
   const hasSug = sa.type && sa.type !== 'none';
-  return `${hasSug ? `<div class="card"><h2>${esc(sa.question || t('reply.consent'))}</h2>
+  return `${hasSug ? `<div class="card"><h2>${esc(sa.question || t('reply.consent'))}</h2><p class="small muted">${esc(t('nt.reply2'))}</p>
       <button class="btn" data-a="replyGo" data-v="${esc(sa.type)}">${ico('pen')}${esc(t('web.yesWrite'))}</button>
       <button class="btn ghost" data-a="docStep" data-v="4">${esc(t('web.noNeed'))}</button></div>`
     : `<div class="card"><p>${esc(d.analyzed_at ? t('web.suggestNone') : t('reply.consent'))}</p></div>`}
     <div class="sec-h">${esc(hasSug ? t('web.otherKind') : t('reply.title'))}</div>
+    <p class="small muted">${esc(t('nt.reply2'))}</p>
     ${group(kinds.filter((k) => !hasSug || k !== sa.type).map((k) => cell({ icon: 'pen', ic: 'g', title: t('reply.kind_' + k), attrs: `data-a="replyGo" data-v="${k}"` })))}`;
 }
 function docStep4(d, st) {

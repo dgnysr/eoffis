@@ -1510,11 +1510,12 @@ function docStep3(d) {
   const sa = d.suggested_action || {};
   const kinds = d.is_contract ? ['reply', 'statement', 'cancellation'] : ['reply', 'statement'];
   const hasSug = sa.type && sa.type !== 'none';
-  return `${hasSug ? `<div class="card"><h2>${esc(sa.question || t('reply.consent'))}</h2>
+  return `${hasSug ? `<div class="card"><h2>${esc(sa.question || t('reply.consent'))}</h2><p class="small muted">${esc(t('nt.reply2'))}</p>
       <button class="btn" data-a="replyGo" data-v="${esc(sa.type)}">${ico('pen')}${esc(t('web.yesWrite'))}</button>
       <button class="btn ghost" data-a="docStep" data-v="4">${esc(t('web.noNeed'))}</button></div>`
     : `<div class="card"><p>${esc(d.analyzed_at ? t('web.suggestNone') : t('reply.consent'))}</p></div>`}
     <div class="sec-h">${esc(hasSug ? t('web.otherKind') : t('reply.title'))}</div>
+    <p class="small muted">${esc(t('nt.reply2'))}</p>
     ${group(kinds.filter((k) => !hasSug || k !== sa.type).map((k) => cell({ icon: 'pen', ic: 'g', title: t('reply.kind_' + k), attrs: `data-a="replyGo" data-v="${k}"` })))}`;
 }
 function docStep4(d, st) {
@@ -4306,7 +4307,7 @@ VIEWS.contract = {
       <div class="grid2">${field('ct_cost', t('unt.ctrCost') + ' (€)', amtStr(d.cost_amount), 'inputmode="decimal"')}<label class="f" for="ct_iv">${esc(t('unt.ctrInterval'))}<select class="in" id="ct_iv">${IV.map((k) => `<option value="${k}" ${(d.cost_interval || 'monthly') === k ? 'selected' : ''}>${esc(t('unt.iv_' + k))}</option>`).join('')}</select></label></div>
       ${area('ct_cov', t('unt.ctrCoverage'), d.coverage || '', 'style="min-height:60px"')}
       <button class="btn" data-a="ctrSave">${esc(t('common.save'))}</button></div>
-      <button class="btn sec" data-a="ctrCancel">${ico('pen')}${esc(t('unt.ctrCancel'))}</button>
+      <button class="btn sec" data-a="ctrCancel">${ico('pen')}${esc(t('unt.ctrCancel'))}</button><p class="small muted">${esc(t('nt.reply2'))}</p>
       <button class="btn ghost" data-go="doc" data-id="${d.id}">${esc(t('unt.ctrOpenDoc'))}</button>`;
   },
 };
@@ -5411,8 +5412,17 @@ function invClean(list) {
   }).filter(Boolean);
 }
 const invOfDoc = (id) => S.assets.filter((a) => (a.doc_ids || []).includes(id));
-/** Gefundene Gegenstände eines Belegs ins Inventar übernehmen (wiederholbar ohne Doppelte). Rückgabe: Anzahl neuer Einträge */
-async function invApply(d, found) {
+/** Gehört ein gleichnamiger Gegenstand zu derselben Rechnung? true = ja, false = andere Rechnungsnummer, null = unklar (Nummer fehlt) */
+function invSameBill(a, d) {
+  const no = (x) => baNorm(x && x.invoice_number), mine = no(d);
+  const theirs = (a.doc_ids || []).map(getDoc).filter((x) => x && x.acc_type !== 'lieferschein').map(no).filter(Boolean);
+  return !mine || !theirs.length ? null : theirs.includes(mine);
+}
+/** Gefundene Gegenstände eines Belegs ins Inventar übernehmen (wiederholbar ohne Doppelte). Rückgabe: Anzahl neuer Einträge; st sammelt { added, linked: [Namen] }.
+    Nachtest 2 (24.12.2026): zusammengeführt wird nur bei gleicher Seriennummer, gleicher Rechnungsnummer oder Lieferschein + Rechnung.
+    Andere Rechnungsnummer = eigener Gegenstand; Nummer unbekannt = eigener Gegenstand mit Rückfrage (dup_of). */
+async function invApply(d, found, st = {}) {
+  st.added = st.added || 0; st.linked = st.linked || [];
   if (!d) return 0;
   const removed = new Set(d.inv_removed || []);
   const date = d.document_date || (d.created_at || '').slice(0, 10) || todayISO();
@@ -5422,10 +5432,17 @@ async function invApply(d, found) {
   for (const x of invClean(found)) {
     const n = baNorm(x.name); if (!n || removed.has(n)) continue;
     if (S.assets.some((a) => (a.doc_ids || []).includes(d.id) && baNorm(a.name) === n)) continue;
-    const twin = S.assets.find((a) => (x.serial_number && a.serial_number && baNorm(a.serial_number) === baNorm(x.serial_number))
+    let twin = S.assets.find((a) => (x.serial_number && a.serial_number && baNorm(a.serial_number) === baNorm(x.serial_number))
       || (baNorm(a.name) === n && baNorm(a.supplier) === sN && a.purchase_date && Math.abs(daysUntil(a.purchase_date) - daysUntil(date)) <= 60
         && (a.from_ls !== isLs || noPrice(a) || noPrice(x) || (a.purchase_date === date && (a.unit_price_net ?? a.unit_price_gross) === (x.unit_price_net ?? x.unit_price_gross)))));
+    let dupOf = null;
+    if (twin && !(x.serial_number && baNorm(twin.serial_number) === baNorm(x.serial_number)) && twin.from_ls === isLs) {
+      const like = S.assets.filter((a) => baNorm(a.name) === n && baNorm(a.supplier) === sN && a.from_ls === isLs), same = like.find((a) => invSameBill(a, d) === true);
+      if (same) twin = same;
+      else { if (invSameBill(twin, d) === null) dupOf = twin.id; twin = null; }
+    }
     if (twin) {
+      st.linked.push(twin.name);
       const p = { doc_ids: [...new Set((twin.doc_ids || []).concat([d.id]))] };
       for (const k of ['manufacturer', 'model', 'serial_number', 'unit_price_net', 'unit_price_gross']) if (twin[k] == null && x[k] != null) p[k] = x[k];
       if (twin.from_ls && !isLs) Object.assign(p, { from_ls: false, purchase_date: date, quantity: x.quantity });
@@ -5435,10 +5452,10 @@ async function invApply(d, found) {
       continue;
     }
     const rec = Object.assign({ id: uid() }, x, { purchase_date: date, supplier: d.sender || null, warranty_until: x.warranty_months ? baAddMonths(date, x.warranty_months) : null,
-      status: 'aktiv', location: '', notes: '', doc_ids: [d.id], from_ls: isLs, source: 'auto', created_at: nowIso(), version: 0 });
+      status: 'aktiv', location: '', notes: '', doc_ids: [d.id], from_ls: isLs, dup_of: dupOf, source: 'auto', created_at: nowIso(), version: 0 });
     delete rec.warranty_months;
     upsertLocal('assets', await saveVersioned('assets', rec, 'Beleg'));
-    added++;
+    added++; st.added++;
   }
   await persistDoc(getDoc(d.id) || d, { inv_checked: nowIso() });
   return added;
@@ -5463,7 +5480,7 @@ function invDocText(d) {
 }
 const invCandidates = () => S.docs.filter((d) => !d.inv_checked && !d.generated && INV_ACC.includes(d.acc_type) && invDocText(d).trim());
 /** Mehrere Belege je KI-Anfrage prüfen (nur Text – spart Kosten). Rückgabe: Anzahl neuer Einträge; wirft bei KI-Fehler */
-async function invFromText(docs) {
+async function invFromText(docs, st) {
   let added = 0;
   for (let i = 0; i < docs.length;) {
     const batch = []; let len = 0;
@@ -5475,7 +5492,7 @@ Antworte nur mit JSON {"docs":[{"id":string,"assets":[{"name":string,"category":
 ${batch.map(([d, tx]) => `### Beleg ${d.id} (${d.acc_type}, ${d.sender || '–'}, ${d.document_date || '–'})\n${tx}`).join('\n\n')}`;
     const r = await aiJson(prompt, []);
     const byId = new Map((r && Array.isArray(r.docs) ? r.docs : []).filter((x) => x && x.id).map((x) => [String(x.id), x.assets]));
-    for (const [d] of batch) added += await invApply(getDoc(d.id) || d, byId.get(d.id) || []);
+    for (const [d] of batch) added += await invApply(getDoc(d.id) || d, byId.get(d.id) || [], st);
   }
   return added;
 }
@@ -5504,7 +5521,7 @@ VIEWS.inv = {
     if (!list.length) return `${S.invNote ? `<div class="banner">${esc(S.invNote)}</div>` : ''}<div class="empty">${ico('box')}<p class="muted">${esc(t('ba.invNone'))}</p><button class="btn" data-go="scan">${ico('camera')}${esc(t('web.uiScanHero'))}</button></div>${tools}`;
     const sum = live.reduce((s, a) => s + assetValue(a), 0);
     const byCat = A_CATS.map((c) => [c, live.filter((a) => a.category === c)]).filter(([, l]) => l.length);
-    return `${S.invNote ? `<div class="banner">${esc(S.invNote)}</div>` : ''}<div class="card"><p><b>${esc(t('ba.invSum', { count: live.reduce((s, a) => s + (a.quantity || 1), 0), sum: money(Math.round(sum * 100) / 100) }))}</b></p></div>
+    return `${S.invNote ? `<div class="banner">${esc(S.invNote)}</div>` : ''}<div class="card"><p><b>${esc(t('ba.invSum', { count: live.reduce((s, a) => s + (a.quantity || 1), 0), sum: money(Math.round(sum * 100) / 100) }))}</b></p></div>${invDupCards(live)}
       ${invAskOpen() ? invAskCard() : ''}
       ${byCat.map(([c, l]) => group(l.map(assetCell), t('ba.cat_' + c))).join('')}
       ${old.length ? group(old.map(assetCell), t('ba.retired')) : ''}${tools}`;
@@ -5668,7 +5685,7 @@ async function baBulk(files) {
     const ir = invRuleCard(d), mine = invOfDoc(d.id); if (!mine.length) return ir.top + html + ir.end;
     return `<div class="card"><h2>${ico('box')} ${esc(t('ba.invTaken'))}</h2>
       ${mine.map((a) => `<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><button class="btn sm sec" data-go="asset" data-id="${a.id}" style="flex:1;margin:0">${esc((a.quantity > 1 ? a.quantity + ' × ' : '') + a.name)}${assetValue(a) ? ' · ' + esc(money(assetValue(a))) : ''}</button><button class="btn sm ghost" data-a="baInvUndo" data-v="${a.id}" style="width:auto;flex:none;margin:0">${esc(t('ba.invUndo'))}</button></div>`).join('')}
-      <button class="btn sm sec" data-go="inv">${esc(t('ba.invOpen'))}</button></div>${invAskOpen() ? invAskCard() : ''}${html}`;
+      <button class="btn sm sec" data-go="inv">${esc(t('ba.invOpen'))}</button></div>${invDupCards(mine)}${invAskOpen() ? invAskCard() : ''}${html}`;
   };
 }
 
@@ -9143,7 +9160,7 @@ document.addEventListener('click', async (e) => {
     case 'hfInvCheck': { // F-09
       const d = getDoc(v); if (!d || S.invEinBusy) return;
       S.invEinBusy = v; render();
-      try { const n = await invFromText([d]); if (!n) toast(t('hf.invNone')); } catch (x) { console.warn(x); toast(aiError(x)); }
+      try { const st = {}; await invFromText([d], st); toast(invResult(st)); } catch (x) { console.warn(x); toast(aiError(x)); }
       S.invEinBusy = null; return render();
     }
   }
@@ -9233,7 +9250,7 @@ document.addEventListener('click', async (e) => {
     case 'irSel': if (a.checked) sel.add(+a.dataset.v); else sel.delete(+a.dataset.v); return;
     case 'irTake': {
       const take = list.filter((_, i) => sel.has(i)); if (!take.length) return toast(t('ir.none'));
-      return guard(async () => { a.disabled = true; try { await invApply(d, take); } finally { a.disabled = false; } delete S.irSel[d.id]; toast(t('ir.done', { n: take.length })); render(); });
+      return guard(async () => { a.disabled = true; const st = {}; try { await invApply(d, take, st); } finally { a.disabled = false; } delete S.irSel[d.id]; toast(invResult(st)); render(); });
     }
     case 'irNo': return guard(async () => { await persistDoc(d, { inv_checked: nowIso() }); delete S.irSel[d.id]; toast(t('ir.skipped')); render(); });
   }
@@ -9242,12 +9259,12 @@ document.addEventListener('click', async (e) => {
 
 /* ---------- Nachtest 24.12.2026: Texte in 6 Sprachen und Startkachel ohne KI-Werbung (F-58) ---------- */
 const NT_TEXT = {
-  de: { pcRoot: 'Hauptordner des Laufwerks', unmark: 'Markierung entfernen', unmarkQ: 'Markierung wirklich entfernen? Der Beleg gilt dann wieder als nicht übergeben. Beim Empfänger ändert sich dadurch nichts.', unmarkPcQ: 'Markierung wirklich entfernen? Die Datei auf Ihrem PC bleibt erhalten.', unmarked: 'Markierung entfernt.', reply2: 'Kostet 2 KI-Auswertungen: eine für die Rückfragen, eine für den Entwurf.', reply1: 'Kostet 1 KI-Auswertung.', scanNoAi: 'Foto aufnehmen oder Datei wählen und sicher ablegen' },
-  tr: { pcRoot: 'Sürücünün ana klasörü', unmark: 'İşareti kaldır', unmarkQ: 'İşaret gerçekten kaldırılsın mı? Belge yeniden teslim edilmemiş sayılır. Alıcı tarafında hiçbir şey değişmez.', unmarkPcQ: 'İşaret gerçekten kaldırılsın mı? Bilgisayarınızdaki dosya kalır.', unmarked: 'İşaret kaldırıldı.', reply2: '2 yapay zekâ değerlendirmesi kullanır: biri sorular, biri taslak için.', reply1: '1 yapay zekâ değerlendirmesi kullanır.', scanNoAi: 'Fotoğraf çekin veya dosya seçin ve güvenle saklayın' },
-  pl: { pcRoot: 'Główny folder dysku', unmark: 'Usuń oznaczenie', unmarkQ: 'Na pewno usunąć oznaczenie? Dokument będzie znów uznany za nieprzekazany. U odbiorcy nic się nie zmieni.', unmarkPcQ: 'Na pewno usunąć oznaczenie? Plik na komputerze pozostanie.', unmarked: 'Oznaczenie usunięto.', reply2: 'Zużywa 2 analizy AI: jedną na pytania, jedną na projekt pisma.', reply1: 'Zużywa 1 analizę AI.', scanNoAi: 'Zrób zdjęcie lub wybierz plik i bezpiecznie go odłóż' },
-  ru: { pcRoot: 'Корневая папка диска', unmark: 'Снять отметку', unmarkQ: 'Действительно снять отметку? Документ снова будет считаться непереданным. У получателя ничего не изменится.', unmarkPcQ: 'Действительно снять отметку? Файл на вашем компьютере останется.', unmarked: 'Отметка снята.', reply2: 'Расходует 2 ИИ-анализа: один на вопросы, один на черновик.', reply1: 'Расходует 1 ИИ-анализ.', scanNoAi: 'Сделайте фото или выберите файл и надёжно сохраните' },
-  ar: { pcRoot: 'المجلد الرئيسي للقرص', unmark: 'إزالة العلامة', unmarkQ: 'هل تريد فعلًا إزالة العلامة؟ سيُعدّ المستند غير مُسلَّم من جديد. لا يتغير شيء لدى المستلم.', unmarkPcQ: 'هل تريد فعلًا إزالة العلامة؟ يبقى الملف على حاسوبك.', unmarked: 'أُزيلت العلامة.', reply2: 'يستهلك تحليلين بالذكاء الاصطناعي: واحدًا للأسئلة وواحدًا للمسودة.', reply1: 'يستهلك تحليلًا واحدًا بالذكاء الاصطناعي.', scanNoAi: 'التقط صورة أو اختر ملفًا واحفظه بأمان' },
-  ro: { pcRoot: 'Folderul principal al unității', unmark: 'Eliminați marcajul', unmarkQ: 'Sigur eliminați marcajul? Documentul va fi considerat din nou nepredat. La destinatar nu se schimbă nimic.', unmarkPcQ: 'Sigur eliminați marcajul? Fișierul de pe calculatorul dumneavoastră rămâne.', unmarked: 'Marcaj eliminat.', reply2: 'Consumă 2 analize AI: una pentru întrebări, una pentru ciornă.', reply1: 'Consumă 1 analiză AI.', scanNoAi: 'Faceți o fotografie sau alegeți un fișier și păstrați-l în siguranță' },
+  de: { invHave: 'Schon im Inventar: {{name}}. Der Beleg wurde dort zugeordnet.', dupT: 'Möglicherweise doppelt', dupQ: '{{name}} steht schon einmal im Inventar ({{info}}). Ist es derselbe Gegenstand?', dupSame: 'Derselbe Gegenstand', dupTwo: 'Zwei Gegenstände', dupMerged: 'Zu einem Gegenstand zusammengeführt.', dupKept: 'Beide Gegenstände bleiben im Inventar.', pcRoot: 'Hauptordner des Laufwerks', unmark: 'Markierung entfernen', unmarkQ: 'Markierung wirklich entfernen? Der Beleg gilt dann wieder als nicht übergeben. Beim Empfänger ändert sich dadurch nichts.', unmarkPcQ: 'Markierung wirklich entfernen? Die Datei auf Ihrem PC bleibt erhalten.', unmarked: 'Markierung entfernt.', reply2: 'Kostet 2 KI-Auswertungen: eine für die Rückfragen, eine für den Entwurf.', reply1: 'Kostet 1 KI-Auswertung.', scanNoAi: 'Foto aufnehmen oder Datei wählen und sicher ablegen' },
+  tr: { invHave: 'Zaten envanterde: {{name}}. Belge oraya bağlandı.', dupT: 'Mükerrer olabilir', dupQ: '{{name}} envanterde zaten bir kez var ({{info}}). Aynı eşya mı?', dupSame: 'Aynı eşya', dupTwo: 'İki ayrı eşya', dupMerged: 'Tek eşya olarak birleştirildi.', dupKept: 'İki eşya da envanterde kalıyor.', pcRoot: 'Sürücünün ana klasörü', unmark: 'İşareti kaldır', unmarkQ: 'İşaret gerçekten kaldırılsın mı? Belge yeniden teslim edilmemiş sayılır. Alıcı tarafında hiçbir şey değişmez.', unmarkPcQ: 'İşaret gerçekten kaldırılsın mı? Bilgisayarınızdaki dosya kalır.', unmarked: 'İşaret kaldırıldı.', reply2: '2 yapay zekâ değerlendirmesi kullanır: biri sorular, biri taslak için.', reply1: '1 yapay zekâ değerlendirmesi kullanır.', scanNoAi: 'Fotoğraf çekin veya dosya seçin ve güvenle saklayın' },
+  pl: { invHave: 'Już w inwentarzu: {{name}}. Dokument został tam przypisany.', dupT: 'Możliwy duplikat', dupQ: '{{name}} jest już w inwentarzu ({{info}}). Czy to ten sam przedmiot?', dupSame: 'Ten sam przedmiot', dupTwo: 'Dwa przedmioty', dupMerged: 'Połączono w jeden przedmiot.', dupKept: 'Oba przedmioty pozostają w inwentarzu.', pcRoot: 'Główny folder dysku', unmark: 'Usuń oznaczenie', unmarkQ: 'Na pewno usunąć oznaczenie? Dokument będzie znów uznany za nieprzekazany. U odbiorcy nic się nie zmieni.', unmarkPcQ: 'Na pewno usunąć oznaczenie? Plik na komputerze pozostanie.', unmarked: 'Oznaczenie usunięto.', reply2: 'Zużywa 2 analizy AI: jedną na pytania, jedną na projekt pisma.', reply1: 'Zużywa 1 analizę AI.', scanNoAi: 'Zrób zdjęcie lub wybierz plik i bezpiecznie go odłóż' },
+  ru: { invHave: 'Уже в инвентаре: {{name}}. Документ привязан к этому предмету.', dupT: 'Возможен повтор', dupQ: '{{name}} уже есть в инвентаре ({{info}}). Это тот же предмет?', dupSame: 'Тот же предмет', dupTwo: 'Два предмета', dupMerged: 'Объединено в один предмет.', dupKept: 'Оба предмета остаются в инвентаре.', pcRoot: 'Корневая папка диска', unmark: 'Снять отметку', unmarkQ: 'Действительно снять отметку? Документ снова будет считаться непереданным. У получателя ничего не изменится.', unmarkPcQ: 'Действительно снять отметку? Файл на вашем компьютере останется.', unmarked: 'Отметка снята.', reply2: 'Расходует 2 ИИ-анализа: один на вопросы, один на черновик.', reply1: 'Расходует 1 ИИ-анализ.', scanNoAi: 'Сделайте фото или выберите файл и надёжно сохраните' },
+  ar: { invHave: 'موجود في الجرد بالفعل: {{name}}. رُبط المستند به.', dupT: 'قد يكون مكررًا', dupQ: '{{name}} موجود في الجرد بالفعل ({{info}}). هل هو العنصر نفسه؟', dupSame: 'العنصر نفسه', dupTwo: 'عنصران مختلفان', dupMerged: 'دُمجا في عنصر واحد.', dupKept: 'يبقى العنصران في الجرد.', pcRoot: 'المجلد الرئيسي للقرص', unmark: 'إزالة العلامة', unmarkQ: 'هل تريد فعلًا إزالة العلامة؟ سيُعدّ المستند غير مُسلَّم من جديد. لا يتغير شيء لدى المستلم.', unmarkPcQ: 'هل تريد فعلًا إزالة العلامة؟ يبقى الملف على حاسوبك.', unmarked: 'أُزيلت العلامة.', reply2: 'يستهلك تحليلين بالذكاء الاصطناعي: واحدًا للأسئلة وواحدًا للمسودة.', reply1: 'يستهلك تحليلًا واحدًا بالذكاء الاصطناعي.', scanNoAi: 'التقط صورة أو اختر ملفًا واحفظه بأمان' },
+  ro: { invHave: 'Deja în inventar: {{name}}. Documentul a fost asociat acolo.', dupT: 'Posibil dublat', dupQ: '{{name}} există deja în inventar ({{info}}). Este același obiect?', dupSame: 'Același obiect', dupTwo: 'Două obiecte', dupMerged: 'Unite într-un singur obiect.', dupKept: 'Ambele obiecte rămân în inventar.', pcRoot: 'Folderul principal al unității', unmark: 'Eliminați marcajul', unmarkQ: 'Sigur eliminați marcajul? Documentul va fi considerat din nou nepredat. La destinatar nu se schimbă nimic.', unmarkPcQ: 'Sigur eliminați marcajul? Fișierul de pe calculatorul dumneavoastră rămâne.', unmarked: 'Marcaj eliminat.', reply2: 'Consumă 2 analize AI: una pentru întrebări, una pentru ciornă.', reply1: 'Consumă 1 analiză AI.', scanNoAi: 'Faceți o fotografie sau alegeți un fișier și păstrați-l în siguranță' },
 };
 for (const l of Object.keys(NT_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].nt = Object.assign({}, I18N[l].nt || {}, NT_TEXT[l]); }
 {
@@ -9257,5 +9274,34 @@ for (const l of Object.keys(NT_TEXT)) { I18N[l] = I18N[l] || {}; I18N[l].nt = Ob
     return q && q.left <= 0 ? h.split(esc(t('web.uiScanHeroSub'))).join(esc(t('nt.scanNoAi'))) : h;
   };
 }
+
+/* ---------- Inventar: Meldung passend zum Ergebnis, Rückfrage bei möglichem Doppel (Nachtest 2, 24.12.2026) ---------- */
+function invResult(st) {
+  const have = (st.linked || []).length ? t('nt.invHave', { name: [...new Set(st.linked)].slice(0, 3).join(', ') }) : '';
+  return [st.added ? t('ir.done', { n: st.added }) : '', have].filter(Boolean).join(' ') || t('hf.invNone');
+}
+const invDupTwin = (a) => (a && a.dup_of && S.assets.find((x) => x.id === a.dup_of && x.id !== a.id)) || null;
+function invDupCards(list) {
+  if (ktoRO()) return '';
+  return list.filter(invDupTwin).slice(0, 10).map((a) => {
+    const w = invDupTwin(a), doc = (w.doc_ids || []).map(getDoc).find(Boolean);
+    const info = [w.supplier, w.purchase_date ? fmtDate(w.purchase_date) : '', doc ? doc.title : ''].filter(Boolean).join(' · ') || '–';
+    return `<div class="card invdup"><h2>${ico('info')} ${esc(t('nt.dupT'))}</h2><p style="overflow-wrap:anywhere">${esc(t('nt.dupQ', { name: a.name, info }))}</p>
+      <div class="grid2"><button class="btn sm sec" data-a="ntDupTwo" data-v="${esc(a.id)}">${esc(t('nt.dupTwo'))}</button><button class="btn sm sec" data-a="ntDupSame" data-v="${esc(a.id)}">${esc(t('nt.dupSame'))}</button></div></div>`;
+  }).join('');
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-a="ntDupTwo"],[data-a="ntDupSame"]'); if (!b || b.disabled) return;
+  const a = S.assets.find((x) => x.id === b.dataset.v), w = invDupTwin(a); if (!a) return;
+  b.disabled = true;
+  guard(async () => {
+    if (b.dataset.a === 'ntDupTwo' || !w) { upsertLocal('assets', await saveVersioned('assets', Object.assign({}, a, { dup_of: null }))); toast(t('nt.dupKept')); return render(); }
+    const p = { doc_ids: [...new Set((w.doc_ids || []).concat(a.doc_ids || []))], electrical: !!(w.electrical || a.electrical) };
+    for (const k of ['manufacturer', 'model', 'serial_number', 'unit_price_net', 'unit_price_gross', 'warranty_until', 'location', 'notes']) if ((w[k] == null || w[k] === '') && a[k]) p[k] = a[k];
+    upsertLocal('assets', await saveVersioned('assets', Object.assign({}, w, p), 'Beleg')); // erst sichern, dann den doppelten Eintrag entfernen
+    await store.del('assets', a.id); S.assets = S.assets.filter((x) => x.id !== a.id);
+    toast(t('nt.dupMerged')); render();
+  }).finally(() => { b.disabled = false; });
+});
 
 boot();

@@ -82,7 +82,7 @@ document.addEventListener('click', async (e) => {
     case 'irSel': if (a.checked) sel.add(+a.dataset.v); else sel.delete(+a.dataset.v); return;
     case 'irTake': {
       const take = list.filter((_, i) => sel.has(i)); if (!take.length) return toast(t('ir.none'));
-      return guard(async () => { a.disabled = true; try { await invApply(d, take); } finally { a.disabled = false; } delete S.irSel[d.id]; toast(t('ir.done', { n: take.length })); render(); });
+      return guard(async () => { a.disabled = true; const st = {}; try { await invApply(d, take, st); } finally { a.disabled = false; } delete S.irSel[d.id]; toast(invResult(st)); render(); });
     }
     case 'irNo': return guard(async () => { await persistDoc(d, { inv_checked: nowIso() }); delete S.irSel[d.id]; toast(t('ir.skipped')); render(); });
   }

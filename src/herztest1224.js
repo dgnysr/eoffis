@@ -270,7 +270,7 @@ document.addEventListener('click', async (e) => {
     case 'hfInvCheck': { // F-09
       const d = getDoc(v); if (!d || S.invEinBusy) return;
       S.invEinBusy = v; render();
-      try { const n = await invFromText([d]); if (!n) toast(t('hf.invNone')); } catch (x) { console.warn(x); toast(aiError(x)); }
+      try { const st = {}; await invFromText([d], st); toast(invResult(st)); } catch (x) { console.warn(x); toast(aiError(x)); }
       S.invEinBusy = null; return render();
     }
   }

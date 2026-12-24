@@ -157,8 +157,17 @@ function invClean(list) {
   }).filter(Boolean);
 }
 const invOfDoc = (id) => S.assets.filter((a) => (a.doc_ids || []).includes(id));
-/** Gefundene Gegenstände eines Belegs ins Inventar übernehmen (wiederholbar ohne Doppelte). Rückgabe: Anzahl neuer Einträge */
-async function invApply(d, found) {
+/** Gehört ein gleichnamiger Gegenstand zu derselben Rechnung? true = ja, false = andere Rechnungsnummer, null = unklar (Nummer fehlt) */
+function invSameBill(a, d) {
+  const no = (x) => baNorm(x && x.invoice_number), mine = no(d);
+  const theirs = (a.doc_ids || []).map(getDoc).filter((x) => x && x.acc_type !== 'lieferschein').map(no).filter(Boolean);
+  return !mine || !theirs.length ? null : theirs.includes(mine);
+}
+/** Gefundene Gegenstände eines Belegs ins Inventar übernehmen (wiederholbar ohne Doppelte). Rückgabe: Anzahl neuer Einträge; st sammelt { added, linked: [Namen] }.
+    Nachtest 2 (24.12.2026): zusammengeführt wird nur bei gleicher Seriennummer, gleicher Rechnungsnummer oder Lieferschein + Rechnung.
+    Andere Rechnungsnummer = eigener Gegenstand; Nummer unbekannt = eigener Gegenstand mit Rückfrage (dup_of). */
+async function invApply(d, found, st = {}) {
+  st.added = st.added || 0; st.linked = st.linked || [];
   if (!d) return 0;
   const removed = new Set(d.inv_removed || []);
   const date = d.document_date || (d.created_at || '').slice(0, 10) || todayISO();
@@ -168,10 +177,17 @@ async function invApply(d, found) {
   for (const x of invClean(found)) {
     const n = baNorm(x.name); if (!n || removed.has(n)) continue;
     if (S.assets.some((a) => (a.doc_ids || []).includes(d.id) && baNorm(a.name) === n)) continue;
-    const twin = S.assets.find((a) => (x.serial_number && a.serial_number && baNorm(a.serial_number) === baNorm(x.serial_number))
+    let twin = S.assets.find((a) => (x.serial_number && a.serial_number && baNorm(a.serial_number) === baNorm(x.serial_number))
       || (baNorm(a.name) === n && baNorm(a.supplier) === sN && a.purchase_date && Math.abs(daysUntil(a.purchase_date) - daysUntil(date)) <= 60
         && (a.from_ls !== isLs || noPrice(a) || noPrice(x) || (a.purchase_date === date && (a.unit_price_net ?? a.unit_price_gross) === (x.unit_price_net ?? x.unit_price_gross)))));
+    let dupOf = null;
+    if (twin && !(x.serial_number && baNorm(twin.serial_number) === baNorm(x.serial_number)) && twin.from_ls === isLs) {
+      const like = S.assets.filter((a) => baNorm(a.name) === n && baNorm(a.supplier) === sN && a.from_ls === isLs), same = like.find((a) => invSameBill(a, d) === true);
+      if (same) twin = same;
+      else { if (invSameBill(twin, d) === null) dupOf = twin.id; twin = null; }
+    }
     if (twin) {
+      st.linked.push(twin.name);
       const p = { doc_ids: [...new Set((twin.doc_ids || []).concat([d.id]))] };
       for (const k of ['manufacturer', 'model', 'serial_number', 'unit_price_net', 'unit_price_gross']) if (twin[k] == null && x[k] != null) p[k] = x[k];
       if (twin.from_ls && !isLs) Object.assign(p, { from_ls: false, purchase_date: date, quantity: x.quantity });
@@ -181,10 +197,10 @@ async function invApply(d, found) {
       continue;
     }
     const rec = Object.assign({ id: uid() }, x, { purchase_date: date, supplier: d.sender || null, warranty_until: x.warranty_months ? baAddMonths(date, x.warranty_months) : null,
-      status: 'aktiv', location: '', notes: '', doc_ids: [d.id], from_ls: isLs, source: 'auto', created_at: nowIso(), version: 0 });
+      status: 'aktiv', location: '', notes: '', doc_ids: [d.id], from_ls: isLs, dup_of: dupOf, source: 'auto', created_at: nowIso(), version: 0 });
     delete rec.warranty_months;
     upsertLocal('assets', await saveVersioned('assets', rec, 'Beleg'));
-    added++;
+    added++; st.added++;
   }
   await persistDoc(getDoc(d.id) || d, { inv_checked: nowIso() });
   return added;
@@ -209,7 +225,7 @@ function invDocText(d) {
 }
 const invCandidates = () => S.docs.filter((d) => !d.inv_checked && !d.generated && INV_ACC.includes(d.acc_type) && invDocText(d).trim());
 /** Mehrere Belege je KI-Anfrage prüfen (nur Text – spart Kosten). Rückgabe: Anzahl neuer Einträge; wirft bei KI-Fehler */
-async function invFromText(docs) {
+async function invFromText(docs, st) {
   let added = 0;
   for (let i = 0; i < docs.length;) {
     const batch = []; let len = 0;
@@ -221,7 +237,7 @@ Antworte nur mit JSON {"docs":[{"id":string,"assets":[{"name":string,"category":
 ${batch.map(([d, tx]) => `### Beleg ${d.id} (${d.acc_type}, ${d.sender || '–'}, ${d.document_date || '–'})\n${tx}`).join('\n\n')}`;
     const r = await aiJson(prompt, []);
     const byId = new Map((r && Array.isArray(r.docs) ? r.docs : []).filter((x) => x && x.id).map((x) => [String(x.id), x.assets]));
-    for (const [d] of batch) added += await invApply(getDoc(d.id) || d, byId.get(d.id) || []);
+    for (const [d] of batch) added += await invApply(getDoc(d.id) || d, byId.get(d.id) || [], st);
   }
   return added;
 }
@@ -250,7 +266,7 @@ VIEWS.inv = {
     if (!list.length) return `${S.invNote ? `<div class="banner">${esc(S.invNote)}</div>` : ''}<div class="empty">${ico('box')}<p class="muted">${esc(t('ba.invNone'))}</p><button class="btn" data-go="scan">${ico('camera')}${esc(t('web.uiScanHero'))}</button></div>${tools}`;
     const sum = live.reduce((s, a) => s + assetValue(a), 0);
     const byCat = A_CATS.map((c) => [c, live.filter((a) => a.category === c)]).filter(([, l]) => l.length);
-    return `${S.invNote ? `<div class="banner">${esc(S.invNote)}</div>` : ''}<div class="card"><p><b>${esc(t('ba.invSum', { count: live.reduce((s, a) => s + (a.quantity || 1), 0), sum: money(Math.round(sum * 100) / 100) }))}</b></p></div>
+    return `${S.invNote ? `<div class="banner">${esc(S.invNote)}</div>` : ''}<div class="card"><p><b>${esc(t('ba.invSum', { count: live.reduce((s, a) => s + (a.quantity || 1), 0), sum: money(Math.round(sum * 100) / 100) }))}</b></p></div>${invDupCards(live)}
       ${invAskOpen() ? invAskCard() : ''}
       ${byCat.map(([c, l]) => group(l.map(assetCell), t('ba.cat_' + c))).join('')}
       ${old.length ? group(old.map(assetCell), t('ba.retired')) : ''}${tools}`;
@@ -414,7 +430,7 @@ async function baBulk(files) {
     const ir = invRuleCard(d), mine = invOfDoc(d.id); if (!mine.length) return ir.top + html + ir.end;
     return `<div class="card"><h2>${ico('box')} ${esc(t('ba.invTaken'))}</h2>
       ${mine.map((a) => `<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><button class="btn sm sec" data-go="asset" data-id="${a.id}" style="flex:1;margin:0">${esc((a.quantity > 1 ? a.quantity + ' × ' : '') + a.name)}${assetValue(a) ? ' · ' + esc(money(assetValue(a))) : ''}</button><button class="btn sm ghost" data-a="baInvUndo" data-v="${a.id}" style="width:auto;flex:none;margin:0">${esc(t('ba.invUndo'))}</button></div>`).join('')}
-      <button class="btn sm sec" data-go="inv">${esc(t('ba.invOpen'))}</button></div>${invAskOpen() ? invAskCard() : ''}${html}`;
+      <button class="btn sm sec" data-go="inv">${esc(t('ba.invOpen'))}</button></div>${invDupCards(mine)}${invAskOpen() ? invAskCard() : ''}${html}`;
   };
 }
 

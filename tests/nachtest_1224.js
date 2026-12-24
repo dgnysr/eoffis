@@ -78,6 +78,33 @@ const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
     const r = await ev(() => { const o = [], a = S.profile.acc; for (const x of [{ handover: 'lexware', program: 'other', name: 'QA Testprogramm' }, { handover: 'zip', program: 'other' }, { program: 'datev' }, {}]) { S.profile.acc = x; o.push(hoTarget() && hoName(hoTarget())); } S.profile.acc = a; return o; });
     ok(r[0] === 'QA Testprogramm' && /ZIP/.test(r[1]) && /DATEV/.test(r[2]) && !r[3], 'Ziel im Ordner = Ziel im Fenster: ' + r.join(' / '));
   });
+  await check('KI-Hinweis Schritt 3', async () => {
+    for (const [l, re] of [['de', /Kostet 2 KI-Auswertungen/], ['tr', /2 yapay/], ['pl', /2 analizy/], ['ru', /2 ИИ/], ['ar', /تحليلين/], ['ro', /2 analize/]]) for (const sug of [false, true]) {
+      const r = await ev(async ([l, sug]) => { lang = l; S.sample = S.sample || Object.assign(async () => '', { json: async () => ({}) }); const d = getDoc('o25'); d.suggested_action = sug ? { type: 'reply', question: 'Antworten?' } : null; go('doc', { id: 'o25' }); S.docUi = Object.assign(S.docUi || {}, { step: 3 }); render(); const h = document.getElementById('main').innerHTML; const bs = [...document.querySelectorAll('[data-a=replyGo]')]; return { txt: document.getElementById('main').textContent, first: h.indexOf(esc(t('nt.reply2'))), btn: h.indexOf('data-a="replyGo"'), n: bs.length }; }, [l, sug]);
+      ok(re.test(r.txt) && r.first >= 0 && r.first < r.btn && r.n === 2, `KI-Hinweis steht vor „Antwort“ und „Stellungnahme“ (${l}${sug ? ', mit Empfehlung' : ''})`);
+    }
+    await ev(() => { lang = 'de'; });
+  });
+  await check('Inventar-Doppel', async () => {
+    const r = await ev(async () => {
+      S.assets = []; const O = {}, L = { name: 'Laptop Lenovo ThinkPad E14', category: 'it', quantity: 1, unit_price_net: 899, electrical: true };
+      const mk = async (id, no, extra) => { const d = await saveVersioned('docs', Object.assign({ id, title: id, sender: 'QA Technik', invoice_number: no, document_date: '2026-12-10', acc_type: 'rechnung', status: 'saved', folder: 'buchhaltung', page_count: 1, created_at: nowIso(), version: 0 }, extra)); upsertLocal('docs', d); return d; };
+      const run = async (d, list) => { const st = {}; await invApply(d, list || [L], st); return invResult(st); };
+      O.a = await run(await mk('mix', 'INV-MIX')); O.b = await run(await mk('lap', 'INV-LAP')); O.n1 = S.assets.length; O.ask1 = S.assets.filter(invDupTwin).length;
+      O.c = await run(await mk('lap2', 'INV-LAP')); O.n2 = S.assets.length; // dieselbe Rechnung noch einmal
+      O.leer = await run(await mk('nix', 'INV-0'), []);
+      O.d = await run(await mk('ohne', null)); O.n3 = S.assets.length; O.ask2 = S.assets.filter(invDupTwin).length;
+      const T = { name: 'Drucker', category: 'it', quantity: 1, unit_price_net: null }; await run(await mk('ls', null, { acc_type: 'lieferschein' }), [T]); O.e = await run(await mk('re', 'INV-9'), [Object.assign({}, T, { unit_price_net: 300 })]); O.dr = S.assets.filter((x) => x.name === 'Drucker').length;
+      go('doc', { id: 'ohne' }); return O; });
+    ok(/übernommen: 1/.test(r.a) && /übernommen: 1/.test(r.b) && r.n1 === 2 && r.ask1 === 0, 'Zwei Rechnungen mit eigener Nummer = zwei Gegenstände: ' + r.b);
+    ok(/Schon im Inventar: Laptop/.test(r.c) && !/Keine Anschaffungen/.test(r.c) && r.n2 === 2, 'Dieselbe Rechnung noch einmal: Meldung passt zur Anzeige: ' + r.c); ok(/Keine Anschaffungen/.test(r.leer), 'Nichts gefunden → „Keine Anschaffungen gefunden.“');
+    ok(r.n3 === 3 && r.ask2 === 1, 'Rechnungsnummer fehlt: eigener Eintrag und Rückfrage statt stiller Verknüpfung'); ok(r.dr === 1 && /Schon im Inventar/.test(r.e), 'Lieferschein + Rechnung bleibt ein Gegenstand');
+    ok(/Möglicherweise doppelt/.test(await main()), 'Rückfrage steht am Beleg'); await ev(() => go('inv')); ok(/Möglicherweise doppelt/.test(await main()), 'Rückfrage steht im Inventar');
+    await p.click('[data-a=ntDupSame]'); await p.waitForFunction(() => S.assets.filter((x) => /Laptop/.test(x.name)).length === 2 && !document.querySelector('.invdup')); ok(await ev(() => S.assets.some((x) => x.doc_ids.includes('ohne') && x.doc_ids.length > 1)), '„Derselbe Gegenstand“ führt zusammen, Beleg bleibt verknüpft');
+    await ev(async () => { const d = getDoc('ohne'); await saveVersioned('docs', d); upsertLocal('docs', await saveVersioned('docs', Object.assign({}, d, { id: 'ohne2', title: 'ohne2', version: 0 }))); await invApply(getDoc('ohne2'), [{ name: 'Laptop Lenovo ThinkPad E14', unit_price_net: 899, quantity: 1 }]); go('inv'); });
+    await p.click('[data-a=ntDupTwo]'); await p.waitForFunction(() => !document.querySelector('.invdup')); ok(await ev(() => S.assets.filter((x) => /Laptop/.test(x.name)).length === 3), '„Zwei Gegenstände“ behält beide');
+    ok(await ev(() => { const x = invRules({ lines: [{ name: 'Konferenztisch Eiche', qty: 1, unit: 'C62', price: 480, net: 480 }, { name: 'Wanduhr Messing', qty: 1, unit: 'C62', price: 480, net: 480 }] }, false); return x[0].on && !x[1].on; }), 'Möbel zählen als erkannter Gegenstand (angehakt), andere Stückware ab 250 € ohne Häkchen');
+  });
   await check('KI-Hinweis', async () => {
     await ev(() => { S.sample = S.sample || Object.assign(async () => '', { json: async () => ({ questions: [] }) }); S.replyUi = null; go('reply', { id: 'o25' }); }); await settle(); ok(/Kostet 2 KI-Auswertungen/.test(await main()), 'Antwortentwurf: „Kostet 2 KI-Auswertungen“ vor dem Klick');
     const m = await ev(() => { const o = []; for (const l of ['tr', 'pl', 'ru', 'ar', 'ro']) for (const k of Object.keys(I18N.de.nt)) if (!I18N[l].nt[k] || I18N[l].nt[k] === I18N.de.nt[k]) o.push(l + ':' + k); return o; }); ok(!m.length, 'Texte in 6 Sprachen ' + m);
